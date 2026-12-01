@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { LanewiseMark } from "@/components/brand/Logo";
 import { AgentOrb, Avatar } from "@/components/ui";
 import { BRAND } from "@/lib/config";
 
@@ -89,15 +90,8 @@ export function Sidebar() {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="sticky top-0 flex h-dvh w-[84px] shrink-0 flex-col items-center py-5">
-      <Link
-        href="/"
-        aria-label={BRAND.name}
-        className="mb-5 flex h-12 w-12 items-center justify-center rounded-[15px] bg-ink text-white"
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <path d="M5 6.5h9.5a3.5 3.5 0 0 1 0 7H9.5a3.5 3.5 0 0 0 0 7H19" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="19" cy="20.5" r="0.1" stroke="#d4f56b" strokeWidth="3.4" strokeLinecap="round" />
-        </svg>
+      <Link href="/" aria-label={BRAND.name} title={BRAND.name} className="mb-5 block rounded-[15px]">
+        <LanewiseMark size={48} title={BRAND.name} />
       </Link>
       <div className="flex flex-1 flex-col items-center gap-1 overflow-y-auto">
         {groups.map((group, gi) => (
