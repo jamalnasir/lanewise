@@ -233,6 +233,13 @@ export const authApi = {
     request<InvitePreview>(`/v1/auth/invitations/${encodeURIComponent(token)}`, { auth: false }),
   acceptInvite: (token: string, password: string, name?: string, code?: string) =>
     request<Tokens>("/v1/auth/invitations/accept", json("POST", { token, password, name, code }, { auth: false })),
+  /** Local demo only: the seeded accounts (one per role); 404 where demo sign-in is off. */
+  demoAccounts: () =>
+    request<{ company: string; accounts: { email: string; name: string; role: string }[] }>("/v1/auth/demo-accounts", {
+      auth: false,
+    }),
+  demoLogin: (email: string) =>
+    request<Tokens | MfaChallenge>("/v1/auth/demo-login", json("POST", { email }, { auth: false })),
   devMailbox: () =>
     request<{ to: string; subject: string; text: string; link: string | null; sent_at: string }[]>("/v1/dev/mailbox", {
       auth: false,

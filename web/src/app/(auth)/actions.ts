@@ -37,6 +37,19 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
   redirect(safeNext(str(form, "next")));
 }
 
+/** Local demo: one-click sign-in to a seeded account (the API refuses it outside local). */
+export async function demoLoginAction(_: FormState, form: FormData): Promise<FormState> {
+  const email = str(form, "email");
+  try {
+    const result = await authApi.demoLogin(email);
+    if ("mfa_required" in result) return { values: { email, mfa_token: result.mfa_token } };
+    await setSession(result);
+  } catch (e) {
+    return failure(e);
+  }
+  redirect(safeNext(str(form, "next")));
+}
+
 export async function verifyCodeAction(_: FormState, form: FormData): Promise<FormState> {
   const mfaToken = str(form, "mfa_token");
   const email = str(form, "email");

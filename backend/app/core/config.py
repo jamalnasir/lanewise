@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     shopify_sync_minutes: int = 10
     # Buyers can request a return on the public return page this many days after delivery.
     return_window_days: int = 30
+    # One-click sign-in buttons for the demo accounts (one per role) on the sign-in page.
+    # Default: on in local/test only. Never enable it where real data lives.
+    demo_login_enabled: bool | None = None
 
     # Auth
     jwt_secret: str = _DEV_SECRET

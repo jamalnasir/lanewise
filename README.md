@@ -79,8 +79,12 @@ Then the web app (in a second terminal):
 cd web; npm install; npm run dev
 ```
 
-Open http://localhost:3000 and sign in with the demo owner `demo@bayline.example.com`
-(password: `DEMO_PASSWORD` in `backend/app/scripts/seed.py`), or create a new workspace at `/signup`.
+Open http://localhost:3000 and use a **Demo** button on the sign-in page: one per role (owner,
+admin, operations manager, dispatcher, customer success, read only), no password needed. They
+appear only where `DEMO_LOGIN_ENABLED` is on (default: `APP_ENV=local`). The accounts and their
+shared password are in `backend/app/modules/identity/demo.py`; an older demo company gets the
+new ones with `python -m app.scripts.seed --accounts` (Docker: `docker compose run --rm seed python
+-m app.scripts.seed --accounts`), which keeps its data. Or create a new workspace at `/signup`.
 
 **Email:** password resets and invitations go over SMTP to [MailCatch](../mailcatch) on
 `127.0.0.1:1025`, inbox `lanewise`. A copy is also shown at http://localhost:3000/dev/mailbox.

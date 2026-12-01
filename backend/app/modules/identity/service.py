@@ -222,6 +222,34 @@ async def login(
     return tokens
 
 
+async def demo_login(
+    session: AsyncSession, email: str, client: ClientInfo
+) -> TokenOut | MfaChallengeOut:
+    """Sign in to a demo account without its password (only where demo sign-in is on; the
+    caller checks). An account with two-factor on still needs its code."""
+    from app.modules.identity.demo import DEMO_EMAILS, DEMO_TENANT_ID
+
+    user = await _user_by_email(session, email)
+    if user is None or not user.is_active or user.email not in DEMO_EMAILS:
+        raise NotFound("No such demo account. Run the seed script first.")
+    membership = await session.scalar(
+        select(Membership).where(
+            Membership.user_id == user.id, Membership.tenant_id == DEMO_TENANT_ID
+        )
+    )
+    if membership is None:
+        raise NotFound("No such demo account. Run the seed script first.")
+    if user.two_factor_enabled:
+        return MfaChallengeOut(mfa_token=create_mfa_token(user.id, membership.tenant_id))
+    user.last_login_at = utcnow()
+    tokens = await _issue_tokens(session, user, membership, client)
+    await _record(
+        session, "login", tenant_id=membership.tenant_id, user_id=user.id, client=client, demo=True
+    )
+    await session.commit()
+    return tokens
+
+
 async def login_verify(
     session: AsyncSession, mfa_token: str, code: str, client: ClientInfo
 ) -> TokenOut:

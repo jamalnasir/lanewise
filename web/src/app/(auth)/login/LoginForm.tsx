@@ -1,13 +1,61 @@
 "use client";
 
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Zap } from "lucide-react";
 import Link from "next/link";
 import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 
 import { CodeInput } from "@/components/CodeInput";
 import { Field, Notice, PasswordInput, SubmitButton, TextInput, type FormState } from "@/components/forms";
+import { Avatar } from "@/components/ui";
+import { roleLabel } from "@/lib/roles";
 
-import { loginAction, verifyCodeAction } from "../actions";
+import { demoLoginAction, loginAction, verifyCodeAction } from "../actions";
+
+export type DemoAccounts = { company: string; accounts: { email: string; name: string; role: string }[] };
+
+function DemoButton({ account }: { account: DemoAccounts["accounts"][number] }) {
+  const { pending, data } = useFormStatus();
+  const mine = pending && data?.get("email") === account.email;
+  return (
+    <button
+      type="submit"
+      name="email"
+      value={account.email}
+      disabled={pending}
+      title={`Sign in as ${account.name} (${account.email})`}
+      className="flex min-w-0 items-center gap-2.5 rounded-xl bg-white px-3 py-2.5 text-left shadow-card transition hover:-translate-y-px hover:shadow-pop disabled:opacity-60"
+    >
+      <Avatar name={account.name} size={30} />
+      <span className="min-w-0 leading-tight">
+        <span className="block text-[13.5px] font-medium">{mine ? "Signing in…" : roleLabel(account.role)}</span>
+        <span className="block truncate text-[12px] text-muted">{account.name}</span>
+      </span>
+    </button>
+  );
+}
+
+function DemoSignIn({ demo, next, action, error }: { demo: DemoAccounts; next: string; action: (f: FormData) => void; error?: string }) {
+  return (
+    <section className="mt-8 rounded-2xl bg-panel p-4" aria-labelledby="demo-title">
+      <p id="demo-title" className="flex items-center gap-1.5 text-[13.5px] font-medium text-ink-2">
+        <Zap size={14} className="text-brand" /> Demo: sign in to {demo.company} as
+      </p>
+      {error && (
+        <div className="mt-3">
+          <Notice tone="bad">{error}</Notice>
+        </div>
+      )}
+      <form action={action} className="mt-3 grid grid-cols-2 gap-2">
+        <input type="hidden" name="next" value={next} />
+        {demo.accounts.map((a) => (
+          <DemoButton key={a.email} account={a} />
+        ))}
+      </form>
+      <p className="mt-3 text-[12px] text-faint">Local development only. Each button is one role, no password needed.</p>
+    </section>
+  );
+}
 
 function CodeStep({ next, email, mfaToken, initialError }: { next: string; email: string; mfaToken: string; initialError?: string }) {
   const [state, action] = useActionState<FormState, FormData>(verifyCodeAction, {
@@ -43,10 +91,24 @@ function CodeStep({ next, email, mfaToken, initialError }: { next: string; email
   );
 }
 
-function PasswordStep({ next, notice, showDemoHint, initial }: { next: string; notice?: string; showDemoHint?: boolean; initial?: FormState }) {
+function PasswordStep({
+  next,
+  notice,
+  showDemoHint,
+  demo,
+  initial,
+}: {
+  next: string;
+  notice?: string;
+  showDemoHint?: boolean;
+  demo?: DemoAccounts | null;
+  initial?: FormState;
+}) {
   const [state, action] = useActionState<FormState, FormData>(loginAction, initial ?? {});
-  if (state.values?.mfa_token) {
-    return <CodeStep next={next} email={state.values.email ?? ""} mfaToken={state.values.mfa_token} />;
+  const [demoState, demoAction] = useActionState<FormState, FormData>(demoLoginAction, {});
+  const challenge = state.values?.mfa_token ? state.values : demoState.values?.mfa_token ? demoState.values : null;
+  if (challenge?.mfa_token) {
+    return <CodeStep next={next} email={challenge.email ?? ""} mfaToken={challenge.mfa_token} />;
   }
   return (
     <>
@@ -87,7 +149,9 @@ function PasswordStep({ next, notice, showDemoHint, initial }: { next: string; n
         </Link>
       </p>
 
-      {showDemoHint && (
+      {demo && <DemoSignIn demo={demo} next={next} action={demoAction} error={demoState.error} />}
+
+      {showDemoHint && !demo && (
         <p className="mt-8 rounded-xl bg-panel px-4 py-3 text-[12.5px] leading-relaxed text-muted">
           <span className="font-medium text-ink-2">Local demo.</span> Run the seed script, then sign in as{" "}
           <span className="font-mono">demo@bayline.example.com</span>. The password is in{" "}
@@ -98,6 +162,16 @@ function PasswordStep({ next, notice, showDemoHint, initial }: { next: string; n
   );
 }
 
-export function LoginForm({ next, notice, showDemoHint }: { next: string; notice?: string; showDemoHint: boolean }) {
-  return <PasswordStep next={next} notice={notice} showDemoHint={showDemoHint} />;
+export function LoginForm({
+  next,
+  notice,
+  showDemoHint,
+  demo,
+}: {
+  next: string;
+  notice?: string;
+  showDemoHint: boolean;
+  demo: DemoAccounts | null;
+}) {
+  return <PasswordStep next={next} notice={notice} showDemoHint={showDemoHint} demo={demo} />;
 }

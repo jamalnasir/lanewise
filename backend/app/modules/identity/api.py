@@ -1,15 +1,19 @@
 import uuid
 
 from fastapi import APIRouter, Depends, Request, Response, status
+from pydantic import BaseModel, EmailStr
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.db import get_control_session, utcnow
 from app.core.email import EmailSender, get_dev_mailbox, get_email_sender
+from app.core.errors import NotFound
 from app.core.ratelimit import client_ip, login_limiter, mfa_limiter, reset_limiter
 from app.core.tenancy import TenantContext, get_tenant, require_role
 from app.modules.identity import service
-from app.modules.identity.models import ADMIN_ROLES
+from app.modules.identity.demo import DEMO_ACCOUNTS, DEMO_TENANT_ID, demo_login_enabled
+from app.modules.identity.models import ADMIN_ROLES, Membership, User
 from app.modules.identity.schemas import (
     AcceptInviteIn,
     AuthEventOut,
@@ -74,6 +78,60 @@ async def login(
     two-factor on; then call /login/verify with that token and a code."""
     await login_limiter.hit(f"login:{service.normalize_email(body.email)}:{client_ip(request)}")
     return await service.login(session, body.email, body.password, body.tenant_id, _client(request))
+
+
+class DemoAccountOut(BaseModel):
+    email: str
+    name: str
+    role: str
+
+
+class DemoAccountsOut(BaseModel):
+    company: str
+    accounts: list[DemoAccountOut]
+
+
+class DemoLoginIn(BaseModel):
+    email: EmailStr
+
+
+def _require_demo() -> None:
+    if not demo_login_enabled():
+        raise NotFound("Not found")
+
+
+@auth_router.get("/demo-accounts", response_model=DemoAccountsOut, include_in_schema=False)
+async def demo_accounts(session: AsyncSession = Depends(get_control_session)):
+    """Local demo only (DEMO_LOGIN_ENABLED): the seeded accounts, one per role."""
+    _require_demo()
+    from app.modules.identity.demo import DEMO_COMPANY
+
+    rows = (
+        await session.execute(
+            select(User.email, User.name, Membership.role)
+            .join(Membership, Membership.user_id == User.id)
+            .where(Membership.tenant_id == DEMO_TENANT_ID, User.is_active.is_(True))
+        )
+    ).all()
+    found = {email: (name, role) for email, name, role in rows}
+    return DemoAccountsOut(
+        company=DEMO_COMPANY,
+        accounts=[
+            DemoAccountOut(email=email, name=found[email][0], role=found[email][1])
+            for email, _, _ in DEMO_ACCOUNTS
+            if email in found
+        ],
+    )
+
+
+@auth_router.post("/demo-login", response_model=TokenOut | MfaChallengeOut, include_in_schema=False)
+async def demo_login(
+    body: DemoLoginIn, request: Request, session: AsyncSession = Depends(get_control_session)
+):
+    """Local demo only: sign in to a seeded demo account without its password."""
+    _require_demo()
+    await login_limiter.hit(f"demo:{client_ip(request)}")
+    return await service.demo_login(session, str(body.email), _client(request))
 
 
 @auth_router.post("/login/verify", response_model=TokenOut)

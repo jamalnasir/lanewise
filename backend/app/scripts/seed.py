@@ -4,16 +4,17 @@ Creates the company in the control database, provisions its own database, fills 
 customers and shipments, and adds demo sign-in accounts. Idempotent: re-running replaces
 only the demo company's data.
 
-Local demo sign-in (development only, never use outside a local machine):
-  owner       demo@bayline.example.com
-  dispatcher  dispatch@bayline.example.com
-  viewer      viewer@bayline.example.com
-  password    DEMO_PASSWORD below
+Local demo sign-in (development only, never use outside a local machine): one account per
+role, listed in app/modules/identity/demo.py with their shared password. The sign-in page shows
+a button for each.
+
+Add missing demo accounts to an existing demo company, keeping all its data:
+  python -m app.scripts.seed --accounts
 """
 
 import asyncio
 import random
-import uuid
+import sys
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
@@ -30,6 +31,7 @@ from app.core.db import (
 )
 from app.core.security import hash_password
 from app.modules.crm.models import Contact, Customer, CustomerStatus, CustomerTier
+from app.modules.identity.demo import DEMO_ACCOUNTS, DEMO_COMPANY, DEMO_PASSWORD, DEMO_TENANT_ID
 from app.modules.identity.models import (
     AuthSession,
     Invitation,
@@ -37,7 +39,6 @@ from app.modules.identity.models import (
     Organization,
     PasswordResetToken,
     RecoveryCode,
-    Role,
     TenantDatabase,
     User,
 )
@@ -46,14 +47,8 @@ from app.modules.shipments.models import RiskLevel, Shipment, ShipmentEvent, Shi
 from app.modules.tracking.api import register_tracking_number
 from app.modules.tracking.models import TrackingIndex
 
-DEMO_TENANT_ID = uuid.UUID("00000000-0000-4000-8000-000000000001")
-DEMO_COMPANY = "Bayline Freight Co."
-DEMO_PASSWORD = "lanewise-demo-2026"
-DEMO_USERS = [
-    ("demo@bayline.example.com", "Sarah Lin", Role.OWNER),
-    ("dispatch@bayline.example.com", "Omar Siddiqui", Role.DISPATCHER),
-    ("viewer@bayline.example.com", "Hana Kim", Role.VIEWER),
-]
+# One account per role; the password is DEMO_PASSWORD in app/modules/identity/demo.py.
+DEMO_USERS = DEMO_ACCOUNTS
 
 CUSTOMERS = [
     # name, tier, status, locations, health, owner, preference, contact, title
@@ -362,7 +357,34 @@ async def seed_control(control: AsyncSession, db_name: str) -> None:
     print(f"demo company {DEMO_COMPANY!r} with {len(DEMO_USERS)} accounts")
 
 
+async def ensure_demo_accounts(control: AsyncSession) -> int:
+    """Adds any missing demo account (and its membership) without touching existing data."""
+    added = 0
+    password_hash = hash_password(DEMO_PASSWORD)
+    for email, name, role in DEMO_USERS:
+        user = await control.scalar(select(User).where(User.email == email))
+        if user is None:
+            user = User(email=email, name=name, password_hash=password_hash)
+            control.add(user)
+            await control.flush()
+            added += 1
+        member = await control.scalar(
+            select(Membership).where(
+                Membership.user_id == user.id, Membership.tenant_id == DEMO_TENANT_ID
+            )
+        )
+        if member is None:
+            control.add(Membership(user_id=user.id, tenant_id=DEMO_TENANT_ID, role=role))
+    await control.commit()
+    return added
+
+
 async def main() -> None:
+    if "--accounts" in sys.argv:  # add missing demo accounts only; keep all data
+        async with control_sessionmaker()() as control:
+            print(f"added {await ensure_demo_accounts(control)} demo accounts")
+        await reset_engines()
+        return
     db_name = tenant_db_name(DEMO_TENANT_ID)
     await create_tenant_database(DEMO_TENANT_ID)  # idempotent: creates if missing, migrates
     async with control_sessionmaker()() as control:
