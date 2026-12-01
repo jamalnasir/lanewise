@@ -8,8 +8,9 @@ import { SearchBox, Topbar } from "@/components/shell/Topbar";
 import { AgentLabel, AgentOrb, ButtonLink, Card, Eyebrow, Panel, Pill, StatusPill } from "@/components/ui";
 import { api, getMe, type DashboardSummary, type Shipment } from "@/lib/api";
 import { operationsBrief } from "@/lib/demo";
-import { fmtInt, fmtTime, fmtWindow, greeting } from "@/lib/format";
+import { fmtDateWith, fmtInt, fmtTime, fmtWindow, greeting } from "@/lib/format";
 import { along, coord } from "@/lib/geo";
+import { getTimeZone } from "@/lib/timezone";
 
 export const metadata = { title: "Overview" };
 
@@ -26,7 +27,8 @@ function Kpi({ label, value, note, chip }: { label: string; value: string; note:
   );
 }
 
-function FeaturedShipment({ s }: { s: Shipment }) {
+async function FeaturedShipment({ s }: { s: Shipment }) {
+  const tz = await getTimeZone();
   const delay = s.delay_minutes || 0;
   const detour = Math.max(delay - 31, -31);
   const eta = s.eta ? new Date(s.eta) : null;
@@ -51,16 +53,16 @@ function FeaturedShipment({ s }: { s: Shipment }) {
         <div className="flex gap-9 text-right">
           <div>
             <Eyebrow>Window</Eyebrow>
-            <p className="num mt-1.5 text-[30px] tracking-[-0.02em]">{fmtWindow(s.delivery_window_start, s.delivery_window_end)}</p>
+            <p className="num mt-1.5 text-[30px] tracking-[-0.02em]">{fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}</p>
           </div>
           <div>
             <Eyebrow>ETA now</Eyebrow>
-            <p className="num mt-1.5 text-[30px] tracking-[-0.02em] text-bad">{fmtTime(s.eta)}</p>
+            <p className="num mt-1.5 text-[30px] tracking-[-0.02em] text-bad">{fmtTime(s.eta, tz)}</p>
             {delay > 0 && <p className="text-[13px] text-bad">+{delay} min vs plan</p>}
           </div>
           <div>
             <Eyebrow>With detour</Eyebrow>
-            <p className="num mt-1.5 text-[30px] tracking-[-0.02em] text-brand">{detourEta ? fmtTime(detourEta.toISOString()) : "—"}</p>
+            <p className="num mt-1.5 text-[30px] tracking-[-0.02em] text-brand">{detourEta ? fmtTime(detourEta.toISOString(), tz) : "—"}</p>
             <p className="text-[13px] text-brand">{inside ? "inside window" : `${detour} min`}</p>
           </div>
         </div>
@@ -103,7 +105,7 @@ function FeaturedShipment({ s }: { s: Shipment }) {
               )}
               <span className="text-center text-[13.5px] font-medium">{stop === "Now" ? (s.route_label || "En route") : stop}</span>
               <span className={`num text-[12.5px] ${i === stops.length - 1 ? "text-bad" : "text-muted"}`}>
-                {i === 0 ? fmtTime(s.pickup_window_start) : i === stops.length - 1 ? `ETA ${fmtTime(s.eta)}` : stop === "Now" ? "−24% speed" : fmtTime(new Date(new Date(s.pickup_window_start).getTime() + 3600000).toISOString())}
+                {i === 0 ? fmtTime(s.pickup_window_start, tz) : i === stops.length - 1 ? `ETA ${fmtTime(s.eta, tz)}` : stop === "Now" ? "−24% speed" : fmtTime(new Date(new Date(s.pickup_window_start).getTime() + 3600000).toISOString(), tz)}
               </span>
             </div>
           ))}
@@ -184,6 +186,7 @@ function networkMap(items: Shipment[]): { points: MapPoint[]; lines: MapLine[] }
 }
 
 export default async function OverviewPage() {
+  const tz = await getTimeZone();
   const me = await getMe();
   const firstName = me.user.name.split(" ")[0];
   let data: DashboardSummary;
@@ -192,7 +195,7 @@ export default async function OverviewPage() {
   } catch (e) {
     return (
       <>
-        <Topbar title={`${greeting()}, ${firstName}`} />
+        <Topbar title={`${greeting(tz)}, ${firstName}`} />
         <ApiErrorState error={e} />
       </>
     );
@@ -203,16 +206,17 @@ export default async function OverviewPage() {
   const moving = ["picked_up", "in_transit", "out_for_delivery"];
   const featured = data.needs_attention.find((s) => moving.includes(s.status)) ?? data.needs_attention[0];
   const now = new Date();
-  const dateLine = now
-    .toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })
-    .replace(" at ", " · ");
+  const dateLine = fmtDateWith(now, tz, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).replace(
+    " at ",
+    " · ",
+  );
   const net = networkMap(data.needs_attention);
 
   return (
     <>
       <Topbar
         breadcrumb={dateLine}
-        title={`${greeting()}, ${firstName}`}
+        title={`${greeting(tz)}, ${firstName}`}
         subtitle="Here's what needs your attention across today's operation."
         actions={
           <>

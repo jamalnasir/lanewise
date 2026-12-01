@@ -10,12 +10,14 @@ import { AgentOrb, Avatar, ButtonLink, CompanyMark, Panel, RiskMeter, StatusPill
 import { api, type Shipment } from "@/lib/api";
 import { fmtInt, fmtTime } from "@/lib/format";
 import { along, coord } from "@/lib/geo";
+import { getTimeZone } from "@/lib/timezone";
 
 import { AgentPanel } from "./AgentPanel";
 
 export const metadata = { title: "Dispatch" };
 
-function QueueCard({ s, selected }: { s: Shipment; selected?: boolean }) {
+async function QueueCard({ s, selected }: { s: Shipment; selected?: boolean }) {
+  const tz = await getTimeZone();
   return (
     <article className={clsx("rounded-2xl bg-white p-4 shadow-card", selected && "ring-2 ring-brand")}>
       <div className="flex items-center justify-between">
@@ -32,12 +34,12 @@ function QueueCard({ s, selected }: { s: Shipment; selected?: boolean }) {
         <p className="relative flex justify-between">
           <span className="absolute top-1.5 -left-[21px] h-2.5 w-2.5 rounded-full bg-ink" />
           {s.origin_city}, {s.origin_region}
-          <span className="num text-muted">{fmtTime(s.pickup_window_start)}</span>
+          <span className="num text-muted">{fmtTime(s.pickup_window_start, tz)}</span>
         </p>
         <p className="relative flex justify-between">
           <span className="absolute top-1.5 -left-[21px] h-2.5 w-2.5 rounded-full border-2 border-brand bg-white" />
           {s.destination_city}, {s.destination_region}
-          <span className={clsx("num", s.delay_minutes > 0 || s.risk_level !== "low" ? "text-warn" : "text-muted")}>{fmtTime(s.eta)}</span>
+          <span className={clsx("num", s.delay_minutes > 0 || s.risk_level !== "low" ? "text-warn" : "text-muted")}>{fmtTime(s.eta, tz)}</span>
         </p>
       </div>
       <div className="mt-3 flex items-center justify-between">
@@ -79,6 +81,7 @@ function mapData(items: Shipment[]): { points: MapPoint[]; lines: MapLine[] } {
 }
 
 export default async function DispatchPage() {
+  const tz = await getTimeZone();
   let queue: Shipment[];
   let counts;
   try {
@@ -186,7 +189,7 @@ export default async function DispatchPage() {
                       <p className="text-[13.5px] font-medium">{top.route_label || "Current"} · current</p>
                       {top.delay_minutes > 0 && <p className="text-[12.5px] text-bad">+{top.delay_minutes} min</p>}
                     </div>
-                    <span className="num text-[24px]">{fmtTime(top.eta)}</span>
+                    <span className="num text-[24px]">{fmtTime(top.eta, tz)}</span>
                   </div>
                 </div>
                 <div className="mt-2 rounded-xl bg-brand-50 p-3">
@@ -195,7 +198,7 @@ export default async function DispatchPage() {
                       <p className="text-[13.5px] font-medium">I-680 · proposed</p>
                       <p className="text-[12.5px] text-brand">−31 min</p>
                     </div>
-                    <span className="num text-[24px] text-brand">{fmtTime(detourEta)}</span>
+                    <span className="num text-[24px] text-brand">{fmtTime(detourEta, tz)}</span>
                   </div>
                 </div>
                 <div className="mt-3 flex gap-2">

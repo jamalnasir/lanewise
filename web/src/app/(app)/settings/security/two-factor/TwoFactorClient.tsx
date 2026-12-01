@@ -8,8 +8,10 @@ import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { CodeInput } from "@/components/CodeInput";
 import { inputClass, Notice, PasswordInput } from "@/components/forms";
 import { toast } from "@/components/shell/Toaster";
+import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
 import type { TwoFactorStatus } from "@/lib/api";
+import { fmtDateWith } from "@/lib/format";
 
 import { disableAction, enableAction, regenerateCodesAction, startSetupAction } from "./actions";
 
@@ -203,13 +205,14 @@ export function SetupWizard() {
 /* ---------------------------------------------------------------- manage */
 
 export function ManageTwoFactor({ status }: { status: TwoFactorStatus }) {
+  const tz = useTimeZone();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [mode, setMode] = useState<"idle" | "regenerate" | "disable">("idle");
   const [codes, setCodes] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const since = status.enabled_at
-    ? new Date(status.enabled_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+    ? fmtDateWith(status.enabled_at, tz, { month: "long", day: "numeric", year: "numeric" })
     : "";
   const locked = status.required_by.length > 0;
 

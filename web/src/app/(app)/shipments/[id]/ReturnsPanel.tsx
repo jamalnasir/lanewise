@@ -7,6 +7,7 @@ import { useEffect, useState, useTransition, type FormEvent } from "react";
 
 import { inputClass, Notice } from "@/components/forms";
 import { toast } from "@/components/shell/Toaster";
+import { useTimeZone } from "@/components/TimeZone";
 import { Button, Panel, Pill } from "@/components/ui";
 import type { ReturnReason, ReturnRequest, ShipmentReturns } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
@@ -155,6 +156,7 @@ export function ReturnsPanel({
   data: ShipmentReturns;
   canManage: boolean;
 }) {
+  const tz = useTimeZone();
   const [starting, setStarting] = useState(false);
   const r = data.return_of;
 
@@ -217,7 +219,7 @@ export function ReturnsPanel({
                   {ret.number} <Pill tone={st.tone}>{st.label}</Pill>
                 </p>
                 <p className="mt-0.5 text-[13px] text-muted">
-                  {ret.reason_label} · {fmtDate(ret.created_at)}
+                  {ret.reason_label} · {fmtDate(ret.created_at, tz)}
                   {ret.return_shipment_id && (
                     <>
                       {" · "}

@@ -7,6 +7,7 @@ import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { CarrierMark } from "@/components/carriers";
 import { inputClass, Notice, PasswordInput } from "@/components/forms";
 import { toast } from "@/components/shell/Toaster";
+import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
 import type { CarrierAccount, CarrierAccounts } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
@@ -266,6 +267,7 @@ function ConnectDialog({ initial, onClose }: { initial: CarrierCode; onClose: ()
 }
 
 function AccountRow({ a, canManage }: { a: CarrierAccount; canManage: boolean }) {
+  const tz = useTimeZone();
   const [pending, start] = useTransition();
   const run = (fn: () => ReturnType<typeof testCarrierAction>) =>
     start(async () => {
@@ -290,7 +292,7 @@ function AccountRow({ a, canManage }: { a: CarrierAccount; canManage: boolean })
           </p>
         ) : (
           <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ok">
-            <CheckCircle2 size={14} /> Connected · checked {timeAgo(a.last_verified_at).toLowerCase()}
+            <CheckCircle2 size={14} /> Connected · checked {timeAgo(a.last_verified_at, tz).toLowerCase()}
           </p>
         )}
       </div>

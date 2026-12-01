@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { NotificationsButton } from "@/components/shell/Notifications";
 import { toast } from "@/components/shell/Toaster";
+import { useTimeZone } from "@/components/TimeZone";
 import { AgentOrb, Avatar, Button, CompanyMark, Eyebrow, RiskMeter, StatusPill } from "@/components/ui";
 import type { Customer, Shipment } from "@/lib/api";
 import { conversation, threads } from "@/lib/demo";
@@ -24,6 +25,7 @@ function contextShipment(shipments: Shipment[], company: string) {
 }
 
 export function InboxView({ shipments, customers }: { shipments: Shipment[]; customers: Customer[] }) {
+  const tz = useTimeZone();
   const [tab, setTab] = useState<(typeof tabs)[number]>("Customers");
   const [active, setActive] = useState(threads[1]!.id);
   const [tone, setTone] = useState<(typeof tones)[number]>("Professional");
@@ -32,7 +34,7 @@ export function InboxView({ shipments, customers }: { shipments: Shipment[]; cus
   const thread = threads.find((t) => t.id === active)!;
   const shipment = contextShipment(shipments, thread.company);
   const customer = customers.find((c) => c.name === thread.company) ?? null;
-  const detourEta = shipment?.eta ? fmtTime(new Date(new Date(shipment.eta).getTime() - 31 * 60000).toISOString()) : "3:18 PM";
+  const detourEta = shipment?.eta ? fmtTime(new Date(new Date(shipment.eta).getTime() - 31 * 60000).toISOString(), tz) : "3:18 PM";
   const shown = tab === "AI drafts" ? threads.filter((t) => t.aiDraft) : tab === "Customers" ? threads : [];
 
   const suggestions = [
@@ -208,11 +210,11 @@ export function InboxView({ shipments, customers }: { shipments: Shipment[]; cus
                 <div className="mt-3 space-y-2 rounded-2xl bg-white p-4 text-[14.5px]">
                   <p className="flex justify-between">
                     {shipment.origin_city}, {shipment.origin_region}
-                    <span className="num text-muted">{fmtTime(shipment.pickup_window_start)}</span>
+                    <span className="num text-muted">{fmtTime(shipment.pickup_window_start, tz)}</span>
                   </p>
                   <p className="flex justify-between">
                     {shipment.destination_city}, {shipment.destination_region}
-                    <span className="num text-warn">{fmtTime(shipment.eta)}</span>
+                    <span className="num text-warn">{fmtTime(shipment.eta, tz)}</span>
                   </p>
                 </div>
                 <div className="mt-3 flex items-center justify-between">

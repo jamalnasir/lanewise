@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { toast } from "@/components/shell/Toaster";
+import { useTimeZone } from "@/components/TimeZone";
 import { AgentOrb, Avatar, CompanyMark, RiskMeter, StatusPill } from "@/components/ui";
 import type { Shipment } from "@/lib/api";
 import { fmtInt, fmtTime, fmtWindow } from "@/lib/format";
@@ -37,6 +38,7 @@ function SortHead({ children }: { children: React.ReactNode }) {
 }
 
 export function ShipmentsTable({ items }: { items: Shipment[] }) {
+  const tz = useTimeZone();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const all = items.length > 0 && selected.size === items.length;
   const toggle = (id: string) =>
@@ -126,9 +128,9 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
                     <StatusPill {...s} />
                   </td>
                   <td className="border-b border-line py-4 pr-4">
-                    <p className={clsx("num font-medium", late ? "text-bad" : risky ? "text-warn" : "")}>{fmtTime(s.eta)}</p>
+                    <p className={clsx("num font-medium", late ? "text-bad" : risky ? "text-warn" : "")}>{fmtTime(s.eta, tz)}</p>
                     <p className="num text-[13px] text-muted">
-                      {s.status === "delivered" ? "POD signed" : `Window ${fmtWindow(s.delivery_window_start, s.delivery_window_end)}`}
+                      {s.status === "delivered" ? "POD signed" : `Window ${fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}`}
                     </p>
                   </td>
                   <td className="border-b border-line py-4 pr-4">

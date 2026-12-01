@@ -4,6 +4,7 @@ import { CheckCircle2, Laptop, Smartphone, Tablet } from "lucide-react";
 import { useTransition } from "react";
 
 import { toast } from "@/components/shell/Toaster";
+import { useTimeZone } from "@/components/TimeZone";
 import type { SessionInfo } from "@/lib/api";
 import { deviceName } from "@/lib/events";
 import { timeAgo } from "@/lib/format";
@@ -17,6 +18,7 @@ function DeviceIcon({ ua }: { ua: string }) {
 }
 
 export function SessionList({ sessions }: { sessions: SessionInfo[] }) {
+  const tz = useTimeZone();
   const [pending, start] = useTransition();
   const others = sessions.filter((s) => !s.current).length;
 
@@ -55,8 +57,8 @@ export function SessionList({ sessions }: { sessions: SessionInfo[] }) {
             <div className="flex-1 leading-tight">
               <p className="text-[14.5px] font-medium">{deviceName(s.user_agent)}</p>
               <p className="text-[13px] text-muted">
-                {s.ip || "Unknown network"} · signed in {timeAgo(s.created_at).toLowerCase()} · active{" "}
-                {timeAgo(s.last_used_at).toLowerCase()}
+                {s.ip || "Unknown network"} · signed in {timeAgo(s.created_at, tz).toLowerCase()} · active{" "}
+                {timeAgo(s.last_used_at, tz).toLowerCase()}
               </p>
             </div>
             {s.current ? (

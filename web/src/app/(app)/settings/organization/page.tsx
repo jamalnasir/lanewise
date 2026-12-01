@@ -4,7 +4,9 @@ import Link from "next/link";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { CompanyMark, Eyebrow, Pill } from "@/components/ui";
 import { api, getMe, type Me, type OrgDetail } from "@/lib/api";
+import { fmtDateWith } from "@/lib/format";
 import { isAdmin, roleLabel } from "@/lib/roles";
+import { getTimeZone } from "@/lib/timezone";
 
 import { OrgNameForm } from "./OrgNameForm";
 
@@ -20,6 +22,7 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
 }
 
 export default async function OrganizationPage() {
+  const tz = await getTimeZone();
   let org: OrgDetail;
   let me: Me;
   try {
@@ -27,7 +30,7 @@ export default async function OrganizationPage() {
   } catch (e) {
     return <ApiErrorState error={e} />;
   }
-  const created = new Date(org.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const created = fmtDateWith(org.created_at, tz, { month: "long", day: "numeric", year: "numeric" });
 
   return (
     <>

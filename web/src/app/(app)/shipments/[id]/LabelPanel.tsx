@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 
 import { CarrierMark, carrierTrackingLink } from "@/components/carriers";
 import { toast } from "@/components/shell/Toaster";
+import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
 import type { Quote, Rates, Shipment } from "@/lib/api";
 import { fmtTime } from "@/lib/format";
@@ -153,6 +154,7 @@ export function LabelPanel({
   canBuy: boolean;
   customs?: { required: boolean; declared: boolean };
 }) {
+  const tz = useTimeZone();
   const [pending, start] = useTransition();
   const active = !!shipment.label_created_at && !shipment.label_voided_at;
   const trackingLink = shipment.carrier && shipment.tracking_number ? carrierTrackingLink(shipment.carrier, shipment.tracking_number) : null;
@@ -229,8 +231,8 @@ export function LabelPanel({
             </a>
           )}
           <p className="mt-3 text-[12.5px] text-muted">
-            Created {fmtTime(shipment.label_created_at)} ·{" "}
-            {shipment.tracking_checked_at ? `tracking checked ${fmtTime(shipment.tracking_checked_at)}` : "tracking not checked yet"}
+            Created {fmtTime(shipment.label_created_at, tz)} ·{" "}
+            {shipment.tracking_checked_at ? `tracking checked ${fmtTime(shipment.tracking_checked_at, tz)}` : "tracking not checked yet"}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button size="sm" disabled={pending} onClick={() => run(() => refreshTrackingAction(shipment.id), "Tracking updated")}>

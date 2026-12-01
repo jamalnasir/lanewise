@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 
+import { useTimeZone } from "@/components/TimeZone";
+import { fmtDateWith } from "@/lib/format";
+
 /** 30-day on-time line with a dashed target line and a hover tooltip. Pure SVG. */
 export function OnTimeChart({ series, target = 95, start }: { series: number[]; target?: number; start: Date }) {
+  const tz = useTimeZone();
   const [hover, setHover] = useState<number | null>(null);
   const W = 820;
   const H = 230;
@@ -25,8 +29,8 @@ export function OnTimeChart({ series, target = 95, start }: { series: number[]; 
   }
   const area = `${d} L${x(series.length - 1)},${H - pad.b} L${x(0)},${H - pad.b} Z`;
   const day = (i: number) => new Date(start.getTime() + i * 86400000);
-  const fmt = (dt: Date) => dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const fmtLong = (dt: Date) => dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  const fmt = (dt: Date) => fmtDateWith(dt, tz, { month: "short", day: "numeric" });
+  const fmtLong = (dt: Date) => fmtDateWith(dt, tz, { weekday: "short", month: "short", day: "numeric" });
 
   return (
     <div className="relative">

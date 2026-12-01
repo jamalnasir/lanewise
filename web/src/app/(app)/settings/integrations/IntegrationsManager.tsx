@@ -7,6 +7,7 @@ import { useEffect, useState, useTransition, type FormEvent, type ReactNode } fr
 
 import { inputClass, Notice, PasswordInput } from "@/components/forms";
 import { toast } from "@/components/shell/Toaster";
+import { useTimeZone } from "@/components/TimeZone";
 import { Button } from "@/components/ui";
 import type { ShopifyStore, ShopifyStores } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
@@ -200,6 +201,7 @@ function ConnectDialog({
 }
 
 function StoreRow({ s, canManage, canSync }: { s: ShopifyStore; canManage: boolean; canSync: boolean }) {
+  const tz = useTimeZone();
   const [pending, start] = useTransition();
   const run = (fn: () => ReturnType<typeof syncShopifyAction>) =>
     start(async () => {
@@ -226,7 +228,7 @@ function StoreRow({ s, canManage, canSync }: { s: ShopifyStore; canManage: boole
           </p>
         ) : (
           <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ok">
-            <CheckCircle2 size={14} /> Connected · synced {timeAgo(s.last_synced_at).toLowerCase()}
+            <CheckCircle2 size={14} /> Connected · synced {timeAgo(s.last_synced_at, tz).toLowerCase()}
           </p>
         )}
       </div>

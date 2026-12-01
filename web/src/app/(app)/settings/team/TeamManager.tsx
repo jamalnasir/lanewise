@@ -6,9 +6,10 @@ import { useEffect, useState, useTransition } from "react";
 
 import { inputClass } from "@/components/forms";
 import { toast } from "@/components/shell/Toaster";
+import { useTimeZone } from "@/components/TimeZone";
 import { Avatar, Button, Pill } from "@/components/ui";
 import type { AuthEvent, Invitation, Member, Role } from "@/lib/api";
-import { timeAgo, timeUntil } from "@/lib/format";
+import { fmtDateWith, timeAgo, timeUntil } from "@/lib/format";
 import { describeEvent } from "@/lib/events";
 import { ASSIGNABLE_ROLES, ROLES, roleLabel } from "@/lib/roles";
 
@@ -143,6 +144,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
 /* ---------------------------------------------------------------- member row */
 
 function MemberRow({ m, canManage }: { m: Member; canManage: boolean }) {
+  const tz = useTimeZone();
   const [menu, setMenu] = useState(false);
   const { pending, run } = useAction();
   const editable = canManage && !m.is_you && m.role !== "owner";
@@ -188,9 +190,9 @@ function MemberRow({ m, canManage }: { m: Member; canManage: boolean }) {
           <span className="text-[13.5px] text-faint">Off</span>
         )}
       </td>
-      <td className="border-b border-line py-3.5 text-muted">{timeAgo(m.last_active_at)}</td>
+      <td className="border-b border-line py-3.5 text-muted">{timeAgo(m.last_active_at, tz)}</td>
       <td className="border-b border-line py-3.5 text-muted">
-        {new Date(m.joined_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+        {fmtDateWith(m.joined_at, tz, { month: "short", day: "numeric", year: "numeric" })}
       </td>
       <td className="relative border-b border-line py-3.5 pr-4 text-right">
         {editable && (
@@ -281,6 +283,7 @@ export function TeamManager({
   canManage: boolean;
   workspaceName: string;
 }) {
+  const tz = useTimeZone();
   const [inviting, setInviting] = useState(false);
   const counts = Object.fromEntries(ROLES.map((r) => [r.value, members.filter((m) => m.role === r.value).length]));
 
@@ -357,7 +360,7 @@ export function TeamManager({
                   <p className="text-[13.5px]">
                     <span className="font-medium">{e.actor_name ?? e.user_name ?? "Someone"}</span> · {describeEvent(e)}
                   </p>
-                  <p className="text-[12.5px] text-muted">{timeAgo(e.created_at)}</p>
+                  <p className="text-[12.5px] text-muted">{timeAgo(e.created_at, tz)}</p>
                 </div>
               </li>
             ))}

@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, PackageSearch, Undo2 } from "lucide-react";
 import { useState, useTransition, type FormEvent } from "react";
 
 import { inputClass, Notice } from "@/components/forms";
+import { useTimeZone } from "@/components/TimeZone";
 import { Button } from "@/components/ui";
 import type { ReturnLookup, ReturnReason } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
@@ -17,6 +18,7 @@ function Card({ children }: { children: React.ReactNode }) {
 }
 
 export function ReturnForm() {
+  const tz = useTimeZone();
   const [parcel, setParcel] = useState<Parcel | null>(null);
   const [done, setDone] = useState<{ number: string; email: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -118,8 +120,8 @@ export function ReturnForm() {
       <h1 className="mt-1 text-[24px] font-medium tracking-[-0.02em]">Return parcel {info.tracking_number}</h1>
       <p className="mt-1 text-[14px] text-muted">
         Delivered to {info.city}
-        {info.delivered_at ? ` on ${fmtDate(info.delivered_at)}` : ""}
-        {info.window_ends && info.returnable ? ` · returns accepted until ${fmtDate(info.window_ends)}` : ""}
+        {info.delivered_at ? ` on ${fmtDate(info.delivered_at, tz)}` : ""}
+        {info.window_ends && info.returnable ? ` · returns accepted until ${fmtDate(info.window_ends, tz)}` : ""}
       </p>
 
       {!info.returnable ? (

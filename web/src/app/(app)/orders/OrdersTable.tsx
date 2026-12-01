@@ -8,6 +8,7 @@ import { useEffect, useState, useTransition, type FormEvent } from "react";
 
 import { inputClass, Notice } from "@/components/forms";
 import { toast } from "@/components/shell/Toaster";
+import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
 import type { Order } from "@/lib/api";
 import { fmtDate, fmtTime } from "@/lib/format";
@@ -155,6 +156,7 @@ function TrackingCell({ o }: { o: Order }) {
 }
 
 export function OrdersTable({ items, canShip }: { items: Order[]; canShip: boolean }) {
+  const tz = useTimeZone();
   const [shipping, setShipping] = useState<Order | null>(null);
 
   if (items.length === 0) {
@@ -189,7 +191,7 @@ export function OrdersTable({ items, canShip }: { items: Order[]; canShip: boole
                   <td className={clsx(td, "pl-5")}>
                     <p className="font-medium">{o.number}</p>
                     <p className="text-[12.5px] text-muted">
-                      {fmtDate(o.placed_at)} · {fmtTime(o.placed_at)} · {o.store_name}
+                      {fmtDate(o.placed_at, tz)} · {fmtTime(o.placed_at, tz)} · {o.store_name}
                     </p>
                   </td>
                   <td className={td}>

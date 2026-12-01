@@ -3,11 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { authApi } from "@/lib/api";
+import { fmtTime } from "@/lib/format";
+import { getTimeZone } from "@/lib/timezone";
 
 export const metadata = { title: "Dev mailbox" };
 
 /** Local development only: emails the API would have sent (password resets, invitations). */
 export default async function DevMailboxPage() {
+  const tz = await getTimeZone();
   if (process.env.NODE_ENV === "production") notFound();
   const messages = await authApi.devMailbox().catch(() => null);
 
@@ -29,7 +32,7 @@ export default async function DevMailboxPage() {
           <article key={i} className="rounded-2xl bg-panel p-4">
             <p className="text-[13px] text-muted">
               To <span className="font-medium text-ink-2">{m.to}</span> ·{" "}
-              {new Date(m.sent_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+              {fmtTime(m.sent_at, tz)}
             </p>
             <p className="mt-1 text-[15px] font-medium">{m.subject}</p>
             {m.link && (

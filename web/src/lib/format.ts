@@ -1,13 +1,37 @@
-const timeFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
-const dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-const weekdayFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
+/**
+ * Dates and times are shown in the viewer's time zone (`tz`): on the server from the `lw_tz`
+ * cookie (lib/timezone.ts), in client components from useTimeZone() (components/TimeZone.tsx).
+ * Passing it explicitly keeps server-rendered and browser-rendered text identical, whatever time
+ * zone the server itself runs in.
+ */
+const formatters = new Map<string, Intl.DateTimeFormat>();
 
-export const fmtTime = (iso?: string | null) => (iso ? timeFmt.format(new Date(iso)) : "—");
-export const fmtDate = (iso?: string | null) => (iso ? dateFmt.format(new Date(iso)) : "—");
-export const fmtDay = (iso?: string | null) => (iso ? weekdayFmt.format(new Date(iso)) : "—");
+function formatter(tz: string, options: Intl.DateTimeFormatOptions) {
+  const key = `${tz}|${JSON.stringify(options)}`;
+  let f = formatters.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", { ...options, timeZone: tz });
+    formatters.set(key, f);
+  }
+  return f;
+}
 
-export function fmtWindow(start: string, end: string) {
-  return `${fmtTime(start).replace(/ (AM|PM)$/, "")}–${fmtTime(end)}`;
+const TIME: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
+const DATE: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
+const DAY: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric" };
+
+export const fmtTime = (iso: string | null | undefined, tz: string) =>
+  iso ? formatter(tz, TIME).format(new Date(iso)) : "—";
+export const fmtDate = (iso: string | null | undefined, tz: string) =>
+  iso ? formatter(tz, DATE).format(new Date(iso)) : "—";
+export const fmtDay = (iso: string | null | undefined, tz: string) =>
+  iso ? formatter(tz, DAY).format(new Date(iso)) : "—";
+/** Any other date format, e.g. { month: "long", day: "numeric", year: "numeric" }. */
+export const fmtDateWith = (value: string | Date, tz: string, options: Intl.DateTimeFormatOptions) =>
+  formatter(tz, options).format(typeof value === "string" ? new Date(value) : value);
+
+export function fmtWindow(start: string, end: string, tz: string) {
+  return `${fmtTime(start, tz).replace(/ (AM|PM)$/, "")}–${fmtTime(end, tz)}`;
 }
 
 export const fmtInt = (n: number) => n.toLocaleString("en-US");
@@ -41,20 +65,20 @@ export const initials = (name: string) =>
 
 export const daysAgo = (n: number) => new Date(Date.now() - n * 86400000);
 
-export function greeting(d = new Date()) {
-  const h = d.getHours();
+export function greeting(tz: string, d = new Date()) {
+  const h = Number(formatter(tz, { hour: "numeric", hourCycle: "h23" }).format(d));
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
 /** "Now", "12 min ago", "3 h ago", "Yesterday", "Nov 28". */
-export function timeAgo(iso?: string | null) {
+export function timeAgo(iso: string | null | undefined, tz: string) {
   if (!iso) return "Never";
   const diff = (Date.now() - new Date(iso).getTime()) / 1000;
   if (diff < 90) return "Now";
   if (diff < 3600) return `${Math.round(diff / 60)} min ago`;
   if (diff < 86400) return `${Math.round(diff / 3600)} h ago`;
   if (diff < 172800) return "Yesterday";
-  return dateFmt.format(new Date(iso));
+  return fmtDate(iso, tz);
 }
 
 /** "in 6 days" / "in 3 h" / "expired". */

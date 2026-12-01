@@ -8,6 +8,7 @@ import { api, getMe, type AuthEvent, type Me, type Member, type SessionInfo } fr
 import { describeEvent, WARNING_EVENTS } from "@/lib/events";
 import { timeAgo } from "@/lib/format";
 import { isAdmin } from "@/lib/roles";
+import { getTimeZone } from "@/lib/timezone";
 
 import { RequireTwoFactor } from "./RequireTwoFactor";
 import { SessionList } from "./SessionList";
@@ -27,6 +28,7 @@ function Setting({ title, hint, value }: { title: string; hint: string; value: R
 }
 
 export default async function SecurityPage() {
+  const tz = await getTimeZone();
   let me: Me;
   let sessions: SessionInfo[];
   let members: Member[];
@@ -122,7 +124,7 @@ export default async function SecurityPage() {
                     <p className="text-[14px] font-medium">{describeEvent(e)}</p>
                     <p className="text-[12.5px] text-muted">
                       {e.actor_name ?? e.user_name ?? (typeof e.detail.email === "string" ? e.detail.email : "Unknown")} ·{" "}
-                      {timeAgo(e.created_at)}
+                      {timeAgo(e.created_at, tz)}
                       {e.ip ? ` · ${e.ip}` : ""}
                     </p>
                   </div>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTransition } from "react";
 
 import { toast } from "@/components/shell/Toaster";
+import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
 import type { ReturnRequest } from "@/lib/api";
 import { fmtDate, fmtTime } from "@/lib/format";
@@ -69,6 +70,7 @@ function Actions({ r }: { r: ReturnRequest }) {
 }
 
 export function ReturnsTable({ items, canManage }: { items: ReturnRequest[]; canManage: boolean }) {
+  const tz = useTimeZone();
   if (items.length === 0) {
     return (
       <div className="rounded-3xl bg-panel px-8 py-14 text-center">
@@ -106,7 +108,7 @@ export function ReturnsTable({ items, canManage }: { items: ReturnRequest[]; can
                 <td className={clsx(td, "pl-5")}>
                   <p className="font-medium whitespace-nowrap">{r.number}</p>
                   <p className="text-[12.5px] text-muted">
-                    {fmtDate(r.created_at)} · {fmtTime(r.created_at)} · {r.requested_by === "buyer" ? "by buyer" : "by your team"}
+                    {fmtDate(r.created_at, tz)} · {fmtTime(r.created_at, tz)} · {r.requested_by === "buyer" ? "by buyer" : "by your team"}
                   </p>
                 </td>
                 <td className={td}>

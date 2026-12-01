@@ -4,7 +4,9 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { Toaster } from "@/components/shell/Toaster";
+import { TimeZoneProvider } from "@/components/TimeZone";
 import { BRAND } from "@/lib/config";
+import { getTimeZone } from "@/lib/timezone";
 
 import "./globals.css";
 
@@ -13,12 +15,15 @@ export const metadata: Metadata = {
   description: "Shipping and logistics operations platform",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const tz = await getTimeZone();
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
-        {children}
-        <Toaster />
+        <TimeZoneProvider value={tz}>
+          {children}
+          <Toaster />
+        </TimeZoneProvider>
       </body>
     </html>
   );

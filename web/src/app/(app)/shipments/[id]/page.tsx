@@ -8,6 +8,7 @@ import { CompanyMark, Eyebrow, Panel, StatusPill } from "@/components/ui";
 import { api, ApiError, getMe, type Me, type Shipment, type ShipmentCustoms, type ShipmentReturns } from "@/lib/api";
 import { fmtDay, fmtInt, fmtTime, fmtWindow } from "@/lib/format";
 import { canOperate } from "@/lib/roles";
+import { getTimeZone } from "@/lib/timezone";
 
 import { CustomsPanel } from "./CustomsPanel";
 import { LabelPanel } from "./LabelPanel";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   }
 }
 
-function Stop({
+async function Stop({
   kind,
   name,
   lines,
@@ -35,6 +36,7 @@ function Stop({
   windowStart: string;
   windowEnd: string;
 }) {
+  const tz = await getTimeZone();
   const Icon = kind === "Pickup" ? Warehouse : MapPin;
   return (
     <div className="rounded-2xl bg-white p-4 shadow-card">
@@ -48,13 +50,14 @@ function Stop({
         </p>
       ))}
       <p className="num mt-2 text-[13px] text-muted">
-        {fmtDay(windowStart)} · {fmtWindow(windowStart, windowEnd)}
+        {fmtDay(windowStart, tz)} · {fmtWindow(windowStart, windowEnd, tz)}
       </p>
     </div>
   );
 }
 
 export default async function ShipmentPage({ params }: { params: Promise<{ id: string }> }) {
+  const tz = await getTimeZone();
   const { id } = await params;
   let s: Shipment;
   let me: Me;
@@ -104,7 +107,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
               {s.eta && (
                 <div className="text-right leading-tight">
                   <p className="eyebrow">ETA</p>
-                  <p className="num text-[20px]">{fmtTime(s.eta)}</p>
+                  <p className="num text-[20px]">{fmtTime(s.eta, tz)}</p>
                 </div>
               )}
             </div>
@@ -172,7 +175,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
                   />
                   <p className="text-[14.5px] font-medium">{e.description}</p>
                   <p className="num text-[13px] text-muted">
-                    {fmtDay(e.occurred_at)} · {fmtTime(e.occurred_at)}
+                    {fmtDay(e.occurred_at, tz)} · {fmtTime(e.occurred_at, tz)}
                     {e.location ? ` · ${e.location}` : ""}
                   </p>
                 </li>
