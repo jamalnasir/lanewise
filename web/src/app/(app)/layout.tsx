@@ -7,10 +7,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // Redirects to /login when the session has ended (see lib/api.ts).
   const me = await getMe();
   // Badge counts; a failed lookup just hides the badges.
-  const [exceptions, orders, returns] = await Promise.allSettled([
+  const [exceptions, orders, returns, suggestions] = await Promise.allSettled([
     api.exceptions(),
     api.orders({ status: "open", limit: 1 }),
     api.returns({ status: "requested", limit: 1 }),
+    api.suggestions({ status: "open", limit: 1 }),
   ]);
   const counts: SidebarCounts | null =
     exceptions.status === "fulfilled"
@@ -18,6 +19,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           exceptions: exceptions.value.counts.critical + exceptions.value.counts.high,
           orders: orders.status === "fulfilled" ? orders.value.counts.open : 0,
           returns: returns.status === "fulfilled" ? returns.value.counts.requested : 0,
+          agents: suggestions.status === "fulfilled" ? suggestions.value.open : 0,
         }
       : null;
   return (

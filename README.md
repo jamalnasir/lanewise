@@ -173,6 +173,29 @@ with `ROUTING_URL` empty, maps draw straight lines. Routes are cached (Redis) fo
   vehicle papers (PDF or photo, up to 10 MB), mark them verified, and find the shipping labels
   and commercial invoices Lanewise generated.
 
+## AI agents
+
+Four agents watch the data and suggest actions; nothing changes until someone approves:
+**Dispatch** (a driver and truck for loads picking up within 24 hours with no driver),
+**Customer** (an update email when a load is 30+ min late or a delivery fails; you can edit it
+before sending), **Fleet** (book a truck into the shop when service is due; expiring driver
+papers) and **Ops briefing** (a summary of the exceptions list). The worker runs them every 15
+minutes, or press **Run agents now** on the AI agents page. Suggestions also appear on Dispatch
+and under the bell.
+
+**Settings → AI & automation** (owners and admins) switches the engine:
+
+- **Rules**: templates and a fixed ranking. Free, instant, no data leaves Lanewise. The default.
+- **LLM**: a model writes the suggestions and emails and picks the driver from the shortlist the
+  rules have already checked. Its answer is validated; on any error, an invalid answer or the
+  monthly call limit, rules write that suggestion instead and it says why.
+
+Each agent can follow the default or be set to rules or LLM on its own. Providers: **Anthropic
+Claude** (Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2, through the official SDK), **OpenAI**,
+**Google Gemini**, and any **OpenAI-compatible** server (Ollama, Azure OpenAI, Mistral, Groq,
+vLLM) by base URL. Enter the API key there: it's tested before it's saved, stored encrypted and
+never shown again. Usage (calls and tokens) is counted per month.
+
 ## Shopify orders
 
 An owner or admin connects a store in **Settings → Integrations**:
@@ -234,4 +257,4 @@ shipments, customers, counts, the create-shipment flow, rate shopping, carrier a
 label purchase/void/download, customs declarations and commercial invoices, carrier tracking and tracking webhooks.
 
 Sample content in `web/src/lib/demo.ts`, each labelled with the backend module that will own it:
-AI agent recommendations, conversations, route plans and the driver timeline.
+conversations and the driver timeline.

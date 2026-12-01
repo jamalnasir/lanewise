@@ -19,6 +19,7 @@ dependencies = [
   "redis>=5.2",
   "pillow>=11",
   "boto3>=1.35",
+  "anthropic>=1",
 ]
 
 [project.optional-dependencies]

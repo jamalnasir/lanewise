@@ -70,6 +70,14 @@ export type Analytics = S["AnalyticsOut"];
 export type DocumentsPage = S["DocumentsOut"];
 export type DocumentItem = S["DocumentOut"];
 export type DocumentIn = S["DocumentIn"];
+export type AISettings = S["AISettingsOut"];
+export type AISettingsIn = S["AISettingsIn"];
+export type AITest = S["TestOut"];
+export type AgentsPage = S["AgentsOut"];
+export type AgentInfo = S["AgentOut"];
+export type Suggestion = S["SuggestionOut"];
+export type SuggestionsPage = S["SuggestionsOut"];
+export type AgentRun = S["RunOut"];
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
@@ -222,6 +230,19 @@ export const api = {
   uploadDocument: (body: DocumentIn) => request<DocumentItem>("/v1/documents", json("POST", body)),
   updateDocument: (id: string, body: S["DocumentPatch"]) => request<void>(`/v1/documents/${id}`, json("PATCH", body)),
   deleteDocument: (id: string) => request<void>(`/v1/documents/${id}`, json("DELETE")),
+  // AI agents
+  aiSettings: () => request<AISettings>("/v1/ai/settings"),
+  saveAiSettings: (body: AISettingsIn) => request<AISettings>("/v1/ai/settings", json("PUT", body)),
+  testAiSettings: (body: S["TestIn"]) => request<AITest>("/v1/ai/settings/test", json("POST", body)),
+  agents: () => request<AgentsPage>("/v1/agents"),
+  suggestions: (params: { agent?: string; status?: "open" | "resolved" | "all"; limit?: number } = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
+    return request<SuggestionsPage>(`/v1/agents/suggestions?${qs}`);
+  },
+  runAgents: (agent?: string) => request<AgentRun>(`/v1/agents/run${agent ? `?agent=${agent}` : ""}`, json("POST")),
+  approveSuggestion: (id: string, body?: { subject?: string; body?: string }) =>
+    request<Suggestion>(`/v1/agents/suggestions/${id}/approve`, json("POST", body ?? {})),
+  dismissSuggestion: (id: string) => request<Suggestion>(`/v1/agents/suggestions/${id}/dismiss`, json("POST")),
   // Returns
   returns: (params: { status?: string; limit?: number } = {}) => {
     const qs = new URLSearchParams();

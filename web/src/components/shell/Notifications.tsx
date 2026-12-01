@@ -1,30 +1,28 @@
 "use client";
 
 import clsx from "clsx";
-import { Bell, Building2, Info, Send, Wrench, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Bell, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState, useTransition } from "react";
 
-import { AgentOrb } from "@/components/ui";
-import { notifications as seed, type Notice } from "@/lib/demo";
+import { SuggestionCard } from "@/components/agents/SuggestionCard";
+import type { Suggestion } from "@/lib/api";
 
+import { openSuggestionsAction } from "@/app/(app)/agents/actions";
 
-const tabs = ["All", "Approvals", "Mentions", "System"] as const;
+const tabs = ["All", "Approvals", "Updates"] as const;
 
-function KindIcon({ kind }: { kind: Notice["kind"] }) {
-  if (kind === "ai") return <AgentOrb size={40} />;
-  const map = {
-    dispatch: { icon: <Send size={18} />, cls: "bg-ink text-white" },
-    customer: { icon: <Building2 size={18} />, cls: "bg-[#16a34a] text-white" },
-    fleet: { icon: <Wrench size={18} />, cls: "bg-[#f59e0b] text-white" },
-  } as const;
-  const m = map[kind];
-  return <span className={clsx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", m.cls)}>{m.icon}</span>;
-}
-
+/** The agents' open suggestions: approvals (actions) and updates (briefings, reminders). */
 export function NotificationsButton() {
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState(seed);
+  const [items, setItems] = useState<Suggestion[] | null>(null);
   const [tab, setTab] = useState<(typeof tabs)[number]>("All");
+  const [loading, start] = useTransition();
+
+  const show = () => {
+    setOpen(true);
+    start(async () => setItems(await openSuggestionsAction()));
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -33,17 +31,16 @@ export function NotificationsButton() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const approvals = items.filter((n) => n.needsApproval);
-  const shown = tab === "Approvals" ? approvals : tab === "All" ? items : [];
-  const needs = shown.filter((n) => n.needsApproval);
-  const earlier = shown.filter((n) => !n.needsApproval);
-
-  const hide = (id: string) => setItems((prev) => prev.filter((n) => n.id !== id));
+  const all = items ?? [];
+  const approvals = all.filter((n) => n.action && "type" in n.action);
+  const updates = all.filter((n) => !(n.action && "type" in n.action));
+  const shown = tab === "Approvals" ? approvals : tab === "Updates" ? updates : all;
+  const done = (id: string) => setItems((prev) => (prev ?? []).filter((n) => n.id !== id));
 
   return (
     <>
       <button
-        onClick={() => setOpen(true)}
+        onClick={show}
         className="relative flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-white text-ink hover:bg-panel"
         aria-label="Notifications"
       >
@@ -57,22 +54,14 @@ export function NotificationsButton() {
             <header className="flex items-start justify-between px-7 pt-7">
               <div>
                 <h2 className="text-[26px] font-medium tracking-[-0.02em]">Notifications</h2>
-                <p className="mt-0.5 text-[14px] text-muted">Preview with sample notifications</p>
+                <p className="mt-0.5 text-[14px] text-muted">What the AI agents suggest right now</p>
               </div>
-              <div className="flex shrink-0 items-center gap-1 text-[14px]">
-                <button
-                  className="rounded-full px-3 py-2 whitespace-nowrap text-ink-2 hover:bg-panel"
-                  onClick={() => setItems((p) => p.map((n) => ({ ...n, unread: false })))}
-                >
-                  Mark all read
-                </button>
-                <button className="rounded-full p-2 text-ink-2 hover:bg-panel" aria-label="Close" onClick={() => setOpen(false)}>
-                  <X size={20} />
-                </button>
-              </div>
+              <button className="rounded-full p-2 text-ink-2 hover:bg-panel" aria-label="Close" onClick={() => setOpen(false)}>
+                <X size={20} />
+              </button>
             </header>
 
-            <div className="mx-7 mt-5 grid grid-cols-4 rounded-full bg-panel p-1 text-[14px]">
+            <div className="mx-7 mt-5 grid grid-cols-3 rounded-full bg-panel p-1 text-[14px]">
               {tabs.map((t) => (
                 <button
                   key={t}
@@ -80,57 +69,28 @@ export function NotificationsButton() {
                   className={clsx("rounded-full py-2", tab === t ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}
                 >
                   {t}
-                  {t === "Approvals" && ` · ${approvals.length}`}
+                  {t === "Approvals" && items && ` · ${approvals.length}`}
                 </button>
               ))}
             </div>
 
-            <div className="flex-1 space-y-3 overflow-y-auto px-5 pt-5 pb-6">
-              <p className="flex gap-2 rounded-2xl bg-panel px-4 py-3 text-[13px] text-ink-2">
-                <Info size={15} className="mt-0.5 shrink-0 text-brand" />
-                Real alerts (delays, exceptions, carrier and store problems) aren&apos;t connected yet. These are examples.
-              </p>
-              {needs.length > 0 && <p className="eyebrow px-2">Needs you</p>}
-              {needs.map((n) => (
-                <article key={n.id} className="rounded-2xl ai-surface p-4">
-                  <div className="flex gap-3.5">
-                    <KindIcon kind={n.kind} />
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between text-[13.5px] text-muted">
-                        <span className="font-medium text-ink-2">{n.source}</span>
-                        <span className="flex items-center gap-2">
-                          {n.at}
-                          {n.unread && <span className="h-2 w-2 rounded-full bg-brand" />}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[15px] leading-snug text-ink">{n.text}</p>
-                      <div className="mt-3.5 flex gap-2">
-                        <button disabled title="Available once agents are connected" className="inline-flex h-10 cursor-not-allowed items-center rounded-full bg-ink/30 px-5 text-[14px] font-medium text-white">
-                          Approve
-                        </button>
-                        <button onClick={() => hide(n.id)} className="h-10 rounded-full border border-line-strong bg-white px-5 text-[14px] font-medium hover:bg-panel">
-                          Hide
-                        </button>
-                      </div>
-                    </div>
+            <div className="flex-1 space-y-3 overflow-y-auto bg-white px-5 pt-5 pb-6">
+              {items === null || (loading && all.length === 0) ? (
+                <p className="px-2 pt-6 text-center text-[14px] text-muted">Loading…</p>
+              ) : (
+                shown.map((s) => (
+                  <div key={s.id} className="rounded-2xl bg-panel p-1">
+                    <SuggestionCard s={s} canAct compact onDone={done} />
                   </div>
-                </article>
-              ))}
-              {earlier.length > 0 && <p className="eyebrow px-2 pt-3">Earlier today</p>}
-              {earlier.map((n) => (
-                <article key={n.id} className="flex gap-3.5 rounded-2xl bg-panel p-4">
-                  <KindIcon kind={n.kind} />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between text-[13.5px] text-muted">
-                      <span className="font-medium text-ink-2">{n.source}</span>
-                      <span className="num">{n.at}</span>
-                    </div>
-                    <p className="mt-1 text-[15px] leading-snug">{n.text}</p>
-                  </div>
-                </article>
-              ))}
-              {shown.length === 0 && <p className="px-2 pt-6 text-center text-[14px] text-muted">Nothing here yet.</p>}
+                ))
+              )}
+              {items !== null && !loading && shown.length === 0 && <p className="px-2 pt-6 text-center text-[14px] text-muted">Nothing needs you right now.</p>}
             </div>
+            <footer className="border-t border-line px-7 py-4 text-[14px]">
+              <Link href="/agents" onClick={() => setOpen(false)} className="font-medium text-brand hover:underline">
+                Open AI agents
+              </Link>
+            </footer>
           </aside>
           <style>{`@keyframes panel-in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}`}</style>
         </div>

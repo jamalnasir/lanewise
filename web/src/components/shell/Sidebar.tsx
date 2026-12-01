@@ -30,7 +30,7 @@ import { BRAND } from "@/lib/config";
 import { ProfileMenu, type ProfileMenuProps } from "./ProfileMenu";
 
 /** Live counts shown as badges: open exceptions, orders to ship, return requests to review. */
-export type SidebarCounts = { exceptions: number; orders: number; returns: number };
+export type SidebarCounts = { exceptions: number; orders: number; returns: number; agents: number };
 
 type Item = { href: string; label: string; icon: LucideIcon; badgeKey?: keyof SidebarCounts; badgeTone?: "bad" | "dark"; planned?: boolean };
 
@@ -60,7 +60,7 @@ const sections: { title: string; items: Item[] }[] = [
   {
     title: "Intelligence",
     items: [
-      { href: "/agents", label: "AI agents", icon: Sparkles, planned: true },
+      { href: "/agents", label: "AI agents", icon: Sparkles, badgeKey: "agents", badgeTone: "dark" },
       { href: "/analytics", label: "Analytics", icon: BarChart3 },
       { href: "/documents", label: "Documents", icon: FileText },
     ],

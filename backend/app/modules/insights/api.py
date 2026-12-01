@@ -73,7 +73,14 @@ async def exceptions(
     tenant: TenantContext = Depends(get_tenant),
     session: AsyncSession = Depends(get_tenant_session),
 ):
-    t = tenant.tenant_id
+    out = await collect_exceptions(session, tenant.tenant_id)
+    if severity is not None:
+        out.items = [e for e in out.items if e.severity == severity]
+    return out
+
+
+async def collect_exceptions(session: AsyncSession, t: uuid.UUID) -> ExceptionsOut:
+    """Everything that needs a person, most severe first (also read by the AI agents)."""
     now = utcnow()
     today = now.date()
     items: list[ExceptionOut] = []
@@ -259,7 +266,7 @@ async def exceptions(
     for e in items:
         setattr(counts, e.severity, getattr(counts, e.severity) + 1)
     return ExceptionsOut(
-        items=[e for e in items if severity is None or e.severity == severity],
+        items=items,
         counts=counts,
         by_kind=dict(Counter(e.kind for e in items)),
         late_minutes_total=late_total,

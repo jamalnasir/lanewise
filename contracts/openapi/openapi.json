@@ -4651,10 +4651,593 @@
           }
         }
       }
+    },
+    "/v1/ai/settings": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Get Ai Settings",
+        "operationId": "get_ai_settings_v1_ai_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AISettingsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Put Ai Settings",
+        "description": "Saves the engine and provider. A new key (or a new provider or model while the LLM is\nin use) is tested first, and nothing is saved unless the test works.",
+        "operationId": "put_ai_settings_v1_ai_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AISettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AISettingsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/ai/settings/test": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Test Ai Settings",
+        "description": "Tries the given provider setup (or the saved one) without saving it. The saved key is\nused when no key is given and the provider is unchanged.",
+        "operationId": "test_ai_settings_v1_ai_settings_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/agents": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "List Agents",
+        "operationId": "list_agents_v1_agents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/agents/suggestions": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "List Suggestions",
+        "operationId": "list_suggestions_v1_agents_suggestions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "dispatch",
+                    "customer",
+                    "fleet",
+                    "briefing"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "resolved",
+                "all"
+              ],
+              "type": "string",
+              "default": "open",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents/run": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Run Agents",
+        "description": "Runs the enabled agents now (the worker also runs them every 15 minutes).",
+        "operationId": "run_agents_v1_agents_run_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "dispatch",
+                    "customer",
+                    "fleet",
+                    "briefing"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents/suggestions/{suggestion_id}/approve": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Approve Suggestion",
+        "description": "Carries out the suggestion: assigns the driver, sends the email, or books the truck in.",
+        "operationId": "approve_suggestion_v1_agents_suggestions__suggestion_id__approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "suggestion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Suggestion Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ApproveIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents/suggestions/{suggestion_id}/dismiss": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Dismiss Suggestion",
+        "operationId": "dismiss_suggestion_v1_agents_suggestions__suggestion_id__dismiss_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "suggestion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Suggestion Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AISettingsIn": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "llm"
+            ],
+            "title": "Engine",
+            "default": "rules"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/Provider",
+            "default": "anthropic"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Model",
+            "default": ""
+          },
+          "base_url": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Base Url",
+            "default": ""
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key",
+            "description": "Leave out to keep the saved key"
+          },
+          "clear_key": {
+            "type": "boolean",
+            "title": "Clear Key",
+            "default": false
+          },
+          "agents": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AgentSettingIn"
+            },
+            "propertyNames": {
+              "enum": [
+                "dispatch",
+                "customer",
+                "fleet",
+                "briefing"
+              ]
+            },
+            "type": "object",
+            "title": "Agents"
+          },
+          "auto_run": {
+            "type": "boolean",
+            "title": "Auto Run",
+            "default": true
+          },
+          "monthly_call_limit": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Monthly Call Limit",
+            "default": 500
+          }
+        },
+        "type": "object",
+        "title": "AISettingsIn"
+      },
+      "AISettingsOut": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "llm"
+            ],
+            "title": "Engine"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "has_key": {
+            "type": "boolean",
+            "title": "Has Key"
+          },
+          "key_hint": {
+            "type": "string",
+            "title": "Key Hint"
+          },
+          "llm_ready": {
+            "type": "boolean",
+            "title": "Llm Ready"
+          },
+          "llm_not_ready_reason": {
+            "type": "string",
+            "title": "Llm Not Ready Reason"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentSettingOut"
+            },
+            "type": "array",
+            "title": "Agents"
+          },
+          "auto_run": {
+            "type": "boolean",
+            "title": "Auto Run"
+          },
+          "monthly_call_limit": {
+            "type": "integer",
+            "title": "Monthly Call Limit"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageOut"
+          },
+          "last_error": {
+            "type": "string",
+            "title": "Last Error"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "providers": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Providers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine",
+          "provider",
+          "model",
+          "base_url",
+          "has_key",
+          "key_hint",
+          "llm_ready",
+          "llm_not_ready_reason",
+          "agents",
+          "auto_run",
+          "monthly_call_limit",
+          "usage",
+          "last_error",
+          "last_run_at",
+          "providers"
+        ],
+        "title": "AISettingsOut",
+        "description": "The API key is never returned; `key_hint` is its last four characters."
+      },
       "AcceptInviteIn": {
         "properties": {
           "token": {
@@ -4728,6 +5311,217 @@
           "postal_code"
         ],
         "title": "AddressIn"
+      },
+      "AgentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "llm"
+            ],
+            "title": "Engine"
+          },
+          "engine_setting": {
+            "type": "string",
+            "enum": [
+              "default",
+              "rules",
+              "llm"
+            ],
+            "title": "Engine Setting"
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "approved_7d": {
+            "type": "integer",
+            "title": "Approved 7D"
+          },
+          "dismissed_7d": {
+            "type": "integer",
+            "title": "Dismissed 7D"
+          },
+          "llm_written_7d": {
+            "type": "integer",
+            "title": "Llm Written 7D"
+          },
+          "last_suggestion_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Suggestion At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "description",
+          "enabled",
+          "engine",
+          "engine_setting",
+          "open",
+          "approved_7d",
+          "dismissed_7d",
+          "llm_written_7d",
+          "last_suggestion_at"
+        ],
+        "title": "AgentOut"
+      },
+      "AgentSettingIn": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "default",
+              "rules",
+              "llm"
+            ],
+            "title": "Engine",
+            "default": "default"
+          }
+        },
+        "type": "object",
+        "title": "AgentSettingIn"
+      },
+      "AgentSettingOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "default",
+              "rules",
+              "llm"
+            ],
+            "title": "Engine",
+            "default": "default"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "effective_engine": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "llm"
+            ],
+            "title": "Effective Engine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "description",
+          "effective_engine"
+        ],
+        "title": "AgentSettingOut"
+      },
+      "AgentsOut": {
+        "properties": {
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentOut"
+            },
+            "type": "array",
+            "title": "Agents"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "llm"
+            ],
+            "title": "Engine"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "llm_ready": {
+            "type": "boolean",
+            "title": "Llm Ready"
+          },
+          "auto_run": {
+            "type": "boolean",
+            "title": "Auto Run"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "last_error": {
+            "type": "string",
+            "title": "Last Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agents",
+          "engine",
+          "provider",
+          "model",
+          "llm_ready",
+          "auto_run",
+          "last_run_at",
+          "last_error"
+        ],
+        "title": "AgentsOut"
       },
       "AnalyticsOut": {
         "properties": {
@@ -4892,6 +5686,37 @@
           "delay_mix"
         ],
         "title": "AnalyticsOut"
+      },
+      "ApproveIn": {
+        "properties": {
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "title": "ApproveIn",
+        "description": "For customer emails: the text as edited before sending."
       },
       "AssignmentIn": {
         "properties": {
@@ -8542,6 +9367,16 @@
         ],
         "title": "PlanSummary"
       },
+      "Provider": {
+        "type": "string",
+        "enum": [
+          "anthropic",
+          "openai",
+          "gemini",
+          "openai_compatible"
+        ],
+        "title": "Provider"
+      },
       "PublicReturnIn": {
         "properties": {
           "tracking_number": {
@@ -9169,6 +10004,42 @@
           "enabled"
         ],
         "title": "RoutesOut"
+      },
+      "RunOut": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "expired": {
+            "type": "integer",
+            "title": "Expired"
+          },
+          "llm_calls": {
+            "type": "integer",
+            "title": "Llm Calls"
+          },
+          "fallbacks": {
+            "type": "integer",
+            "title": "Fallbacks"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "expired",
+          "llm_calls",
+          "fallbacks",
+          "errors"
+        ],
+        "title": "RunOut"
       },
       "SessionOut": {
         "properties": {
@@ -10506,6 +11377,141 @@
         ],
         "title": "StopsIn"
       },
+      "SuggestionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "agent_label": {
+            "type": "string",
+            "title": "Agent Label"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "impact": {
+            "type": "string",
+            "title": "Impact"
+          },
+          "action": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Action"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SuggestionStatus"
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "resolved_by": {
+            "type": "string",
+            "title": "Resolved By"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "agent",
+          "agent_label",
+          "kind",
+          "title",
+          "body",
+          "impact",
+          "action",
+          "status",
+          "engine",
+          "model",
+          "note",
+          "href",
+          "ref",
+          "resolved_by",
+          "resolved_at",
+          "created_at"
+        ],
+        "title": "SuggestionOut"
+      },
+      "SuggestionStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "approved",
+          "dismissed",
+          "failed",
+          "expired"
+        ],
+        "title": "SuggestionStatus"
+      },
+      "SuggestionsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "open"
+        ],
+        "title": "SuggestionsOut"
+      },
       "SwitchIn": {
         "properties": {
           "tenant_id": {
@@ -10546,6 +11552,81 @@
           "store"
         ],
         "title": "SyncOut"
+      },
+      "TestIn": {
+        "properties": {
+          "provider": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Provider"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          }
+        },
+        "type": "object",
+        "title": "TestIn"
+      },
+      "TestOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "title": "Latency Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "message",
+          "latency_ms"
+        ],
+        "title": "TestOut"
       },
       "TokenOut": {
         "properties": {
@@ -10711,6 +11792,34 @@
           "required_by"
         ],
         "title": "TwoFactorStatusOut"
+      },
+      "UsageOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "llm_calls": {
+            "type": "integer",
+            "title": "Llm Calls"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "llm_calls",
+          "input_tokens",
+          "output_tokens"
+        ],
+        "title": "UsageOut"
       },
       "UserOut": {
         "properties": {

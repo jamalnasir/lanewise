@@ -7,6 +7,7 @@ TenantBase.metadata  -> migrations/tenant  (applied to every company database)
 from app.core.db import ControlBase, TenantBase
 from app.core.idempotency import IdempotencyRecord
 from app.core.outbox import OutboxEvent
+from app.modules.ai.models import AgentSuggestion, AISettings
 from app.modules.carriers.models import CarrierAccount
 from app.modules.crm.models import Contact, Customer
 from app.modules.customs.models import CustomsDeclaration, CustomsItemRow
@@ -42,6 +43,8 @@ CONTROL_MODELS = [
     User,
 ]
 TENANT_MODELS = [
+    AISettings,
+    AgentSuggestion,
     CarrierAccount,
     ChannelOrder,
     Contact,

@@ -89,13 +89,41 @@ async def sync_shopify_once() -> int:
     return total
 
 
-TRACKING_CHECK_SECONDS = 300  # how often to look for shipments due a tracking refresh
+async def run_agents_once() -> int:
+    """Runs the AI agents for every company that has automatic runs on."""
+    from app.modules.ai import agents
+    from app.modules.identity.models import Organization
+
+    async with control_sessionmaker()() as control:
+        rows = (
+            await control.execute(
+                select(TenantDatabase.db_name, TenantDatabase.tenant_id, Organization.name)
+                .join(Organization, Organization.id == TenantDatabase.tenant_id)
+                .where(TenantDatabase.status == TenantDbStatus.ACTIVE)
+            )
+        ).all()
+    total = 0
+    for db_name, tenant_id, company in rows:
+        try:
+            async with open_tenant_session(db_name) as session:
+                if (await agents.get_settings_row(session, tenant_id)).auto_run:
+                    total += (await agents.run(session, tenant_id, company)).created
+                else:
+                    await session.commit()
+        except Exception:  # one company's failure must not stop the others
+            log.exception("agent run failed for %s", db_name)
+    return total
+
+
+TRACKING_CHECK_SECONDS = 300
+AGENTS_CHECK_SECONDS = 900  # 15 minutes  # how often to look for shipments due a tracking refresh
 
 
 async def main() -> None:
     logging.basicConfig(level=logging.INFO)
     platform.apply()  # before any outbound TLS connection is created
     last_tracking = 0.0
+    last_agents = 0.0
     loop = asyncio.get_running_loop()
     while True:
         if loop.time() - last_tracking >= TRACKING_CHECK_SECONDS:
@@ -106,6 +134,11 @@ async def main() -> None:
             imported = await sync_shopify_once()
             if imported:
                 log.info("imported %d Shopify orders", imported)
+        if loop.time() - last_agents >= AGENTS_CHECK_SECONDS:
+            last_agents = loop.time()
+            made = await run_agents_once()
+            if made:
+                log.info("agents made %d suggestions", made)
         if await relay_once() == 0:
             await asyncio.sleep(1)
 

@@ -1407,10 +1407,228 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ai Settings */
+        get: operations["get_ai_settings_v1_ai_settings_get"];
+        /**
+         * Put Ai Settings
+         * @description Saves the engine and provider. A new key (or a new provider or model while the LLM is
+         *     in use) is tested first, and nothing is saved unless the test works.
+         */
+        put: operations["put_ai_settings_v1_ai_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/settings/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Ai Settings
+         * @description Tries the given provider setup (or the saved one) without saving it. The saved key is
+         *     used when no key is given and the provider is unchanged.
+         */
+        post: operations["test_ai_settings_v1_ai_settings_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Agents */
+        get: operations["list_agents_v1_agents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Suggestions */
+        get: operations["list_suggestions_v1_agents_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Agents
+         * @description Runs the enabled agents now (the worker also runs them every 15 minutes).
+         */
+        post: operations["run_agents_v1_agents_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/suggestions/{suggestion_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Suggestion
+         * @description Carries out the suggestion: assigns the driver, sends the email, or books the truck in.
+         */
+        post: operations["approve_suggestion_v1_agents_suggestions__suggestion_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/suggestions/{suggestion_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Suggestion */
+        post: operations["dismiss_suggestion_v1_agents_suggestions__suggestion_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AISettingsIn */
+        AISettingsIn: {
+            /**
+             * Engine
+             * @default rules
+             * @enum {string}
+             */
+            engine: "rules" | "llm";
+            /** @default anthropic */
+            provider: components["schemas"]["Provider"];
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /**
+             * Base Url
+             * @default
+             */
+            base_url: string;
+            /**
+             * Api Key
+             * @description Leave out to keep the saved key
+             */
+            api_key?: string | null;
+            /**
+             * Clear Key
+             * @default false
+             */
+            clear_key: boolean;
+            /** Agents */
+            agents?: {
+                [key: string]: components["schemas"]["AgentSettingIn"];
+            };
+            /**
+             * Auto Run
+             * @default true
+             */
+            auto_run: boolean;
+            /**
+             * Monthly Call Limit
+             * @default 500
+             */
+            monthly_call_limit: number;
+        };
+        /**
+         * AISettingsOut
+         * @description The API key is never returned; `key_hint` is its last four characters.
+         */
+        AISettingsOut: {
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "rules" | "llm";
+            provider: components["schemas"]["Provider"];
+            /** Model */
+            model: string;
+            /** Base Url */
+            base_url: string;
+            /** Has Key */
+            has_key: boolean;
+            /** Key Hint */
+            key_hint: string;
+            /** Llm Ready */
+            llm_ready: boolean;
+            /** Llm Not Ready Reason */
+            llm_not_ready_reason: string;
+            /** Agents */
+            agents: components["schemas"]["AgentSettingOut"][];
+            /** Auto Run */
+            auto_run: boolean;
+            /** Monthly Call Limit */
+            monthly_call_limit: number;
+            usage: components["schemas"]["UsageOut"];
+            /** Last Error */
+            last_error: string;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Providers */
+            providers: {
+                [key: string]: unknown;
+            }[];
+        };
         /** AcceptInviteIn */
         AcceptInviteIn: {
             /** Token */
@@ -1435,6 +1653,98 @@ export interface components {
              * @default US
              */
             country: string;
+        };
+        /** AgentOut */
+        AgentOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "rules" | "llm";
+            /**
+             * Engine Setting
+             * @enum {string}
+             */
+            engine_setting: "default" | "rules" | "llm";
+            /** Open */
+            open: number;
+            /** Approved 7D */
+            approved_7d: number;
+            /** Dismissed 7D */
+            dismissed_7d: number;
+            /** Llm Written 7D */
+            llm_written_7d: number;
+            /** Last Suggestion At */
+            last_suggestion_at: string | null;
+        };
+        /** AgentSettingIn */
+        AgentSettingIn: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Engine
+             * @default default
+             * @enum {string}
+             */
+            engine: "default" | "rules" | "llm";
+        };
+        /** AgentSettingOut */
+        AgentSettingOut: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Engine
+             * @default default
+             * @enum {string}
+             */
+            engine: "default" | "rules" | "llm";
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /**
+             * Effective Engine
+             * @enum {string}
+             */
+            effective_engine: "rules" | "llm";
+        };
+        /** AgentsOut */
+        AgentsOut: {
+            /** Agents */
+            agents: components["schemas"]["AgentOut"][];
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "rules" | "llm";
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Llm Ready */
+            llm_ready: boolean;
+            /** Auto Run */
+            auto_run: boolean;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Last Error */
+            last_error: string;
         };
         /** AnalyticsOut */
         AnalyticsOut: {
@@ -1482,6 +1792,16 @@ export interface components {
             delay_mix: {
                 [key: string]: number;
             };
+        };
+        /**
+         * ApproveIn
+         * @description For customer emails: the text as edited before sending.
+         */
+        ApproveIn: {
+            /** Subject */
+            subject?: string | null;
+            /** Body */
+            body?: string | null;
         };
         /** AssignmentIn */
         AssignmentIn: {
@@ -2941,6 +3261,11 @@ export interface components {
             /** Has Proposal */
             has_proposal: boolean;
         };
+        /**
+         * Provider
+         * @enum {string}
+         */
+        Provider: "anthropic" | "openai" | "gemini" | "openai_compatible";
         /** PublicReturnIn */
         PublicReturnIn: {
             /** Tracking Number */
@@ -3184,6 +3509,19 @@ export interface components {
             routes: (components["schemas"]["RouteOut"] | null)[];
             /** Enabled */
             enabled: boolean;
+        };
+        /** RunOut */
+        RunOut: {
+            /** Created */
+            created: number;
+            /** Expired */
+            expired: number;
+            /** Llm Calls */
+            llm_calls: number;
+            /** Fallbacks */
+            fallbacks: number;
+            /** Errors */
+            errors: string[];
         };
         /** SessionOut */
         SessionOut: {
@@ -3746,6 +4084,62 @@ export interface components {
             /** Stops */
             stops: components["schemas"]["app__modules__routeplans__api__StopIn"][];
         };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Agent */
+            agent: string;
+            /** Agent Label */
+            agent_label: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Impact */
+            impact: string;
+            /** Action */
+            action: {
+                [key: string]: unknown;
+            };
+            status: components["schemas"]["SuggestionStatus"];
+            /** Engine */
+            engine: string;
+            /** Model */
+            model: string;
+            /** Note */
+            note: string;
+            /** Href */
+            href: string;
+            /** Ref */
+            ref: string;
+            /** Resolved By */
+            resolved_by: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * SuggestionStatus
+         * @enum {string}
+         */
+        SuggestionStatus: "open" | "approved" | "dismissed" | "failed" | "expired";
+        /** SuggestionsOut */
+        SuggestionsOut: {
+            /** Items */
+            items: components["schemas"]["SuggestionOut"][];
+            /** Open */
+            open: number;
+        };
         /** SwitchIn */
         SwitchIn: {
             /**
@@ -3763,6 +4157,25 @@ export interface components {
             /** Closed */
             closed: number;
             store: components["schemas"]["ShopifyStoreOut"];
+        };
+        /** TestIn */
+        TestIn: {
+            provider?: components["schemas"]["Provider"] | null;
+            /** Model */
+            model?: string | null;
+            /** Base Url */
+            base_url?: string | null;
+            /** Api Key */
+            api_key?: string | null;
+        };
+        /** TestOut */
+        TestOut: {
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+            /** Latency Ms */
+            latency_ms: number;
         };
         /** TokenOut */
         TokenOut: {
@@ -3832,6 +4245,17 @@ export interface components {
             recovery_codes_remaining: number;
             /** Required By */
             required_by: string[];
+        };
+        /** UsageOut */
+        UsageOut: {
+            /** Month */
+            month: string;
+            /** Llm Calls */
+            llm_calls: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
         };
         /** UserOut */
         UserOut: {
@@ -7200,6 +7624,242 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WebhookAck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ai_settings_v1_ai_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AISettingsOut"];
+                };
+            };
+        };
+    };
+    put_ai_settings_v1_ai_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AISettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AISettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_ai_settings_v1_ai_settings_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_agents_v1_agents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentsOut"];
+                };
+            };
+        };
+    };
+    list_suggestions_v1_agents_suggestions_get: {
+        parameters: {
+            query?: {
+                agent?: ("dispatch" | "customer" | "fleet" | "briefing") | null;
+                status?: "open" | "resolved" | "all";
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_agents_v1_agents_run_post: {
+        parameters: {
+            query?: {
+                agent?: ("dispatch" | "customer" | "fleet" | "briefing") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_suggestion_v1_agents_suggestions__suggestion_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApproveIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_suggestion_v1_agents_suggestions__suggestion_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"];
                 };
             };
             /** @description Validation Error */
