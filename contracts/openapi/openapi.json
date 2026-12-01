@@ -2277,9 +2277,9 @@
           "account_number": {
             "type": "string",
             "maxLength": 40,
-            "minLength": 6,
+            "minLength": 5,
             "title": "Account Number",
-            "description": "UPS shipper number or FedEx account number"
+            "description": "UPS shipper number, FedEx or DHL Express account number, or USPS EPS account"
           },
           "environment": {
             "$ref": "#/components/schemas/CarrierEnvironment",
@@ -2316,6 +2316,24 @@
             "type": "string",
             "maxLength": 200,
             "title": "Track Client Secret",
+            "default": ""
+          },
+          "crid": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Crid",
+            "default": ""
+          },
+          "mid": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Mid",
+            "default": ""
+          },
+          "manifest_mid": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Manifest Mid",
             "default": ""
           }
         },
@@ -2420,7 +2438,9 @@
         "type": "string",
         "enum": [
           "ups",
-          "fedex"
+          "fedex",
+          "usps",
+          "dhl"
         ],
         "title": "CarrierCode"
       },

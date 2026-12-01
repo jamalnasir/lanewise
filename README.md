@@ -84,6 +84,13 @@ in production. Void works until the carrier scans the package.
 - **FedEx:** the same, with a FedEx account number and a project from
   [developer.fedex.com](https://developer.fedex.com) that has the Rates and Transit Times, Ship and
   Track APIs. If Track is in a separate project, add its keys under *Separate Track API keys*.
+- **USPS:** an app from [developers.usps.com](https://developers.usps.com) with the Domestic Prices,
+  Labels, Payments and Tracking APIs, plus the EPS account number, CRID and Mailer ID (MID) that
+  pay for labels. US-domestic shipments only for now; *Sandbox* uses USPS's test environment (TEM).
+- **DHL Express:** a MyDHL API key and secret from [developer.dhl.com](https://developer.dhl.com) and
+  your DHL Express account number. Labels are limited to routes that need no customs declaration
+  (within one country or within the EU) until the customs module lands. DHL has no void call: an
+  unused label is never scanned, so it isn't billed; voiding marks it void in Lanewise.
 - **Tracking:** the worker checks labelled shipments every `TRACKING_POLL_MINUTES` (default 30);
   **Refresh tracking** on the shipment page checks immediately.
 
@@ -106,7 +113,7 @@ in production. Void works until the carrier scans the package.
 
 Real (backend): sign-up, sign-in, two-step verification (authenticator apps, recovery codes,
 workspace-wide requirement), password reset, invitations, roles, devices and security events;
-shipments, customers, counts, the create-shipment flow, rate shopping, carrier accounts (UPS, FedEx),
+shipments, customers, counts, the create-shipment flow, rate shopping, carrier accounts (UPS, FedEx, USPS, DHL Express),
 label purchase/void/download, carrier tracking and tracking webhooks.
 
 Sample content in `web/src/lib/demo.ts`, each labelled with the backend module that will own it:

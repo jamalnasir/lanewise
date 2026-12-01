@@ -13,7 +13,7 @@ import { timeAgo } from "@/lib/format";
 
 import { connectCarrierAction, disconnectCarrierAction, testCarrierAction } from "./actions";
 
-type CarrierCode = "ups" | "fedex";
+type CarrierCode = "ups" | "fedex" | "usps" | "dhl";
 
 const CARRIERS: Record<
   CarrierCode,
@@ -25,6 +25,7 @@ const CARRIERS: Record<
     accountHint: string;
     keyLabel: string;
     secretLabel: string;
+    note?: string;
   }
 > = {
   ups: {
@@ -45,11 +46,34 @@ const CARRIERS: Record<
     keyLabel: "API key",
     secretLabel: "Secret key",
   },
+  usps: {
+    name: "USPS",
+    portal: "developers.usps.com",
+    apis: "the Domestic Prices, Labels, Payments and Tracking APIs",
+    accountLabel: "EPS account number",
+    accountHint: "Your Enterprise Payment System account, which pays for labels",
+    keyLabel: "Consumer key",
+    secretLabel: "Consumer secret",
+    note: "US-domestic shipments only for now. Sandbox uses USPS's test environment (TEM).",
+  },
+  dhl: {
+    name: "DHL Express",
+    portal: "developer.dhl.com",
+    apis: "the MyDHL API",
+    accountLabel: "DHL Express account number",
+    accountHint: "9 digits, from your DHL Express agreement",
+    keyLabel: "API key",
+    secretLabel: "API secret",
+    note:
+      "Labels need no customs paperwork yet, so they work within one country or within the EU. DHL has no void: " +
+      "an unused label is simply never scanned or billed.",
+  },
 };
 
 const CODES = Object.keys(CARRIERS) as CarrierCode[];
 
-function ConnectDialog({ carrier, onClose }: { carrier: CarrierCode; onClose: () => void }) {
+function ConnectDialog({ initial, onClose }: { initial: CarrierCode; onClose: () => void }) {
+  const [carrier, setCarrier] = useState<CarrierCode>(initial);
   const c = CARRIERS[carrier];
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -76,6 +100,9 @@ function ConnectDialog({ carrier, onClose }: { carrier: CarrierCode; onClose: ()
         label_format: get("label_format") as "PDF" | "ZPL",
         track_client_id: get("track_client_id"),
         track_client_secret: get("track_client_secret"),
+        crid: get("crid"),
+        mid: get("mid"),
+        manifest_mid: get("manifest_mid"),
       });
       if (r.ok) {
         toast(r.message, "Its rates now appear when you buy labels.");
@@ -96,6 +123,7 @@ function ConnectDialog({ carrier, onClose }: { carrier: CarrierCode; onClose: ()
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-labelledby="connect-title">
       <button className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
       <form
+        key={carrier}
         onSubmit={submit}
         className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[560px] space-y-4 overflow-y-auto rounded-[28px] bg-white p-7 shadow-pop"
       >
@@ -123,7 +151,30 @@ function ConnectDialog({ carrier, onClose }: { carrier: CarrierCode; onClose: ()
           </button>
         </div>
 
+        <div role="radiogroup" aria-label="Carrier" className="grid grid-cols-4 gap-1 rounded-2xl bg-panel p-1">
+          {CODES.map((code) => (
+            <button
+              key={code}
+              type="button"
+              role="radio"
+              aria-checked={code === carrier}
+              onClick={() => {
+                setCarrier(code);
+                setError(null);
+              }}
+              className={clsx(
+                "flex items-center justify-center gap-2 rounded-xl px-2 py-2 text-[13.5px]",
+                code === carrier ? "bg-white font-medium text-ink shadow-card" : "text-ink-2 hover:bg-white/60",
+              )}
+            >
+              <CarrierMark carrier={code} size={22} className="!rounded-md" />
+              {CARRIERS[code].name.replace(" Express", "")}
+            </button>
+          ))}
+        </div>
+
         {error && <Notice tone="bad">{error}</Notice>}
+        {c.note && <p className="text-[13px] text-muted">{c.note}</p>}
 
         <div className="grid grid-cols-2 gap-4">
           {field(
@@ -156,6 +207,25 @@ function ConnectDialog({ carrier, onClose }: { carrier: CarrierCode; onClose: ()
             </select>,
           )}
         </div>
+
+        {carrier === "usps" && (
+          <div className="grid grid-cols-3 gap-4">
+            {field(
+              "CRID",
+              <input name="crid" required maxLength={20} inputMode="numeric" className={`${inputClass} font-mono`} />,
+              "Customer Registration ID",
+            )}
+            {field(
+              "Mailer ID (MID)",
+              <input name="mid" required maxLength={20} inputMode="numeric" className={`${inputClass} font-mono`} />,
+            )}
+            {field(
+              "Manifest MID",
+              <input name="manifest_mid" maxLength={20} inputMode="numeric" className={`${inputClass} font-mono`} />,
+              "Optional; defaults to the MID",
+            )}
+          </div>
+        )}
 
         {carrier === "fedex" && (
           <details className="rounded-xl bg-panel px-3.5 py-2.5 text-[13.5px]">
@@ -209,7 +279,7 @@ function AccountRow({ a, canManage }: { a: CarrierAccount; canManage: boolean })
           <Pill tone={a.environment === "production" ? "ok" : "warn"}>{a.environment === "production" ? "Production" : "Sandbox"}</Pill>
         </p>
         <p className="mt-1 text-[13px] text-muted">
-          {a.carrier === "ups" ? "Shipper" : "Account"} <span className="font-mono">{a.account_number_masked}</span> ·{" "}
+          {a.carrier === "ups" ? "Shipper" : a.carrier === "usps" ? "EPS account" : "Account"} <span className="font-mono">{a.account_number_masked}</span> ·{" "}
           {a.label_format} labels
         </p>
         {a.last_error ? (
@@ -248,15 +318,6 @@ function AccountRow({ a, canManage }: { a: CarrierAccount; canManage: boolean })
 
 export function CarriersManager({ data, canManage }: { data: CarrierAccounts; canManage: boolean }) {
   const [connecting, setConnecting] = useState<CarrierCode | null>(null);
-  const connectButtons = (className?: string) => (
-    <div className={clsx("flex gap-2", className)}>
-      {CODES.map((code) => (
-        <Button key={code} variant="primary" onClick={() => setConnecting(code)}>
-          <Plus size={17} /> Connect {CARRIERS[code].name}
-        </Button>
-      ))}
-    </div>
-  );
   return (
     <>
       <div className="mb-5 flex items-start justify-between gap-6">
@@ -266,7 +327,11 @@ export function CarriersManager({ data, canManage }: { data: CarrierAccounts; ca
             Your own carrier accounts. Their live rates appear on every shipment, and labels are billed to them.
           </p>
         </div>
-        {canManage && data.accounts.length > 0 && connectButtons("shrink-0")}
+        {canManage && data.accounts.length > 0 && (
+          <Button variant="primary" className="shrink-0" onClick={() => setConnecting("ups")}>
+            <Plus size={17} /> Connect carrier
+          </Button>
+        )}
       </div>
 
       <ul className="space-y-3">
@@ -276,17 +341,27 @@ export function CarriersManager({ data, canManage }: { data: CarrierAccounts; ca
       </ul>
       {data.accounts.length === 0 && (
         <div className="flex flex-col items-center rounded-3xl bg-panel px-8 py-14 text-center">
-          <div className="flex gap-3">
-            {CODES.map((code) => (
-              <CarrierMark key={code} carrier={code} size={52} />
-            ))}
-          </div>
-          <p className="mt-4 text-[17px] font-medium">No carrier accounts yet</p>
+          <p className="text-[17px] font-medium">No carrier accounts yet</p>
           <p className="mt-1 max-w-md text-[14px] text-muted">
-            Connect UPS or FedEx to compare live prices and print real labels. DHL and USPS are next.
+            Connect your own carrier accounts to compare live prices and print real labels.
           </p>
           {canManage ? (
-            connectButtons("mt-5")
+            <div className="mt-6 grid w-full max-w-[600px] grid-cols-2 gap-3 sm:grid-cols-4">
+              {CODES.map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setConnecting(code)}
+                  aria-label={`Connect ${CARRIERS[code].name}`}
+                  className="flex min-w-0 flex-col items-center gap-3 rounded-2xl bg-white px-3 py-5 shadow-card transition hover:-translate-y-0.5 hover:shadow-pop"
+                >
+                  <CarrierMark carrier={code} size={48} />
+                  <span className="flex items-center gap-1 text-[13.5px] font-medium">
+                    <Plug size={14} className="text-brand" /> {CARRIERS[code].name}
+                  </span>
+                </button>
+              ))}
+            </div>
           ) : (
             <p className="mt-4 text-[13px] text-muted">Ask an owner or admin to connect one.</p>
           )}
@@ -304,7 +379,7 @@ export function CarriersManager({ data, canManage }: { data: CarrierAccounts; ca
         </p>
       )}
 
-      {connecting && <ConnectDialog carrier={connecting} onClose={() => setConnecting(null)} />}
+      {connecting && <ConnectDialog initial={connecting} onClose={() => setConnecting(null)} />}
     </>
   );
 }

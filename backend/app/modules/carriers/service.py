@@ -11,9 +11,11 @@ from app.core.crypto import seal_json, unseal_json
 from app.core.db import utcnow
 from app.core.errors import DomainError, NotFound
 from app.core.outbox import record_event
+from app.modules.carrier_gateway.adapters.dhl import DhlExpressAdapter
 from app.modules.carrier_gateway.adapters.fedex import FedexAdapter
 from app.modules.carrier_gateway.adapters.mock import default_mock_carriers
 from app.modules.carrier_gateway.adapters.ups import UpsAdapter
+from app.modules.carrier_gateway.adapters.usps import UspsAdapter
 from app.modules.carrier_gateway.base import CarrierAdapter, CarrierError
 from app.modules.carriers.models import CarrierAccount, CarrierCode
 
@@ -57,6 +59,23 @@ def adapter_for(account: CarrierAccount) -> CarrierAdapter:
             client_secret=creds["client_secret"],
             track_client_id=creds.get("track_client_id", ""),
             track_client_secret=creds.get("track_client_secret", ""),
+            environment=account.environment,
+        )
+    if account.carrier == CarrierCode.USPS:
+        return UspsAdapter(
+            account_number=account.account_number,
+            client_id=creds["client_id"],
+            client_secret=creds["client_secret"],
+            crid=creds.get("crid", ""),
+            mid=creds.get("mid", ""),
+            manifest_mid=creds.get("manifest_mid", ""),
+            environment=account.environment,
+        )
+    if account.carrier == CarrierCode.DHL:
+        return DhlExpressAdapter(
+            account_number=account.account_number,
+            client_id=creds["client_id"],
+            client_secret=creds["client_secret"],
             environment=account.environment,
         )
     raise DomainError(f"Unsupported carrier {account.carrier}")
@@ -132,15 +151,12 @@ async def connect_account(
     client_id: str,
     client_secret: str,
     label_format: str,
-    track_client_id: str = "",
-    track_client_secret: str = "",
+    extra_credentials: dict[str, str] | None = None,
 ) -> CarrierAccount:
+    """extra_credentials: carrier-specific values stored encrypted with the keys, e.g. FedEx
+    Track API keys or the USPS CRID and Mailer IDs. Empty values are dropped."""
     creds = {"client_id": client_id.strip(), "client_secret": client_secret.strip()}
-    if track_client_id.strip() and track_client_secret.strip():
-        creds |= {
-            "track_client_id": track_client_id.strip(),
-            "track_client_secret": track_client_secret.strip(),
-        }
+    creds |= {k: v.strip() for k, v in (extra_credentials or {}).items() if v and v.strip()}
     account = CarrierAccount(
         tenant_id=tenant_id,
         carrier=carrier,

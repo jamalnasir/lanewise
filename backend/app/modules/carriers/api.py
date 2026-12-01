@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.tenancy import TenantContext, get_tenant_session, get_verified_tenant, require_role
@@ -19,7 +19,9 @@ class CarrierAccountIn(BaseModel):
     carrier: CarrierCode = CarrierCode.UPS
     name: str = Field(min_length=1, max_length=80)
     account_number: str = Field(
-        min_length=6, max_length=40, description="UPS shipper number or FedEx account number"
+        min_length=5,
+        max_length=40,
+        description="UPS shipper number, FedEx or DHL Express account number, or USPS EPS account",
     )
     environment: CarrierEnvironment = CarrierEnvironment.SANDBOX
     client_id: str = Field(min_length=1, max_length=200)
@@ -28,6 +30,26 @@ class CarrierAccountIn(BaseModel):
     # FedEx only: a separate API key pair for the Track API project, if it has its own.
     track_client_id: str = Field(default="", max_length=200)
     track_client_secret: str = Field(default="", max_length=200)
+    # USPS only: the Customer Registration ID and Mailer IDs tied to the EPS account.
+    crid: str = Field(default="", max_length=20)
+    mid: str = Field(default="", max_length=20)
+    manifest_mid: str = Field(default="", max_length=20)
+
+    @model_validator(mode="after")
+    def _usps_ids(self) -> "CarrierAccountIn":
+        if self.carrier == CarrierCode.USPS and not (self.crid.strip() and self.mid.strip()):
+            raise ValueError("USPS needs the CRID and Mailer ID (MID) of your EPS account")
+        return self
+
+    def extra_credentials(self) -> dict[str, str]:
+        if self.carrier == CarrierCode.FEDEX and self.track_client_id and self.track_client_secret:
+            return {
+                "track_client_id": self.track_client_id,
+                "track_client_secret": self.track_client_secret,
+            }
+        if self.carrier == CarrierCode.USPS:
+            return {"crid": self.crid, "mid": self.mid, "manifest_mid": self.manifest_mid}
+        return {}
 
 
 class CarrierAccountOut(BaseModel):
@@ -96,8 +118,7 @@ async def connect_account(
         client_id=body.client_id,
         client_secret=body.client_secret,
         label_format=body.label_format,
-        track_client_id=body.track_client_id,
-        track_client_secret=body.track_client_secret,
+        extra_credentials=body.extra_credentials(),
     )
     return _out(account)
 

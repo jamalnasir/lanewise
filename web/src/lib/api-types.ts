@@ -820,7 +820,7 @@ export interface components {
             name: string;
             /**
              * Account Number
-             * @description UPS shipper number or FedEx account number
+             * @description UPS shipper number, FedEx or DHL Express account number, or USPS EPS account
              */
             account_number: string;
             /** @default sandbox */
@@ -845,6 +845,21 @@ export interface components {
              * @default
              */
             track_client_secret: string;
+            /**
+             * Crid
+             * @default
+             */
+            crid: string;
+            /**
+             * Mid
+             * @default
+             */
+            mid: string;
+            /**
+             * Manifest Mid
+             * @default
+             */
+            manifest_mid: string;
         };
         /**
          * CarrierAccountOut
@@ -887,7 +902,7 @@ export interface components {
          * CarrierCode
          * @enum {string}
          */
-        CarrierCode: "ups" | "fedex";
+        CarrierCode: "ups" | "fedex" | "usps" | "dhl";
         /**
          * CarrierEnvironment
          * @enum {string}

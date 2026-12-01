@@ -18,6 +18,8 @@ from app.core.db import TenantBase, TenantMixin, TimestampMixin, UtcDateTime
 class CarrierCode(StrEnum):
     UPS = "ups"
     FEDEX = "fedex"
+    USPS = "usps"
+    DHL = "dhl"  # DHL Express
 
 
 class CarrierEnvironment(StrEnum):

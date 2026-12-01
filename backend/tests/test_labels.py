@@ -266,3 +266,35 @@ async def test_connect_fedex_with_separate_track_keys(client: AsyncClient, monke
         creds = unseal_json(row.credentials_enc, PURPOSE)
         assert creds["track_client_id"] == "track-id"
         assert isinstance(adapter_for(row), FedexAdapter)
+
+
+async def test_usps_needs_crid_and_mid_and_stores_them_encrypted(client: AsyncClient, monkeypatch):
+    from app.core.crypto import unseal_json
+    from app.modules.carrier_gateway.adapters.usps import UspsAdapter
+    from app.modules.carriers.service import PURPOSE, adapter_for
+
+    async def ok(self):
+        return None
+
+    monkeypatch.setattr(UspsAdapter, "verify", ok)
+    account = {
+        "carrier": "usps",
+        "name": "USPS",
+        "account_number": "1000405525",
+        "client_id": "usps-key",
+        "client_secret": "usps-secret",
+    }
+    missing = await client.post("/v1/carrier-accounts", json=account)
+    assert missing.status_code == 422 and "CRID" in missing.text
+
+    created = await client.post(
+        "/v1/carrier-accounts", json=account | {"crid": "56982563", "mid": "903110981"}
+    )
+    assert created.status_code == 201, created.text
+    tenant_id = (await client.get("/v1/auth/me")).json()["organization"]["id"]
+    async with open_tenant_session(tenant_db_name(__import__("uuid").UUID(tenant_id))) as session:
+        row = await session.scalar(select(CarrierAccount))
+        creds = unseal_json(row.credentials_enc, PURPOSE)
+        assert creds["crid"] == "56982563" and "manifest_mid" not in creds
+        adapter = adapter_for(row)
+        assert isinstance(adapter, UspsAdapter) and adapter.manifest_mid == "903110981"

@@ -41,6 +41,28 @@ CARRIER_CODE_MAPS: dict[str, dict[str, TrackingStatus]] = {
         **dict.fromkeys(["DE", "SE", "CA"], TrackingStatus.EXCEPTION),
         **dict.fromkeys(["RS", "RT"], TrackingStatus.RETURNED),
     },
+    # USPS eventCode, plus words the adapter derives from the event text for other codes.
+    "usps": {
+        **dict.fromkeys(["GX", "MA"], TrackingStatus.LABEL_CREATED),
+        **dict.fromkeys(["03", "OA"], TrackingStatus.PICKED_UP),
+        "IN_TRANSIT": TrackingStatus.IN_TRANSIT,
+        "OF": TrackingStatus.OUT_FOR_DELIVERY,
+        "01": TrackingStatus.DELIVERED,
+        "EXCEPTION": TrackingStatus.EXCEPTION,
+        "RETURNED": TrackingStatus.RETURNED,
+    },
+    # DHL Express checkpoint typeCode. Customs holds and missed attempts stay "in transit".
+    "dhl": {
+        "SD": TrackingStatus.LABEL_CREATED,
+        "PU": TrackingStatus.PICKED_UP,
+        **dict.fromkeys(
+            "PL DF AF AR CC CR TR RR TP OH NH CA HP CS MC SA".split(), TrackingStatus.IN_TRANSIT
+        ),
+        "WC": TrackingStatus.OUT_FOR_DELIVERY,
+        "OK": TrackingStatus.DELIVERED,
+        **dict.fromkeys(["BA", "RD", "DM"], TrackingStatus.EXCEPTION),
+        "RT": TrackingStatus.RETURNED,
+    },
     "_default": {
         "LC": TrackingStatus.LABEL_CREATED,
         "PU": TrackingStatus.PICKED_UP,

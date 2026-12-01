@@ -234,15 +234,16 @@ async def buy_label(
 
 
 def _service_name(carrier: str, code: str) -> str:
-    if carrier == "ups":
-        from app.modules.carrier_gateway.adapters.ups import SERVICES
+    from app.modules.carrier_gateway.adapters import dhl, fedex, ups, usps
 
-        return SERVICES.get(code, f"UPS service {code}")
-    if carrier == "fedex":
-        from app.modules.carrier_gateway.adapters.fedex import service_name
-
-        return service_name(code)
-    return code  # built-in test carriers use the service name as its code
+    namers = {
+        "ups": lambda c: ups.SERVICES.get(c, f"UPS service {c}"),
+        "fedex": fedex.service_name,
+        "usps": usps.service_name,
+        "dhl": dhl.service_name,
+    }
+    namer = namers.get(carrier)
+    return namer(code) if namer else code  # built-in test carriers use the name as the code
 
 
 async def label_file(shipment: Shipment) -> tuple[bytes, str, str]:
