@@ -2,8 +2,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 import app.models  # noqa: F401  (registers all tables)
+from app.core import platform
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
+from app.modules.carriers.api import router as carriers_router
 from app.modules.crm.api import router as crm_router
 from app.modules.dashboard.api import router as dashboard_router
 from app.modules.identity.api import include_routers as include_identity_routers
@@ -13,6 +15,7 @@ from app.modules.tracking.api import router as tracking_router
 
 
 def create_app() -> FastAPI:
+    platform.apply()  # before any outbound TLS connection is created
     settings = get_settings()
     app = FastAPI(
         title=settings.app_name,
@@ -36,6 +39,7 @@ def create_app() -> FastAPI:
         dashboard_router,
         shipments_router,
         crm_router,
+        carriers_router,
         rating_router,
         tracking_router,
     ):

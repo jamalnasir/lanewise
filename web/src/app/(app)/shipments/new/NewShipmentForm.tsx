@@ -91,7 +91,7 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 
 /* ---------- form ---------- */
 
-type Stop = { name: string; city: string; date: string; from: string; to: string };
+type Stop = { name: string; line1: string; city: string; postal: string; phone: string; date: string; from: string; to: string };
 
 export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) {
   const router = useRouter();
@@ -103,10 +103,11 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
   const customer = customers.find((c) => c.id === customerId);
   const [contact, setContact] = useState(customer?.contacts[0] ?? "");
   const [po, setPo] = useState("");
-  const [pickup, setPickup] = useState<Stop>({ name: "Oakland DC · Dock 4", city: "Oakland", date: tomorrow(), from: "08:00", to: "10:00" });
-  const [delivery, setDelivery] = useState<Stop>({ name: "", city: "San Jose", date: tomorrow(), from: "13:00", to: "15:00" });
+  const [pickup, setPickup] = useState<Stop>({ name: "Oakland DC · Dock 4", line1: "1450 Maritime St", city: "Oakland", postal: "94607", phone: "", date: tomorrow(), from: "08:00", to: "10:00" });
+  const [delivery, setDelivery] = useState<Stop>({ name: "", line1: "", city: "San Jose", postal: "", phone: "", date: tomorrow(), from: "13:00", to: "15:00" });
   const [pallets, setPallets] = useState(12);
   const [weight, setWeight] = useState(7400);
+  const [dims, setDims] = useState({ l: "", w: "", h: "" });
   const [commodity, setCommodity] = useState("Consumer electronics");
   const [equipment, setEquipment] = useState(EQUIPMENT[0]!);
   const [notes, setNotes] = useState("");
@@ -131,10 +132,35 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
         {
           customer_id: customerId,
           customer_reference: po,
-          pickup: { name: pickup.name || pickup.city, city: pickup.city, region: "CA", window_start: toIso(pickup.date, pickup.from), window_end: toIso(pickup.date, pickup.to) },
-          delivery: { name: delivery.name || `${customer?.name} · ${delivery.city}`, city: delivery.city, region: "CA", window_start: toIso(delivery.date, delivery.from), window_end: toIso(delivery.date, delivery.to) },
+          pickup: {
+            name: pickup.name || pickup.city,
+            line1: pickup.line1.trim(),
+            city: pickup.city,
+            region: "CA",
+            postal_code: pickup.postal.trim(),
+            country: "US",
+            phone: pickup.phone.trim(),
+            contact: "",
+            window_start: toIso(pickup.date, pickup.from),
+            window_end: toIso(pickup.date, pickup.to),
+          },
+          delivery: {
+            name: delivery.name || `${customer?.name} · ${delivery.city}`,
+            line1: delivery.line1.trim(),
+            city: delivery.city,
+            region: "CA",
+            postal_code: delivery.postal.trim(),
+            country: "US",
+            phone: delivery.phone.trim(),
+            contact: contact === "—" ? "" : contact,
+            window_start: toIso(delivery.date, delivery.from),
+            window_end: toIso(delivery.date, delivery.to),
+          },
           pallets,
           weight_lb: weight,
+          length_in: dims.l ? dims.l : null,
+          width_in: dims.w ? dims.w : null,
+          height_in: dims.h ? dims.h : null,
           commodity,
           equipment,
           special_instructions: notes,
@@ -164,8 +190,30 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
             <input className={clsx(inputCls, "pl-10")} value={s.name} placeholder={kind === "Delivery" ? "Store or dock" : ""} onChange={(e) => set({ ...s, name: e.target.value })} />
           </div>
         </Field>
+        <Field label="Street address" className="col-span-2">
+          <input
+            className={inputCls}
+            value={s.line1}
+            autoComplete="street-address"
+            placeholder="Needed for carrier labels"
+            onChange={(e) => set({ ...s, line1: e.target.value })}
+          />
+        </Field>
         <Field label="City">
           <Select value={s.city} onChange={(city) => set({ ...s, city })} options={CITIES} />
+        </Field>
+        <Field label="Postal code">
+          <input
+            className={clsx(inputCls, "num")}
+            value={s.postal}
+            inputMode="numeric"
+            autoComplete="postal-code"
+            maxLength={10}
+            onChange={(e) => set({ ...s, postal: e.target.value })}
+          />
+        </Field>
+        <Field label="Phone (optional)">
+          <input className={inputCls} type="tel" value={s.phone} autoComplete="tel" onChange={(e) => set({ ...s, phone: e.target.value })} />
         </Field>
         <Field label="Date">
           <div className="relative">
@@ -283,7 +331,26 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
               <Field label="Equipment">
                 <Select icon={<Truck size={17} />} value={equipment} onChange={setEquipment} options={EQUIPMENT} />
               </Field>
-              <Field label="Special instructions" className="col-span-4">
+              <Field label="Package size (inches, optional)" className="col-span-2">
+                <div className="flex items-center gap-2">
+                  {(["l", "w", "h"] as const).map((k, i) => (
+                    <span key={k} className="flex flex-1 items-center gap-2">
+                      {i > 0 && <span className="text-muted">×</span>}
+                      <input
+                        type="number"
+                        min={1}
+                        max={200}
+                        aria-label={{ l: "Length", w: "Width", h: "Height" }[k]}
+                        placeholder={{ l: "L", w: "W", h: "H" }[k]}
+                        className={clsx(inputCls, "num")}
+                        value={dims[k]}
+                        onChange={(e) => setDims({ ...dims, [k]: e.target.value })}
+                      />
+                    </span>
+                  ))}
+                </div>
+              </Field>
+              <Field label="Special instructions" className="col-span-2">
                 <input className={inputCls} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Call receiving 30 min out. No lift gate needed." />
               </Field>
             </div>

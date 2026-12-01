@@ -28,7 +28,7 @@ Identity is a module of the FastAPI backend (no external identity provider yet).
 - **Email:** SMTP. Locally MailCatch (`127.0.0.1:1025`, inbox `lanewise`); Amazon SES in AWS.
 - **Two-step verification (TOTP):** optional per account, covering every workspace the person
   belongs to. Authenticator-app codes (RFC 6238, 30 s, 6 digits, ±1 step for clock drift); each
-  code works once. Secrets are AES-256-GCM encrypted at rest under `MFA_ENCRYPTION_KEY`.
+  code works once. Secrets are AES-256-GCM encrypted at rest under `ENCRYPTION_KEY` (formerly `MFA_ENCRYPTION_KEY`, still accepted).
   Sign-in becomes two calls: `/v1/auth/login` returns a 5-minute challenge token instead of a
   session, `/v1/auth/login/verify` exchanges it plus a code. 10 single-use recovery codes
   (stored hashed) cover a lost phone. Code checks are limited to 5 per account per 10 minutes.

@@ -6,10 +6,18 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import idempotency
+from app.core.db import get_control_session
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.identity.models import OPERATOR_ROLES
-from app.modules.shipments import service
-from app.modules.shipments.schemas import ShipmentCreate, ShipmentOut, ShipmentPage, TransitionIn
+from app.modules.shipments import labels, service
+from app.modules.shipments.schemas import (
+    BuyLabelIn,
+    RatesOut,
+    ShipmentCreate,
+    ShipmentOut,
+    ShipmentPage,
+    TransitionIn,
+)
 from app.modules.shipments.service import ShipmentView
 
 operators_only = require_role(OPERATOR_ROLES)
@@ -81,4 +89,86 @@ async def transition_shipment(
     shipment = await service.transition(
         session, tenant.tenant_id, shipment, body.status, body.description, body.location
     )
+    return (await service.to_out(session, tenant.tenant_id, [shipment]))[0]
+
+
+# ---------------------------------------------------------------- rates, labels, tracking
+
+
+@router.post("/{shipment_id}/rates", response_model=RatesOut)
+async def shipment_rates(
+    shipment_id: uuid.UUID,
+    tenant: TenantContext = Depends(operators_only),
+    session: AsyncSession = Depends(get_tenant_session),
+) -> RatesOut:
+    """Live prices from every connected carrier account (and the test carriers locally)."""
+    shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
+    return await labels.get_rates(session, tenant.tenant_id, shipment)
+
+
+@router.post("/{shipment_id}/label", response_model=ShipmentOut)
+async def buy_label(
+    shipment_id: uuid.UUID,
+    body: BuyLabelIn,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=255),
+    tenant: TenantContext = Depends(operators_only),
+    session: AsyncSession = Depends(get_tenant_session),
+    control: AsyncSession = Depends(get_control_session),
+):
+    """Buy a label. Send an Idempotency-Key: a retried request never buys a second label."""
+    key = f"label:{shipment_id}:{idempotency_key}" if idempotency_key else None
+    if key:
+        previous = await idempotency.find_response(session, tenant.tenant_id, key)
+        if previous is not None:
+            return JSONResponse(
+                previous.response,
+                status_code=previous.status_code,
+                headers={"Idempotent-Replayed": "true"},
+            )
+    shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
+    shipment = await labels.buy_label(session, control, tenant.tenant_id, shipment, body)
+    out = (await service.to_out(session, tenant.tenant_id, [shipment]))[0]
+    if key:
+        idempotency.store_response(session, tenant.tenant_id, key, 200, jsonable_encoder(out))
+        await session.commit()
+    return out
+
+
+@router.get("/{shipment_id}/label")
+async def download_label(
+    shipment_id: uuid.UUID,
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_tenant_session),
+) -> Response:
+    shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
+    data, content_type, filename = await labels.label_file(shipment)
+    return Response(
+        data,
+        media_type=content_type,
+        headers={
+            "Content-Disposition": f'inline; filename="{filename}"',
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+@router.post("/{shipment_id}/label/void", response_model=ShipmentOut)
+async def void_label(
+    shipment_id: uuid.UUID,
+    tenant: TenantContext = Depends(operators_only),
+    session: AsyncSession = Depends(get_tenant_session),
+) -> ShipmentOut:
+    shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
+    shipment = await labels.void_label(session, tenant.tenant_id, shipment)
+    return (await service.to_out(session, tenant.tenant_id, [shipment]))[0]
+
+
+@router.post("/{shipment_id}/tracking/refresh", response_model=ShipmentOut)
+async def refresh_tracking(
+    shipment_id: uuid.UUID,
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_tenant_session),
+) -> ShipmentOut:
+    shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
+    shipment = await labels.refresh_tracking(session, tenant.tenant_id, shipment)
     return (await service.to_out(session, tenant.tenant_id, [shipment]))[0]

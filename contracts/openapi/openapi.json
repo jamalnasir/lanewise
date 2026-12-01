@@ -1421,6 +1421,271 @@
         }
       }
     },
+    "/v1/shipments/{shipment_id}/rates": {
+      "post": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "Shipment Rates",
+        "description": "Live prices from every connected carrier account (and the test carriers locally).",
+        "operationId": "shipment_rates_v1_shipments__shipment_id__rates_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shipments/{shipment_id}/label": {
+      "post": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "Buy Label",
+        "description": "Buy a label. Send an Idempotency-Key: a retried request never buys a second label.",
+        "operationId": "buy_label_v1_shipments__shipment_id__label_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyLabelIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "Download Label",
+        "operationId": "download_label_v1_shipments__shipment_id__label_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shipments/{shipment_id}/label/void": {
+      "post": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "Void Label",
+        "operationId": "void_label_v1_shipments__shipment_id__label_void_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shipments/{shipment_id}/tracking/refresh": {
+      "post": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "Refresh Tracking",
+        "operationId": "refresh_tracking_v1_shipments__shipment_id__tracking_refresh_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/customers": {
       "get": {
         "tags": [
@@ -1560,6 +1825,166 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/carrier-accounts": {
+      "get": {
+        "tags": [
+          "carriers"
+        ],
+        "summary": "List Accounts",
+        "operationId": "list_accounts_v1_carrier_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierAccountsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "carriers"
+        ],
+        "summary": "Connect Account",
+        "description": "Connect a carrier account. The credentials are checked with the carrier first and\nsaved (encrypted) only if they work.",
+        "operationId": "connect_account_v1_carrier_accounts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarrierAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierAccountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/carrier-accounts/{account_id}/test": {
+      "post": {
+        "tags": [
+          "carriers"
+        ],
+        "summary": "Test Account",
+        "operationId": "test_account_v1_carrier_accounts__account_id__test_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierAccountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/carrier-accounts/{account_id}": {
+      "delete": {
+        "tags": [
+          "carriers"
+        ],
+        "summary": "Disconnect Account",
+        "operationId": "disconnect_account_v1_carrier_accounts__account_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -1802,6 +2227,197 @@
           "created_at"
         ],
         "title": "AuthEventOut"
+      },
+      "BuyLabelIn": {
+        "properties": {
+          "carrier_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carrier Account Id"
+          },
+          "carrier": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Carrier"
+          },
+          "service_code": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Service Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "carrier",
+          "service_code"
+        ],
+        "title": "BuyLabelIn"
+      },
+      "CarrierAccountIn": {
+        "properties": {
+          "carrier": {
+            "$ref": "#/components/schemas/CarrierCode",
+            "default": "ups"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "account_number": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 6,
+            "title": "Account Number",
+            "description": "UPS shipper number"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/CarrierEnvironment",
+            "default": "sandbox"
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Client Secret"
+          },
+          "label_format": {
+            "type": "string",
+            "enum": [
+              "PDF",
+              "ZPL"
+            ],
+            "title": "Label Format",
+            "default": "PDF"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "account_number",
+          "client_id",
+          "client_secret"
+        ],
+        "title": "CarrierAccountIn"
+      },
+      "CarrierAccountOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "carrier": {
+            "$ref": "#/components/schemas/CarrierCode"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "account_number_masked": {
+            "type": "string",
+            "title": "Account Number Masked"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/CarrierEnvironment"
+          },
+          "label_format": {
+            "type": "string",
+            "title": "Label Format"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "last_verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Verified At"
+          },
+          "last_error": {
+            "type": "string",
+            "title": "Last Error"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "carrier",
+          "name",
+          "account_number_masked",
+          "environment",
+          "label_format",
+          "is_active",
+          "last_verified_at",
+          "last_error",
+          "created_at"
+        ],
+        "title": "CarrierAccountOut",
+        "description": "Credentials are never returned."
+      },
+      "CarrierAccountsOut": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/CarrierAccountOut"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "test_carriers_enabled": {
+            "type": "boolean",
+            "title": "Test Carriers Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounts",
+          "test_carriers_enabled"
+        ],
+        "title": "CarrierAccountsOut"
+      },
+      "CarrierCode": {
+        "type": "string",
+        "enum": [
+          "ups"
+        ],
+        "title": "CarrierCode"
+      },
+      "CarrierEnvironment": {
+        "type": "string",
+        "enum": [
+          "sandbox",
+          "production"
+        ],
+        "title": "CarrierEnvironment"
       },
       "CarrierWebhookIn": {
         "properties": {
@@ -2710,6 +3326,30 @@
         ],
         "title": "RateShopOut"
       },
+      "RatesOut": {
+        "properties": {
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/ShipmentQuoteOut"
+            },
+            "type": "array",
+            "title": "Quotes"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/ShipmentQuoteFailureOut"
+            },
+            "type": "array",
+            "title": "Failures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quotes",
+          "failures"
+        ],
+        "title": "RatesOut"
+      },
       "RecoveryCodesOut": {
         "properties": {
           "recovery_codes": {
@@ -2902,6 +3542,54 @@
             "exclusiveMinimum": 0.0,
             "title": "Weight Lb"
           },
+          "length_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length In"
+          },
+          "width_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width In"
+          },
+          "height_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height In"
+          },
           "commodity": {
             "type": "string",
             "title": "Commodity",
@@ -3016,6 +3704,10 @@
             "type": "string",
             "title": "Origin Name"
           },
+          "origin_line1": {
+            "type": "string",
+            "title": "Origin Line1"
+          },
           "origin_city": {
             "type": "string",
             "title": "Origin City"
@@ -3024,9 +3716,29 @@
             "type": "string",
             "title": "Origin Region"
           },
+          "origin_postal_code": {
+            "type": "string",
+            "title": "Origin Postal Code"
+          },
+          "origin_country": {
+            "type": "string",
+            "title": "Origin Country"
+          },
+          "origin_phone": {
+            "type": "string",
+            "title": "Origin Phone"
+          },
           "destination_name": {
             "type": "string",
             "title": "Destination Name"
+          },
+          "destination_contact": {
+            "type": "string",
+            "title": "Destination Contact"
+          },
+          "destination_line1": {
+            "type": "string",
+            "title": "Destination Line1"
           },
           "destination_city": {
             "type": "string",
@@ -3035,6 +3747,18 @@
           "destination_region": {
             "type": "string",
             "title": "Destination Region"
+          },
+          "destination_postal_code": {
+            "type": "string",
+            "title": "Destination Postal Code"
+          },
+          "destination_country": {
+            "type": "string",
+            "title": "Destination Country"
+          },
+          "destination_phone": {
+            "type": "string",
+            "title": "Destination Phone"
           },
           "route_label": {
             "type": "string",
@@ -3084,6 +3808,39 @@
             "type": "integer",
             "title": "Weight Lb"
           },
+          "length_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length In"
+          },
+          "width_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width In"
+          },
+          "height_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height In"
+          },
           "commodity": {
             "type": "string",
             "title": "Commodity"
@@ -3127,6 +3884,66 @@
             ],
             "title": "Rate Amount"
           },
+          "rate_currency": {
+            "type": "string",
+            "title": "Rate Currency"
+          },
+          "carrier_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carrier Account Id"
+          },
+          "service_code": {
+            "type": "string",
+            "title": "Service Code"
+          },
+          "label_format": {
+            "type": "string",
+            "title": "Label Format"
+          },
+          "label_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Created At"
+          },
+          "label_voided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Voided At"
+          },
+          "tracking_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Checked At"
+          },
           "status": {
             "$ref": "#/components/schemas/ShipmentStatus"
           },
@@ -3157,11 +3974,20 @@
           "customer_id",
           "customer_reference",
           "origin_name",
+          "origin_line1",
           "origin_city",
           "origin_region",
+          "origin_postal_code",
+          "origin_country",
+          "origin_phone",
           "destination_name",
+          "destination_contact",
+          "destination_line1",
           "destination_city",
           "destination_region",
+          "destination_postal_code",
+          "destination_country",
+          "destination_phone",
           "route_label",
           "distance_mi",
           "pickup_window_start",
@@ -3171,6 +3997,9 @@
           "eta",
           "pallets",
           "weight_lb",
+          "length_in",
+          "width_in",
+          "height_in",
           "commodity",
           "equipment",
           "special_instructions",
@@ -3180,6 +4009,13 @@
           "service",
           "tracking_number",
           "rate_amount",
+          "rate_currency",
+          "carrier_account_id",
+          "service_code",
+          "label_format",
+          "label_created_at",
+          "label_voided_at",
+          "tracking_checked_at",
           "status",
           "risk_level",
           "delay_minutes",
@@ -3211,6 +4047,97 @@
           "counts"
         ],
         "title": "ShipmentPage"
+      },
+      "ShipmentQuoteFailureOut": {
+        "properties": {
+          "carrier": {
+            "type": "string",
+            "title": "Carrier"
+          },
+          "carrier_name": {
+            "type": "string",
+            "title": "Carrier Name"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "carrier",
+          "carrier_name",
+          "reason"
+        ],
+        "title": "ShipmentQuoteFailureOut"
+      },
+      "ShipmentQuoteOut": {
+        "properties": {
+          "carrier_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carrier Account Id"
+          },
+          "carrier": {
+            "type": "string",
+            "title": "Carrier"
+          },
+          "carrier_name": {
+            "type": "string",
+            "title": "Carrier Name"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "service_code": {
+            "type": "string",
+            "title": "Service Code"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "transit_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transit Days"
+          },
+          "test_carrier": {
+            "type": "boolean",
+            "title": "Test Carrier"
+          }
+        },
+        "type": "object",
+        "required": [
+          "carrier_account_id",
+          "carrier",
+          "carrier_name",
+          "service",
+          "service_code",
+          "amount",
+          "currency",
+          "transit_days",
+          "test_carrier"
+        ],
+        "title": "ShipmentQuoteOut"
       },
       "ShipmentStatus": {
         "type": "string",
@@ -3297,6 +4224,37 @@
             "type": "string",
             "format": "date-time",
             "title": "Window End"
+          },
+          "line1": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Line1",
+            "default": ""
+          },
+          "postal_code": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Postal Code",
+            "default": ""
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country",
+            "default": "US"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Phone",
+            "default": ""
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Contact",
+            "default": ""
           }
         },
         "type": "object",

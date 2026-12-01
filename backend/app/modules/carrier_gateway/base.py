@@ -13,10 +13,13 @@ from decimal import Decimal
 @dataclass(frozen=True)
 class Address:
     city: str
-    region: str
+    region: str  # state / province code, e.g. "CA"
     postal_code: str
     country: str = "US"
     line1: str = ""
+    name: str = ""  # person or place, e.g. "Oakland DC" or "Laura Bennett"
+    company: str = ""
+    phone: str = ""
 
 
 @dataclass(frozen=True)
@@ -34,16 +37,18 @@ class RateRequest:
     destination: Address
     parcels: tuple[Parcel, ...]
     ship_date: datetime | None = None
+    reference: str = ""  # e.g. the shipment number, printed on the label
 
 
 @dataclass(frozen=True)
 class RateQuote:
-    carrier: str
-    service: str
+    carrier: str  # carrier code, e.g. "ups"
+    service: str  # display name, e.g. "UPS Ground"
     amount: Decimal
     currency: str
-    transit_days: int
+    transit_days: int | None
     quote_id: str
+    service_code: str = ""  # carrier's own code, e.g. "03"
 
 
 @dataclass(frozen=True)
@@ -52,6 +57,9 @@ class LabelResult:
     tracking_number: str
     label_format: str  # PDF | ZPL
     label_bytes: bytes = field(repr=False)
+    carrier_shipment_id: str = ""  # what the carrier needs to void it
+    amount: Decimal | None = None
+    currency: str = "USD"
 
 
 @dataclass(frozen=True)
@@ -70,6 +78,7 @@ class CarrierError(Exception):
     def __init__(self, carrier: str, message: str, retryable: bool = False):
         super().__init__(f"{carrier}: {message}")
         self.carrier = carrier
+        self.message = message
         self.retryable = retryable
 
 
@@ -81,10 +90,15 @@ class CarrierAdapter(ABC):
     async def rate(self, request: RateRequest) -> list[RateQuote]: ...
 
     @abstractmethod
-    async def purchase_label(self, quote: RateQuote, request: RateRequest) -> LabelResult: ...
+    async def purchase_label(
+        self, service_code: str, request: RateRequest, label_format: str = "PDF"
+    ) -> LabelResult: ...
 
     @abstractmethod
-    async def void_label(self, tracking_number: str) -> None: ...
+    async def void_label(self, carrier_shipment_id: str) -> None: ...
 
     @abstractmethod
     async def track(self, tracking_number: str) -> list[TrackingEvent]: ...
+
+    async def verify(self) -> None:  # noqa: B027 (optional hook, not abstract)
+        """Check the credentials work (raise CarrierError if not). Default: nothing to check."""

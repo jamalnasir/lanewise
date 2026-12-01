@@ -554,6 +554,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shipments/{shipment_id}/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shipment Rates
+         * @description Live prices from every connected carrier account (and the test carriers locally).
+         */
+        post: operations["shipment_rates_v1_shipments__shipment_id__rates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shipments/{shipment_id}/label": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Label */
+        get: operations["download_label_v1_shipments__shipment_id__label_get"];
+        put?: never;
+        /**
+         * Buy Label
+         * @description Buy a label. Send an Idempotency-Key: a retried request never buys a second label.
+         */
+        post: operations["buy_label_v1_shipments__shipment_id__label_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shipments/{shipment_id}/label/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void Label */
+        post: operations["void_label_v1_shipments__shipment_id__label_void_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shipments/{shipment_id}/tracking/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh Tracking */
+        post: operations["refresh_tracking_v1_shipments__shipment_id__tracking_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/customers": {
         parameters: {
             query?: never;
@@ -584,6 +659,62 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/carrier-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Accounts */
+        get: operations["list_accounts_v1_carrier_accounts_get"];
+        put?: never;
+        /**
+         * Connect Account
+         * @description Connect a carrier account. The credentials are checked with the carrier first and
+         *     saved (encrypted) only if they work.
+         */
+        post: operations["connect_account_v1_carrier_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/carrier-accounts/{account_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Account */
+        post: operations["test_account_v1_carrier_accounts__account_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/carrier-accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect Account */
+        delete: operations["disconnect_account_v1_carrier_accounts__account_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -672,6 +803,86 @@ export interface components {
              */
             created_at: string;
         };
+        /** BuyLabelIn */
+        BuyLabelIn: {
+            /** Carrier Account Id */
+            carrier_account_id?: string | null;
+            /** Carrier */
+            carrier: string;
+            /** Service Code */
+            service_code: string;
+        };
+        /** CarrierAccountIn */
+        CarrierAccountIn: {
+            /** @default ups */
+            carrier: components["schemas"]["CarrierCode"];
+            /** Name */
+            name: string;
+            /**
+             * Account Number
+             * @description UPS shipper number
+             */
+            account_number: string;
+            /** @default sandbox */
+            environment: components["schemas"]["CarrierEnvironment"];
+            /** Client Id */
+            client_id: string;
+            /** Client Secret */
+            client_secret: string;
+            /**
+             * Label Format
+             * @default PDF
+             * @enum {string}
+             */
+            label_format: "PDF" | "ZPL";
+        };
+        /**
+         * CarrierAccountOut
+         * @description Credentials are never returned.
+         */
+        CarrierAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            carrier: components["schemas"]["CarrierCode"];
+            /** Name */
+            name: string;
+            /** Account Number Masked */
+            account_number_masked: string;
+            environment: components["schemas"]["CarrierEnvironment"];
+            /** Label Format */
+            label_format: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Last Verified At */
+            last_verified_at: string | null;
+            /** Last Error */
+            last_error: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CarrierAccountsOut */
+        CarrierAccountsOut: {
+            /** Accounts */
+            accounts: components["schemas"]["CarrierAccountOut"][];
+            /** Test Carriers Enabled */
+            test_carriers_enabled: boolean;
+        };
+        /**
+         * CarrierCode
+         * @enum {string}
+         */
+        CarrierCode: "ups";
+        /**
+         * CarrierEnvironment
+         * @enum {string}
+         */
+        CarrierEnvironment: "sandbox" | "production";
         /** CarrierWebhookIn */
         CarrierWebhookIn: {
             /** Tracking Number */
@@ -1110,6 +1321,13 @@ export interface components {
             /** Failures */
             failures: components["schemas"]["FailureOut"][];
         };
+        /** RatesOut */
+        RatesOut: {
+            /** Quotes */
+            quotes: components["schemas"]["ShipmentQuoteOut"][];
+            /** Failures */
+            failures: components["schemas"]["ShipmentQuoteFailureOut"][];
+        };
         /** RecoveryCodesOut */
         RecoveryCodesOut: {
             /** Recovery Codes */
@@ -1219,6 +1437,12 @@ export interface components {
             pallets: number;
             /** Weight Lb */
             weight_lb: number;
+            /** Length In */
+            length_in?: number | string | null;
+            /** Width In */
+            width_in?: number | string | null;
+            /** Height In */
+            height_in?: number | string | null;
             /**
              * Commodity
              * @default
@@ -1301,16 +1525,34 @@ export interface components {
             customer_reference: string;
             /** Origin Name */
             origin_name: string;
+            /** Origin Line1 */
+            origin_line1: string;
             /** Origin City */
             origin_city: string;
             /** Origin Region */
             origin_region: string;
+            /** Origin Postal Code */
+            origin_postal_code: string;
+            /** Origin Country */
+            origin_country: string;
+            /** Origin Phone */
+            origin_phone: string;
             /** Destination Name */
             destination_name: string;
+            /** Destination Contact */
+            destination_contact: string;
+            /** Destination Line1 */
+            destination_line1: string;
             /** Destination City */
             destination_city: string;
             /** Destination Region */
             destination_region: string;
+            /** Destination Postal Code */
+            destination_postal_code: string;
+            /** Destination Country */
+            destination_country: string;
+            /** Destination Phone */
+            destination_phone: string;
             /** Route Label */
             route_label: string;
             /** Distance Mi */
@@ -1341,6 +1583,12 @@ export interface components {
             pallets: number;
             /** Weight Lb */
             weight_lb: number;
+            /** Length In */
+            length_in: string | null;
+            /** Width In */
+            width_in: string | null;
+            /** Height In */
+            height_in: string | null;
             /** Commodity */
             commodity: string;
             /** Equipment */
@@ -1359,6 +1607,20 @@ export interface components {
             tracking_number: string;
             /** Rate Amount */
             rate_amount: string | null;
+            /** Rate Currency */
+            rate_currency: string;
+            /** Carrier Account Id */
+            carrier_account_id: string | null;
+            /** Service Code */
+            service_code: string;
+            /** Label Format */
+            label_format: string;
+            /** Label Created At */
+            label_created_at: string | null;
+            /** Label Voided At */
+            label_voided_at: string | null;
+            /** Tracking Checked At */
+            tracking_checked_at: string | null;
             status: components["schemas"]["ShipmentStatus"];
             risk_level: components["schemas"]["RiskLevel"];
             /** Delay Minutes */
@@ -1378,6 +1640,36 @@ export interface components {
             /** Total */
             total: number;
             counts: components["schemas"]["ShipmentCounts"];
+        };
+        /** ShipmentQuoteFailureOut */
+        ShipmentQuoteFailureOut: {
+            /** Carrier */
+            carrier: string;
+            /** Carrier Name */
+            carrier_name: string;
+            /** Reason */
+            reason: string;
+        };
+        /** ShipmentQuoteOut */
+        ShipmentQuoteOut: {
+            /** Carrier Account Id */
+            carrier_account_id: string | null;
+            /** Carrier */
+            carrier: string;
+            /** Carrier Name */
+            carrier_name: string;
+            /** Service */
+            service: string;
+            /** Service Code */
+            service_code: string;
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /** Transit Days */
+            transit_days: number | null;
+            /** Test Carrier */
+            test_carrier: boolean;
         };
         /**
          * ShipmentStatus
@@ -1421,6 +1713,31 @@ export interface components {
              * Format: date-time
              */
             window_end: string;
+            /**
+             * Line1
+             * @default
+             */
+            line1: string;
+            /**
+             * Postal Code
+             * @default
+             */
+            postal_code: string;
+            /**
+             * Country
+             * @default US
+             */
+            country: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+            /**
+             * Contact
+             * @default
+             */
+            contact: string;
         };
         /** SwitchIn */
         SwitchIn: {
@@ -2548,6 +2865,167 @@ export interface operations {
             };
         };
     };
+    shipment_rates_v1_shipments__shipment_id__rates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_label_v1_shipments__shipment_id__label_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    buy_label_v1_shipments__shipment_id__label_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyLabelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    void_label_v1_shipments__shipment_id__label_void_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_tracking_v1_shipments__shipment_id__tracking_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_customers_v1_customers_get: {
         parameters: {
             query?: {
@@ -2632,6 +3110,119 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CustomerOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_accounts_v1_carrier_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierAccountsOut"];
+                };
+            };
+        };
+    };
+    connect_account_v1_carrier_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarrierAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_account_v1_carrier_accounts__account_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_account_v1_carrier_accounts__account_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

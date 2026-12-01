@@ -27,6 +27,11 @@ export type AuthEvent = S["AuthEventOut"];
 export type InvitePreview = S["InvitePreviewOut"];
 export type MfaChallenge = S["MfaChallengeOut"];
 export type TwoFactorStatus = S["TwoFactorStatusOut"];
+export type Rates = S["RatesOut"];
+export type Quote = S["ShipmentQuoteOut"];
+export type CarrierAccount = S["CarrierAccountOut"];
+export type CarrierAccounts = S["CarrierAccountsOut"];
+export type CarrierAccountIn = S["CarrierAccountIn"];
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
@@ -113,6 +118,20 @@ export const api = {
     return request<ShipmentPage>(`/v1/shipments?${qs}`);
   },
   shipment: (id: string) => request<Shipment>(`/v1/shipments/${id}`),
+  shipmentRates: (id: string) => request<Rates>(`/v1/shipments/${id}/rates`, json("POST")),
+  buyLabel: (
+    id: string,
+    body: { carrier_account_id: string | null; carrier: string; service_code: string },
+    idempotencyKey: string,
+  ) => request<Shipment>(`/v1/shipments/${id}/label`, json("POST", body, { headers: { "Idempotency-Key": idempotencyKey } })),
+  voidLabel: (id: string) => request<Shipment>(`/v1/shipments/${id}/label/void`, json("POST")),
+  refreshTracking: (id: string) => request<Shipment>(`/v1/shipments/${id}/tracking/refresh`, json("POST")),
+
+  // Carrier accounts
+  carrierAccounts: () => request<CarrierAccounts>("/v1/carrier-accounts"),
+  connectCarrier: (body: CarrierAccountIn) => request<CarrierAccount>("/v1/carrier-accounts", json("POST", body)),
+  testCarrier: (id: string) => request<CarrierAccount>(`/v1/carrier-accounts/${id}/test`, json("POST")),
+  disconnectCarrier: (id: string) => request<void>(`/v1/carrier-accounts/${id}`, json("DELETE")),
   createShipment: (body: ShipmentCreate, idempotencyKey: string) =>
     request<Shipment>("/v1/shipments", json("POST", body, { headers: { "Idempotency-Key": idempotencyKey } })),
   customers: (limit = 50, offset = 0) => request<CustomerPage>(`/v1/customers?limit=${limit}&offset=${offset}`),

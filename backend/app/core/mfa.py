@@ -2,7 +2,7 @@
 
 TOTP: HMAC-SHA1, 30-second steps, 6 digits, accepted one step either side for clock drift.
 Works with Google Authenticator, Microsoft Authenticator, 1Password, Authy, Bitwarden.
-Secrets are stored encrypted with AES-256-GCM under MFA_ENCRYPTION_KEY, never in plain text.
+Secrets are stored encrypted (app.core.crypto, AES-256-GCM), never in plain text.
 """
 
 import base64
@@ -13,9 +13,7 @@ import struct
 import time
 from urllib.parse import quote, urlencode
 
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
-from app.core.config import get_settings
+from app.core.crypto import seal, unseal
 
 STEP_SECONDS = 30
 DIGITS = 6
@@ -75,28 +73,12 @@ def otpauth_uri(secret_b32: str, account: str) -> str:
 # ---------------------------------------------------------------- encryption at rest
 
 
-def _aes() -> AESGCM:
-    s = get_settings()
-    if s.mfa_encryption_key:
-        key = base64.urlsafe_b64decode(
-            s.mfa_encryption_key + "=" * (-len(s.mfa_encryption_key) % 4)
-        )
-    else:  # local/test only (config refuses to start elsewhere without a key)
-        key = hashlib.sha256(b"lanewise-mfa:" + s.jwt_secret.encode()).digest()
-    if len(key) != 32:
-        raise ValueError("MFA_ENCRYPTION_KEY must be 32 bytes, base64url-encoded")
-    return AESGCM(key)
-
-
 def encrypt_secret(secret_b32: str) -> str:
-    nonce = secrets.token_bytes(12)
-    sealed = _aes().encrypt(nonce, secret_b32.encode(), b"totp")
-    return base64.urlsafe_b64encode(nonce + sealed).decode()
+    return seal(secret_b32, "totp")
 
 
 def decrypt_secret(blob: str) -> str:
-    raw = base64.urlsafe_b64decode(blob)
-    return _aes().decrypt(raw[:12], raw[12:], b"totp").decode()
+    return unseal(blob, "totp")
 
 
 # ---------------------------------------------------------------- recovery codes

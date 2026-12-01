@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import { ArrowDownWideNarrow, Check, Download, Mail, MoreHorizontal, RefreshCcw, SlidersHorizontal } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { toast } from "@/components/shell/Toaster";
@@ -87,7 +88,9 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
                     <Checkbox checked={isSel} label={`Select ${s.number}`} onChange={() => toggle(s.id)} />
                   </td>
                   <td className="border-b border-line py-4 pr-4">
-                    <p className="font-mono text-[14px] font-medium">{s.number}</p>
+                    <Link href={`/shipments/${s.id}`} className="font-mono text-[14px] font-medium hover:text-brand hover:underline">
+                      {s.number}
+                    </Link>
                     <p className="num text-[13px] text-muted">
                       {s.pallets} pallets · {fmtInt(s.weight_lb)} lb
                     </p>

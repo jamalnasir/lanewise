@@ -7,6 +7,7 @@ TenantBase.metadata  -> migrations/tenant  (applied to every company database)
 from app.core.db import ControlBase, TenantBase
 from app.core.idempotency import IdempotencyRecord
 from app.core.outbox import OutboxEvent
+from app.modules.carriers.models import CarrierAccount
 from app.modules.crm.models import Contact, Customer
 from app.modules.identity.models import (
     AuthEvent,
@@ -34,6 +35,14 @@ CONTROL_MODELS = [
     TrackingIndex,
     User,
 ]
-TENANT_MODELS = [Contact, Customer, IdempotencyRecord, OutboxEvent, Shipment, ShipmentEvent]
+TENANT_MODELS = [
+    CarrierAccount,
+    Contact,
+    Customer,
+    IdempotencyRecord,
+    OutboxEvent,
+    Shipment,
+    ShipmentEvent,
+]
 
 __all__ = ["CONTROL_MODELS", "TENANT_MODELS", "ControlBase", "TenantBase"]

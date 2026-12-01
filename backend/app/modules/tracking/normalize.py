@@ -16,6 +16,17 @@ class TrackingStatus(StrEnum):
 
 # Per-carrier code maps. Real adapters ship their own map next to the adapter.
 CARRIER_CODE_MAPS: dict[str, dict[str, TrackingStatus]] = {
+    # UPS activity status.type, plus "OT" (status.code for out for delivery today).
+    "ups": {
+        "M": TrackingStatus.LABEL_CREATED,
+        "MV": TrackingStatus.LABEL_CREATED,
+        "P": TrackingStatus.PICKED_UP,
+        "I": TrackingStatus.IN_TRANSIT,
+        "OT": TrackingStatus.OUT_FOR_DELIVERY,
+        "D": TrackingStatus.DELIVERED,
+        "X": TrackingStatus.EXCEPTION,
+        "RS": TrackingStatus.RETURNED,
+    },
     "_default": {
         "LC": TrackingStatus.LABEL_CREATED,
         "PU": TrackingStatus.PICKED_UP,
@@ -26,7 +37,7 @@ CARRIER_CODE_MAPS: dict[str, dict[str, TrackingStatus]] = {
         "EX": TrackingStatus.EXCEPTION,
         "DE": TrackingStatus.EXCEPTION,
         "RS": TrackingStatus.RETURNED,
-    }
+    },
 }
 
 

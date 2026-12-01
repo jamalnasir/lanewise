@@ -63,6 +63,27 @@ Open http://localhost:3000 and sign in with the demo owner `demo@bayline.example
 
 > Behind a TLS-inspecting proxy, add `--system-certs` to `uv` commands.
 
+**Background worker** (outbox relay and carrier tracking checks), in a third terminal:
+
+```powershell
+cd backend; uv run python -m app.entrypoints.worker
+```
+
+## Carriers and labels
+
+Open a shipment, choose **Get rates**, pick a quote and **Buy label**. Labels are 4×6 PDF (or ZPL
+for Zebra printers) and are stored under `backend/data/files/` locally, or in `FILES_BUCKET` (S3)
+in production. Void works until the carrier scans the package.
+
+- **Test carriers:** locally, Swiftline, BayLink and Pacific give made-up prices and print labels
+  marked "TEST LABEL". They are off outside `APP_ENV=local` (override with `TEST_CARRIERS_ENABLED`).
+- **UPS:** an owner or admin connects the company's own UPS account in **Settings → Carriers**
+  with a shipper number and an app from [developer.ups.com](https://developer.ups.com) that has the
+  Rating, Shipping and Tracking APIs. Choose *Sandbox* for testing. Lanewise checks the credentials
+  with UPS before saving and stores them encrypted (`ENCRYPTION_KEY`) in the company's database.
+- **Tracking:** the worker checks labelled shipments every `TRACKING_POLL_MINUTES` (default 30);
+  **Refresh tracking** on the shipment page checks immediately.
+
 ## Everyday commands
 
 | Task | Command |
@@ -82,7 +103,8 @@ Open http://localhost:3000 and sign in with the demo owner `demo@bayline.example
 
 Real (backend): sign-up, sign-in, two-step verification (authenticator apps, recovery codes,
 workspace-wide requirement), password reset, invitations, roles, devices and security events;
-shipments, customers, counts, the create-shipment flow, rate shopping and tracking webhooks.
+shipments, customers, counts, the create-shipment flow, rate shopping, carrier accounts (UPS),
+label purchase/void/download, carrier tracking and tracking webhooks.
 
 Sample content in `web/src/lib/demo.ts`, each labelled with the backend module that will own it:
 AI agent recommendations, conversations, route plans and the driver timeline.

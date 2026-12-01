@@ -15,6 +15,7 @@ import asyncio
 import random
 import uuid
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -146,6 +147,23 @@ CUSTOMERS = [
     ),
 ]
 
+# Illustrative street addresses for the demo cities: (pickup street, postal code, delivery street).
+STREETS = {
+    "Oakland": ("1450 Maritime St", "94607", "300 Frank H Ogawa Plz"),
+    "Sacramento": ("3801 Industrial Blvd", "95814", "500 J St"),
+    "Tracy": ("2900 W Grant Line Rd", "95304", "1100 N Tracy Blvd"),
+    "Pleasanton": ("5750 Owens Dr", "94588", "1 Stoneridge Mall Rd"),
+    "Fremont": ("44700 Industrial Dr", "94538", "39100 Argonaut Way"),
+    "Stockton": ("2120 Navy Dr", "95206", "5130 Pacific Ave"),
+    "Napa": ("100 Cushing Way", "94558", "1300 1st St"),
+    "Benicia": ("4500 Park Rd", "94510", "715 1st St"),
+    "San Francisco": ("2000 Cesar Chavez", "94124", "865 Market St"),
+    "Antioch": ("2600 W 10th St", "94509", "2550 Somersville Rd"),
+    "Walnut Creek": ("1500 Mt Diablo Blvd", "94596", "1975 Diamond Blvd"),
+    "Davis": ("2121 2nd St", "95618", "500 1st St"),
+    "San Jose": ("1880 Lundy Ave", "95112", "925 Blossom Hill Rd"),
+}
+
 LANES = [
     ("Oakland DC", "Oakland", "Sacramento", "I-80 E", 81),
     ("Tracy Yard", "Tracy", "Pleasanton", "I-580 W", 24),
@@ -206,11 +224,18 @@ def _shipment(
         customer_id=customer.id,
         customer_reference=f"PO-{rng.randint(10000, 99999)}",
         origin_name=origin_name,
+        origin_line1=STREETS[origin][0],
         origin_city=origin,
         origin_region="CA",
+        origin_postal_code=STREETS[origin][1],
+        origin_phone="(510) 555-0100",
         destination_name=f"{customer.name.split()[0]} · {dest}",
+        destination_contact=customer.contacts[0].name if customer.contacts else "",
+        destination_line1=STREETS[dest][2],
         destination_city=dest,
         destination_region="CA",
+        destination_postal_code=STREETS[dest][1],
+        destination_phone="(916) 555-0142",
         route_label=route,
         distance_mi=miles,
         pickup_window_start=pickup_start,
@@ -220,6 +245,9 @@ def _shipment(
         eta=eta if status != ShipmentStatus.DELIVERED else delivery_start,
         pallets=pallets,
         weight_lb=pallets * rng.randint(400, 700),
+        length_in=Decimal(48),
+        width_in=Decimal(40),
+        height_in=Decimal(rng.choice([36, 48, 60])),
         commodity=rng.choice(COMMODITIES),
         equipment=rng.choice(EQUIPMENT),
         driver_name=driver if status != ShipmentStatus.BOOKED else "",

@@ -45,11 +45,20 @@ class Shipment(TenantMixin, TimestampMixin, TenantBase):
     customer_reference: Mapped[str] = mapped_column(String(80), default="")
 
     origin_name: Mapped[str] = mapped_column(String(160))
+    origin_line1: Mapped[str] = mapped_column(String(160), default="", server_default="")
     origin_city: Mapped[str] = mapped_column(String(120))
     origin_region: Mapped[str] = mapped_column(String(40))
+    origin_postal_code: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    origin_country: Mapped[str] = mapped_column(String(2), default="US", server_default="US")
+    origin_phone: Mapped[str] = mapped_column(String(30), default="", server_default="")
     destination_name: Mapped[str] = mapped_column(String(160))
+    destination_contact: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    destination_line1: Mapped[str] = mapped_column(String(160), default="", server_default="")
     destination_city: Mapped[str] = mapped_column(String(120))
     destination_region: Mapped[str] = mapped_column(String(40))
+    destination_postal_code: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    destination_country: Mapped[str] = mapped_column(String(2), default="US", server_default="US")
+    destination_phone: Mapped[str] = mapped_column(String(30), default="", server_default="")
     route_label: Mapped[str] = mapped_column(String(80), default="")
     distance_mi: Mapped[int] = mapped_column(Integer, default=0)
 
@@ -61,6 +70,10 @@ class Shipment(TenantMixin, TimestampMixin, TenantBase):
 
     pallets: Mapped[int] = mapped_column(Integer, default=0)
     weight_lb: Mapped[int] = mapped_column(Integer, default=0)
+    # Parcel dimensions (inches). Carriers price by dimensional weight when they're given.
+    length_in: Mapped[Decimal | None] = mapped_column(Numeric(7, 2), nullable=True)
+    width_in: Mapped[Decimal | None] = mapped_column(Numeric(7, 2), nullable=True)
+    height_in: Mapped[Decimal | None] = mapped_column(Numeric(7, 2), nullable=True)
     commodity: Mapped[str] = mapped_column(String(120), default="")
     equipment: Mapped[str] = mapped_column(String(60), default="")
     special_instructions: Mapped[str] = mapped_column(Text, default="")
@@ -71,6 +84,19 @@ class Shipment(TenantMixin, TimestampMixin, TenantBase):
     service: Mapped[str] = mapped_column(String(60), default="")
     tracking_number: Mapped[str] = mapped_column(String(64), default="", index=True)
     rate_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    rate_currency: Mapped[str] = mapped_column(String(3), default="USD", server_default="USD")
+
+    # Carrier label (bought through a company carrier account, or a built-in test carrier).
+    carrier_account_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("carrier_accounts.id"), nullable=True
+    )
+    service_code: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    carrier_shipment_id: Mapped[str] = mapped_column(String(64), default="", server_default="")
+    label_format: Mapped[str] = mapped_column(String(8), default="", server_default="")
+    label_key: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    label_created_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    label_voided_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    tracking_checked_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
 
     status: Mapped[ShipmentStatus] = mapped_column(
         String(24), default=ShipmentStatus.DRAFT, index=True
@@ -98,5 +124,7 @@ class ShipmentEvent(TenantMixin, TenantBase):
     description: Mapped[str] = mapped_column(String(300), default="")
     location: Mapped[str] = mapped_column(String(160), default="")
     occurred_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
+    # Carrier scans: "carrier:<hash>" so the same scan fetched twice is stored once.
+    external_key: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
 
     shipment: Mapped[Shipment] = relationship(back_populates="events")

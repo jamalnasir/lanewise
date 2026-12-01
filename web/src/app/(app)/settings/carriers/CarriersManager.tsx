@@ -1,0 +1,242 @@
+"use client";
+
+import clsx from "clsx";
+import { CheckCircle2, FlaskConical, Lock, Plug, Plus, TriangleAlert, X } from "lucide-react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
+
+import { inputClass, Notice, PasswordInput } from "@/components/forms";
+import { toast } from "@/components/shell/Toaster";
+import { Button, Pill } from "@/components/ui";
+import type { CarrierAccount, CarrierAccounts } from "@/lib/api";
+import { timeAgo } from "@/lib/format";
+
+import { connectCarrierAction, disconnectCarrierAction, testCarrierAction } from "./actions";
+
+function UpsMark({ size = 44 }: { size?: number }) {
+  return (
+    <span
+      className="flex shrink-0 items-center justify-center rounded-2xl bg-[#351c15] font-bold text-[#ffb500]"
+      style={{ width: size, height: size, fontSize: size * 0.3 }}
+      aria-hidden
+    >
+      UPS
+    </span>
+  );
+}
+
+function ConnectUpsDialog({ onClose }: { onClose: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const get = (k: string) => String(f.get(k) ?? "").trim();
+    setError(null);
+    start(async () => {
+      const r = await connectCarrierAction({
+        carrier: "ups",
+        name: get("name"),
+        account_number: get("account_number"),
+        environment: get("environment") as "sandbox" | "production",
+        client_id: get("client_id"),
+        client_secret: get("client_secret"),
+        label_format: get("label_format") as "PDF" | "ZPL",
+      });
+      if (r.ok) {
+        toast(r.message, "Its rates now appear when you buy labels.");
+        onClose();
+      } else setError(r.error);
+    });
+  };
+
+  const field = (label: string, input: React.ReactNode, hint?: string) => (
+    <label className="block">
+      <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">{label}</span>
+      {input}
+      {hint && <span className="mt-1 block text-[12.5px] text-muted">{hint}</span>}
+    </label>
+  );
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-labelledby="ups-title">
+      <button className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
+      <form onSubmit={submit} className="relative w-full max-w-[560px] space-y-4 rounded-[28px] bg-white p-7 shadow-pop">
+        <div className="flex items-start gap-4">
+          <UpsMark />
+          <div className="flex-1">
+            <h2 id="ups-title" className="text-[22px] font-medium tracking-[-0.02em]">
+              Connect UPS
+            </h2>
+            <p className="text-[14px] text-muted">
+              Use your UPS shipper number and an app from{" "}
+              <a href="https://developer.ups.com" target="_blank" rel="noopener noreferrer" className="font-medium text-brand hover:underline">
+                developer.ups.com
+              </a>{" "}
+              (needs the Rating, Shipping and Tracking APIs).
+            </p>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-panel" aria-label="Close">
+            <X size={18} />
+          </button>
+        </div>
+
+        {error && <Notice tone="bad">{error}</Notice>}
+
+        <div className="grid grid-cols-2 gap-4">
+          {field("Name", <input name="name" required maxLength={80} defaultValue="UPS" className={inputClass} />, "Shown to your team, e.g. UPS – Oakland DC")}
+          {field(
+            "UPS shipper number",
+            <input name="account_number" required minLength={6} maxLength={40} className={`${inputClass} font-mono uppercase`} />,
+            "6 characters, on your UPS invoices",
+          )}
+          {field("Client ID", <input name="client_id" required autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} />)}
+          {field("Client secret", <PasswordInput name="client_secret" required autoComplete="off" className="font-mono" />)}
+          {field(
+            "Environment",
+            <select name="environment" defaultValue="sandbox" className={inputClass}>
+              <option value="sandbox">Sandbox (testing, no charges)</option>
+              <option value="production">Production (real labels, billed)</option>
+            </select>,
+          )}
+          {field(
+            "Label format",
+            <select name="label_format" defaultValue="PDF" className={inputClass}>
+              <option value="PDF">PDF, 4×6 (any printer)</option>
+              <option value="ZPL">ZPL (Zebra thermal printers)</option>
+            </select>,
+          )}
+        </div>
+
+        <p className="flex items-start gap-2 rounded-xl bg-panel px-3.5 py-2.5 text-[13px] text-ink-2">
+          <Lock size={15} className="mt-0.5 shrink-0 text-ok" />
+          Lanewise checks these credentials with UPS before saving, stores them encrypted in your company&apos;s
+          database, and never shows the secret again.
+        </p>
+
+        <div className="flex justify-end gap-2">
+          <Button type="button" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={pending}>
+            <Plug size={16} /> {pending ? "Checking with UPS…" : "Connect"}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function AccountRow({ a, canManage }: { a: CarrierAccount; canManage: boolean }) {
+  const [pending, start] = useTransition();
+  const run = (fn: () => ReturnType<typeof testCarrierAction>) =>
+    start(async () => {
+      const r = await fn();
+      toast(r.ok ? r.message : "Couldn't do that", r.ok ? undefined : r.error);
+    });
+  return (
+    <li className={clsx("flex items-center gap-4 rounded-2xl bg-white p-4 shadow-card", pending && "opacity-60")}>
+      <UpsMark size={44} />
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="flex items-center gap-2 text-[15.5px] font-medium">
+          {a.name}
+          <Pill tone={a.environment === "production" ? "ok" : "warn"}>{a.environment === "production" ? "Production" : "Sandbox"}</Pill>
+        </p>
+        <p className="mt-1 text-[13px] text-muted">
+          Shipper <span className="font-mono">{a.account_number_masked}</span> · {a.label_format} labels
+        </p>
+        {a.last_error ? (
+          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-bad">
+            <TriangleAlert size={14} /> {a.last_error}
+          </p>
+        ) : (
+          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ok">
+            <CheckCircle2 size={14} /> Connected · checked {timeAgo(a.last_verified_at).toLowerCase()}
+          </p>
+        )}
+      </div>
+      {canManage && (
+        <div className="flex gap-2">
+          <Button size="sm" disabled={pending} onClick={() => run(() => testCarrierAction(a.id))}>
+            Test connection
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-bad hover:bg-bad-bg"
+            disabled={pending}
+            onClick={() => {
+              if (confirm(`Disconnect ${a.name}? Existing labels stay valid; new rates won't include it.`)) {
+                run(() => disconnectCarrierAction(a.id));
+              }
+            }}
+          >
+            Disconnect
+          </Button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+export function CarriersManager({ data, canManage }: { data: CarrierAccounts; canManage: boolean }) {
+  const [connecting, setConnecting] = useState(false);
+  return (
+    <>
+      <div className="mb-5 flex items-start justify-between gap-6">
+        <div>
+          <h2 className="text-[20px] font-medium tracking-[-0.01em]">Carriers</h2>
+          <p className="text-[14px] text-muted">
+            Your own carrier accounts. Their live rates appear on every shipment, and labels are billed to them.
+          </p>
+        </div>
+        {canManage && (
+          <Button variant="primary" onClick={() => setConnecting(true)}>
+            <Plus size={17} /> Connect UPS
+          </Button>
+        )}
+      </div>
+
+      <ul className="space-y-3">
+        {data.accounts.map((a) => (
+          <AccountRow key={a.id} a={a} canManage={canManage} />
+        ))}
+      </ul>
+      {data.accounts.length === 0 && (
+        <div className="flex flex-col items-center rounded-3xl bg-panel px-8 py-14 text-center">
+          <UpsMark size={52} />
+          <p className="mt-4 text-[17px] font-medium">No carrier accounts yet</p>
+          <p className="mt-1 max-w-md text-[14px] text-muted">
+            Connect UPS to compare its live prices and print real labels. FedEx, DHL and USPS are next.
+          </p>
+          {canManage ? (
+            <Button variant="primary" className="mt-5" onClick={() => setConnecting(true)}>
+              <Plug size={16} /> Connect UPS
+            </Button>
+          ) : (
+            <p className="mt-4 text-[13px] text-muted">Ask an owner or admin to connect one.</p>
+          )}
+        </div>
+      )}
+
+      {data.test_carriers_enabled && (
+        <p className="mt-5 flex items-start gap-2.5 rounded-2xl bg-panel px-5 py-4 text-[13.5px] text-ink-2">
+          <FlaskConical size={17} className="mt-0.5 shrink-0 text-brand" />
+          <span>
+            <span className="font-medium">Test carriers are on</span> (local development). Swiftline, BayLink and
+            Pacific give made-up prices and print labels marked &quot;TEST LABEL&quot;. They&apos;re never available in
+            production.
+          </span>
+        </p>
+      )}
+
+      {connecting && <ConnectUpsDialog onClose={() => setConnecting(false)} />}
+    </>
+  );
+}

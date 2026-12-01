@@ -54,9 +54,11 @@ async def _pg_admin(sql: str) -> None:
 async def databases(tmp_path, monkeypatch) -> AsyncIterator[None]:
     monkeypatch.setenv("APP_ENV", "test")
     monkeypatch.setenv("MAIL_HOST", "")  # keep emails in memory, never hit a local SMTP server
-    monkeypatch.setenv(
-        "REDIS_URL", ""
-    )  # in-process rate limits (tests/test_ratelimit covers Redis)
+    # In-process rate limits (tests/test_ratelimit.py covers the Redis backend).
+    monkeypatch.setenv("REDIS_URL", "")
+    # Labels go to this test's temp folder, never the developer's backend/data/files.
+    monkeypatch.setenv("FILES_BUCKET", "")
+    monkeypatch.setenv("FILES_LOCAL_DIR", (tmp_path / "files").as_posix())
     control_db = ""
     if TEST_POSTGRES_URL:
         control_db = f"lwtest_{uuid.uuid4().hex[:16]}"

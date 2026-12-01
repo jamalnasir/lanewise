@@ -12,6 +12,7 @@ import logging
 from sqlalchemy import select
 
 import app.models  # noqa: F401
+from app.core import platform
 from app.core.db import control_sessionmaker, open_tenant_session, utcnow
 from app.core.outbox import OutboxEvent
 from app.modules.identity.models import TenantDatabase, TenantDbStatus
@@ -59,9 +60,34 @@ async def relay_once() -> int:
     return total
 
 
+async def poll_tracking_once() -> int:
+    """Refresh carrier tracking for labelled shipments in every company database."""
+    from app.modules.shipments.labels import refresh_due_tracking
+
+    total = 0
+    for db_name in await active_tenant_databases():
+        try:
+            async with open_tenant_session(db_name) as session:
+                total += await refresh_due_tracking(session)
+        except Exception:  # one company's failure must not stop the others
+            log.exception("tracking poll failed for %s", db_name)
+    return total
+
+
+TRACKING_CHECK_SECONDS = 300  # how often to look for shipments due a tracking refresh
+
+
 async def main() -> None:
     logging.basicConfig(level=logging.INFO)
+    platform.apply()  # before any outbound TLS connection is created
+    last_tracking = 0.0
+    loop = asyncio.get_running_loop()
     while True:
+        if loop.time() - last_tracking >= TRACKING_CHECK_SECONDS:
+            last_tracking = loop.time()
+            refreshed = await poll_tracking_once()
+            if refreshed:
+                log.info("tracking refreshed for %d shipments", refreshed)
         if await relay_once() == 0:
             await asyncio.sleep(1)
 

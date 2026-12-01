@@ -13,6 +13,12 @@ class StopIn(BaseModel):
     region: str
     window_start: datetime
     window_end: datetime
+    # Needed to buy a carrier label (optional for planning-only shipments).
+    line1: str = Field(default="", max_length=160)
+    postal_code: str = Field(default="", max_length=20)
+    country: str = Field(default="US", min_length=2, max_length=2)
+    phone: str = Field(default="", max_length=30)
+    contact: str = Field(default="", max_length=120)
 
     @model_validator(mode="after")
     def _window_order(self) -> "StopIn":
@@ -28,6 +34,9 @@ class ShipmentCreate(BaseModel):
     delivery: StopIn
     pallets: int = Field(ge=0, default=0)
     weight_lb: int = Field(gt=0)
+    length_in: Decimal | None = Field(default=None, gt=0, le=200)
+    width_in: Decimal | None = Field(default=None, gt=0, le=200)
+    height_in: Decimal | None = Field(default=None, gt=0, le=200)
     commodity: str = ""
     equipment: str = ""
     special_instructions: str = ""
@@ -62,11 +71,20 @@ class ShipmentOut(BaseModel):
     customer_name: str = ""
     customer_reference: str
     origin_name: str
+    origin_line1: str
     origin_city: str
     origin_region: str
+    origin_postal_code: str
+    origin_country: str
+    origin_phone: str
     destination_name: str
+    destination_contact: str
+    destination_line1: str
     destination_city: str
     destination_region: str
+    destination_postal_code: str
+    destination_country: str
+    destination_phone: str
     route_label: str
     distance_mi: int
     pickup_window_start: datetime
@@ -76,6 +94,9 @@ class ShipmentOut(BaseModel):
     eta: datetime | None
     pallets: int
     weight_lb: int
+    length_in: Decimal | None
+    width_in: Decimal | None
+    height_in: Decimal | None
     commodity: str
     equipment: str
     special_instructions: str
@@ -85,6 +106,13 @@ class ShipmentOut(BaseModel):
     service: str
     tracking_number: str
     rate_amount: Decimal | None
+    rate_currency: str
+    carrier_account_id: uuid.UUID | None
+    service_code: str
+    label_format: str
+    label_created_at: datetime | None
+    label_voided_at: datetime | None
+    tracking_checked_at: datetime | None
     status: ShipmentStatus
     risk_level: RiskLevel
     delay_minutes: int
@@ -105,3 +133,35 @@ class ShipmentPage(BaseModel):
     items: list[ShipmentOut]
     total: int
     counts: ShipmentCounts
+
+
+# ---------------------------------------------------------------- rates & labels
+
+
+class ShipmentQuoteOut(BaseModel):
+    carrier_account_id: uuid.UUID | None  # None = built-in test carrier
+    carrier: str
+    carrier_name: str
+    service: str
+    service_code: str
+    amount: Decimal
+    currency: str
+    transit_days: int | None
+    test_carrier: bool
+
+
+class ShipmentQuoteFailureOut(BaseModel):
+    carrier: str
+    carrier_name: str
+    reason: str
+
+
+class RatesOut(BaseModel):
+    quotes: list[ShipmentQuoteOut]
+    failures: list[ShipmentQuoteFailureOut]
+
+
+class BuyLabelIn(BaseModel):
+    carrier_account_id: uuid.UUID | None = None
+    carrier: str = Field(min_length=1, max_length=40)
+    service_code: str = Field(min_length=1, max_length=40)

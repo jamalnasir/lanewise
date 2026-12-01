@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import model_validator
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_SECRET = "local-dev-only-secret-never-use-in-production"
@@ -20,7 +20,15 @@ class Settings(BaseSettings):
     redis_url: str = ""
     kafka_bootstrap_servers: str = "localhost:19092"
     cors_origins: str = "http://localhost:3000"
-    carrier_timeout_seconds: float = 4.0
+    carrier_timeout_seconds: float = 8.0
+    # Built-in test carriers (fake prices, "TEST LABEL" labels). Default: on in local/test only.
+    test_carriers_enabled: bool | None = None
+    # Labels and other files. Empty bucket = local folder (development).
+    files_bucket: str = ""
+    files_local_dir: str = "data/files"
+    s3_endpoint_url: str = ""  # e.g. http://localhost:4566 for LocalStack
+    # How often the worker refreshes tracking for shipments with a carrier label.
+    tracking_poll_minutes: int = 30
 
     # Auth
     jwt_secret: str = _DEV_SECRET
@@ -31,10 +39,13 @@ class Settings(BaseSettings):
     password_reset_ttl_minutes: int = 30
     invitation_ttl_days: int = 7
     web_base_url: str = "http://localhost:3000"  # used to build links in emails
-    # 32 random bytes, base64url. Encrypts two-factor secrets at rest. Required outside
-    # local/test. Generate with:
+    # 32 random bytes, base64url. Encrypts two-factor secrets and carrier credentials at rest.
+    # Required outside local/test. Env ENCRYPTION_KEY (MFA_ENCRYPTION_KEY also accepted).
+    # Generate with:
     #   python -c "import secrets,base64;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"  # noqa: E501
-    mfa_encryption_key: str = ""
+    encryption_key: str = Field(
+        default="", validation_alias=AliasChoices("ENCRYPTION_KEY", "MFA_ENCRYPTION_KEY")
+    )
     # Outgoing email over SMTP. Empty MAIL_HOST keeps emails in memory (tests).
     # Locally: MailCatch on 127.0.0.1:1025; MAIL_USERNAME selects its inbox.
     mail_host: str = ""
@@ -63,8 +74,8 @@ class Settings(BaseSettings):
     def _require_real_secret_outside_local(self) -> "Settings":
         if not self.is_local and (self.jwt_secret == _DEV_SECRET or len(self.jwt_secret) < 32):
             raise ValueError("JWT_SECRET must be set to a random value of 32+ characters")
-        if not self.is_local and not self.mfa_encryption_key:
-            raise ValueError("MFA_ENCRYPTION_KEY must be set (32 random bytes, base64url)")
+        if not self.is_local and not self.encryption_key:
+            raise ValueError("ENCRYPTION_KEY must be set (32 random bytes, base64url)")
         return self
 
 

@@ -1,13 +1,25 @@
 "use client";
 
 import clsx from "clsx";
-import { Bell, Building2, CreditCard, FileClock, Plug, ShieldCheck, Sparkles, Users, type LucideIcon } from "lucide-react";
+import {
+  Bell,
+  Building2,
+  CreditCard,
+  FileClock,
+  Plug,
+  ShieldCheck,
+  Sparkles,
+  Truck,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const items: { href: string; label: string; icon: LucideIcon; planned?: boolean }[] = [
   { href: "/settings/organization", label: "Organization", icon: Building2 },
   { href: "/settings/team", label: "Team & roles", icon: Users },
+  { href: "/settings/carriers", label: "Carriers", icon: Truck },
   { href: "/settings/notifications", label: "Notifications", icon: Bell, planned: true },
   { href: "/settings/integrations", label: "Integrations", icon: Plug, planned: true },
   { href: "/settings/ai", label: "AI & automation", icon: Sparkles, planned: true },
