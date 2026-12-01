@@ -3026,6 +3026,53 @@
         ]
       }
     },
+    "/v1/routes": {
+      "post": {
+        "tags": [
+          "routing"
+        ],
+        "summary": "Routes",
+        "description": "Road geometry, distance and drive time through each path's waypoints.",
+        "operationId": "routes_v1_routes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/tracking/webhooks/{carrier}": {
       "post": {
         "tags": [
@@ -5503,6 +5550,96 @@
           "role"
         ],
         "title": "RoleUpdate"
+      },
+      "RouteOut": {
+        "properties": {
+          "coords": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Coords"
+          },
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "coords",
+          "distance_m",
+          "duration_s"
+        ],
+        "title": "RouteOut"
+      },
+      "RoutesIn": {
+        "properties": {
+          "paths": {
+            "items": {
+              "items": {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Paths",
+            "description": "Each path: 2 to 50 [lng, lat] waypoints, driven in order"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paths"
+        ],
+        "title": "RoutesIn"
+      },
+      "RoutesOut": {
+        "properties": {
+          "routes": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RouteOut"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Routes",
+            "description": "One per path, in order; null when no road route was found (draw a straight line)"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "routes",
+          "enabled"
+        ],
+        "title": "RoutesOut"
       },
       "SessionOut": {
         "properties": {

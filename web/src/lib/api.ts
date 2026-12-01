@@ -165,6 +165,8 @@ export const api = {
   shipOrder: (id: string, body: CreateShipmentFromOrder) =>
     request<{ shipment_id: string; order: Order }>(`/v1/orders/${id}/shipment`, json("POST", body)),
   retryOrderFulfillment: (id: string) => request<Order>(`/v1/orders/${id}/fulfillment/retry`, json("POST")),
+  /** Road geometry through each path's [lng, lat] waypoints (null: no route, draw straight). */
+  routes: (paths: [number, number][][]) => request<S["RoutesOut"]>("/v1/routes", json("POST", { paths })),
   // Returns
   returns: (params: { status?: string; limit?: number } = {}) => {
     const qs = new URLSearchParams();

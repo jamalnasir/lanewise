@@ -9,7 +9,8 @@ import { AgentLabel, AgentOrb, ButtonLink, Card, Eyebrow, Panel, Pill, StatusPil
 import { api, getMe, type DashboardSummary, type Shipment } from "@/lib/api";
 import { operationsBrief } from "@/lib/demo";
 import { fmtDateWith, fmtInt, fmtTime, fmtWindow, greeting } from "@/lib/format";
-import { along, coord } from "@/lib/geo";
+import { alongPath, coord } from "@/lib/geo";
+import { roadPaths } from "@/lib/routing";
 import { getTimeZone } from "@/lib/timezone";
 
 export const metadata = { title: "Overview" };
@@ -170,15 +171,15 @@ function OperationsBrief({ atRisk }: { atRisk: number }) {
   );
 }
 
-function networkMap(items: Shipment[]): { points: MapPoint[]; lines: MapLine[] } {
+async function networkMap(items: Shipment[]): Promise<{ points: MapPoint[]; lines: MapLine[] }> {
   const points: MapPoint[] = [];
   const lines: MapLine[] = [];
+  const roads = await roadPaths(items.map((s) => [coord(s.origin_city), coord(s.destination_city)]));
   items.forEach((s, i) => {
-    const a = coord(s.origin_city);
-    const b = coord(s.destination_city);
+    const road = roads[i]!;
     const late = s.delay_minutes > 0;
-    lines.push({ coords: [a, b], color: late ? "#d92d20" : i === 0 ? "#5b3cf2" : "#0e0e12", width: 3, dashed: i === 0 && !late });
-    const [lng, lat] = along(a, b, 0.45);
+    lines.push({ coords: road, color: late ? "#d92d20" : i === 0 ? "#5b3cf2" : "#0e0e12", width: 3, dashed: i === 0 && !late });
+    const [lng, lat] = alongPath(road, 0.45);
     points.push({ lng, lat, kind: i === 0 ? "alert" : "vehicle" });
   });
   points.push({ lng: -122.2711, lat: 37.8044, kind: "depot" });
@@ -210,7 +211,7 @@ export default async function OverviewPage() {
     " at ",
     " · ",
   );
-  const net = networkMap(data.needs_attention);
+  const net = await networkMap(data.needs_attention);
 
   return (
     <>

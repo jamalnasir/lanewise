@@ -14,6 +14,7 @@ from app.modules.orders.api import orders_router, stores_router
 from app.modules.rating.api import router as rating_router
 from app.modules.returns.api import public_router as public_returns_router
 from app.modules.returns.api import router as returns_router
+from app.modules.routing.api import router as routing_router
 from app.modules.shipments.api import router as shipments_router
 from app.modules.tracking.api import router as tracking_router
 
@@ -50,6 +51,7 @@ def create_app() -> FastAPI:
         carriers_router,
         customs_router,
         rating_router,
+        routing_router,
         tracking_router,
     ):
         app.include_router(router)

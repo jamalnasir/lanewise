@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     # One-click sign-in buttons for the demo accounts (one per role) on the sign-in page.
     # Default: on in local/test only. Never enable it where real data lives.
     demo_login_enabled: bool | None = None
+    # Road routing engine for the maps (OSRM HTTP API, e.g. http://osrm:5000). Empty: maps fall
+    # back to straight lines between stops.
+    routing_url: str = ""
 
     # Auth
     jwt_secret: str = _DEV_SECRET

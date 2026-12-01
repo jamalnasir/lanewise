@@ -3,6 +3,8 @@
 # Only the databases (for running the API and web app on your machine):
 #   docker compose up -d postgres redis
 # Demo data (resets the demo company):   docker compose run --rm seed
+# Road routes for the maps come from OSRM (osrm-* services). The first start downloads the
+# Northern California road map (~650 MB) and prepares it (10-20 min); later starts reuse it.
 # Optional infrastructure not used by the app yet (Kafka, OpenSearch, LocalStack):
 #   docker compose --profile extras up -d
 name: lanewise
@@ -28,6 +30,7 @@ x-backend: &backend
     FILES_LOCAL_DIR: /srv/data/files
     # The web container forwards the browser's address; trust it for rate limits.
     TRUSTED_PROXIES: 127.0.0.1,::1,10.231.0.10
+    ROUTING_URL: http://osrm:5000  # map routes; straight lines while OSRM is still preparing
   volumes:
     # Labels and invoices, shared with an API run on your machine.
     - ./backend/data/files:/srv/data/files
@@ -92,6 +95,46 @@ services:
         ipv4_address: 10.231.0.10
     restart: unless-stopped
 
+  # ---- Road routing (OSRM, OpenStreetMap data). Change the region with OSRM_REGION_URL (any
+  # Geofabrik .osm.pbf); delete the osrmdata volume to rebuild it.
+  osrm-download:
+    image: curlimages/curl:8.11.1
+    user: "0"
+    volumes: [osrmdata:/data]
+    environment:
+      OSRM_REGION_URL: ${OSRM_REGION_URL:-https://download.geofabrik.de/north-america/us/california/norcal-latest.osm.pbf}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        if [ -f /data/region.osm.pbf ]; then echo "road map already downloaded"; exit 0; fi
+        echo "downloading $$OSRM_REGION_URL"
+        curl -fL --retry 3 -o /data/region.osm.pbf.part "$$OSRM_REGION_URL"
+        mv /data/region.osm.pbf.part /data/region.osm.pbf
+
+  osrm-prepare:
+    image: ghcr.io/project-osrm/osrm-backend:v6.0.0
+    volumes: [osrmdata:/data]
+    depends_on:
+      osrm-download: { condition: service_completed_successfully }
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        if [ -f /data/region.osrm.mldgr ]; then echo "road network already prepared"; exit 0; fi
+        osrm-extract -p /opt/car.lua /data/region.osm.pbf
+        osrm-partition /data/region.osrm
+        osrm-customize /data/region.osrm
+
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v6.0.0
+    command: ["osrm-routed", "--algorithm", "mld", "--max-viaroute-size", "50", "/data/region.osrm"]
+    volumes: [osrmdata:/data]
+    ports: ["5000:5000"]
+    depends_on:
+      osrm-prepare: { condition: service_completed_successfully }
+    restart: unless-stopped
+
   # One-off: docker compose run --rm seed
   seed:
     <<: *backend
@@ -138,3 +181,4 @@ networks:
 
 volumes:
   pgdata:
+  osrmdata:

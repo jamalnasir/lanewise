@@ -134,6 +134,21 @@ in production. Void works until the carrier scans the package.
 - **Tracking:** the worker checks labelled shipments every `TRACKING_POLL_MINUTES` (default 30);
   **Refresh tracking** on the shipment page checks immediately.
 
+## Maps and road routes
+
+Map lines follow real roads, from a self-hosted [OSRM](https://project-osrm.org) server with
+OpenStreetMap data (no account or per-request cost; route data stays on your machine).
+`docker compose up` runs it: the first start downloads the Northern California road map (~650
+MB, from Geofabrik) and prepares it (10-20 minutes); later starts reuse it. Until it's ready, or
+with `ROUTING_URL` empty, maps draw straight lines. Routes are cached (Redis) for 30 days.
+
+- Another region: set `OSRM_REGION_URL` to a Geofabrik `.osm.pbf` link, delete the volume
+  (`docker volume rm lanewise_osrmdata`) and start again.
+- API and web outside Docker: `ROUTING_URL=http://localhost:5000` in `backend/.env`.
+- OSRM's car profile ignores truck restrictions (height, weight, hazmat); production can use a
+  truck-aware provider such as Amazon Location Service behind the same `/v1/routes` API.
+- Stops are still placed at city centres; geocoding street addresses is a separate step.
+
 ## Shopify orders
 
 An owner or admin connects a store in **Settings → Integrations**:

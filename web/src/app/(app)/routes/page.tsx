@@ -5,15 +5,18 @@ import { MapView, type MapPoint } from "@/components/MapView";
 import { Topbar } from "@/components/shell/Topbar";
 import { AgentOrb, Avatar, Button, CompanyMark, Panel } from "@/components/ui";
 import { routePlan } from "@/lib/demo";
+import { roadPaths } from "@/lib/routing";
 
 export const metadata = { title: "Route optimization" };
 
-export default function RoutesPage() {
+export default async function RoutesPage() {
   const r = routePlan;
   const depot: [number, number] = [r.depot.lng, r.depot.lat];
   const byN = new Map(r.stops.map((s) => [s.n, [s.lng, s.lat] as [number, number]]));
   const optimized = [depot, ...r.stops.map((s) => [s.lng, s.lat] as [number, number]), depot];
   const current = [depot, ...r.currentOrder.map((n) => byN.get(n)!), depot];
+  // Both orders drawn along the roads (straight lines if routing is off).
+  const [currentRoad, optimizedRoad] = await roadPaths([current, optimized]);
   const points: MapPoint[] = [
     { lng: r.depot.lng, lat: r.depot.lat, kind: "depot" },
     ...r.stops.map((s) => ({ lng: s.lng, lat: s.lat, label: String(s.n), kind: "stop" as const, tone: "dark" as const })),
@@ -98,8 +101,8 @@ export default function RoutesPage() {
             className="absolute inset-0"
             points={points}
             lines={[
-              { coords: current, color: "#8a8a94", width: 3, dashed: true },
-              { coords: optimized, color: "#5b3cf2", width: 4 },
+              { coords: currentRoad!, color: "#8a8a94", width: 3, dashed: true },
+              { coords: optimizedRoad!, color: "#5b3cf2", width: 4 },
             ]}
             padding={{ top: 90, bottom: 90, left: 70, right: 700 }}
           />

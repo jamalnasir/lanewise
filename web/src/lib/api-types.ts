@@ -1037,6 +1037,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Routes
+         * @description Road geometry, distance and drive time through each path's waypoints.
+         */
+        post: operations["routes_v1_routes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tracking/webhooks/{carrier}": {
         parameters: {
             query?: never;
@@ -2120,6 +2140,36 @@ export interface components {
         /** RoleUpdate */
         RoleUpdate: {
             role: components["schemas"]["Role"];
+        };
+        /** RouteOut */
+        RouteOut: {
+            /** Coords */
+            coords: number[][];
+            /** Distance M */
+            distance_m: number;
+            /** Duration S */
+            duration_s: number;
+        };
+        /** RoutesIn */
+        RoutesIn: {
+            /**
+             * Paths
+             * @description Each path: 2 to 50 [lng, lat] waypoints, driven in order
+             */
+            paths: [
+                number,
+                number
+            ][][];
+        };
+        /** RoutesOut */
+        RoutesOut: {
+            /**
+             * Routes
+             * @description One per path, in order; null when no road route was found (draw a straight line)
+             */
+            routes: (components["schemas"]["RouteOut"] | null)[];
+            /** Enabled */
+            enabled: boolean;
         };
         /** SessionOut */
         SessionOut: {
@@ -4762,6 +4812,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RateShopOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    routes_v1_routes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutesOut"];
                 };
             };
             /** @description Validation Error */

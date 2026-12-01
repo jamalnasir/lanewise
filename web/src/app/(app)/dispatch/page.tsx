@@ -9,7 +9,8 @@ import { SearchBox, Topbar } from "@/components/shell/Topbar";
 import { AgentOrb, Avatar, ButtonLink, CompanyMark, Panel, RiskMeter, StatusPill } from "@/components/ui";
 import { api, type Shipment } from "@/lib/api";
 import { fmtInt, fmtTime } from "@/lib/format";
-import { along, coord } from "@/lib/geo";
+import { alongPath, coord } from "@/lib/geo";
+import { roadPaths } from "@/lib/routing";
 import { getTimeZone } from "@/lib/timezone";
 
 import { AgentPanel } from "./AgentPanel";
@@ -57,24 +58,26 @@ async function QueueCard({ s, selected }: { s: Shipment; selected?: boolean }) {
   );
 }
 
-function mapData(items: Shipment[]): { points: MapPoint[]; lines: MapLine[] } {
+async function mapData(items: Shipment[]): Promise<{ points: MapPoint[]; lines: MapLine[] }> {
   const points: MapPoint[] = [];
   const lines: MapLine[] = [];
-  items.slice(0, 8).forEach((s, i) => {
-    const a = coord(s.origin_city);
-    const b = coord(s.destination_city);
+  const shown = items.slice(0, 8);
+  const roads = await roadPaths(shown.map((s) => [coord(s.origin_city), coord(s.destination_city)]));
+  shown.forEach((s, i) => {
+    const road = roads[i]!;
     const late = s.delay_minutes > 0 || s.status === "failed";
-    lines.push({ coords: [a, b], color: late ? "#d92d20" : "#0e0e12", width: 3 });
-    const [lng, lat] = along(a, b, 0.4 + (i % 3) * 0.15);
+    lines.push({ coords: road, color: late ? "#d92d20" : "#0e0e12", width: 3 });
+    const [lng, lat] = alongPath(road, 0.4 + (i % 3) * 0.15);
     points.push({ lng, lat, kind: i === 0 ? "alert" : "vehicle" });
   });
-  const first = items[0];
+  const first = shown[0];
   if (first) {
-    // AI-proposed detour for the top at-risk load (via an inland waypoint).
+    // AI-proposed detour for the top at-risk load: from the truck, via an inland waypoint.
     const a = coord(first.origin_city);
     const b = coord(first.destination_city);
     const via: [number, number] = [(a[0] + b[0]) / 2 + 0.18, (a[1] + b[1]) / 2 - 0.08];
-    lines.push({ coords: [along(a, b, 0.4), via, b], color: "#5b3cf2", width: 3, dashed: true });
+    const [detour] = await roadPaths([[alongPath(roads[0]!, 0.4), via, b]]);
+    lines.push({ coords: detour!, color: "#5b3cf2", width: 3, dashed: true });
   }
   points.push({ lng: -122.2711, lat: 37.8044, kind: "depot" });
   return { points, lines };
@@ -101,7 +104,7 @@ export default async function DispatchPage() {
   const needDecision = queue
     .filter((s) => s.risk_level !== "low" || s.status === "booked" || s.status === "failed")
     .sort((a, b) => Number(moving(b)) - Number(moving(a)));
-  const map = mapData(needDecision.length ? needDecision : queue);
+  const map = await mapData(needDecision.length ? needDecision : queue);
   const top = needDecision[0];
   const detourEta = top?.eta ? new Date(new Date(top.eta).getTime() - 31 * 60000).toISOString() : null;
 
