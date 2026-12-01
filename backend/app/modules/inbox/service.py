@@ -646,6 +646,7 @@ class Rendered:
     body: str
     missing: list[str]
     shipment_number: str
+    recipient: str = ""
 
 
 async def render(
@@ -698,8 +699,23 @@ async def render(
     values = token_values(ctx, await company_zone(session, t))
     subj, m1 = fill(subject, values)
     text, m2 = fill(body, values)
+    # Who the preview is addressed to: "Laura Bennett, Harborline Retail" or the driver.
+    recipient = ""
+    if ctx.contact is not None:
+        company = await session.scalar(
+            select(Customer.name).where(
+                Customer.tenant_id == t, Customer.id == ctx.contact.customer_id
+            )
+        )
+        recipient = ", ".join(x for x in (ctx.contact.name, company or "") if x)
+    elif ctx.driver is not None:
+        recipient = f"{ctx.driver.name}, driver"
     return Rendered(
-        subj, text, list(dict.fromkeys(m1 + m2)), ctx.shipment.number if ctx.shipment else ""
+        subj,
+        text,
+        list(dict.fromkeys(m1 + m2)),
+        ctx.shipment.number if ctx.shipment else "",
+        recipient,
     )
 
 

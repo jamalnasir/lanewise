@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { CommandPalette } from "@/components/shell/CommandPalette";
 import { Sidebar, type SidebarCounts } from "@/components/shell/Sidebar";
 import { api, getMe } from "@/lib/api";
 
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         counts={counts}
       />
       <main className="my-3 mr-3 min-w-0 flex-1 rounded-[30px] bg-white px-10 pt-9 pb-10 shadow-card">{children}</main>
+      <CommandPalette />
     </div>
   );
 }

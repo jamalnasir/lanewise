@@ -24,7 +24,7 @@ export function Topbar({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex items-center gap-5 pb-7">
+    <header className="flex flex-wrap items-center gap-5 pb-7">
       {back && (
         <Link
           href={back}
@@ -35,7 +35,9 @@ export function Topbar({
         </Link>
       )}
       {leading}
-      <div className="min-w-[220px] flex-1">
+      {/* The title keeps room for a typical heading; when the actions don't fit beside it,
+          they move to their own line instead of truncating it. */}
+      <div className="min-w-[min(26rem,100%)] flex-1">
         {breadcrumb && <p className="eyebrow mb-2 truncate">{breadcrumb}</p>}
         <div className="flex items-center gap-4">
           <h1 className="display truncate">{title}</h1>
@@ -44,7 +46,7 @@ export function Topbar({
         {subtitle && <p className="mt-2 text-[15px] text-muted">{subtitle}</p>}
       </div>
       {/* Many actions wrap onto a second line rather than squeezing the title away. */}
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
+      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-3">
         {actions}
         <span className="mx-1 h-8 w-px bg-line" />
         <NotificationsButton />

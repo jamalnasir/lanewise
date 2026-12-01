@@ -30,6 +30,14 @@ export type CustomerImportResult = S["CustomerImportOut"];
 export type CustomerImportTarget = S["CustomerImportColumn"]["target"];
 export type CustomerWeeklyReport = S["CustomerWeeklyReportOut"];
 export type DashboardSummary = S["DashboardSummary"];
+export type DashboardHome = S["DashboardHome"];
+export type HomeFeatured = S["Featured"];
+export type HomeBrief = S["Brief"];
+export type HomeRoadLoad = S["RoadLoad"];
+export type HomeComplianceItem = S["ComplianceItem"];
+export type HomeDayOnTime = S["DayOnTime"];
+export type SearchResults = S["SearchOut"];
+export type SearchHit = S["SearchHit"];
 export type ShipmentCreate = S["ShipmentCreate"];
 export type Me = S["MeOut"];
 export type Role = S["MeOut"]["role"];
@@ -88,6 +96,8 @@ export type RouteStopIn = S["app__modules__routeplans__api__StopIn"];
 export type ExceptionsPage = S["ExceptionsOut"];
 export type ExceptionItem = S["ExceptionOut"];
 export type Analytics = S["AnalyticsOut"];
+export type DispatchTimeline = S["DispatchTimeline"];
+export type TimelineBlock = S["TimelineBlock"];
 export type DocumentsPage = S["DocumentsOut"];
 export type DocumentItem = S["DocumentOut"];
 export type DocumentIn = S["DocumentIn"];
@@ -201,6 +211,9 @@ export const getMe = cache(() => request<Me>("/v1/auth/me"));
 
 export const api = {
   dashboard: () => request<DashboardSummary>("/v1/dashboard/summary"),
+  dashboardHome: (tz: string) => request<DashboardHome>(`/v1/dashboard/home?${new URLSearchParams({ tz })}`),
+  /** Global search (command palette): up to `limit` best matches per group, plus counts. */
+  search: (q: string, limit = 5) => request<SearchResults>(`/v1/search?${new URLSearchParams({ q, limit: String(limit) })}`),
   shipments: (params: { view?: string; q?: string; customer_id?: string; limit?: number; offset?: number } = {}) => {
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") qs.set(k, String(v));
@@ -283,6 +296,8 @@ export const api = {
   // Insights and documents
   exceptions: (severity?: string) => request<ExceptionsPage>(`/v1/exceptions${severity ? `?severity=${severity}` : ""}`),
   analytics: (days: number) => request<Analytics>(`/v1/analytics?days=${days}`),
+  dispatchTimeline: (tz: string, day?: string) =>
+    request<DispatchTimeline>(`/v1/dispatch/timeline?${new URLSearchParams({ tz, ...(day ? { day } : {}) })}`),
   documents: (params: { kind?: string; shipment_id?: string; driver_id?: string; vehicle_id?: string; customer_id?: string } = {}) => {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]);
     return request<DocumentsPage>(`/v1/documents?${qs}`);

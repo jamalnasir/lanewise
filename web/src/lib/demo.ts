@@ -56,13 +56,6 @@ export const autoHandled = [
   { text: "Checked 212 ELD logs for hours conflicts", at: "10:30" },
 ];
 
-// Owner: fleet + dispatch modules (driver timeline, hours 6:00–18:00)
-export const driverTimeline = [
-  { driver: "Marcus Reid", sub: "In transit", blocks: [{ from: 7.5, to: 9.7, label: "48117", tone: "muted" }, { from: 9.8, to: 15.8, label: "48291", tone: "brand" }], late: "+47m", next: { from: 16.2, to: 17.6, label: "48340" } },
-  { driver: "Elena Vasquez", sub: "Delayed", blocks: [{ from: 7.2, to: 9.4, label: "49102", tone: "muted" }, { from: 10.1, to: 12.9, label: "49281", tone: "bad" }], suggestion: { from: 13.4, to: 15.2, label: "Reassign" } },
-  { driver: "Luis Herrera", sub: "Available", available: true, blocks: [{ from: 8.0, to: 10.4, label: "48874", tone: "muted" }], suggestion: { from: 13.4, to: 15.2, label: "49281" } },
-] as const;
-
 // Owner: route planning module
 export const routePlan = {
   id: "R-1042",

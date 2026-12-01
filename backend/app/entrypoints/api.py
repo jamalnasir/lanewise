@@ -11,9 +11,11 @@ from app.modules.carriers.api import router as carriers_router
 from app.modules.crm.api import router as crm_router
 from app.modules.customs.api import router as customs_router
 from app.modules.dashboard.api import router as dashboard_router
+from app.modules.dashboard.search import router as search_router
 from app.modules.documents.api import router as documents_router
 from app.modules.fleet.api import assignment_router, drivers_router, vehicles_router
 from app.modules.fleet.maintenance_api import router as vehicle_maintenance_router
+from app.modules.fleet.timeline import router as dispatch_timeline_router
 from app.modules.identity.api import include_routers as include_identity_routers
 from app.modules.inbox.api import router as inbox_router
 from app.modules.insights.api import router as insights_router
@@ -56,11 +58,13 @@ def create_app() -> FastAPI:
     include_identity_routers(app)
     for router in (
         dashboard_router,
+        search_router,
         shipments_router,
         orders_router,
         drivers_router,
         vehicles_router,
         vehicle_maintenance_router,
+        dispatch_timeline_router,
         assignment_router,
         returns_router,
         public_returns_router,

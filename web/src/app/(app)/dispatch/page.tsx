@@ -222,6 +222,7 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
   // The selected shipment (?selected=), else the first in this queue.
   const selected = shownQueue.find((s) => s.id === sp.selected) ?? queue.find((s) => s.id === sp.selected) ?? shownQueue[0];
   const map = await mapData(shownQueue, selected);
+  const timeline = await api.dispatchTimeline(await getTimeZone()).catch(() => null);
 
   return (
     <>
@@ -287,8 +288,10 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
           </Panel>
           <Panel className="p-6">
             <p className="text-[18px] font-medium">Driver timeline</p>
-            <p className="mb-4 text-[13.5px] text-muted">Sample schedule · driver hours aren&apos;t connected yet</p>
-            <DriverTimeline />
+            <p className="mb-4 text-[13.5px] text-muted">
+              Today&apos;s loads per driver, from pickup to delivery · hover a bar for details
+            </p>
+            {timeline ? <DriverTimeline data={timeline} /> : <p className="text-[14px] text-muted">The timeline couldn&apos;t load. Refresh to try again.</p>}
           </Panel>
         </section>
 

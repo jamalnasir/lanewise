@@ -223,6 +223,7 @@ class RenderOut(BaseModel):
     body: str
     missing: list[str]  # tokens left as {token} because the value isn't known
     shipment_number: str
+    recipient: str  # "Laura Bennett, Harborline Retail" — who the preview is addressed to
 
 
 class AIDraftOut(BaseModel):
@@ -671,5 +672,9 @@ async def render_template(
     )
     await session.commit()
     return RenderOut(
-        subject=r.subject, body=r.body, missing=r.missing, shipment_number=r.shipment_number
+        subject=r.subject,
+        body=r.body,
+        missing=r.missing,
+        shipment_number=r.shipment_number,
+        recipient=r.recipient,
     )

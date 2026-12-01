@@ -1148,6 +1148,127 @@
         ]
       }
     },
+    "/v1/dashboard/home": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Home",
+        "description": "Everything the Overview page needs beyond /summary. \"Today\" is the viewer's day in `tz`\n(the company's time zone when it's missing or unknown).",
+        "operationId": "home_v1_dashboard_home_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "IANA zone of the viewer",
+              "title": "Tz"
+            },
+            "description": "IANA zone of the viewer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardHome"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/search": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Search",
+        "operationId": "search_v1_search_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10,
+              "minimum": 1,
+              "description": "Items per group",
+              "default": 5,
+              "title": "Limit"
+            },
+            "description": "Items per group"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/shipments": {
       "get": {
         "tags": [
@@ -3235,6 +3356,82 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/v1/dispatch/timeline": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Dispatch Timeline",
+        "operationId": "dispatch_timeline_v1_dispatch_timeline_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Defaults to today in `tz`",
+              "title": "Day"
+            },
+            "description": "Defaults to today in `tz`"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "IANA zone of the viewer",
+              "title": "Tz"
+            },
+            "description": "IANA zone of the viewer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchTimeline"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/shipments/{shipment_id}/assignment": {
@@ -9229,6 +9426,24 @@
         "type": "object",
         "title": "AssignmentIn"
       },
+      "Attention": {
+        "properties": {
+          "drivers_onboarding": {
+            "type": "integer",
+            "title": "Drivers Onboarding"
+          },
+          "vehicles_service_due": {
+            "type": "integer",
+            "title": "Vehicles Service Due"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drivers_onboarding",
+          "vehicles_service_due"
+        ],
+        "title": "Attention"
+      },
       "AuditItem": {
         "properties": {
           "id": {
@@ -9472,6 +9687,80 @@
           "details"
         ],
         "title": "BillingOut"
+      },
+      "Brief": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "affected_loads": {
+            "type": "integer",
+            "title": "Affected Loads"
+          },
+          "active_loads": {
+            "type": "integer",
+            "title": "Active Loads"
+          },
+          "causes": {
+            "items": {
+              "$ref": "#/components/schemas/Cause"
+            },
+            "type": "array",
+            "title": "Causes"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionGroup"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "open_suggestions": {
+            "type": "integer",
+            "title": "Open Suggestions"
+          },
+          "approvals": {
+            "type": "integer",
+            "title": "Approvals"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "affected_loads",
+          "active_loads",
+          "causes",
+          "suggestions",
+          "open_suggestions",
+          "approvals",
+          "last_run_at",
+          "engine"
+        ],
+        "title": "Brief"
       },
       "BuyLabelIn": {
         "properties": {
@@ -9736,6 +10025,34 @@
           "code"
         ],
         "title": "CarrierWebhookIn"
+      },
+      "Cause": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "loads": {
+            "type": "integer",
+            "title": "Loads"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "kind",
+          "loads",
+          "share"
+        ],
+        "title": "Cause"
       },
       "ChannelSet": {
         "properties": {
@@ -10055,6 +10372,55 @@
           "vehicles_total"
         ],
         "title": "CompanyOut"
+      },
+      "ComplianceItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "driver",
+              "vehicle"
+            ],
+            "title": "Kind"
+          },
+          "entity_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entity Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "document": {
+            "type": "string",
+            "title": "Document"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Due On"
+          },
+          "days_left": {
+            "type": "integer",
+            "title": "Days Left"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "entity_id",
+          "name",
+          "document",
+          "due_on",
+          "days_left",
+          "href"
+        ],
+        "title": "ComplianceItem"
       },
       "ContactIn": {
         "properties": {
@@ -12155,6 +12521,90 @@
         ],
         "title": "CustomsOut"
       },
+      "DashboardHome": {
+        "properties": {
+          "time_zone": {
+            "type": "string",
+            "title": "Time Zone"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/HomeKpis"
+          },
+          "brief": {
+            "$ref": "#/components/schemas/Brief"
+          },
+          "featured": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Featured"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "on_road": {
+            "items": {
+              "$ref": "#/components/schemas/RoadLoad"
+            },
+            "type": "array",
+            "title": "On Road"
+          },
+          "stopped": {
+            "items": {
+              "$ref": "#/components/schemas/StoppedLoad"
+            },
+            "type": "array",
+            "title": "Stopped"
+          },
+          "deliveries_today": {
+            "$ref": "#/components/schemas/DeliveriesToday"
+          },
+          "on_time_7d": {
+            "items": {
+              "$ref": "#/components/schemas/DayOnTime"
+            },
+            "type": "array",
+            "title": "On Time 7D"
+          },
+          "compliance": {
+            "items": {
+              "$ref": "#/components/schemas/ComplianceItem"
+            },
+            "type": "array",
+            "title": "Compliance"
+          },
+          "attention": {
+            "$ref": "#/components/schemas/Attention"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time_zone",
+          "today",
+          "generated_at",
+          "kpis",
+          "brief",
+          "featured",
+          "on_road",
+          "stopped",
+          "deliveries_today",
+          "on_time_7d",
+          "compliance",
+          "attention"
+        ],
+        "title": "DashboardHome"
+      },
       "DashboardSummary": {
         "properties": {
           "counts": {
@@ -12174,6 +12624,42 @@
           "needs_attention"
         ],
         "title": "DashboardSummary"
+      },
+      "DayOnTime": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered"
+          },
+          "on_time": {
+            "type": "integer",
+            "title": "On Time"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "delivered",
+          "on_time",
+          "rate"
+        ],
+        "title": "DayOnTime"
       },
       "DayPoint": {
         "properties": {
@@ -12209,6 +12695,41 @@
         ],
         "title": "DayPoint"
       },
+      "DeliveriesToday": {
+        "properties": {
+          "due": {
+            "type": "integer",
+            "title": "Due"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered"
+          },
+          "on_time": {
+            "type": "integer",
+            "title": "On Time"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "due",
+          "delivered",
+          "on_time",
+          "rate"
+        ],
+        "title": "DeliveriesToday"
+      },
       "DepotIn": {
         "properties": {
           "name": {
@@ -12237,6 +12758,63 @@
           "lng"
         ],
         "title": "DepotIn"
+      },
+      "DispatchTimeline": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "time_zone": {
+            "type": "string",
+            "title": "Time Zone"
+          },
+          "start_hour": {
+            "type": "integer",
+            "title": "Start Hour"
+          },
+          "end_hour": {
+            "type": "integer",
+            "title": "End Hour"
+          },
+          "now_hour": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Now Hour"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "unassigned": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineBlock"
+            },
+            "type": "array",
+            "title": "Unassigned"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "time_zone",
+          "start_hour",
+          "end_hour",
+          "now_hour",
+          "rows",
+          "unassigned"
+        ],
+        "title": "DispatchTimeline"
       },
       "DocumentIn": {
         "properties": {
@@ -14208,6 +14786,120 @@
         ],
         "title": "FailureOut"
       },
+      "Featured": {
+        "properties": {
+          "shipment": {
+            "$ref": "#/components/schemas/ShipmentOut"
+          },
+          "flagged_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flagged By"
+          },
+          "flagged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flagged At"
+          },
+          "flag_title": {
+            "type": "string",
+            "title": "Flag Title"
+          },
+          "departed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departed At"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "driver_phone": {
+            "type": "string",
+            "title": "Driver Phone"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "vehicle_fuel_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Fuel Pct"
+          },
+          "vehicle_odometer_mi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Odometer Mi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shipment",
+          "flagged_by",
+          "flagged_at",
+          "flag_title",
+          "departed_at",
+          "progress",
+          "driver_phone",
+          "vehicle_id",
+          "vehicle_code",
+          "vehicle_fuel_pct",
+          "vehicle_odometer_mi"
+        ],
+        "title": "Featured"
+      },
       "ForgotIn": {
         "properties": {
           "email": {
@@ -14356,6 +15048,93 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HomeKpis": {
+        "properties": {
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "active_last_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Last Week"
+          },
+          "in_transit": {
+            "type": "integer",
+            "title": "In Transit"
+          },
+          "vehicles_on_road": {
+            "type": "integer",
+            "title": "Vehicles On Road"
+          },
+          "delivered_today": {
+            "type": "integer",
+            "title": "Delivered Today"
+          },
+          "delivered_last_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered Last Week"
+          },
+          "due_today": {
+            "type": "integer",
+            "title": "Due Today"
+          },
+          "delayed": {
+            "type": "integer",
+            "title": "Delayed"
+          },
+          "worst_delay_minutes": {
+            "type": "integer",
+            "title": "Worst Delay Minutes"
+          },
+          "at_risk": {
+            "type": "integer",
+            "title": "At Risk"
+          },
+          "exceptions": {
+            "type": "integer",
+            "title": "Exceptions"
+          },
+          "exceptions_critical": {
+            "type": "integer",
+            "title": "Exceptions Critical"
+          },
+          "exceptions_high": {
+            "type": "integer",
+            "title": "Exceptions High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active",
+          "active_last_week",
+          "in_transit",
+          "vehicles_on_road",
+          "delivered_today",
+          "delivered_last_week",
+          "due_today",
+          "delayed",
+          "worst_delay_minutes",
+          "at_risk",
+          "exceptions",
+          "exceptions_critical",
+          "exceptions_high"
+        ],
+        "title": "HomeKpis"
       },
       "InboxContactBrief": {
         "properties": {
@@ -16911,6 +17690,10 @@
           "shipment_number": {
             "type": "string",
             "title": "Shipment Number"
+          },
+          "recipient": {
+            "type": "string",
+            "title": "Recipient"
           }
         },
         "type": "object",
@@ -16918,7 +17701,8 @@
           "subject",
           "body",
           "missing",
-          "shipment_number"
+          "shipment_number",
+          "recipient"
         ],
         "title": "RenderOut"
       },
@@ -17232,6 +18016,58 @@
           "high"
         ],
         "title": "RiskLevel"
+      },
+      "RoadLoad": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "origin_city": {
+            "type": "string",
+            "title": "Origin City"
+          },
+          "destination_city": {
+            "type": "string",
+            "title": "Destination City"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ShipmentStatus"
+          },
+          "risk_level": {
+            "$ref": "#/components/schemas/RiskLevel"
+          },
+          "delay_minutes": {
+            "type": "integer",
+            "title": "Delay Minutes"
+          },
+          "progress": {
+            "type": "number",
+            "title": "Progress"
+          },
+          "driver_name": {
+            "type": "string",
+            "title": "Driver Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "origin_city",
+          "destination_city",
+          "status",
+          "risk_level",
+          "delay_minutes",
+          "progress",
+          "driver_name"
+        ],
+        "title": "RoadLoad"
       },
       "Role": {
         "type": "string",
@@ -17669,6 +18505,165 @@
           "notified_driver"
         ],
         "title": "ScheduledOut"
+      },
+      "SearchCounts": {
+        "properties": {
+          "shipment": {
+            "type": "integer",
+            "title": "Shipment",
+            "default": 0
+          },
+          "customer": {
+            "type": "integer",
+            "title": "Customer",
+            "default": 0
+          },
+          "driver": {
+            "type": "integer",
+            "title": "Driver",
+            "default": 0
+          },
+          "vehicle": {
+            "type": "integer",
+            "title": "Vehicle",
+            "default": 0
+          },
+          "route_plan": {
+            "type": "integer",
+            "title": "Route Plan",
+            "default": 0
+          },
+          "document": {
+            "type": "integer",
+            "title": "Document",
+            "default": 0
+          },
+          "conversation": {
+            "type": "integer",
+            "title": "Conversation",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "SearchCounts"
+      },
+      "SearchGroup": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "shipment",
+              "customer",
+              "driver",
+              "vehicle",
+              "route_plan",
+              "document",
+              "conversation"
+            ],
+            "title": "Kind"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "count",
+          "items"
+        ],
+        "title": "SearchGroup"
+      },
+      "SearchHit": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "shipment",
+              "customer",
+              "driver",
+              "vehicle",
+              "route_plan",
+              "document",
+              "conversation"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subtitle": {
+            "type": "string",
+            "title": "Subtitle"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "subtitle",
+          "href"
+        ],
+        "title": "SearchHit"
+      },
+      "SearchOut": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/SearchCounts"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SearchGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "total",
+          "counts",
+          "groups"
+        ],
+        "title": "SearchOut"
       },
       "ServiceCompleteIn": {
         "properties": {
@@ -19327,6 +20322,36 @@
         ],
         "title": "StopOut"
       },
+      "StoppedLoad": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "city",
+          "note"
+        ],
+        "title": "StoppedLoad",
+        "description": "A failed delivery, pinned at its destination."
+      },
       "StopsIn": {
         "properties": {
           "stops": {
@@ -19343,6 +20368,44 @@
           "stops"
         ],
         "title": "StopsIn"
+      },
+      "SuggestionGroup": {
+        "properties": {
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "agent_label": {
+            "type": "string",
+            "title": "Agent Label"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "needs_approval": {
+            "type": "boolean",
+            "title": "Needs Approval"
+          },
+          "latest_title": {
+            "type": "string",
+            "title": "Latest Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent",
+          "agent_label",
+          "kind",
+          "count",
+          "needs_approval",
+          "latest_title"
+        ],
+        "title": "SuggestionGroup"
       },
       "SuggestionOut": {
         "properties": {
@@ -19691,6 +20754,161 @@
           "latency_ms"
         ],
         "title": "TestOut"
+      },
+      "TimelineBlock": {
+        "properties": {
+          "shipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Shipment Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "customer": {
+            "type": "string",
+            "title": "Customer"
+          },
+          "lane": {
+            "type": "string",
+            "title": "Lane"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ShipmentStatus"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "done",
+              "active",
+              "late",
+              "planned",
+              "problem"
+            ],
+            "title": "Tone"
+          },
+          "start": {
+            "type": "number",
+            "title": "Start"
+          },
+          "end": {
+            "type": "number",
+            "title": "End"
+          },
+          "delay_minutes": {
+            "type": "integer",
+            "title": "Delay Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shipment_id",
+          "number",
+          "customer",
+          "lane",
+          "status",
+          "tone",
+          "start",
+          "end",
+          "delay_minutes"
+        ],
+        "title": "TimelineBlock"
+      },
+      "TimelineRow": {
+        "properties": {
+          "driver_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Driver Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "vehicle": {
+            "type": "string",
+            "title": "Vehicle"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineBlock"
+            },
+            "type": "array",
+            "title": "Blocks"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineSuggestion"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "late_minutes": {
+            "type": "integer",
+            "title": "Late Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "driver_id",
+          "name",
+          "code",
+          "status",
+          "vehicle",
+          "blocks",
+          "suggestions",
+          "late_minutes"
+        ],
+        "title": "TimelineRow"
+      },
+      "TimelineSuggestion": {
+        "properties": {
+          "suggestion_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Suggestion Id"
+          },
+          "shipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Shipment Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start": {
+            "type": "number",
+            "title": "Start"
+          },
+          "end": {
+            "type": "number",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestion_id",
+          "shipment_id",
+          "number",
+          "title",
+          "start",
+          "end"
+        ],
+        "title": "TimelineSuggestion"
       },
       "TokenOut": {
         "properties": {

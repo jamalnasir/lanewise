@@ -502,6 +502,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/dashboard/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Home
+         * @description Everything the Overview page needs beyond /summary. "Today" is the viewer's day in `tz`
+         *     (the company's time zone when it's missing or unknown).
+         */
+        get: operations["home_v1_dashboard_home_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_v1_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/shipments": {
         parameters: {
             query?: never;
@@ -968,6 +1006,23 @@ export interface paths {
          *     DOT inspection.
          */
         get: operations["service_schedule_v1_vehicle_service_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/dispatch/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dispatch Timeline */
+        get: operations["dispatch_timeline_v1_dispatch_timeline_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2701,6 +2756,13 @@ export interface components {
              */
             use_driver_vehicle: boolean;
         };
+        /** Attention */
+        Attention: {
+            /** Drivers Onboarding */
+            drivers_onboarding: number;
+            /** Vehicles Service Due */
+            vehicles_service_due: number;
+        };
         /** AuditItem */
         AuditItem: {
             /** Id */
@@ -2811,6 +2873,27 @@ export interface components {
                 [key: string]: unknown;
             }[];
             details: components["schemas"]["BillingDetails"];
+        };
+        /** Brief */
+        Brief: {
+            /** Headline */
+            headline: string;
+            /** Affected Loads */
+            affected_loads: number;
+            /** Active Loads */
+            active_loads: number;
+            /** Causes */
+            causes: components["schemas"]["Cause"][];
+            /** Suggestions */
+            suggestions: components["schemas"]["SuggestionGroup"][];
+            /** Open Suggestions */
+            open_suggestions: number;
+            /** Approvals */
+            approvals: number;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Engine */
+            engine: string | null;
         };
         /** BuyLabelIn */
         BuyLabelIn: {
@@ -2935,6 +3018,17 @@ export interface components {
             location: string;
             /** Occurred At */
             occurred_at?: string | null;
+        };
+        /** Cause */
+        Cause: {
+            /** Label */
+            label: string;
+            /** Kind */
+            kind: string;
+            /** Loads */
+            loads: number;
+            /** Share */
+            share: number;
         };
         /** ChannelSet */
         ChannelSet: {
@@ -3114,6 +3208,32 @@ export interface components {
             locations: components["schemas"]["LocationOut"][];
             /** Vehicles Total */
             vehicles_total: number;
+        };
+        /** ComplianceItem */
+        ComplianceItem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "driver" | "vehicle";
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /** Name */
+            name: string;
+            /** Document */
+            document: string;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Days Left */
+            days_left: number;
+            /** Href */
+            href: string;
         };
         /** ContactIn */
         ContactIn: {
@@ -3962,11 +4082,53 @@ export interface components {
             /** Total Weight Lb */
             total_weight_lb: string;
         };
+        /** DashboardHome */
+        DashboardHome: {
+            /** Time Zone */
+            time_zone: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            kpis: components["schemas"]["HomeKpis"];
+            brief: components["schemas"]["Brief"];
+            featured: components["schemas"]["Featured"] | null;
+            /** On Road */
+            on_road: components["schemas"]["RoadLoad"][];
+            /** Stopped */
+            stopped: components["schemas"]["StoppedLoad"][];
+            deliveries_today: components["schemas"]["DeliveriesToday"];
+            /** On Time 7D */
+            on_time_7d: components["schemas"]["DayOnTime"][];
+            /** Compliance */
+            compliance: components["schemas"]["ComplianceItem"][];
+            attention: components["schemas"]["Attention"];
+        };
         /** DashboardSummary */
         DashboardSummary: {
             counts: components["schemas"]["ShipmentCounts"];
             /** Needs Attention */
             needs_attention: components["schemas"]["ShipmentOut"][];
+        };
+        /** DayOnTime */
+        DayOnTime: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Delivered */
+            delivered: number;
+            /** On Time */
+            on_time: number;
+            /** Rate */
+            rate: number | null;
         };
         /** DayPoint */
         DayPoint: {
@@ -3984,6 +4146,17 @@ export interface components {
             /** Revenue */
             revenue: string;
         };
+        /** DeliveriesToday */
+        DeliveriesToday: {
+            /** Due */
+            due: number;
+            /** Delivered */
+            delivered: number;
+            /** On Time */
+            on_time: number;
+            /** Rate */
+            rate: number | null;
+        };
         /** DepotIn */
         DepotIn: {
             /** Name */
@@ -3992,6 +4165,26 @@ export interface components {
             lat: number;
             /** Lng */
             lng: number;
+        };
+        /** DispatchTimeline */
+        DispatchTimeline: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Time Zone */
+            time_zone: string;
+            /** Start Hour */
+            start_hour: number;
+            /** End Hour */
+            end_hour: number;
+            /** Now Hour */
+            now_hour: number | null;
+            /** Rows */
+            rows: components["schemas"]["TimelineRow"][];
+            /** Unassigned */
+            unassigned: components["schemas"]["TimelineBlock"][];
         };
         /** DocumentIn */
         DocumentIn: {
@@ -4702,6 +4895,30 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** Featured */
+        Featured: {
+            shipment: components["schemas"]["ShipmentOut"];
+            /** Flagged By */
+            flagged_by: string | null;
+            /** Flagged At */
+            flagged_at: string | null;
+            /** Flag Title */
+            flag_title: string;
+            /** Departed At */
+            departed_at: string | null;
+            /** Progress */
+            progress: number | null;
+            /** Driver Phone */
+            driver_phone: string;
+            /** Vehicle Id */
+            vehicle_id: string | null;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /** Vehicle Fuel Pct */
+            vehicle_fuel_pct: number | null;
+            /** Vehicle Odometer Mi */
+            vehicle_odometer_mi: number | null;
+        };
         /** ForgotIn */
         ForgotIn: {
             /**
@@ -4759,6 +4976,35 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HomeKpis */
+        HomeKpis: {
+            /** Active */
+            active: number;
+            /** Active Last Week */
+            active_last_week: number | null;
+            /** In Transit */
+            in_transit: number;
+            /** Vehicles On Road */
+            vehicles_on_road: number;
+            /** Delivered Today */
+            delivered_today: number;
+            /** Delivered Last Week */
+            delivered_last_week: number | null;
+            /** Due Today */
+            due_today: number;
+            /** Delayed */
+            delayed: number;
+            /** Worst Delay Minutes */
+            worst_delay_minutes: number;
+            /** At Risk */
+            at_risk: number;
+            /** Exceptions */
+            exceptions: number;
+            /** Exceptions Critical */
+            exceptions_critical: number;
+            /** Exceptions High */
+            exceptions_high: number;
         };
         /** InboxContactBrief */
         InboxContactBrief: {
@@ -5901,6 +6147,8 @@ export interface components {
             missing: string[];
             /** Shipment Number */
             shipment_number: string;
+            /** Recipient */
+            recipient: string;
         };
         /** ReplyIn */
         ReplyIn: {
@@ -6033,6 +6281,28 @@ export interface components {
          * @enum {string}
          */
         RiskLevel: "low" | "medium" | "high";
+        /** RoadLoad */
+        RoadLoad: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Origin City */
+            origin_city: string;
+            /** Destination City */
+            destination_city: string;
+            status: components["schemas"]["ShipmentStatus"];
+            risk_level: components["schemas"]["RiskLevel"];
+            /** Delay Minutes */
+            delay_minutes: number;
+            /** Progress */
+            progress: number;
+            /** Driver Name */
+            driver_name: string;
+        };
         /**
          * Role
          * @enum {string}
@@ -6184,6 +6454,84 @@ export interface components {
              * @description Email the booking went to, if any
              */
             notified_driver: string | null;
+        };
+        /** SearchCounts */
+        SearchCounts: {
+            /**
+             * Shipment
+             * @default 0
+             */
+            shipment: number;
+            /**
+             * Customer
+             * @default 0
+             */
+            customer: number;
+            /**
+             * Driver
+             * @default 0
+             */
+            driver: number;
+            /**
+             * Vehicle
+             * @default 0
+             */
+            vehicle: number;
+            /**
+             * Route Plan
+             * @default 0
+             */
+            route_plan: number;
+            /**
+             * Document
+             * @default 0
+             */
+            document: number;
+            /**
+             * Conversation
+             * @default 0
+             */
+            conversation: number;
+        };
+        /** SearchGroup */
+        SearchGroup: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "shipment" | "customer" | "driver" | "vehicle" | "route_plan" | "document" | "conversation";
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["SearchHit"][];
+        };
+        /** SearchHit */
+        SearchHit: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "shipment" | "customer" | "driver" | "vehicle" | "route_plan" | "document" | "conversation";
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle: string;
+            /** Href */
+            href: string;
+            /** Badge */
+            badge?: string | null;
+        };
+        /** SearchOut */
+        SearchOut: {
+            /** Query */
+            query: string;
+            /** Total */
+            total: number;
+            counts: components["schemas"]["SearchCounts"];
+            /** Groups */
+            groups: components["schemas"]["SearchGroup"][];
         };
         /** ServiceCompleteIn */
         ServiceCompleteIn: {
@@ -6860,10 +7208,42 @@ export interface components {
              */
             moved: number;
         };
+        /**
+         * StoppedLoad
+         * @description A failed delivery, pinned at its destination.
+         */
+        StoppedLoad: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** City */
+            city: string;
+            /** Note */
+            note: string;
+        };
         /** StopsIn */
         StopsIn: {
             /** Stops */
             stops: components["schemas"]["app__modules__routeplans__api__StopIn"][];
+        };
+        /** SuggestionGroup */
+        SuggestionGroup: {
+            /** Agent */
+            agent: string;
+            /** Agent Label */
+            agent_label: string;
+            /** Kind */
+            kind: string;
+            /** Count */
+            count: number;
+            /** Needs Approval */
+            needs_approval: boolean;
+            /** Latest Title */
+            latest_title: string;
         };
         /** SuggestionOut */
         SuggestionOut: {
@@ -7009,6 +7389,75 @@ export interface components {
             message: string;
             /** Latency Ms */
             latency_ms: number;
+        };
+        /** TimelineBlock */
+        TimelineBlock: {
+            /**
+             * Shipment Id
+             * Format: uuid
+             */
+            shipment_id: string;
+            /** Number */
+            number: string;
+            /** Customer */
+            customer: string;
+            /** Lane */
+            lane: string;
+            status: components["schemas"]["ShipmentStatus"];
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "done" | "active" | "late" | "planned" | "problem";
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Delay Minutes */
+            delay_minutes: number;
+        };
+        /** TimelineRow */
+        TimelineRow: {
+            /**
+             * Driver Id
+             * Format: uuid
+             */
+            driver_id: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Status */
+            status: string;
+            /** Vehicle */
+            vehicle: string;
+            /** Blocks */
+            blocks: components["schemas"]["TimelineBlock"][];
+            /** Suggestions */
+            suggestions: components["schemas"]["TimelineSuggestion"][];
+            /** Late Minutes */
+            late_minutes: number;
+        };
+        /** TimelineSuggestion */
+        TimelineSuggestion: {
+            /**
+             * Suggestion Id
+             * Format: uuid
+             */
+            suggestion_id: string;
+            /**
+             * Shipment Id
+             * Format: uuid
+             */
+            shipment_id: string;
+            /** Number */
+            number: string;
+            /** Title */
+            title: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
         };
         /** TokenOut */
         TokenOut: {
@@ -8582,6 +9031,71 @@ export interface operations {
             };
         };
     };
+    home_v1_dashboard_home_get: {
+        parameters: {
+            query?: {
+                /** @description IANA zone of the viewer */
+                tz?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardHome"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_v1_search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                /** @description Items per group */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_shipments_v1_shipments_get: {
         parameters: {
             query?: {
@@ -9748,6 +10262,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceSchedule"];
+                };
+            };
+        };
+    };
+    dispatch_timeline_v1_dispatch_timeline_get: {
+        parameters: {
+            query?: {
+                /** @description Defaults to today in `tz` */
+                day?: string | null;
+                /** @description IANA zone of the viewer */
+                tz?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DispatchTimeline"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
