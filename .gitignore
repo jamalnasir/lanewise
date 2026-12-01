@@ -14,8 +14,9 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+# Anchored to the repo root: an unanchored "lib/" would also ignore web/src/lib.
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -221,3 +222,28 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------- Lanewise
+# Node / Next.js (web)
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+# Copied from node_modules on npm install (scripts/copy-maplibre-worker.mjs)
+web/public/maplibre/
+
+# Local SQLite dev databases
+*.db
+
+# Keep env templates
+!.env.example
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# OS
+.DS_Store
+Thumbs.db

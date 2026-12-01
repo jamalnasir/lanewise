@@ -1,0 +1,143 @@
+"use client";
+
+import "maplibre-gl/dist/maplibre-gl.css";
+
+import clsx from "clsx";
+import { LngLatBounds, Map as MapLibre, Marker, setWorkerUrl } from "maplibre-gl";
+import { Layers, Locate, Maximize2, Minus, Plus } from "lucide-react";
+import { useEffect, useRef } from "react";
+
+// Served from public/ (copied by scripts/copy-maplibre-worker.mjs on npm install).
+setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
+
+export type MapPoint = {
+  lng: number;
+  lat: number;
+  label?: string;
+  kind?: "stop" | "depot" | "vehicle" | "alert" | "dot";
+  tone?: "dark" | "brand" | "warn" | "bad";
+};
+
+export type MapLine = {
+  coords: [number, number][];
+  color: string;
+  width?: number;
+  dashed?: boolean;
+};
+
+// Light, label-quiet basemap. Free CARTO tiles with attribution; swap for a paid
+// provider (MapTiler, AWS Location Service) before production traffic.
+const STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+
+const toneColor = { dark: "#0e0e12", brand: "#5b3cf2", warn: "#f59e0b", bad: "#d92d20" };
+
+function markerEl(p: MapPoint) {
+  const el = document.createElement("div");
+  const color = toneColor[p.tone ?? "dark"];
+  if (p.kind === "depot") {
+    el.innerHTML = `<div style="width:40px;height:40px;border-radius:12px;background:#0e0e12;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff,0 6px 16px rgba(0,0,0,.25)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg></div>`;
+  } else if (p.kind === "vehicle") {
+    el.innerHTML = `<div style="width:26px;height:26px;border-radius:999px;background:#0e0e12;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="2" y="7" width="12" height="10" rx="1"/><path d="M14 10h4l3 3v4h-7"/></svg></div>`;
+  } else if (p.kind === "alert") {
+    el.innerHTML = `<div style="width:34px;height:34px;border-radius:999px;background:rgba(245,158,11,.22);display:flex;align-items:center;justify-content:center"><div style="width:20px;height:20px;border-radius:999px;background:#f59e0b;box-shadow:0 0 0 3px #fff"></div></div>`;
+  } else if (p.kind === "dot") {
+    el.innerHTML = `<div style="width:12px;height:12px;border-radius:999px;background:${color};box-shadow:0 0 0 3px #fff"></div>`;
+  } else {
+    el.innerHTML = `<div style="min-width:30px;height:30px;padding:0 6px;border-radius:999px;background:${color};color:#fff;font:600 13px var(--font-geist-sans),sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff">${p.label ?? ""}</div>`;
+  }
+  return el;
+}
+
+export function MapView({
+  points = [],
+  lines = [],
+  className,
+  padding = 60,
+  controls = true,
+}: {
+  points?: MapPoint[];
+  lines?: MapLine[];
+  className?: string;
+  padding?: number | { top: number; bottom: number; left: number; right: number };
+  controls?: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapLibre | null>(null);
+
+  useEffect(() => {
+    if (!ref.current) return;
+    const map = new MapLibre({
+      container: ref.current,
+      style: STYLE,
+      center: [-122.2, 37.9],
+      zoom: 9,
+      attributionControl: { compact: true },
+    });
+    mapRef.current = map;
+
+    const markers = points.map((p) => new Marker({ element: markerEl(p) }).setLngLat([p.lng, p.lat]).addTo(map));
+
+    map.on("load", () => {
+      lines.forEach((line, i) => {
+        const id = `line-${i}`;
+        map.addSource(id, {
+          type: "geojson",
+          data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: line.coords } },
+        });
+        map.addLayer({
+          id,
+          type: "line",
+          source: id,
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": line.color,
+            "line-width": line.width ?? 4,
+            ...(line.dashed ? { "line-dasharray": [1, 1.6] } : {}),
+          },
+        });
+      });
+    });
+
+    const all: [number, number][] = [...points.map((p) => [p.lng, p.lat] as [number, number]), ...lines.flatMap((l) => l.coords)];
+    if (all.length > 1) {
+      const bounds = all.reduce((b, c) => b.extend(c), new LngLatBounds(all[0], all[0]));
+      map.fitBounds(bounds, { padding, duration: 0 });
+    }
+
+    return () => {
+      markers.forEach((m) => m.remove());
+      map.remove();
+      mapRef.current = null;
+    };
+    // Map is rebuilt only when the serialized inputs change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(points), JSON.stringify(lines)]);
+
+  const btn = "flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink shadow-card hover:bg-panel";
+  return (
+    <div className={clsx("overflow-hidden", className ?? "relative")}>
+      {/* Inline style: maplibre's own CSS sets .maplibregl-map { position: relative }. */}
+      <div ref={ref} style={{ position: "absolute", inset: 0 }} />
+      {controls && (
+        <div className="absolute top-4 right-4 flex flex-col gap-2">
+          <button className={btn} aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}>
+            <Plus size={18} />
+          </button>
+          <button className={btn} aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}>
+            <Minus size={18} />
+          </button>
+          <span className="h-1" />
+          <button className={btn} aria-label="Recenter" onClick={() => mapRef.current?.resetNorth()}>
+            <Locate size={17} />
+          </button>
+          <button className={btn} aria-label="Layers">
+            <Layers size={17} />
+          </button>
+          <button className={btn} aria-label="Full screen" onClick={() => ref.current?.parentElement?.requestFullscreen()}>
+            <Maximize2 size={16} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

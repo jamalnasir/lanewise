@@ -1,0 +1,1717 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Lanewise API",
+    "description": "Multi-carrier shipping & logistics platform. All clients use /v1.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/dashboard/summary": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Summary",
+        "operationId": "summary_v1_dashboard_summary_get",
+        "parameters": [
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shipments": {
+      "get": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "List Shipments",
+        "operationId": "list_shipments_v1_shipments_get",
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ShipmentView",
+              "default": "all"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "Create Shipment",
+        "operationId": "create_shipment_v1_shipments_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipmentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shipments/{shipment_id}": {
+      "get": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "Get Shipment",
+        "operationId": "get_shipment_v1_shipments__shipment_id__get",
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shipments/{shipment_id}/transitions": {
+      "post": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "Transition Shipment",
+        "operationId": "transition_shipment_v1_shipments__shipment_id__transitions_post",
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers": {
+      "get": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "List Customers",
+        "operationId": "list_customers_v1_customers_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Create Customer",
+        "operationId": "create_customer_v1_customers_post",
+        "parameters": [
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer_id}": {
+      "get": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Get Customer",
+        "operationId": "get_customer_v1_customers__customer_id__get",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/rates": {
+      "post": {
+        "tags": [
+          "rating"
+        ],
+        "summary": "Rate Shop",
+        "operationId": "rate_shop_v1_rates_post",
+        "parameters": [
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateShopIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateShopOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tracking/webhooks/{carrier}": {
+      "post": {
+        "tags": [
+          "tracking"
+        ],
+        "summary": "Carrier Webhook",
+        "operationId": "carrier_webhook_v1_tracking_webhooks__carrier__post",
+        "parameters": [
+          {
+            "name": "carrier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Carrier"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarrierWebhookIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AddressIn": {
+        "properties": {
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "postal_code": {
+            "type": "string",
+            "title": "Postal Code"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country",
+            "default": "US"
+          }
+        },
+        "type": "object",
+        "required": [
+          "city",
+          "region",
+          "postal_code"
+        ],
+        "title": "AddressIn"
+      },
+      "CarrierWebhookIn": {
+        "properties": {
+          "tracking_number": {
+            "type": "string",
+            "title": "Tracking Number"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "title": "Location",
+            "default": ""
+          },
+          "occurred_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tracking_number",
+          "code"
+        ],
+        "title": "CarrierWebhookIn"
+      },
+      "ContactIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "default": ""
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone",
+            "default": ""
+          },
+          "is_primary": {
+            "type": "boolean",
+            "title": "Is Primary",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ContactIn"
+      },
+      "ContactOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "default": ""
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone",
+            "default": ""
+          },
+          "is_primary": {
+            "type": "boolean",
+            "title": "Is Primary",
+            "default": false
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id"
+        ],
+        "title": "ContactOut"
+      },
+      "CustomerIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/CustomerTier",
+            "default": "smb"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CustomerStatus",
+            "default": "onboarding"
+          },
+          "locations_summary": {
+            "type": "string",
+            "title": "Locations Summary",
+            "default": ""
+          },
+          "account_owner": {
+            "type": "string",
+            "title": "Account Owner",
+            "default": ""
+          },
+          "contact_preference": {
+            "type": "string",
+            "title": "Contact Preference",
+            "default": ""
+          },
+          "payment_terms": {
+            "type": "string",
+            "title": "Payment Terms",
+            "default": "Net 30"
+          },
+          "customer_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Since"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/ContactIn"
+            },
+            "type": "array",
+            "title": "Contacts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CustomerIn"
+      },
+      "CustomerOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/CustomerTier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CustomerStatus"
+          },
+          "locations_summary": {
+            "type": "string",
+            "title": "Locations Summary"
+          },
+          "health_score": {
+            "type": "integer",
+            "title": "Health Score"
+          },
+          "account_owner": {
+            "type": "string",
+            "title": "Account Owner"
+          },
+          "contact_preference": {
+            "type": "string",
+            "title": "Contact Preference"
+          },
+          "payment_terms": {
+            "type": "string",
+            "title": "Payment Terms"
+          },
+          "customer_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Since"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/ContactOut"
+            },
+            "type": "array",
+            "title": "Contacts"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/CustomerStats",
+            "default": {
+              "active_shipments": 0,
+              "completed_shipments": 0
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "tier",
+          "status",
+          "locations_summary",
+          "health_score",
+          "account_owner",
+          "contact_preference",
+          "payment_terms",
+          "customer_since",
+          "contacts"
+        ],
+        "title": "CustomerOut"
+      },
+      "CustomerPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "CustomerPage"
+      },
+      "CustomerStats": {
+        "properties": {
+          "active_shipments": {
+            "type": "integer",
+            "title": "Active Shipments",
+            "default": 0
+          },
+          "completed_shipments": {
+            "type": "integer",
+            "title": "Completed Shipments",
+            "default": 0
+          },
+          "on_time_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time Rate"
+          }
+        },
+        "type": "object",
+        "title": "CustomerStats"
+      },
+      "CustomerStatus": {
+        "type": "string",
+        "enum": [
+          "onboarding",
+          "active",
+          "growing",
+          "at_risk",
+          "churned"
+        ],
+        "title": "CustomerStatus"
+      },
+      "CustomerTier": {
+        "type": "string",
+        "enum": [
+          "enterprise",
+          "mid_market",
+          "smb"
+        ],
+        "title": "CustomerTier"
+      },
+      "DashboardSummary": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/ShipmentCounts"
+          },
+          "needs_attention": {
+            "items": {
+              "$ref": "#/components/schemas/ShipmentOut"
+            },
+            "type": "array",
+            "title": "Needs Attention"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counts",
+          "needs_attention"
+        ],
+        "title": "DashboardSummary"
+      },
+      "FailureOut": {
+        "properties": {
+          "carrier": {
+            "type": "string",
+            "title": "Carrier"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "carrier",
+          "reason"
+        ],
+        "title": "FailureOut"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ParcelIn": {
+        "properties": {
+          "weight_lb": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Weight Lb"
+          },
+          "length_in": {
+            "type": "number",
+            "title": "Length In",
+            "default": 0
+          },
+          "width_in": {
+            "type": "number",
+            "title": "Width In",
+            "default": 0
+          },
+          "height_in": {
+            "type": "number",
+            "title": "Height In",
+            "default": 0
+          },
+          "pallets": {
+            "type": "integer",
+            "title": "Pallets",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "weight_lb"
+        ],
+        "title": "ParcelIn"
+      },
+      "QuoteOut": {
+        "properties": {
+          "carrier": {
+            "type": "string",
+            "title": "Carrier"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "transit_days": {
+            "type": "integer",
+            "title": "Transit Days"
+          },
+          "quote_id": {
+            "type": "string",
+            "title": "Quote Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "carrier",
+          "service",
+          "amount",
+          "currency",
+          "transit_days",
+          "quote_id"
+        ],
+        "title": "QuoteOut"
+      },
+      "RateShopIn": {
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/AddressIn"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/AddressIn"
+          },
+          "parcels": {
+            "items": {
+              "$ref": "#/components/schemas/ParcelIn"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Parcels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "origin",
+          "destination",
+          "parcels"
+        ],
+        "title": "RateShopIn"
+      },
+      "RateShopOut": {
+        "properties": {
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteOut"
+            },
+            "type": "array",
+            "title": "Quotes"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/FailureOut"
+            },
+            "type": "array",
+            "title": "Failures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quotes",
+          "failures"
+        ],
+        "title": "RateShopOut"
+      },
+      "RiskLevel": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "RiskLevel"
+      },
+      "ShipmentCounts": {
+        "properties": {
+          "all": {
+            "type": "integer",
+            "title": "All",
+            "default": 0
+          },
+          "in_transit": {
+            "type": "integer",
+            "title": "In Transit",
+            "default": 0
+          },
+          "at_risk": {
+            "type": "integer",
+            "title": "At Risk",
+            "default": 0
+          },
+          "delayed": {
+            "type": "integer",
+            "title": "Delayed",
+            "default": 0
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered",
+            "default": 0
+          },
+          "exceptions": {
+            "type": "integer",
+            "title": "Exceptions",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "ShipmentCounts"
+      },
+      "ShipmentCreate": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "customer_reference": {
+            "type": "string",
+            "title": "Customer Reference",
+            "default": ""
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/StopIn"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/StopIn"
+          },
+          "pallets": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pallets",
+            "default": 0
+          },
+          "weight_lb": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Weight Lb"
+          },
+          "commodity": {
+            "type": "string",
+            "title": "Commodity",
+            "default": ""
+          },
+          "equipment": {
+            "type": "string",
+            "title": "Equipment",
+            "default": ""
+          },
+          "special_instructions": {
+            "type": "string",
+            "title": "Special Instructions",
+            "default": ""
+          },
+          "route_label": {
+            "type": "string",
+            "title": "Route Label",
+            "default": ""
+          },
+          "distance_mi": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Distance Mi",
+            "default": 0
+          },
+          "driver_name": {
+            "type": "string",
+            "title": "Driver Name",
+            "default": ""
+          },
+          "vehicle_label": {
+            "type": "string",
+            "title": "Vehicle Label",
+            "default": ""
+          },
+          "book": {
+            "type": "boolean",
+            "title": "Book",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "pickup",
+          "delivery",
+          "weight_lb"
+        ],
+        "title": "ShipmentCreate"
+      },
+      "ShipmentEventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ShipmentStatus"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "description",
+          "location",
+          "occurred_at"
+        ],
+        "title": "ShipmentEventOut"
+      },
+      "ShipmentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name",
+            "default": ""
+          },
+          "customer_reference": {
+            "type": "string",
+            "title": "Customer Reference"
+          },
+          "origin_name": {
+            "type": "string",
+            "title": "Origin Name"
+          },
+          "origin_city": {
+            "type": "string",
+            "title": "Origin City"
+          },
+          "origin_region": {
+            "type": "string",
+            "title": "Origin Region"
+          },
+          "destination_name": {
+            "type": "string",
+            "title": "Destination Name"
+          },
+          "destination_city": {
+            "type": "string",
+            "title": "Destination City"
+          },
+          "destination_region": {
+            "type": "string",
+            "title": "Destination Region"
+          },
+          "route_label": {
+            "type": "string",
+            "title": "Route Label"
+          },
+          "distance_mi": {
+            "type": "integer",
+            "title": "Distance Mi"
+          },
+          "pickup_window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Pickup Window Start"
+          },
+          "pickup_window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Pickup Window End"
+          },
+          "delivery_window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Delivery Window Start"
+          },
+          "delivery_window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Delivery Window End"
+          },
+          "eta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta"
+          },
+          "pallets": {
+            "type": "integer",
+            "title": "Pallets"
+          },
+          "weight_lb": {
+            "type": "integer",
+            "title": "Weight Lb"
+          },
+          "commodity": {
+            "type": "string",
+            "title": "Commodity"
+          },
+          "equipment": {
+            "type": "string",
+            "title": "Equipment"
+          },
+          "special_instructions": {
+            "type": "string",
+            "title": "Special Instructions"
+          },
+          "driver_name": {
+            "type": "string",
+            "title": "Driver Name"
+          },
+          "vehicle_label": {
+            "type": "string",
+            "title": "Vehicle Label"
+          },
+          "carrier": {
+            "type": "string",
+            "title": "Carrier"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "tracking_number": {
+            "type": "string",
+            "title": "Tracking Number"
+          },
+          "rate_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Amount"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ShipmentStatus"
+          },
+          "risk_level": {
+            "$ref": "#/components/schemas/RiskLevel"
+          },
+          "delay_minutes": {
+            "type": "integer",
+            "title": "Delay Minutes"
+          },
+          "status_note": {
+            "type": "string",
+            "title": "Status Note"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ShipmentEventOut"
+            },
+            "type": "array",
+            "title": "Events",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "customer_id",
+          "customer_reference",
+          "origin_name",
+          "origin_city",
+          "origin_region",
+          "destination_name",
+          "destination_city",
+          "destination_region",
+          "route_label",
+          "distance_mi",
+          "pickup_window_start",
+          "pickup_window_end",
+          "delivery_window_start",
+          "delivery_window_end",
+          "eta",
+          "pallets",
+          "weight_lb",
+          "commodity",
+          "equipment",
+          "special_instructions",
+          "driver_name",
+          "vehicle_label",
+          "carrier",
+          "service",
+          "tracking_number",
+          "rate_amount",
+          "status",
+          "risk_level",
+          "delay_minutes",
+          "status_note"
+        ],
+        "title": "ShipmentOut"
+      },
+      "ShipmentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShipmentOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ShipmentCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "counts"
+        ],
+        "title": "ShipmentPage"
+      },
+      "ShipmentStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "booked",
+          "assigned",
+          "picked_up",
+          "in_transit",
+          "out_for_delivery",
+          "delivered",
+          "failed",
+          "cancelled"
+        ],
+        "title": "ShipmentStatus"
+      },
+      "ShipmentView": {
+        "type": "string",
+        "enum": [
+          "all",
+          "in_transit",
+          "at_risk",
+          "delayed",
+          "delivered",
+          "exceptions"
+        ],
+        "title": "ShipmentView"
+      },
+      "StopIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window Start"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "city",
+          "region",
+          "window_start",
+          "window_end"
+        ],
+        "title": "StopIn"
+      },
+      "TrackingStatus": {
+        "type": "string",
+        "enum": [
+          "label_created",
+          "picked_up",
+          "in_transit",
+          "out_for_delivery",
+          "delivered",
+          "exception",
+          "returned",
+          "unknown"
+        ],
+        "title": "TrackingStatus"
+      },
+      "TransitionIn": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ShipmentStatus"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "title": "Location",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "TransitionIn"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WebhookAck": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted"
+          },
+          "normalized_status": {
+            "$ref": "#/components/schemas/TrackingStatus"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "accepted",
+          "normalized_status",
+          "applied"
+        ],
+        "title": "WebhookAck"
+      }
+    }
+  }
+}

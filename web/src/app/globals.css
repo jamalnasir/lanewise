@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Mobile apps (mobile/ios, mobile/android) mirror these values.
+ * Type: Geist Sans for UI, Geist Mono for IDs, tracking numbers and tabular figures.
+ */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-canvas: #ececef;
+  --color-rail: #f6f6f7;
+  --color-panel: #f6f6f7;
+  --color-panel-2: #efeff1;
+  --color-line: #e8e8ec;
+  --color-line-strong: #dcdce1;
+
+  --color-ink: #0e0e12;
+  --color-ink-2: #34343c;
+  --color-muted: #6c6c76;
+  --color-faint: #a0a0aa;
+
+  --color-brand: #5b3cf2;
+  --color-brand-600: #4b2ddc;
+  --color-brand-50: #f2efff;
+  --color-brand-100: #e7e1fe;
+  --color-brand-200: #d3c9fd;
+
+  --color-ok: #15803d;
+  --color-ok-bg: #e7f6ec;
+  --color-lime: #d4f56b;
+  --color-lime-ink: #1e3a08;
+  --color-warn: #b45309;
+  --color-warn-bg: #fdf1e1;
+  --color-bad: #d92d20;
+  --color-bad-bg: #fdecea;
+  --color-info: #5b3cf2;
+  --color-info-bg: #efebfe;
+
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --radius-3xl: 24px;
+  --radius-4xl: 30px;
+
+  --shadow-card: 0 1px 2px rgb(16 16 24 / 0.04), 0 1px 1px rgb(16 16 24 / 0.02);
+  --shadow-pop: 0 12px 40px -8px rgb(16 16 24 / 0.18), 0 2px 6px rgb(16 16 24 / 0.06);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection {
+    background: var(--color-brand-100);
+  }
+}
+
+@layer components {
+  /* Small uppercase section label, e.g. "ACCOUNT HEALTH" */
+  .eyebrow {
+    @apply text-[11.5px] font-medium uppercase tracking-[0.09em] text-muted;
+  }
+  /* Large page title, light weight and tight tracking */
+  .display {
+    @apply text-[44px] leading-[1.05] font-normal tracking-[-0.035em] text-ink;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .ai-surface {
+    background: linear-gradient(180deg, #f3f0ff 0%, #efebfe 100%);
+  }
+}
+
+/* MapLibre: quieter controls that match the UI */
+.maplibregl-ctrl-attrib {
+  @apply text-[10px];
+  background: rgb(255 255 255 / 0.7) !important;
+}

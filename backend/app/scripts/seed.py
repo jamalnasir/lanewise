@@ -1,0 +1,281 @@
+"""Seed a demo tenant with customers and shipments: python -m app.scripts.seed
+
+Idempotent: wipes and re-creates the demo tenant's rows only.
+"""
+
+import asyncio
+import random
+import uuid
+from datetime import date, datetime, timedelta
+
+from sqlalchemy import delete
+from sqlalchemy.ext.asyncio import AsyncSession
+
+import app.models  # noqa: F401
+from app.core.db import get_sessionmaker, utcnow
+from app.modules.crm.models import Contact, Customer, CustomerStatus, CustomerTier
+from app.modules.shipments.models import RiskLevel, Shipment, ShipmentEvent, ShipmentStatus
+
+DEMO_TENANT_ID = uuid.UUID("00000000-0000-4000-8000-000000000001")
+
+CUSTOMERS = [
+    # name, tier, status, locations, health, owner, preference, contact, title
+    (
+        "Harborline Retail",
+        CustomerTier.ENTERPRISE,
+        CustomerStatus.ACTIVE,
+        "6 locations",
+        86,
+        "Nadia Rahman",
+        "Email before 2 PM",
+        "Laura Bennett",
+        "VP Supply Chain",
+    ),
+    (
+        "Northgate Supply",
+        CustomerTier.ENTERPRISE,
+        CustomerStatus.ACTIVE,
+        "4 DCs",
+        91,
+        "Omar Siddiqui",
+        "Phone",
+        "Kevin Walsh",
+        "Director of Logistics",
+    ),
+    (
+        "Vantage Commerce",
+        CustomerTier.MID_MARKET,
+        CustomerStatus.ACTIVE,
+        "3 sites",
+        88,
+        "Nadia Rahman",
+        "Portal",
+        "Priya Desai",
+        "Operations Manager",
+    ),
+    (
+        "Cedar Home Goods",
+        CustomerTier.MID_MARKET,
+        CustomerStatus.AT_RISK,
+        "9 stores",
+        61,
+        "Omar Siddiqui",
+        "SMS",
+        "Tom Becker",
+        "Receiving Lead",
+    ),
+    (
+        "Bluewater Distribution",
+        CustomerTier.MID_MARKET,
+        CustomerStatus.GROWING,
+        "2 DCs",
+        82,
+        "Hana Kim",
+        "Email",
+        "Grace Okafor",
+        "Logistics Coordinator",
+    ),
+    (
+        "Meridian Health Supply",
+        CustomerTier.ENTERPRISE,
+        CustomerStatus.ACTIVE,
+        "11 clinics",
+        94,
+        "Hana Kim",
+        "Email",
+        "Elena Ruiz",
+        "Supply Chain Director",
+    ),
+    (
+        "Summit Fresh Foods",
+        CustomerTier.MID_MARKET,
+        CustomerStatus.AT_RISK,
+        "Cold chain",
+        64,
+        "Nadia Rahman",
+        "Phone",
+        "Chris Morgan",
+        "Food Safety Manager",
+    ),
+    (
+        "Golden Valley Grocers",
+        CustomerTier.SMB,
+        CustomerStatus.ONBOARDING,
+        "14 stores",
+        75,
+        "Omar Siddiqui",
+        "Email",
+        "Ryan Patel",
+        "VP Operations",
+    ),
+]
+
+LANES = [
+    ("Oakland DC", "Oakland", "Sacramento", "I-80 E", 81),
+    ("Tracy Yard", "Tracy", "Pleasanton", "I-580 W", 24),
+    ("Oakland DC", "Oakland", "Fremont", "I-880 S", 26),
+    ("Stockton DC", "Stockton", "Sacramento", "I-5 N", 48),
+    ("Napa Hub", "Napa", "Benicia", "SR-29 S", 24),
+    ("SF Crossdock", "San Francisco", "Oakland", "Bay Bridge", 12),
+    ("Antioch Yard", "Antioch", "Walnut Creek", "SR-4 W", 21),
+    ("Stockton DC", "Stockton", "Fremont", "I-580 W", 62),
+    ("Sacramento DC", "Sacramento", "Davis", "I-80 W", 15),
+    ("Oakland DC", "Oakland", "San Jose", "I-880 S", 41),
+]
+
+DRIVERS = [
+    ("Marcus Reid", "V-204 · Sleeper tractor"),
+    ("Elena Vasquez", "V-118 · Box 26'"),
+    ("Daniel Brooks", "V-162 · Sleeper"),
+    ("Andre Coleman", "V-231 · Day cab"),
+    ("Tyler Nguyen", "V-090 · Box 24'"),
+    ("Jasmine Park", "V-145 · Sprinter"),
+    ("Robert Chen", "V-077 · Reefer 53'"),
+    ("Luis Herrera", "V-212 · Day cab"),
+    ("Darnell Hayes", "V-221 · Box 26'"),
+    ("Michael Ortiz", "V-184 · Day cab"),
+]
+
+COMMODITIES = [
+    "Consumer electronics",
+    "Home goods",
+    "Packaged food",
+    "Medical supplies",
+    "Apparel",
+    "Beverages",
+]
+EQUIPMENT = ["Dry van 53'", "Box truck 26'", "Reefer 53'", "Sprinter"]
+
+
+def _shipment(
+    rng: random.Random,
+    n: int,
+    customer: Customer,
+    now: datetime,
+    status: ShipmentStatus,
+    risk: RiskLevel,
+    delay: int,
+    note: str = "",
+) -> Shipment:
+    origin_name, origin, dest, route, miles = rng.choice(LANES)
+    driver, vehicle = rng.choice(DRIVERS)
+    pickup_start = now - timedelta(hours=rng.randint(1, 5))
+    delivery_start = now + timedelta(minutes=rng.randint(-60, 240))
+    delivery_end = delivery_start + timedelta(minutes=rng.choice([30, 60, 120]))
+    eta = delivery_start + timedelta(minutes=rng.randint(0, 25) + delay)
+    pallets = rng.randint(2, 24)
+    s = Shipment(
+        tenant_id=DEMO_TENANT_ID,
+        number=f"SL-{48000 + n * 37 % 2000}",
+        customer_id=customer.id,
+        customer_reference=f"PO-{rng.randint(10000, 99999)}",
+        origin_name=origin_name,
+        origin_city=origin,
+        origin_region="CA",
+        destination_name=f"{customer.name.split()[0]} · {dest}",
+        destination_city=dest,
+        destination_region="CA",
+        route_label=route,
+        distance_mi=miles,
+        pickup_window_start=pickup_start,
+        pickup_window_end=pickup_start + timedelta(hours=2),
+        delivery_window_start=delivery_start,
+        delivery_window_end=delivery_end,
+        eta=eta if status != ShipmentStatus.DELIVERED else delivery_start,
+        pallets=pallets,
+        weight_lb=pallets * rng.randint(400, 700),
+        commodity=rng.choice(COMMODITIES),
+        equipment=rng.choice(EQUIPMENT),
+        driver_name=driver if status != ShipmentStatus.BOOKED else "",
+        vehicle_label=vehicle if status != ShipmentStatus.BOOKED else "",
+        carrier="pacific",
+        service="Dedicated Truck",
+        tracking_number=f"PAC{rng.randint(10**11, 10**12 - 1)}",
+        status=status,
+        risk_level=risk,
+        delay_minutes=delay,
+        status_note=note,
+    )
+    s.events = [
+        ShipmentEvent(
+            tenant_id=DEMO_TENANT_ID,
+            status=ShipmentStatus.BOOKED,
+            description="Shipment booked",
+            occurred_at=pickup_start - timedelta(days=1),
+        ),
+        ShipmentEvent(
+            tenant_id=DEMO_TENANT_ID,
+            status=status,
+            description=f"Status: {status}",
+            location=origin,
+            occurred_at=now - timedelta(minutes=rng.randint(5, 90)),
+        ),
+    ]
+    return s
+
+
+async def seed(session: AsyncSession) -> None:
+    rng = random.Random(42)
+    for model in (ShipmentEvent, Shipment, Contact, Customer):
+        await session.execute(delete(model).where(model.tenant_id == DEMO_TENANT_ID))
+
+    customers = []
+    for i, (name, tier, status, locs, health, owner, pref, contact, title) in enumerate(CUSTOMERS):
+        c = Customer(
+            tenant_id=DEMO_TENANT_ID,
+            name=name,
+            tier=tier,
+            status=status,
+            locations_summary=locs,
+            health_score=health,
+            account_owner=owner,
+            contact_preference=pref,
+            customer_since=date(2021 + i % 4, 1 + i, 1),
+        )
+        first = contact.split()[0].lower()
+        domain = name.split()[0].lower()
+        c.contacts = [
+            Contact(
+                tenant_id=DEMO_TENANT_ID,
+                name=contact,
+                title=title,
+                email=f"{first}@{domain}.example",
+                is_primary=True,
+            )
+        ]
+        customers.append(c)
+    session.add_all(customers)
+    await session.flush()
+
+    now = utcnow().replace(second=0, microsecond=0)
+    mix = (
+        [(ShipmentStatus.IN_TRANSIT, RiskLevel.LOW, 0)] * 14
+        + [(ShipmentStatus.OUT_FOR_DELIVERY, RiskLevel.LOW, 0)] * 4
+        + [(ShipmentStatus.PICKED_UP, RiskLevel.LOW, 0)] * 3
+        + [(ShipmentStatus.ASSIGNED, RiskLevel.LOW, 0)] * 3
+        + [(ShipmentStatus.BOOKED, RiskLevel.LOW, 0)] * 2
+        + [(ShipmentStatus.IN_TRANSIT, RiskLevel.MEDIUM, 0)] * 4
+        + [(ShipmentStatus.IN_TRANSIT, RiskLevel.HIGH, 22)] * 2
+        + [(ShipmentStatus.IN_TRANSIT, RiskLevel.MEDIUM, 47)] * 1
+        + [(ShipmentStatus.FAILED, RiskLevel.HIGH, 0)] * 2
+        + [(ShipmentStatus.DELIVERED, RiskLevel.LOW, 0)] * 22
+        + [(ShipmentStatus.DELIVERED, RiskLevel.LOW, 15)] * 2
+    )
+    shipments = []
+    for n, (status, risk, delay) in enumerate(mix, start=1):
+        note = "No receiver on site" if status == ShipmentStatus.FAILED else ""
+        shipments.append(_shipment(rng, n, rng.choice(customers), now, status, risk, delay, note))
+    session.add_all(shipments)
+    await session.commit()
+    print(
+        f"seeded {len(customers)} customers, {len(shipments)} shipments for tenant {DEMO_TENANT_ID}"
+    )
+
+
+async def main() -> None:
+    async with get_sessionmaker()() as session:
+        await seed(session)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -1,0 +1,44 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+import app.models  # noqa: F401  (registers all tables)
+from app.core.config import get_settings
+from app.core.errors import install_error_handlers
+from app.modules.crm.api import router as crm_router
+from app.modules.dashboard.api import router as dashboard_router
+from app.modules.rating.api import router as rating_router
+from app.modules.shipments.api import router as shipments_router
+from app.modules.tracking.api import router as tracking_router
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title=settings.app_name,
+        version="0.1.0",
+        description="Multi-carrier shipping & logistics platform. All clients use /v1.",
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    install_error_handlers(app)
+
+    @app.get("/health", tags=["ops"])
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    for router in (
+        dashboard_router,
+        shipments_router,
+        crm_router,
+        rating_router,
+        tracking_router,
+    ):
+        app.include_router(router)
+    return app
+
+
+app = create_app()

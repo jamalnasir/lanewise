@@ -1,0 +1,224 @@
+import uuid
+from enum import StrEnum
+
+from sqlalchemy import Select, case, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.db import utcnow
+from app.core.errors import NotFound
+from app.core.outbox import record_event
+from app.modules.crm.queries import customer_exists, customer_names
+from app.modules.shipments.models import RiskLevel, Shipment, ShipmentEvent, ShipmentStatus
+from app.modules.shipments.schemas import ShipmentCounts, ShipmentCreate, ShipmentOut
+from app.modules.shipments.state import ACTIVE_STATUSES, assert_transition
+
+IN_MOTION = (ShipmentStatus.PICKED_UP, ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY)
+
+
+class ShipmentView(StrEnum):
+    ALL = "all"
+    IN_TRANSIT = "in_transit"
+    AT_RISK = "at_risk"
+    DELAYED = "delayed"
+    DELIVERED = "delivered"
+    EXCEPTIONS = "exceptions"
+
+
+def _view_filter(stmt: Select, view: ShipmentView) -> Select:
+    match view:
+        case ShipmentView.IN_TRANSIT:
+            return stmt.where(Shipment.status.in_(IN_MOTION))
+        case ShipmentView.AT_RISK:
+            return stmt.where(
+                Shipment.status.in_(ACTIVE_STATUSES), Shipment.risk_level != RiskLevel.LOW
+            )
+        case ShipmentView.DELAYED:
+            return stmt.where(Shipment.status.in_(ACTIVE_STATUSES), Shipment.delay_minutes > 0)
+        case ShipmentView.DELIVERED:
+            return stmt.where(Shipment.status == ShipmentStatus.DELIVERED)
+        case ShipmentView.EXCEPTIONS:
+            return stmt.where(Shipment.status == ShipmentStatus.FAILED)
+    return stmt
+
+
+# "Priority" sort: highest risk first, then soonest ETA.
+_risk_rank = case(
+    (Shipment.risk_level == RiskLevel.HIGH, 0),
+    (Shipment.risk_level == RiskLevel.MEDIUM, 1),
+    else_=2,
+)
+
+
+async def _counts(session: AsyncSession, tenant_id: uuid.UUID) -> ShipmentCounts:
+    active = Shipment.status.in_(ACTIVE_STATUSES)
+    row = (
+        await session.execute(
+            select(
+                func.count(),
+                func.sum(case((Shipment.status.in_(IN_MOTION), 1), else_=0)),
+                func.sum(case((active & (Shipment.risk_level != RiskLevel.LOW), 1), else_=0)),
+                func.sum(case((active & (Shipment.delay_minutes > 0), 1), else_=0)),
+                func.sum(case((Shipment.status == ShipmentStatus.DELIVERED, 1), else_=0)),
+                func.sum(case((Shipment.status == ShipmentStatus.FAILED, 1), else_=0)),
+            ).where(Shipment.tenant_id == tenant_id)
+        )
+    ).one()
+    values = [int(v or 0) for v in row]
+    return ShipmentCounts(
+        all=values[0],
+        in_transit=values[1],
+        at_risk=values[2],
+        delayed=values[3],
+        delivered=values[4],
+        exceptions=values[5],
+    )
+
+
+async def to_out(
+    session: AsyncSession, tenant_id: uuid.UUID, shipments: list[Shipment]
+) -> list[ShipmentOut]:
+    names = await customer_names(session, tenant_id, {s.customer_id for s in shipments})
+    out = []
+    for s in shipments:
+        item = ShipmentOut.model_validate(s)
+        item.customer_name = names.get(s.customer_id, "")
+        out.append(item)
+    return out
+
+
+async def list_shipments(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    view: ShipmentView,
+    customer_id: uuid.UUID | None,
+    q: str | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[Shipment], int, ShipmentCounts]:
+    stmt = _view_filter(select(Shipment).where(Shipment.tenant_id == tenant_id), view)
+    if customer_id:
+        stmt = stmt.where(Shipment.customer_id == customer_id)
+    if q:
+        like = f"%{q.lower()}%"
+        stmt = stmt.where(
+            func.lower(Shipment.number).like(like)
+            | func.lower(Shipment.driver_name).like(like)
+            | func.lower(Shipment.origin_city).like(like)
+            | func.lower(Shipment.destination_city).like(like)
+            | func.lower(Shipment.tracking_number).like(like)
+        )
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = await session.scalars(
+        stmt.order_by(_risk_rank, Shipment.eta.is_(None), Shipment.eta, Shipment.number)
+        .limit(limit)
+        .offset(offset)
+    )
+    return list(rows), int(total or 0), await _counts(session, tenant_id)
+
+
+async def get_shipment(session: AsyncSession, tenant_id: uuid.UUID, shipment_id: uuid.UUID):
+    shipment = await session.scalar(
+        select(Shipment).where(Shipment.tenant_id == tenant_id, Shipment.id == shipment_id)
+    )
+    if shipment is None:
+        raise NotFound(f"shipment {shipment_id} not found")
+    return shipment
+
+
+async def _next_number(session: AsyncSession, tenant_id: uuid.UUID) -> str:
+    # Phase 1: replace with a per-tenant Postgres sequence to avoid races under load.
+    count = await session.scalar(
+        select(func.count()).select_from(Shipment).where(Shipment.tenant_id == tenant_id)
+    )
+    return f"SL-{40001 + int(count or 0)}"
+
+
+async def create_shipment(
+    session: AsyncSession, tenant_id: uuid.UUID, data: ShipmentCreate
+) -> Shipment:
+    if not await customer_exists(session, tenant_id, data.customer_id):
+        raise NotFound(f"customer {data.customer_id} not found")
+    status = ShipmentStatus.BOOKED if data.book else ShipmentStatus.DRAFT
+    if data.book and data.driver_name:
+        status = ShipmentStatus.ASSIGNED
+    shipment = Shipment(
+        tenant_id=tenant_id,
+        number=await _next_number(session, tenant_id),
+        customer_id=data.customer_id,
+        customer_reference=data.customer_reference,
+        origin_name=data.pickup.name,
+        origin_city=data.pickup.city,
+        origin_region=data.pickup.region,
+        destination_name=data.delivery.name,
+        destination_city=data.delivery.city,
+        destination_region=data.delivery.region,
+        pickup_window_start=data.pickup.window_start,
+        pickup_window_end=data.pickup.window_end,
+        delivery_window_start=data.delivery.window_start,
+        delivery_window_end=data.delivery.window_end,
+        eta=data.delivery.window_end,
+        pallets=data.pallets,
+        weight_lb=data.weight_lb,
+        commodity=data.commodity,
+        equipment=data.equipment,
+        special_instructions=data.special_instructions,
+        route_label=data.route_label,
+        distance_mi=data.distance_mi,
+        driver_name=data.driver_name,
+        vehicle_label=data.vehicle_label,
+        status=status,
+    )
+    shipment.events = [
+        ShipmentEvent(tenant_id=tenant_id, status=status, description=f"Shipment {status}")
+    ]
+    session.add(shipment)
+    await session.flush()
+    record_event(
+        session,
+        tenant_id,
+        "shipment.created",
+        str(shipment.id),
+        {"number": shipment.number, "status": status},
+    )
+    await session.commit()
+    return shipment
+
+
+async def transition(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    shipment: Shipment,
+    target: ShipmentStatus,
+    description: str = "",
+    location: str = "",
+) -> Shipment:
+    assert_transition(shipment.status, target)
+    previous = shipment.status
+    shipment.status = target
+    if target == ShipmentStatus.DELIVERED:
+        shipment.eta = utcnow()
+        shipment.risk_level = RiskLevel.LOW
+        shipment.delay_minutes = 0
+    session.add(
+        ShipmentEvent(
+            tenant_id=tenant_id,
+            shipment_id=shipment.id,
+            status=target,
+            description=description or f"Status changed to {target}",
+            location=location,
+        )
+    )
+    record_event(
+        session,
+        tenant_id,
+        "shipment.status_changed",
+        str(shipment.id),
+        {"number": shipment.number, "from": previous, "to": target},
+    )
+    await session.commit()
+    await session.refresh(shipment, ["events"])
+    return shipment
+
+
+async def find_by_tracking_number(session: AsyncSession, tracking_number: str) -> Shipment | None:
+    return await session.scalar(select(Shipment).where(Shipment.tracking_number == tracking_number))
