@@ -221,15 +221,6 @@ async def test_rates_give_one_quote_per_mail_class():
     assert by_class["PRIORITY_MAIL"].transit_days == 2 and len(quotes) == 2
 
 
-async def test_international_routes_get_no_usps_quotes():
-    abroad = RateRequest(
-        origin=REQUEST.origin,
-        destination=Address(city="Toronto", region="ON", postal_code="M5V 2T6", country="CA"),
-        parcels=REQUEST.parcels,
-    )
-    assert await adapter(FakeUsps()).rate(abroad) == []
-
-
 @pytest.mark.parametrize("multipart", [False, True])
 async def test_label_from_json_or_multipart_response(multipart):
     fake = FakeUsps(multipart=multipart)

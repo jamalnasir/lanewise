@@ -49,12 +49,14 @@ const CARRIERS: Record<
   usps: {
     name: "USPS",
     portal: "developers.usps.com",
-    apis: "the Domestic Prices, Labels, Payments and Tracking APIs",
+    apis: "the Domestic and International Prices and Labels, Payments and Tracking APIs",
     accountLabel: "EPS account number",
     accountHint: "Your Enterprise Payment System account, which pays for labels",
     keyLabel: "Consumer key",
     secretLabel: "Consumer secret",
-    note: "US-domestic shipments only for now. Sandbox uses USPS's test environment (TEM).",
+    note:
+      "Ships from the US, to the US or abroad (international labels carry the customs declaration). " +
+      "Sandbox uses USPS's test environment (TEM).",
   },
   dhl: {
     name: "DHL Express",

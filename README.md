@@ -84,9 +84,13 @@ in production. Void works until the carrier scans the package.
 - **FedEx:** the same, with a FedEx account number and a project from
   [developer.fedex.com](https://developer.fedex.com) that has the Rates and Transit Times, Ship and
   Track APIs. If Track is in a separate project, add its keys under *Separate Track API keys*.
-- **USPS:** an app from [developers.usps.com](https://developers.usps.com) with the Domestic Prices,
-  Labels, Payments and Tracking APIs, plus the EPS account number, CRID and Mailer ID (MID) that
-  pay for labels. US-domestic shipments only for now; *Sandbox* uses USPS's test environment (TEM).
+- **USPS:** an app from [developers.usps.com](https://developers.usps.com) with the Domestic and
+  International Prices and Labels, Payments and Tracking APIs, plus the EPS account number, CRID
+  and Mailer ID (MID) that pay for labels. Shipments leave from the US; international labels
+  (Priority Mail International, Priority Mail Express International, First-Class Package
+  International up to 4 lb) carry the customs declaration on the label. Goods over $2,500 per HS
+  code need an EEI filing (ITN), which Lanewise doesn't collect yet, so ship those with UPS,
+  FedEx or DHL. *Sandbox* uses USPS's test environment (TEM).
 - **DHL Express:** a MyDHL API key and secret from [developer.dhl.com](https://developer.dhl.com) and
   your DHL Express account number. Labels are limited to routes that need no customs declaration
   (within one country or within the EU) unless the shipment has a customs declaration. DHL has no void call: an
@@ -98,7 +102,7 @@ in production. Void works until the carrier scans the package.
   origin and HS code. UPS, FedEx and DHL Express file it electronically and return their own
   commercial invoice, which Lanewise keeps with the label; for test carriers (or before a label
   exists) Lanewise prints its own. The declaration locks once a label is bought; void the label
-  to change it. USPS labels stay US-domestic for now.
+  to change it. USPS prints the customs form on its international labels.
 - **Tracking:** the worker checks labelled shipments every `TRACKING_POLL_MINUTES` (default 30);
   **Refresh tracking** on the shipment page checks immediately.
 
