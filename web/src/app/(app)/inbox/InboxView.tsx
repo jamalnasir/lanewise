@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { Calendar, Check, FileText, MoreHorizontal, Package, PenSquare, Phone, Send } from "lucide-react";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
 import { NotificationsButton } from "@/components/shell/Notifications";
 import { toast } from "@/components/shell/Toaster";
@@ -12,8 +12,9 @@ import type { Customer, Shipment } from "@/lib/api";
 import { conversation, threads } from "@/lib/demo";
 import { fmtTime } from "@/lib/format";
 
+import { emailContactAction } from "./actions";
+
 const tabs = ["Customers", "Drivers", "Internal", "AI drafts"] as const;
-const tones = ["Professional", "Concise", "Reassuring"] as const;
 
 const MOVING = ["picked_up", "in_transit", "out_for_delivery"];
 const riskRank = (s: Shipment) => (s.risk_level === "high" ? 0 : s.risk_level === "medium" ? 1 : 2);
@@ -28,26 +29,60 @@ export function InboxView({ shipments, customers }: { shipments: Shipment[]; cus
   const tz = useTimeZone();
   const [tab, setTab] = useState<(typeof tabs)[number]>("Customers");
   const [active, setActive] = useState(threads[1]!.id);
-  const [tone, setTone] = useState<(typeof tones)[number]>("Professional");
   const [draft, setDraft] = useState("");
-  const [sent, setSent] = useState<string[]>([]);
+  const [sent, setSent] = useState<{ thread: string; text: string }[]>([]);
+  const [sending, startSending] = useTransition();
   const thread = threads.find((t) => t.id === active)!;
   const shipment = contextShipment(shipments, thread.company);
   const customer = customers.find((c) => c.name === thread.company) ?? null;
+  // Send emails the thread's person if they're a contact of the customer, else the primary contact.
+  const recipient =
+    customer?.contacts.find((c) => c.name === thread.name && c.email) ??
+    customer?.contacts.find((c) => c.is_primary && c.email) ??
+    customer?.contacts.find((c) => c.email) ??
+    null;
   const detourEta = shipment?.eta ? fmtTime(new Date(new Date(shipment.eta).getTime() - 31 * 60000).toISOString(), tz) : "3:18 PM";
   const shown = tab === "AI drafts" ? threads.filter((t) => t.aiDraft) : tab === "Customers" ? threads : [];
 
+  const first = (recipient?.name ?? thread.name).split(" ")[0];
+  // Suggested replies use the shipment's real ETA and tracking number, never invented ones.
   const suggestions = [
-    { icon: <Check size={16} />, label: `Confirm ${detourEta} arrival`, text: `Hi ${thread.name.split(" ")[0]}, good news: we rerouted via I-680 and the load now arrives at ${detourEta}, inside your window. I'll confirm when the driver is 30 minutes out.` },
-    { icon: <Calendar size={16} />, label: "Offer 8:00 AM tomorrow instead", text: `Hi ${thread.name.split(" ")[0]}, if you prefer certainty, we can deliver tomorrow at 8:00 AM instead. Just reply and we'll lock it in.` },
-    { icon: <Send size={16} />, label: "Share live tracking link", text: `Hi ${thread.name.split(" ")[0]}, here is a live tracking link so your receiving team can follow the truck in real time.` },
+    ...(shipment?.eta
+      ? [
+          {
+            icon: <Check size={16} />,
+            label: `Confirm ${fmtTime(shipment.eta, tz)} arrival`,
+            text: `Hi ${first}, ${shipment.number} is on its way to ${shipment.destination_city} and due at ${fmtTime(shipment.eta, tz)}. I'll let you know if anything changes.`,
+          },
+        ]
+      : []),
+    {
+      icon: <Calendar size={16} />,
+      label: "Offer 8:00 AM tomorrow instead",
+      text: `Hi ${first}, if you prefer certainty, we can deliver tomorrow at 8:00 AM instead. Just reply and we'll lock it in.`,
+    },
+    ...(shipment?.tracking_number
+      ? [
+          {
+            icon: <Send size={16} />,
+            label: "Share the tracking number",
+            text: `Hi ${first}, the tracking number for ${shipment.number} is ${shipment.tracking_number}${shipment.carrier ? ` (${shipment.carrier.toUpperCase()})` : ""}.`,
+          },
+        ]
+      : []),
   ];
 
   const send = () => {
-    if (!draft.trim()) return;
-    setSent((s) => [...s, draft.trim()]);
-    setDraft("");
-    toast(`Reply sent to ${thread.name}`, shipment ? `${shipment.number} arrives ${detourEta}, inside the window` : undefined);
+    const text = draft.trim();
+    if (!text || !customer || !recipient) return;
+    startSending(async () => {
+      const r = await emailContactAction(customer.id, recipient.id, text);
+      if (r.ok) {
+        setSent((s) => [...s, { thread: thread.id, text }]);
+        setDraft("");
+        toast(`Emailed ${r.name}`, r.to);
+      } else toast("Couldn't send", r.error);
+    });
   };
 
   return (
@@ -155,22 +190,27 @@ export function InboxView({ shipments, customers }: { shipments: Shipment[]; cus
                 </div>
               ),
             )}
-            {sent.map((text, i) => (
+            {sent
+              .filter((m) => m.thread === thread.id)
+              .map(({ text }, i) => (
               <div key={`s${i}`} className="ml-auto max-w-[78%] text-right">
                 <p className="rounded-2xl rounded-br-md bg-ink px-4 py-3 text-left text-[15px] leading-snug text-white">{text}</p>
-                <p className="mt-1 text-[12.5px] text-muted">You · just now</p>
+                <p className="mt-1 text-[12.5px] text-muted">You · emailed just now</p>
               </div>
             ))}
           </div>
 
           <div className="m-4 rounded-2xl bg-white p-4 shadow-card">
             <div className="flex items-center justify-between text-[13.5px]">
-              <span className="flex items-center gap-2 font-medium text-brand">
-                <AgentOrb size={18} /> Customer Agent · Draft
-              </span>
-              <span className="flex items-center gap-2 text-muted">
-                To <Avatar name={thread.name} size={22} /> <span className="font-medium text-ink">{thread.name}</span>
-              </span>
+              <span className="font-medium text-ink-2">Reply by email</span>
+              {recipient ? (
+                <span className="flex items-center gap-2 text-muted">
+                  To <Avatar name={recipient.name} size={22} /> <span className="font-medium text-ink">{recipient.name}</span>
+                  <span className="text-faint">{recipient.email}</span>
+                </span>
+              ) : (
+                <span className="text-warn">{customer ? `${customer.name} has no contact with an email` : "Not linked to a customer"}</span>
+              )}
             </div>
             <textarea
               value={draft}
@@ -180,14 +220,9 @@ export function InboxView({ shipments, customers }: { shipments: Shipment[]; cus
               className="mt-3 w-full resize-none rounded-xl bg-panel px-3.5 py-3 text-[15px] outline-none focus:ring-2 focus:ring-brand-200"
             />
             <div className="mt-3 flex items-center gap-2">
-              <span className="text-[13.5px] text-muted">Tone</span>
-              {tones.map((t) => (
-                <button key={t} onClick={() => setTone(t)} className={clsx("rounded-full px-3 py-1.5 text-[13.5px]", tone === t ? "bg-ink text-white" : "bg-panel text-ink-2")}>
-                  {t}
-                </button>
-              ))}
-              <Button variant="primary" size="sm" className="ml-auto" onClick={send} disabled={!draft.trim()}>
-                <Check size={16} /> Send
+              <span className="text-[12.5px] text-muted">Sent replies aren&apos;t saved in this inbox yet.</span>
+              <Button variant="primary" size="sm" className="ml-auto" onClick={send} disabled={!draft.trim() || !recipient || sending}>
+                <Check size={16} /> {sending ? "Sending…" : "Send"}
               </Button>
             </div>
           </div>

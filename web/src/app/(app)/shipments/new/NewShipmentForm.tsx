@@ -1,14 +1,14 @@
 "use client";
 
 import clsx from "clsx";
-import { AlertTriangle, ArrowLeft, Building2, Calendar, Check, FileText, Lock, Mail, Package, Receipt, Truck, Users, Warehouse } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, Calendar, Check, FileText, Mail, Package, Receipt, Truck, Users, Warehouse } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 
 import { NotificationsButton } from "@/components/shell/Notifications";
 import { toast } from "@/components/shell/Toaster";
-import { AgentOrb, Avatar, Button, Pill } from "@/components/ui";
+import { AgentOrb, Button, Pill } from "@/components/ui";
 import { CITY_COORDS } from "@/lib/geo";
 
 import { createShipmentAction } from "./actions";
@@ -90,20 +90,6 @@ function Section({ n, title, hint, children, aside }: { n: string; title: string
   );
 }
 
-function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={() => onChange(!on)}
-      className={clsx("relative h-7 w-12 shrink-0 rounded-full transition-colors", on ? "bg-brand" : "bg-line-strong")}
-    >
-      <span className={clsx("absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all", on ? "left-6" : "left-1")} />
-    </button>
-  );
-}
-
 /* ---------- form ---------- */
 
 type Stop = {
@@ -137,9 +123,8 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
   const [commodity, setCommodity] = useState("Consumer electronics");
   const [equipment, setEquipment] = useState(EQUIPMENT[0]!);
   const [notes, setNotes] = useState("");
-  const [assignDriver, setAssignDriver] = useState(true);
-  const [notifyBooking, setNotifyBooking] = useState(true);
-  const [notifySms, setNotifySms] = useState(true);
+  const [driver, setDriver] = useState("");
+  const [vehicle, setVehicle] = useState("");
 
   const dist = useMemo(() => miles(pickup.city, delivery.city), [pickup.city, delivery.city]);
   const minutes = Math.round((dist / 45) * 60);
@@ -153,8 +138,10 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
     setError(null);
     if (!customerId) return setError("Choose a customer.");
     if (pickup.city === delivery.city && pickup.country === delivery.country) return setError("Pickup and delivery are in the same city.");
-    if (delivery.country !== "US" && (!delivery.city.trim() || !delivery.region.trim()))
-      return setError("Add the delivery city and state or province.");
+    for (const [label, st] of [["pickup", pickup], ["delivery", delivery]] as const) {
+      if (!st.city.trim() || !st.region.trim()) return setError(`Add the ${label} city and ${st.country === "US" ? "state" : "state or province"}.`);
+      if (st.country === "US" && !/^[A-Za-z]{2}$/.test(st.region.trim())) return setError(`Use the 2-letter state code for the ${label}, e.g. CA.`);
+    }
     startTransition(async () => {
       const result = await createShipmentAction(
         {
@@ -164,7 +151,7 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
             name: pickup.name || pickup.city,
             line1: pickup.line1.trim(),
             city: pickup.city,
-            region: pickup.country === "US" ? "CA" : pickup.region.trim(),
+            region: pickup.region.trim(),
             postal_code: pickup.postal.trim(),
             country: pickup.country,
             phone: pickup.phone.trim(),
@@ -176,7 +163,7 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
             name: delivery.name || `${customer?.name} · ${delivery.city}`,
             line1: delivery.line1.trim(),
             city: delivery.city,
-            region: delivery.country === "US" ? "CA" : delivery.region.trim(),
+            region: delivery.region.trim(),
             postal_code: delivery.postal.trim(),
             country: delivery.country,
             phone: delivery.phone.trim(),
@@ -194,8 +181,8 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
           special_instructions: notes,
           distance_mi: dist,
           route_label: "",
-          driver_name: book && assignDriver ? "Michael Ortiz" : "",
-          vehicle_label: book && assignDriver ? "V-184 · Day cab" : "",
+          driver_name: book ? driver.trim() : "",
+          vehicle_label: book ? vehicle.trim() : "",
           book,
         },
         `${idemKey}-${book ? "book" : "draft"}`,
@@ -234,35 +221,33 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
               set({
                 ...s,
                 country,
-                city: country === "US" ? (CITIES.includes(s.city) ? s.city : CITIES[0]!) : "",
-                region: country === "US" ? "CA" : "",
+                city: "",
+                region: "",
                 postal: "",
               })
             }
             options={COUNTRIES}
           />
         </Field>
-        {s.country === "US" ? (
-          <Field label="City">
-            <Select value={s.city} onChange={(city) => set({ ...s, city })} options={CITIES} />
-          </Field>
-        ) : (
-          <>
-            <Field label="City">
-              <input className={inputCls} value={s.city} autoComplete="address-level2" onChange={(e) => set({ ...s, city: e.target.value })} />
-            </Field>
-            <Field label="State / province">
-              <input
-                className={inputCls}
-                value={s.region}
-                maxLength={40}
-                autoComplete="address-level1"
-                placeholder="e.g. ON"
-                onChange={(e) => set({ ...s, region: e.target.value })}
-              />
-            </Field>
-          </>
-        )}
+        <Field label="City">
+          <input
+            className={inputCls}
+            value={s.city}
+            list={s.country === "US" ? "mapped-cities" : undefined}
+            autoComplete="address-level2"
+            onChange={(e) => set({ ...s, city: e.target.value })}
+          />
+        </Field>
+        <Field label={s.country === "US" ? "State" : "State / province"}>
+          <input
+            className={clsx(inputCls, s.country === "US" && "uppercase")}
+            value={s.region}
+            maxLength={s.country === "US" ? 2 : 40}
+            autoComplete="address-level1"
+            placeholder={s.country === "US" ? "e.g. CA" : "e.g. ON"}
+            onChange={(e) => set({ ...s, region: s.country === "US" ? e.target.value.toUpperCase() : e.target.value })}
+          />
+        </Field>
         <Field label="Postal code">
           <input
             className={clsx(inputCls, "num")}
@@ -418,6 +403,11 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
           </Section>
         </div>
 
+        <datalist id="mapped-cities">
+          {CITIES.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
         <aside className="col-span-12 space-y-5 xl:col-span-4">
           <section className="rounded-3xl bg-panel p-6">
             <div className="flex items-center justify-between">
@@ -468,18 +458,12 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
               </p>
             </div>
             <div className="mt-3 rounded-2xl bg-white p-5">
-              <div className="flex items-center gap-3">
-                <Avatar name="Michael Ortiz" size={42} />
-                <div className="flex-1 leading-tight">
-                  <p className="text-[15px] font-medium">Michael Ortiz</p>
-                  <p className="text-[13px] text-muted">V-184 · Day cab · free 11:30 AM</p>
-                </div>
-                <Pill tone="ok">98.9% on time</Pill>
+              <p className="eyebrow">Driver (optional)</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <input className={inputCls} value={driver} maxLength={120} placeholder="Driver name" aria-label="Driver name" onChange={(e) => setDriver(e.target.value)} />
+                <input className={inputCls} value={vehicle} maxLength={80} placeholder="Truck or trailer" aria-label="Vehicle" onChange={(e) => setVehicle(e.target.value)} />
               </div>
-              <label className="mt-4 flex items-center gap-2.5 text-[14px]">
-                <input type="checkbox" checked={assignDriver} onChange={(e) => setAssignDriver(e.target.checked)} className="h-[18px] w-[18px] accent-brand" />
-                Assign Michael when I create this shipment
-              </label>
+              <p className="mt-2 text-[12.5px] text-muted">Assigned when you create the shipment. Leave empty to assign later.</p>
             </div>
             {lateWindow && (
               <p className="mt-4 flex gap-2 text-[13.5px] text-ink-2">
@@ -489,28 +473,6 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
             )}
           </section>
 
-          <section className="rounded-3xl bg-panel p-6">
-            <p className="text-[17px] font-medium">Customer updates</p>
-            <div className="mt-4 divide-y divide-line">
-              <div className="flex items-center gap-4 py-3.5">
-                <div className="flex-1">
-                  <p className="text-[15px] font-medium">Booking confirmation</p>
-                  <p className="text-[13.5px] text-muted">Email to {contact || "the contact"} with the PO and window</p>
-                </div>
-                <Toggle on={notifyBooking} onChange={setNotifyBooking} label="Booking confirmation" />
-              </div>
-              <div className="flex items-center gap-4 py-3.5">
-                <div className="flex-1">
-                  <p className="text-[15px] font-medium">ETA updates by SMS</p>
-                  <p className="text-[13.5px] text-muted">Sent by Customer Agent under policy C-2</p>
-                </div>
-                <Toggle on={notifySms} onChange={setNotifySms} label="ETA updates by SMS" />
-              </div>
-            </div>
-            <p className="mt-4 flex items-center gap-2 text-[13px] text-muted">
-              <Lock size={14} /> Nothing is sent or assigned until you create the shipment.
-            </p>
-          </section>
         </aside>
       </div>
     </>

@@ -1,13 +1,13 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowDownWideNarrow, Check, Download, Mail, MoreHorizontal, RefreshCcw, SlidersHorizontal } from "lucide-react";
+import { ArrowDownWideNarrow, Check, Download, MoreHorizontal, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
-import { AgentOrb, Avatar, CompanyMark, RiskMeter, StatusPill } from "@/components/ui";
+import { Avatar, CompanyMark, RiskMeter, StatusPill } from "@/components/ui";
 import type { Shipment } from "@/lib/api";
 import { fmtInt, fmtTime, fmtWindow } from "@/lib/format";
 
@@ -49,9 +49,40 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
       return next;
     });
 
-  const bulk = (label: string) => {
-    toast(`${label}: ${selected.size} shipment${selected.size === 1 ? "" : "s"}`, "Queued. You can follow it in Agents activity.");
-    setSelected(new Set());
+  /** Downloads the selected shipments as a CSV file (opens in Excel or Sheets). */
+  const exportCsv = () => {
+    const rows = items.filter((s) => selected.has(s.id));
+    const columns: [string, (s: Shipment) => string | number | null][] = [
+      ["Shipment", (s) => s.number],
+      ["Status", (s) => s.status],
+      ["Customer", (s) => s.customer_name],
+      ["Reference", (s) => s.customer_reference],
+      ["Pickup", (s) => `${s.origin_city}, ${s.origin_region}`],
+      ["Delivery", (s) => `${s.destination_city}, ${s.destination_region}`],
+      ["Delivery window start", (s) => s.delivery_window_start],
+      ["Delivery window end", (s) => s.delivery_window_end],
+      ["ETA", (s) => s.eta],
+      ["Carrier", (s) => s.carrier],
+      ["Service", (s) => s.service],
+      ["Tracking number", (s) => s.tracking_number],
+      ["Weight lb", (s) => s.weight_lb],
+      ["Pallets", (s) => s.pallets],
+      ["Driver", (s) => s.driver_name],
+      ["Risk", (s) => s.risk_level],
+      ["Delay minutes", (s) => s.delay_minutes],
+    ];
+    const cell = (v: string | number | null) => {
+      const text = v === null ? "" : String(v);
+      return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+    const csv = [columns.map(([h]) => h), ...rows.map((s) => columns.map(([, get]) => get(s)))]
+      .map((r) => r.map(cell).join(","))
+      .join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `shipments-${new Date().toISOString().slice(0, 10)}.csv` });
+    a.click();
+    URL.revokeObjectURL(url);
+    toast(`Exported ${rows.length} shipment${rows.length === 1 ? "" : "s"}`);
   };
 
   return (
@@ -159,17 +190,11 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
         <div className="sticky bottom-6 z-20 mx-auto mt-4 flex w-fit items-center gap-1.5 rounded-2xl bg-ink p-2 text-[14px] text-white shadow-pop">
           <span className="px-3 font-medium">{selected.size} selected</span>
           <span className="h-5 w-px bg-white/15" />
-          <button onClick={() => bulk("Reassign")} className="flex items-center gap-2 rounded-xl px-3.5 py-2 hover:bg-white/10">
-            <RefreshCcw size={15} /> Reassign
+          <button onClick={exportCsv} className="flex items-center gap-2 rounded-xl px-3.5 py-2 hover:bg-white/10">
+            <Download size={15} /> Export CSV
           </button>
-          <button onClick={() => bulk("Notify customers")} className="flex items-center gap-2 rounded-xl px-3.5 py-2 hover:bg-white/10">
-            <Mail size={15} /> Notify customers
-          </button>
-          <button onClick={() => bulk("Export")} className="flex items-center gap-2 rounded-xl px-3.5 py-2 hover:bg-white/10">
-            <Download size={15} /> Export
-          </button>
-          <button onClick={() => bulk("Sent to Dispatch Agent")} className="flex items-center gap-2 rounded-xl bg-brand px-3.5 py-2 font-medium hover:bg-brand-600">
-            <AgentOrb size={18} /> Ask Dispatch Agent
+          <button onClick={() => setSelected(new Set())} className="flex items-center gap-2 rounded-xl px-3.5 py-2 text-white/70 hover:bg-white/10">
+            Clear
           </button>
         </div>
       )}

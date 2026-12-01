@@ -1,13 +1,15 @@
 import clsx from "clsx";
-import { Download, Plus } from "lucide-react";
+import { Download } from "lucide-react";
 import Link from "next/link";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { SearchBox, Topbar } from "@/components/shell/Topbar";
-import { AgentOrb, Avatar, ButtonLink, CompanyMark, Eyebrow, Pill, type Tone } from "@/components/ui";
+import { AgentOrb, Avatar, CompanyMark, Eyebrow, Pill, type Tone } from "@/components/ui";
 import { api, type Customer } from "@/lib/api";
 import { customerInsights, threads } from "@/lib/demo";
 import { fmtInt, fmtPct } from "@/lib/format";
+
+import { NewCustomerButton } from "./NewCustomerButton";
 
 export const metadata = { title: "Customers" };
 
@@ -62,9 +64,7 @@ export default async function CustomersPage() {
             <button className="flex h-11 items-center gap-2 rounded-full border border-line-strong px-5 text-[14.5px] font-medium hover:bg-panel">
               <Download size={17} /> Import
             </button>
-            <ButtonLink href="/customers" variant="primary">
-              <Plus size={18} /> New customer
-            </ButtonLink>
+            <NewCustomerButton />
           </>
         }
       />

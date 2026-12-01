@@ -1,13 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import { Bell, Building2, Check, Send, Settings, Wrench, X } from "lucide-react";
+import { Bell, Building2, Info, Send, Wrench, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { AgentOrb } from "@/components/ui";
 import { notifications as seed, type Notice } from "@/lib/demo";
 
-import { toast } from "./Toaster";
 
 const tabs = ["All", "Approvals", "Mentions", "System"] as const;
 
@@ -34,30 +33,21 @@ export function NotificationsButton() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const unread = items.filter((n) => n.unread).length;
   const approvals = items.filter((n) => n.needsApproval);
   const shown = tab === "Approvals" ? approvals : tab === "All" ? items : [];
   const needs = shown.filter((n) => n.needsApproval);
   const earlier = shown.filter((n) => !n.needsApproval);
 
-  const resolve = (id: string, approved: boolean) => {
-    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, needsApproval: false, unread: false } : n)));
-    toast(approved ? "Approved" : "Sent for review", approved ? "The agent will carry this out now." : "Opened in the review queue.");
-  };
+  const hide = (id: string) => setItems((prev) => prev.filter((n) => n.id !== id));
 
   return (
     <>
       <button
         onClick={() => setOpen(true)}
         className="relative flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-white text-ink hover:bg-panel"
-        aria-label={`Notifications, ${unread} unread`}
+        aria-label="Notifications"
       >
         <Bell size={19} fill="currentColor" />
-        {unread > 0 && (
-          <span className="num absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-bad px-1 text-[11px] font-semibold text-white ring-2 ring-white">
-            {unread}
-          </span>
-        )}
       </button>
 
       {open && (
@@ -67,9 +57,7 @@ export function NotificationsButton() {
             <header className="flex items-start justify-between px-7 pt-7">
               <div>
                 <h2 className="text-[26px] font-medium tracking-[-0.02em]">Notifications</h2>
-                <p className="mt-0.5 text-[14px] text-muted">
-                  {unread} unread · {approvals.length} need your approval
-                </p>
+                <p className="mt-0.5 text-[14px] text-muted">Preview with sample notifications</p>
               </div>
               <div className="flex shrink-0 items-center gap-1 text-[14px]">
                 <button
@@ -77,9 +65,6 @@ export function NotificationsButton() {
                   onClick={() => setItems((p) => p.map((n) => ({ ...n, unread: false })))}
                 >
                   Mark all read
-                </button>
-                <button className="rounded-full p-2 text-ink-2 hover:bg-panel" aria-label="Notification settings">
-                  <Settings size={18} />
                 </button>
                 <button className="rounded-full p-2 text-ink-2 hover:bg-panel" aria-label="Close" onClick={() => setOpen(false)}>
                   <X size={20} />
@@ -101,6 +86,10 @@ export function NotificationsButton() {
             </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto px-5 pt-5 pb-6">
+              <p className="flex gap-2 rounded-2xl bg-panel px-4 py-3 text-[13px] text-ink-2">
+                <Info size={15} className="mt-0.5 shrink-0 text-brand" />
+                Real alerts (delays, exceptions, carrier and store problems) aren&apos;t connected yet. These are examples.
+              </p>
               {needs.length > 0 && <p className="eyebrow px-2">Needs you</p>}
               {needs.map((n) => (
                 <article key={n.id} className="rounded-2xl ai-surface p-4">
@@ -116,11 +105,11 @@ export function NotificationsButton() {
                       </div>
                       <p className="mt-1 text-[15px] leading-snug text-ink">{n.text}</p>
                       <div className="mt-3.5 flex gap-2">
-                        <button onClick={() => resolve(n.id, true)} className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-white hover:bg-ink-2">
-                          <Check size={16} strokeWidth={2.6} /> Approve
+                        <button disabled title="Available once agents are connected" className="inline-flex h-10 cursor-not-allowed items-center rounded-full bg-ink/30 px-5 text-[14px] font-medium text-white">
+                          Approve
                         </button>
-                        <button onClick={() => resolve(n.id, false)} className="h-10 rounded-full border border-line-strong bg-white px-5 text-[14px] font-medium hover:bg-panel">
-                          Review
+                        <button onClick={() => hide(n.id)} className="h-10 rounded-full border border-line-strong bg-white px-5 text-[14px] font-medium hover:bg-panel">
+                          Hide
                         </button>
                       </div>
                     </div>
