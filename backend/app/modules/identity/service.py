@@ -230,7 +230,7 @@ async def login_verify(
         user_id, tenant_id = decode_mfa_token(mfa_token)
     except InvalidToken as exc:
         raise Unauthorized("That sign-in attempt expired. Enter your password again.") from exc
-    mfa_limiter.hit(f"mfa:{user_id}")
+    await mfa_limiter.hit(f"mfa:{user_id}")
     user = await session.get(User, user_id)
     membership = await _membership(session, user_id, tenant_id)
     if user is None or not user.is_active or membership is None or not user.two_factor_enabled:
@@ -540,7 +540,7 @@ async def accept_invitation(
         if user.two_factor_enabled:
             if not code:
                 raise SecondFactorNeeded("Enter the code from your authenticator app")
-            mfa_limiter.hit(f"mfa:{user.id}")
+            await mfa_limiter.hit(f"mfa:{user.id}")
             if not await _check_second_factor(session, user, code):
                 raise Unauthorized("That code isn't right")
     else:

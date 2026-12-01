@@ -16,7 +16,8 @@ class Settings(BaseSettings):
     # One database per company. `{db}` is replaced with the company's database name.
     # Large customers can later get a dedicated cluster via the registry's `cluster` field.
     tenant_database_url: str = "postgresql+asyncpg://logistics:logistics@localhost:5432/{db}"
-    redis_url: str = "redis://localhost:6379/0"
+    # Shared rate-limit counters. Empty = in-process memory (single instance, tests).
+    redis_url: str = ""
     kafka_bootstrap_servers: str = "localhost:19092"
     cors_origins: str = "http://localhost:3000"
     carrier_timeout_seconds: float = 4.0

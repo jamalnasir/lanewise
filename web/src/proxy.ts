@@ -50,6 +50,15 @@ export async function proxy(request: NextRequest) {
   const refresh = request.cookies.get(REFRESH)?.value;
 
   if (isPublic(pathname)) {
+    // The API rejected this session (signed out elsewhere, removed from the workspace, stolen
+    // token detected). The access cookie may still look unexpired, so clear both cookies here;
+    // otherwise /login would bounce back to / and loop.
+    if (pathname === "/login" && request.nextUrl.searchParams.has("ended")) {
+      const res = NextResponse.next();
+      res.cookies.delete(ACCESS);
+      res.cookies.delete(REFRESH);
+      return res;
+    }
     // Already signed in? Skip the sign-in and sign-up forms.
     if ((pathname === "/login" || pathname === "/signup") && secondsLeft(access) > REFRESH_AHEAD_SECONDS) {
       return NextResponse.redirect(new URL("/", request.url));

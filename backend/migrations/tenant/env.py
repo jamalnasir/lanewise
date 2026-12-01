@@ -11,6 +11,7 @@ from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import select
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import get_settings
@@ -69,7 +70,7 @@ async def _online() -> None:
     single = config.attributes.get("url") or context.get_x_argument(as_dictionary=True).get("url")
     urls = [single] if single else await _all_tenant_urls()
     for url in urls:
-        print(f"migrating company database {url.rsplit('/', 1)[-1]}")
+        print(f"migrating company database {make_url(url).database}")
         await _migrate(url)
 
 

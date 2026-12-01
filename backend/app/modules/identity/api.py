@@ -60,7 +60,7 @@ def _client(request: Request) -> ClientInfo:
 async def signup(
     body: SignupIn, request: Request, session: AsyncSession = Depends(get_control_session)
 ):
-    login_limiter.hit(f"signup:{client_ip(request)}")
+    await login_limiter.hit(f"signup:{client_ip(request)}")
     return await service.signup(
         session, body.name, body.email, body.password, body.company_name, _client(request)
     )
@@ -72,7 +72,7 @@ async def login(
 ):
     """Returns session tokens, or `{mfa_required: true, mfa_token}` when the account has
     two-factor on; then call /login/verify with that token and a code."""
-    login_limiter.hit(f"login:{service.normalize_email(body.email)}:{client_ip(request)}")
+    await login_limiter.hit(f"login:{service.normalize_email(body.email)}:{client_ip(request)}")
     return await service.login(session, body.email, body.password, body.tenant_id, _client(request))
 
 
@@ -104,7 +104,7 @@ async def forgot_password(
     session: AsyncSession = Depends(get_control_session),
     sender: EmailSender = Depends(get_email_sender),
 ) -> dict[str, str]:
-    reset_limiter.hit(f"reset:{service.normalize_email(body.email)}")
+    await reset_limiter.hit(f"reset:{service.normalize_email(body.email)}")
     await service.request_password_reset(session, body.email, sender, _client(request))
     return {"status": "If that email has an account, a reset link is on its way."}
 
@@ -133,7 +133,7 @@ async def preview_invitation(token: str, session: AsyncSession = Depends(get_con
 async def accept_invitation(
     body: AcceptInviteIn, request: Request, session: AsyncSession = Depends(get_control_session)
 ):
-    login_limiter.hit(f"invite:{client_ip(request)}")
+    await login_limiter.hit(f"invite:{client_ip(request)}")
     return await service.accept_invitation(
         session, body.token, body.password, body.name, _client(request), body.code
     )
@@ -196,7 +196,7 @@ async def two_factor_enable(
     session: AsyncSession = Depends(get_control_session),
 ):
     """Confirm the authenticator works. Returns 10 recovery codes, shown only this once."""
-    mfa_limiter.hit(f"mfa:{tenant.user_id}")
+    await mfa_limiter.hit(f"mfa:{tenant.user_id}")
     codes = await service.enable_two_factor(
         session, tenant.user_id, tenant.tenant_id, body.code, _client(request)
     )
@@ -210,7 +210,7 @@ async def two_factor_disable(
     tenant: TenantContext = Depends(get_tenant),
     session: AsyncSession = Depends(get_control_session),
 ) -> Response:
-    mfa_limiter.hit(f"mfa:{tenant.user_id}")
+    await mfa_limiter.hit(f"mfa:{tenant.user_id}")
     await service.disable_two_factor(
         session, tenant.user_id, tenant.tenant_id, body.password, body.code, _client(request)
     )
@@ -225,7 +225,7 @@ async def two_factor_new_recovery_codes(
     session: AsyncSession = Depends(get_control_session),
 ):
     """Replace all recovery codes (the old ones stop working)."""
-    mfa_limiter.hit(f"mfa:{tenant.user_id}")
+    await mfa_limiter.hit(f"mfa:{tenant.user_id}")
     codes = await service.regenerate_recovery_codes(
         session, tenant.user_id, tenant.tenant_id, body.code, _client(request)
     )

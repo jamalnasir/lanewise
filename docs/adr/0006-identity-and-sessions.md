@@ -23,7 +23,7 @@ Identity is a module of the FastAPI backend (no external identity provider yet).
   JavaScript never sees them. `src/proxy.ts` refreshes the access token just before expiry.
   Mobile apps use the same `/v1/auth/*` endpoints and keep tokens in the Keychain / Keystore.
 - **Abuse limits:** sign-in attempts limited per email+IP, reset emails per email
-  (in-process now; Redis when there are several API instances). Password reset and
+  (shared through Redis across API instances; in-process memory when REDIS_URL is empty). Password reset and
   "forgot password" never reveal whether an email has an account.
 - **Email:** SMTP. Locally MailCatch (`127.0.0.1:1025`, inbox `lanewise`); Amazon SES in AWS.
 - **Two-step verification (TOTP):** optional per account, covering every workspace the person

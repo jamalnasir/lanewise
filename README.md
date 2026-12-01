@@ -17,14 +17,19 @@ the company's database. See [ADR 0005](docs/adr/0005-database-per-company.md).
 
 ## Run locally
 
-**Option A: no Docker (SQLite files under `backend/data/`)**
+**Option A: Postgres + Redis (recommended; needs Docker Desktop)**
+
+```powershell
+docker compose up -d postgres redis
+```
 
 `backend/.env` (not committed) holds the local settings:
 
 ```
 APP_ENV=local
-DATABASE_URL=sqlite+aiosqlite:///./data/control.db
-TENANT_DATABASE_URL=sqlite+aiosqlite:///./data/tenants/{db}.db
+DATABASE_URL=postgresql+asyncpg://logistics:logistics@localhost:5432/logistics?ssl=disable
+TENANT_DATABASE_URL=postgresql+asyncpg://logistics:logistics@localhost:5432/{db}?ssl=disable
+REDIS_URL=redis://localhost:6379/0
 MAIL_HOST=127.0.0.1
 MAIL_PORT=1025
 MAIL_USERNAME=lanewise
@@ -36,15 +41,13 @@ MAIL_ENCRYPTION=null
 cd backend; uv sync --all-extras; uv run alembic -n control upgrade head; uv run python -m app.scripts.seed; uv run uvicorn app.entrypoints.api:app --reload
 ```
 
-**Option B: Postgres (Docker Desktop running)**: remove the two database lines from `backend/.env`, then:
+`?ssl=disable` is for the local container only (it has no TLS). On Windows machines where
+antivirus software sets `SSLKEYLOGFILE`, asyncpg's TLS attempt otherwise crashes OpenSSL.
 
-```powershell
-docker compose up -d postgres redis redpanda
-```
-
-```powershell
-cd backend; uv run alembic -n control upgrade head; uv run python -m app.scripts.seed; uv run uvicorn app.entrypoints.api:app --reload
-```
+**Option B: no Docker (SQLite files under `backend/data/`)**: in `backend/.env` use
+`DATABASE_URL=sqlite+aiosqlite:///./data/control.db`,
+`TENANT_DATABASE_URL=sqlite+aiosqlite:///./data/tenants/{db}.db` and remove `REDIS_URL`
+(rate limits then live in memory), then run the same backend command.
 
 Then the web app (in a second terminal):
 
@@ -64,7 +67,8 @@ Open http://localhost:3000 and sign in with the demo owner `demo@bayline.example
 
 | Task | Command |
 |---|---|
-| Backend tests | `cd backend; uv run pytest` |
+| Backend tests (SQLite) | `cd backend; uv run pytest` |
+| Backend tests (Postgres + Redis) | `cd backend; $env:TEST_POSTGRES_URL="postgresql+asyncpg://logistics:logistics@localhost:5432/postgres?ssl=disable"; $env:TEST_REDIS_URL="redis://localhost:6379/15"; uv run pytest` |
 | Backend lint | `cd backend; uv run ruff check .` |
 | Migrate the control database | `cd backend; uv run alembic -n control upgrade head` |
 | Migrate every company database | `cd backend; uv run alembic -n tenant upgrade head` |

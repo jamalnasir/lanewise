@@ -1,5 +1,9 @@
 from httpx import AsyncClient
+from sqlalchemy import func, select
 
+from app.core.db import control_sessionmaker, open_tenant_session
+from app.modules.identity.models import TenantDatabase
+from app.modules.shipments.models import Shipment
 from tests.conftest import shipment_payload
 
 
@@ -44,13 +48,21 @@ async def test_idempotency_key_replays_response(client: AsyncClient, customer_id
 
 
 async def test_companies_have_separate_databases(
-    client: AsyncClient, other_client: AsyncClient, customer_id: str, tmp_path
+    client: AsyncClient, other_client: AsyncClient, customer_id: str
 ):
     await client.post("/v1/shipments", json=shipment_payload(customer_id))
     assert (await other_client.get("/v1/shipments")).json()["total"] == 0
     assert (await other_client.get(f"/v1/customers/{customer_id}")).status_code == 404
-    # One database file per company.
-    assert len(list((tmp_path / "tenants").glob("lw_*.db"))) == 2
+
+    # Two companies -> two registered databases, and the row lives in only one of them.
+    async with control_sessionmaker()() as control:
+        names = list(await control.scalars(select(TenantDatabase.db_name)))
+    assert len(set(names)) == 2
+    counts = []
+    for name in names:
+        async with open_tenant_session(name) as session:
+            counts.append(await session.scalar(select(func.count()).select_from(Shipment)))
+    assert sorted(counts) == [0, 1]
 
 
 async def test_invalid_transition_rejected(client: AsyncClient, customer_id: str):

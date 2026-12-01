@@ -1,33 +1,73 @@
-"""Test harness: a control database plus one SQLite file per company, in a temp folder.
+"""Test harness: a fresh control database per test, plus one database per company.
+
+Two backends:
+  default                 SQLite files in a temp folder (fast, no services needed)
+  TEST_POSTGRES_URL=...   real Postgres: a throwaway control database per test, and every
+                          sign-up runs CREATE DATABASE for the company; all dropped afterwards.
+                          e.g. postgresql+asyncpg://logistics:logistics@localhost:5432/postgres
 
 Signing up through the API provisions the company database with the real tenant migrations,
 so these tests also cover provisioning and the migration tree.
 """
 
+import os
+import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select, text
+from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import get_settings
-from app.core.db import configure_control, control_engine, reset_engines
+from app.core.db import configure_control, control_engine, control_sessionmaker, reset_engines
 from app.core.email import get_dev_mailbox
 from app.core.ratelimit import login_limiter, mfa_limiter, reset_limiter
 from app.models import ControlBase
+from app.modules.identity.models import TenantDatabase
 from app.modules.identity.provisioning import forget_cached
 
 PASSWORD = "correct-horse-battery"
+TEST_POSTGRES_URL = os.environ.get("TEST_POSTGRES_URL", "")
+
+
+def _pg_url(database: str) -> str:
+    """Server URL from TEST_POSTGRES_URL with another database name (keeps ?ssl=... etc.)."""
+    rendered = (
+        make_url(TEST_POSTGRES_URL).set(database="__DB__").render_as_string(hide_password=False)
+    )
+    return rendered.replace("__DB__", database)
+
+
+async def _pg_admin(sql: str) -> None:
+    engine = create_async_engine(_pg_url("postgres"), isolation_level="AUTOCOMMIT")
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text(sql))
+    finally:
+        await engine.dispose()
 
 
 @pytest.fixture(autouse=True)
 async def databases(tmp_path, monkeypatch) -> AsyncIterator[None]:
     monkeypatch.setenv("APP_ENV", "test")
     monkeypatch.setenv("MAIL_HOST", "")  # keep emails in memory, never hit a local SMTP server
-    monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path.as_posix()}/control.db")
     monkeypatch.setenv(
-        "TENANT_DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path.as_posix()}/tenants/{{db}}.db"
-    )
+        "REDIS_URL", ""
+    )  # in-process rate limits (tests/test_ratelimit covers Redis)
+    control_db = ""
+    if TEST_POSTGRES_URL:
+        control_db = f"lwtest_{uuid.uuid4().hex[:16]}"
+        await _pg_admin(f'CREATE DATABASE "{control_db}"')
+        monkeypatch.setenv("DATABASE_URL", _pg_url(control_db))
+        monkeypatch.setenv("TENANT_DATABASE_URL", _pg_url("{db}"))
+    else:
+        monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path.as_posix()}/control.db")
+        monkeypatch.setenv(
+            "TENANT_DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path.as_posix()}/tenants/{{db}}.db"
+        )
     get_settings.cache_clear()
     await reset_engines()
     forget_cached()
@@ -39,8 +79,14 @@ async def databases(tmp_path, monkeypatch) -> AsyncIterator[None]:
     async with control_engine().begin() as conn:
         await conn.run_sync(ControlBase.metadata.create_all)
     yield
+    company_dbs: list[str] = []
+    if TEST_POSTGRES_URL:
+        async with control_sessionmaker()() as control:
+            company_dbs = list(await control.scalars(select(TenantDatabase.db_name)))
     await reset_engines()
     get_settings.cache_clear()
+    for name in [*company_dbs, control_db] if TEST_POSTGRES_URL else []:
+        await _pg_admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
 
 
 def _app():
