@@ -1,9 +1,9 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowDown, ArrowUp, Check, Download, Info, Plus, Sparkles, Trash2, Warehouse } from "lucide-react";
+import { Check, Download, GripVertical, Info, Plus, Sparkles, Trash2, Warehouse } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 
 import { Dialog, Field } from "@/components/fleet/DriverForm";
 import { inputClass, Notice } from "@/components/forms";
@@ -44,35 +44,87 @@ function Metric({ label, cur, opt, better, unit }: { label: string; cur: string;
   );
 }
 
+type KeyedStop = RouteStopIn & { key: string };
+
 function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) {
-  const [stops, setStops] = useState<RouteStopIn[]>(
-    plan.current.map((s) => ({ id: s.id, name: s.name, customer_id: s.customer_id, shipment_id: s.shipment_id, address: s.address, city: s.city, lat: s.lat, lng: s.lng, window_start: s.window_start, window_end: s.window_end, service_minutes: s.service_minutes, notes: s.notes })),
+  const [stops, setStops] = useState<KeyedStop[]>(
+    plan.current.map((s) => ({ key: s.id, id: s.id, name: s.name, customer_id: s.customer_id, shipment_id: s.shipment_id, address: s.address, city: s.city, lat: s.lat, lng: s.lng, window_start: s.window_start, window_end: s.window_end, service_minutes: s.service_minutes, notes: s.notes })),
   );
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // Drag and drop with pointer events (mouse, touch and pen): grab a row by its handle and
+  // the rows reorder live as it passes another row's middle.
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  const rows = useRef(new Map<string, HTMLLIElement>());
+  const newKeys = useRef(0);
   const cities = Object.keys(CITY_COORDS).sort();
-  const move = (i: number, d: number) =>
+  const moveTo = (from: number, to: number) =>
     setStops((p) => {
+      if (to < 0 || to >= p.length || from === to) return p;
       const n = [...p];
-      const [x] = n.splice(i, 1);
-      n.splice(i + d, 0, x!);
+      const [x] = n.splice(from, 1);
+      n.splice(to, 0, x!);
       return n;
     });
+  const startDrag = (e: ReactPointerEvent<HTMLButtonElement>, key: string) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId); // keep receiving moves outside the handle
+    } catch {
+      // the pointer is already gone; moves over the handle still work
+    }
+    setDragKey(key);
+  };
+  const dragMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (dragKey === null) return;
+    setStops((p) => {
+      const from = p.findIndex((s) => s.key === dragKey);
+      let to = from;
+      p.forEach((s, j) => {
+        const r = rows.current.get(s.key)?.getBoundingClientRect();
+        if (!r) return;
+        const middle = r.top + r.height / 2;
+        if (j > from && e.clientY > middle) to = j;
+        if (j < from && e.clientY < middle && to === from) to = j;
+      });
+      if (to === from) return p;
+      const n = [...p];
+      const [x] = n.splice(from, 1);
+      n.splice(to, 0, x!);
+      return n;
+    });
+    // Keep the dragged row visible while scrolling the list.
+    const list = rows.current.get(dragKey)?.parentElement;
+    if (list) {
+      const r = list.getBoundingClientRect();
+      if (e.clientY < r.top + 30) list.scrollTop -= 12;
+      else if (e.clientY > r.bottom - 30) list.scrollTop += 12;
+    }
+  };
   const set = (i: number, patch: Partial<RouteStopIn>) => setStops((p) => p.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const add = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const city = String(f.get("city"));
     const [lng, lat] = CITY_COORDS[city]!;
+    newKeys.current += 1;
     setStops((p) => [
       ...p,
-      { name: `${String(f.get("name")).trim() || "Stop"} · ${city}`, city, lat, lng, window_start: String(f.get("from")), window_end: String(f.get("to")), service_minutes: 15, address: "", notes: "" },
+      { key: `new-${newKeys.current}`, name: `${String(f.get("name")).trim() || "Stop"} · ${city}`, city, lat, lng, window_start: String(f.get("from")), window_end: String(f.get("to")), service_minutes: 15, address: "", notes: "" },
     ]);
     e.currentTarget.reset();
   };
   const save = () =>
     start(async () => {
-      const r = await replaceStopsAction(plan.id, stops);
+      const r = await replaceStopsAction(
+        plan.id,
+        stops.map((s) => {
+          const out: RouteStopIn & { key?: string } = { ...s };
+          delete out.key;
+          return out;
+        }),
+      );
       if (!r.ok) return setError(r.error);
       toast("Stops saved", "ETAs were recalculated.");
       onClose();
@@ -80,21 +132,44 @@ function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) 
   return (
     <Dialog title={`Edit stops · ${plan.code}`} onClose={onClose} wide>
       {error && <Notice tone="bad">{error}</Notice>}
-      <ol className="max-h-[380px] space-y-2 overflow-y-auto">
+      <p className="mb-2 text-[13px] text-muted">Drag a stop by its handle to change the order, or focus the handle and use the arrow keys.</p>
+      <ol className={clsx("max-h-[380px] space-y-2 overflow-y-auto", dragKey && "select-none")} aria-label="Stops in order">
         {stops.map((s, i) => (
-          <li key={s.id ?? `new-${i}`} className="flex items-center gap-2 rounded-xl bg-panel px-3 py-2 text-[14px]">
+          <li
+            key={s.key}
+            ref={(el) => {
+              if (el) rows.current.set(s.key, el);
+              else rows.current.delete(s.key);
+            }}
+            className={clsx(
+              "flex items-center gap-2 rounded-xl bg-panel px-2 py-2 text-[14px] transition-shadow",
+              dragKey === s.key && "relative z-10 bg-white shadow-pop ring-2 ring-brand",
+            )}
+          >
+            <button
+              type="button"
+              onPointerDown={(e) => startDrag(e, s.key)}
+              onPointerMove={dragMove}
+              onPointerUp={() => setDragKey(null)}
+              onPointerCancel={() => setDragKey(null)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                  e.preventDefault();
+                  moveTo(i, e.key === "ArrowUp" ? i - 1 : i + 1);
+                }
+              }}
+              className={clsx("touch-none rounded-md p-1 text-muted hover:bg-white hover:text-ink", dragKey === s.key ? "cursor-grabbing" : "cursor-grab")}
+              aria-label={`Reorder ${s.name}, position ${i + 1} of ${stops.length}`}
+              title="Drag to reorder"
+            >
+              <GripVertical size={16} />
+            </button>
             <span className="num w-6 text-center font-semibold">{i + 1}</span>
             <span className="min-w-0 flex-1 truncate">{s.name}</span>
             <input type="time" aria-label="Window opens" value={s.window_start} onChange={(e) => set(i, { window_start: e.target.value })} className="h-9 rounded-lg border border-line bg-white px-2" />
             <span className="text-muted">–</span>
             <input type="time" aria-label="Window closes" value={s.window_end} onChange={(e) => set(i, { window_end: e.target.value })} className="h-9 rounded-lg border border-line bg-white px-2" />
             <input type="number" min={0} max={480} aria-label="Service minutes" title="Minutes on site" value={s.service_minutes ?? 15} onChange={(e) => set(i, { service_minutes: Number(e.target.value) })} className="h-9 w-16 rounded-lg border border-line bg-white px-2 text-right" />
-            <button disabled={i === 0} onClick={() => move(i, -1)} className="rounded-full p-1.5 hover:bg-white disabled:opacity-30" aria-label="Move up">
-              <ArrowUp size={15} />
-            </button>
-            <button disabled={i === stops.length - 1} onClick={() => move(i, 1)} className="rounded-full p-1.5 hover:bg-white disabled:opacity-30" aria-label="Move down">
-              <ArrowDown size={15} />
-            </button>
             <button onClick={() => setStops((p) => p.filter((_, j) => j !== i))} className="rounded-full p-1.5 text-muted hover:bg-white hover:text-bad" aria-label={`Remove ${s.name}`}>
               <Trash2 size={15} />
             </button>
