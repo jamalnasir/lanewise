@@ -14,6 +14,7 @@ from app.modules.crm.models import Customer
 from app.modules.crm.schemas import CustomerIn, CustomerOut, CustomerPage, CustomerStats
 from app.modules.identity.models import OPERATOR_ROLES, Organization
 from app.modules.shipments.queries import stats_by_customer
+from app.modules.workspace.service import customer_identity
 
 operators_only = require_role(OPERATOR_ROLES)
 router = APIRouter(prefix="/v1/customers", tags=["crm"])
@@ -107,11 +108,14 @@ async def email_contact(
         raise DomainError(f"{contact.name} has no email address")
     org = await control.get(Organization, tenant.tenant_id)
     company = org.name if org else "Lanewise"
+    from_name, reply_to = await customer_identity(session, tenant.tenant_id, company)
     await get_email_sender().send(
         EmailMessage(
             to=contact.email,
-            subject=body.subject.strip() or f"Update from {company}",
+            subject=body.subject.strip() or f"Update from {from_name}",
             text=body.body.strip(),
+            from_name=from_name,
+            reply_to=reply_to,
         )
     )
     record_event(

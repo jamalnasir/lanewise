@@ -78,6 +78,16 @@ export type AgentInfo = S["AgentOut"];
 export type Suggestion = S["SuggestionOut"];
 export type SuggestionsPage = S["SuggestionsOut"];
 export type AgentRun = S["RunOut"];
+export type Company = S["CompanyOut"];
+export type CompanyProfileIn = S["ProfileFields"];
+export type CompanyLocation = S["LocationOut"];
+export type LocationIn = S["LocationIn"];
+export type NotificationPrefs = S["NotificationPrefsOut"];
+export type NotificationPrefsIn = S["NotificationPrefsIn"];
+export type Billing = S["BillingOut"];
+export type BillingDetails = S["BillingDetails"];
+export type AuditPage = S["AuditOut"];
+export type AuditItem = S["AuditItem"];
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
@@ -243,6 +253,26 @@ export const api = {
   approveSuggestion: (id: string, body?: { subject?: string; body?: string }) =>
     request<Suggestion>(`/v1/agents/suggestions/${id}/approve`, json("POST", body ?? {})),
   dismissSuggestion: (id: string) => request<Suggestion>(`/v1/agents/suggestions/${id}/dismiss`, json("POST")),
+  // Company settings
+  company: () => request<Company>("/v1/company"),
+  saveCompany: (body: CompanyProfileIn) => request<Company>("/v1/company", json("PUT", body)),
+  uploadLogo: (body: { filename: string; content_type: string; data_base64: string }) =>
+    request<Company>("/v1/company/logo", json("PUT", body)),
+  removeLogo: () => request<Company>("/v1/company/logo", json("DELETE")),
+  addLocation: (body: LocationIn) => request<Company>("/v1/company/locations", json("POST", body)),
+  updateLocation: (id: string, body: LocationIn) => request<Company>(`/v1/company/locations/${id}`, json("PUT", body)),
+  removeLocation: (id: string) => request<Company>(`/v1/company/locations/${id}`, json("DELETE")),
+  notificationPrefs: () => request<NotificationPrefs>("/v1/notifications/preferences"),
+  saveNotificationPrefs: (body: NotificationPrefsIn) =>
+    request<NotificationPrefs>("/v1/notifications/preferences", json("PUT", body)),
+  resetNotificationPrefs: () => request<NotificationPrefs>("/v1/notifications/preferences/reset", json("POST")),
+  testNotification: () => request<void>("/v1/notifications/test", json("POST")),
+  billing: () => request<Billing>("/v1/billing"),
+  saveBillingDetails: (body: BillingDetails) => request<BillingDetails>("/v1/billing/details", json("PUT", body)),
+  audit: (params: { days?: number; actor?: string; category?: string; q?: string; limit?: number; offset?: number }) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+    return request<AuditPage>(`/v1/audit?${qs}`);
+  },
   // Returns
   returns: (params: { status?: string; limit?: number } = {}) => {
     const qs = new URLSearchParams();

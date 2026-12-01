@@ -22,6 +22,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.crypto import unseal_json
 from app.core.db import utcnow
+from app.core.outbox import Actor, record_event, reset_actor, set_actor
 from app.modules.ai import providers
 from app.modules.ai.models import AgentSuggestion, AISettings, Engine, SuggestionStatus
 from app.modules.ai.providers import LLMConfig, LLMError
@@ -640,23 +641,42 @@ async def run(
                         result.errors.append(exc.message)
                 if used == "rules_fallback":
                     result.fallbacks += 1
-            session.add(
-                AgentSuggestion(
-                    tenant_id=t,
-                    agent=agent,
-                    kind=c.kind,
-                    dedupe_key=c.dedupe_key,
-                    title=c.title[:200],
-                    body=c.body,
-                    impact=c.impact[:120],
-                    action=c.action,
-                    engine=used,
-                    model=model,
-                    note=note[:500],
-                    href=c.href,
-                    ref=c.ref[:60],
-                )
+            suggestion = AgentSuggestion(
+                tenant_id=t,
+                agent=agent,
+                kind=c.kind,
+                dedupe_key=c.dedupe_key,
+                title=c.title[:200],
+                body=c.body,
+                impact=c.impact[:120],
+                action=c.action,
+                engine=used,
+                model=model,
+                note=note[:500],
+                href=c.href,
+                ref=c.ref[:60],
             )
+            session.add(suggestion)
+            await session.flush()
+            token = set_actor(
+                Actor("agent", AGENTS[agent]["label"], agent, "LLM" if used == "llm" else "Rules")
+            )
+            try:
+                record_event(
+                    session,
+                    t,
+                    "agent_suggestion.created",
+                    str(suggestion.id),
+                    {
+                        "agent": agent,
+                        "kind": c.kind,
+                        "title": c.title[:200],
+                        "ref": c.ref,
+                        "needs_approval": bool(c.action),
+                    },
+                )
+            finally:
+                reset_actor(token)
             seen.add(c.dedupe_key)
             result.created += 1
     if result.llm_calls and not result.errors:

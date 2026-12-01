@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_control_session, open_tenant_session, utcnow
 from app.core.errors import NotFound
+from app.core.outbox import Actor, set_actor
 from app.core.ratelimit import RateLimiter, client_ip
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.identity.models import OPERATOR_ROLES, Organization
@@ -21,7 +22,17 @@ from app.modules.tracking.models import TrackingIndex
 
 operators_only = require_role(OPERATOR_ROLES)
 router = APIRouter(tags=["returns"])
-public_router = APIRouter(prefix="/v1/public/returns", tags=["returns (public)"])
+
+
+async def _portal_actor() -> None:
+    set_actor(Actor("customer", "Customer", source="Return portal"))
+
+
+public_router = APIRouter(
+    prefix="/v1/public/returns",
+    tags=["returns (public)"],
+    dependencies=[Depends(_portal_actor)],
+)
 
 # The public return page: per caller address, and per tracking number (guessing postal codes).
 public_ip_limiter = RateLimiter("returns-ip", limit=30, window_seconds=60 * 60)

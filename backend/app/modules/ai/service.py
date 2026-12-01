@@ -20,6 +20,7 @@ from app.modules.crm.models import Contact
 from app.modules.fleet import service as fleet
 from app.modules.fleet.models import VehicleStatus
 from app.modules.shipments import service as shipments
+from app.modules.workspace.service import customer_identity
 
 
 class AIConnectionError(DomainError):
@@ -129,6 +130,7 @@ async def approve(
     s: AgentSuggestion,
     *,
     by: str,
+    company: str = "Lanewise",
     subject: str | None = None,
     body: str | None = None,
 ) -> AgentSuggestion:
@@ -159,8 +161,15 @@ async def approve(
                     raise DomainError("That contact no longer has an email address")
                 text = (body or s.body).strip()
                 subj = (subject or action.get("subject") or "Shipment update").strip()
+                from_name, reply_to = await customer_identity(session, t, company)
                 await get_email_sender().send(
-                    EmailMessage(to=contact.email, subject=subj, text=text)
+                    EmailMessage(
+                        to=contact.email,
+                        subject=subj,
+                        text=text,
+                        from_name=from_name,
+                        reply_to=reply_to,
+                    )
                 )
                 s.body = text
                 s.action = {**action, "subject": subj, "to": contact.email}
@@ -190,7 +199,11 @@ async def approve(
         raise
     _resolve(s, SuggestionStatus.APPROVED, by)
     record_event(
-        session, t, "agent_suggestion.approved", str(s.id), {"agent": s.agent, "kind": s.kind}
+        session,
+        t,
+        "agent_suggestion.approved",
+        str(s.id),
+        {"agent": s.agent, "kind": s.kind, "title": s.title, "ref": s.ref},
     )
     await session.commit()
     return s
@@ -200,5 +213,12 @@ async def dismiss(session: AsyncSession, t: uuid.UUID, s: AgentSuggestion, *, by
     if s.status != SuggestionStatus.OPEN:
         raise DomainError(f"This suggestion is already {s.status}")
     _resolve(s, SuggestionStatus.DISMISSED, by)
+    record_event(
+        session,
+        t,
+        "agent_suggestion.dismissed",
+        str(s.id),
+        {"agent": s.agent, "kind": s.kind, "title": s.title, "ref": s.ref},
+    )
     await session.commit()
     return s

@@ -13,13 +13,14 @@ import uuid
 from collections.abc import AsyncIterator, Iterable
 from dataclasses import dataclass
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_control_session, open_tenant_session, utcnow
 from app.core.errors import DomainError
+from app.core.outbox import Actor, describe_client, set_actor
 from app.core.security import InvalidToken, decode_access_token
 
 _bearer = HTTPBearer(auto_error=False, description="Access token from /v1/auth/login")
@@ -49,6 +50,7 @@ def _unauthorized(detail: str = "Not signed in") -> HTTPException:
 
 
 async def get_tenant(
+    request: Request,
     creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
     control: AsyncSession = Depends(get_control_session),
 ) -> TenantContext:
@@ -64,7 +66,9 @@ async def get_tenant(
 
     row = (
         await control.execute(
-            select(Membership.role, Organization.require_two_factor, User.totp_enabled_at)
+            select(
+                Membership.role, Organization.require_two_factor, User.totp_enabled_at, User.name
+            )
             .join(AuthSession, AuthSession.user_id == Membership.user_id)
             .join(User, User.id == Membership.user_id)
             .join(Organization, Organization.id == Membership.tenant_id)
@@ -81,6 +85,15 @@ async def get_tenant(
     ).first()
     if row is None:
         raise _unauthorized("Session ended")
+    # Everything this request records in the audit log is attributed to this person.
+    set_actor(
+        Actor(
+            "person",
+            row.name,
+            str(claims.user_id),
+            describe_client(request.headers.get("user-agent", "")),
+        )
+    )
     return TenantContext(
         tenant_id=claims.tenant_id,
         user_id=claims.user_id,

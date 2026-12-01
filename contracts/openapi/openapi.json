@@ -5057,6 +5057,750 @@
           }
         }
       }
+    },
+    "/v1/company": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "summary": "Get Company",
+        "operationId": "get_company_v1_company_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "company"
+        ],
+        "summary": "Put Company",
+        "operationId": "put_company_v1_company_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/company/logo": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "summary": "Get Logo",
+        "operationId": "get_logo_v1_company_logo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "company"
+        ],
+        "summary": "Upload Logo",
+        "operationId": "upload_logo_v1_company_logo_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "company"
+        ],
+        "summary": "Delete Logo",
+        "operationId": "delete_logo_v1_company_logo_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/company/locations": {
+      "post": {
+        "tags": [
+          "company"
+        ],
+        "summary": "Add Location",
+        "operationId": "add_location_v1_company_locations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/company/locations/{location_id}": {
+      "put": {
+        "tags": [
+          "company"
+        ],
+        "summary": "Update Location",
+        "operationId": "update_location_v1_company_locations__location_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "location_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Location Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "company"
+        ],
+        "summary": "Remove Location",
+        "operationId": "remove_location_v1_company_locations__location_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "location_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Location Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notifications/preferences": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Get Preferences",
+        "description": "Your own choices (each person sets theirs; defaults follow your role).",
+        "operationId": "get_preferences_v1_notifications_preferences_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPrefsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Put Preferences",
+        "operationId": "put_preferences_v1_notifications_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPrefsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPrefsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/notifications/preferences/reset": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Reset Preferences",
+        "operationId": "reset_preferences_v1_notifications_preferences_reset_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPrefsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/notifications/test": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Send Test",
+        "operationId": "send_test_v1_notifications_test_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/billing": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Billing",
+        "operationId": "billing_v1_billing_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/billing/details": {
+      "put": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Put Billing Details",
+        "operationId": "put_billing_details_v1_billing_details_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Audit Log",
+        "description": "Everything people, agents, customers and the system changed. Read-only.",
+        "operationId": "audit_log_v1_audit_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 730,
+              "minimum": 0,
+              "description": "1 = today, 0 = everything",
+              "default": 7,
+              "title": "Days"
+            },
+            "description": "1 = today, 0 = everything"
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "person",
+                    "agent",
+                    "customer",
+                    "system"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Actor"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "shipments",
+                    "dispatch",
+                    "fleet",
+                    "customers",
+                    "documents",
+                    "ai",
+                    "integrations",
+                    "settings",
+                    "security"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audit/export": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Audit Export",
+        "operationId": "audit_export_v1_audit_export_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 730,
+              "minimum": 0,
+              "default": 30,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "person",
+                    "agent",
+                    "customer",
+                    "system"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Actor"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "shipments",
+                    "dispatch",
+                    "fleet",
+                    "customers",
+                    "documents",
+                    "ai",
+                    "integrations",
+                    "settings",
+                    "security"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5754,6 +6498,101 @@
         "type": "object",
         "title": "AssignmentIn"
       },
+      "AuditItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "actor_kind": {
+            "type": "string",
+            "title": "Actor Kind"
+          },
+          "actor_name": {
+            "type": "string",
+            "title": "Actor Name"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "actor_kind",
+          "actor_name",
+          "action",
+          "target",
+          "category",
+          "source",
+          "detail"
+        ],
+        "title": "AuditItem"
+      },
+      "AuditOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "today": {
+            "type": "integer",
+            "title": "Today"
+          },
+          "today_by_agents": {
+            "type": "integer",
+            "title": "Today By Agents"
+          },
+          "today_by_people": {
+            "type": "integer",
+            "title": "Today By People"
+          },
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "today",
+          "today_by_agents",
+          "today_by_people",
+          "month"
+        ],
+        "title": "AuditOut"
+      },
       "AuthEventOut": {
         "properties": {
           "kind": {
@@ -5807,6 +6646,101 @@
           "created_at"
         ],
         "title": "AuthEventOut"
+      },
+      "BillingDetails": {
+        "properties": {
+          "billing_contact": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Billing Contact",
+            "default": ""
+          },
+          "invoice_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Invoice Email",
+            "default": ""
+          },
+          "purchase_order": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Purchase Order",
+            "default": ""
+          },
+          "billing_address": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Billing Address",
+            "default": ""
+          },
+          "tax_id": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Tax Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "BillingDetails"
+      },
+      "BillingOut": {
+        "properties": {
+          "plan": {
+            "type": "string",
+            "title": "Plan"
+          },
+          "plan_note": {
+            "type": "string",
+            "title": "Plan Note"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Period End"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/UsageLine"
+            },
+            "type": "array",
+            "title": "Usage"
+          },
+          "history": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "details": {
+            "$ref": "#/components/schemas/BillingDetails"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "plan_note",
+          "period_start",
+          "period_end",
+          "usage",
+          "history",
+          "details"
+        ],
+        "title": "BillingOut"
       },
       "BuyLabelIn": {
         "properties": {
@@ -6071,6 +7005,251 @@
           "code"
         ],
         "title": "CarrierWebhookIn"
+      },
+      "ChannelSet": {
+        "properties": {
+          "in_app": {
+            "type": "boolean",
+            "title": "In App",
+            "default": false
+          },
+          "email": {
+            "type": "boolean",
+            "title": "Email",
+            "default": false
+          },
+          "sms": {
+            "type": "boolean",
+            "title": "Sms",
+            "default": false
+          },
+          "push": {
+            "type": "boolean",
+            "title": "Push",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ChannelSet"
+      },
+      "CompanyOut": {
+        "properties": {
+          "legal_name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Legal Name",
+            "default": ""
+          },
+          "tagline": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Tagline",
+            "default": ""
+          },
+          "founded_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1800.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Founded Year"
+          },
+          "usdot_number": {
+            "type": "string",
+            "maxLength": 20,
+            "pattern": "^\\d{0,10}$",
+            "title": "Usdot Number",
+            "default": ""
+          },
+          "mc_number": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Mc Number",
+            "default": ""
+          },
+          "headquarters": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Headquarters",
+            "default": ""
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Phone",
+            "default": ""
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Website",
+            "default": ""
+          },
+          "time_zone": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Time Zone",
+            "default": "America/Los_Angeles"
+          },
+          "distance_unit": {
+            "type": "string",
+            "enum": [
+              "mi",
+              "km"
+            ],
+            "title": "Distance Unit",
+            "default": "mi"
+          },
+          "weight_unit": {
+            "type": "string",
+            "enum": [
+              "lb",
+              "kg"
+            ],
+            "title": "Weight Unit",
+            "default": "lb"
+          },
+          "temperature_unit": {
+            "type": "string",
+            "enum": [
+              "F",
+              "C"
+            ],
+            "title": "Temperature Unit",
+            "default": "F"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "USD"
+          },
+          "week_start": {
+            "type": "string",
+            "enum": [
+              "monday",
+              "sunday"
+            ],
+            "title": "Week Start",
+            "default": "monday"
+          },
+          "operating_days": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat",
+                "sun"
+              ]
+            },
+            "type": "array",
+            "title": "Operating Days"
+          },
+          "opens_at": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Opens At",
+            "default": "05:00"
+          },
+          "closes_at": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Closes At",
+            "default": "21:00"
+          },
+          "service_area": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Service Area"
+          },
+          "sender_name": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Sender Name",
+            "default": ""
+          },
+          "reply_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Reply To",
+            "default": ""
+          },
+          "sms_number": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Sms Number",
+            "default": ""
+          },
+          "include_tracking_link": {
+            "type": "boolean",
+            "title": "Include Tracking Link",
+            "default": true
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "has_logo": {
+            "type": "boolean",
+            "title": "Has Logo"
+          },
+          "logo_version": {
+            "type": "string",
+            "title": "Logo Version"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/LocationOut"
+            },
+            "type": "array",
+            "title": "Locations"
+          },
+          "vehicles_total": {
+            "type": "integer",
+            "title": "Vehicles Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "slug",
+          "created_at",
+          "has_logo",
+          "logo_version",
+          "locations",
+          "vehicles_total"
+        ],
+        "title": "CompanyOut"
       },
       "ContactIn": {
         "properties": {
@@ -8254,6 +9433,169 @@
         ],
         "title": "LaneStat"
       },
+      "LocationIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dc",
+              "hub",
+              "cross_dock",
+              "yard",
+              "office"
+            ],
+            "title": "Kind",
+            "default": "hub"
+          },
+          "line1": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Line1",
+            "default": ""
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "City",
+            "default": ""
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Region",
+            "default": ""
+          },
+          "postal_code": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Postal Code",
+            "default": ""
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country",
+            "default": "US"
+          },
+          "docks": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Docks",
+            "default": 0
+          },
+          "is_headquarters": {
+            "type": "boolean",
+            "title": "Is Headquarters",
+            "default": false
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "LocationIn"
+      },
+      "LocationOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dc",
+              "hub",
+              "cross_dock",
+              "yard",
+              "office"
+            ],
+            "title": "Kind",
+            "default": "hub"
+          },
+          "line1": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Line1",
+            "default": ""
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "City",
+            "default": ""
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Region",
+            "default": ""
+          },
+          "postal_code": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Postal Code",
+            "default": ""
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country",
+            "default": "US"
+          },
+          "docks": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Docks",
+            "default": 0
+          },
+          "is_headquarters": {
+            "type": "boolean",
+            "title": "Is Headquarters",
+            "default": false
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Notes",
+            "default": ""
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicles": {
+            "type": "integer",
+            "title": "Vehicles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "vehicles"
+        ],
+        "title": "LocationOut"
+      },
       "LoginIn": {
         "properties": {
           "email": {
@@ -8308,6 +9650,30 @@
           "code"
         ],
         "title": "LoginVerifyIn"
+      },
+      "LogoIn": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Filename"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "data_base64": {
+            "type": "string",
+            "title": "Data Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "content_type",
+          "data_base64"
+        ],
+        "title": "LogoIn"
       },
       "LookupIn": {
         "properties": {
@@ -8584,6 +9950,164 @@
         ],
         "title": "MfaChallengeOut",
         "description": "Password accepted; a second factor is needed. Send the token and a code to\n/v1/auth/login/verify within 5 minutes."
+      },
+      "NotificationEventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "routine": {
+            "type": "boolean",
+            "title": "Routine"
+          },
+          "in_app_available": {
+            "type": "boolean",
+            "title": "In App Available"
+          },
+          "in_app_locked": {
+            "type": "boolean",
+            "title": "In App Locked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "group",
+          "label",
+          "description",
+          "routine",
+          "in_app_available",
+          "in_app_locked"
+        ],
+        "title": "NotificationEventOut"
+      },
+      "NotificationPrefsIn": {
+        "properties": {
+          "channels": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ChannelSet"
+            },
+            "type": "object",
+            "title": "Channels"
+          },
+          "quiet_hours": {
+            "type": "boolean",
+            "title": "Quiet Hours",
+            "default": false
+          },
+          "quiet_start": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Quiet Start",
+            "default": "22:00"
+          },
+          "quiet_end": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Quiet End",
+            "default": "06:00"
+          },
+          "digest": {
+            "type": "boolean",
+            "title": "Digest",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "NotificationPrefsIn"
+      },
+      "NotificationPrefsOut": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationEventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "channels": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ChannelSet"
+            },
+            "type": "object",
+            "title": "Channels"
+          },
+          "live_channels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Live Channels"
+          },
+          "quiet_hours": {
+            "type": "boolean",
+            "title": "Quiet Hours"
+          },
+          "quiet_start": {
+            "type": "string",
+            "title": "Quiet Start"
+          },
+          "quiet_end": {
+            "type": "string",
+            "title": "Quiet End"
+          },
+          "digest": {
+            "type": "boolean",
+            "title": "Digest"
+          },
+          "queued": {
+            "type": "integer",
+            "title": "Queued"
+          },
+          "last_digest_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Digest At"
+          },
+          "time_zone": {
+            "type": "string",
+            "title": "Time Zone"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events",
+          "channels",
+          "live_channels",
+          "quiet_hours",
+          "quiet_start",
+          "quiet_end",
+          "digest",
+          "queued",
+          "last_digest_at",
+          "time_zone",
+          "email"
+        ],
+        "title": "NotificationPrefsOut"
       },
       "OrderCounts": {
         "properties": {
@@ -9366,6 +10890,184 @@
           "has_proposal"
         ],
         "title": "PlanSummary"
+      },
+      "ProfileFields": {
+        "properties": {
+          "legal_name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Legal Name",
+            "default": ""
+          },
+          "tagline": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Tagline",
+            "default": ""
+          },
+          "founded_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1800.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Founded Year"
+          },
+          "usdot_number": {
+            "type": "string",
+            "maxLength": 20,
+            "pattern": "^\\d{0,10}$",
+            "title": "Usdot Number",
+            "default": ""
+          },
+          "mc_number": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Mc Number",
+            "default": ""
+          },
+          "headquarters": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Headquarters",
+            "default": ""
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Phone",
+            "default": ""
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Website",
+            "default": ""
+          },
+          "time_zone": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Time Zone",
+            "default": "America/Los_Angeles"
+          },
+          "distance_unit": {
+            "type": "string",
+            "enum": [
+              "mi",
+              "km"
+            ],
+            "title": "Distance Unit",
+            "default": "mi"
+          },
+          "weight_unit": {
+            "type": "string",
+            "enum": [
+              "lb",
+              "kg"
+            ],
+            "title": "Weight Unit",
+            "default": "lb"
+          },
+          "temperature_unit": {
+            "type": "string",
+            "enum": [
+              "F",
+              "C"
+            ],
+            "title": "Temperature Unit",
+            "default": "F"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "USD"
+          },
+          "week_start": {
+            "type": "string",
+            "enum": [
+              "monday",
+              "sunday"
+            ],
+            "title": "Week Start",
+            "default": "monday"
+          },
+          "operating_days": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat",
+                "sun"
+              ]
+            },
+            "type": "array",
+            "title": "Operating Days"
+          },
+          "opens_at": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Opens At",
+            "default": "05:00"
+          },
+          "closes_at": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Closes At",
+            "default": "21:00"
+          },
+          "service_area": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Service Area"
+          },
+          "sender_name": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Sender Name",
+            "default": ""
+          },
+          "reply_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Reply To",
+            "default": ""
+          },
+          "sms_number": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Sms Number",
+            "default": ""
+          },
+          "include_tracking_link": {
+            "type": "boolean",
+            "title": "Include Tracking Link",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "ProfileFields"
       },
       "Provider": {
         "type": "string",
@@ -11792,6 +13494,34 @@
           "required_by"
         ],
         "title": "TwoFactorStatusOut"
+      },
+      "UsageLine": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "used",
+          "note"
+        ],
+        "title": "UsageLine"
       },
       "UsageOut": {
         "properties": {

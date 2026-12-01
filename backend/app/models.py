@@ -29,6 +29,7 @@ from app.modules.returns.models import ReturnRequest
 from app.modules.routeplans.models import RoutePlan, RouteStop
 from app.modules.shipments.models import Shipment, ShipmentEvent
 from app.modules.tracking.models import TrackingIndex
+from app.modules.workspace.models import CompanyProfile, Location, NotificationPreference
 
 CONTROL_MODELS = [
     AuthEvent,
@@ -43,6 +44,9 @@ CONTROL_MODELS = [
     User,
 ]
 TENANT_MODELS = [
+    CompanyProfile,
+    Location,
+    NotificationPreference,
     AISettings,
     AgentSuggestion,
     CarrierAccount,

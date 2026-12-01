@@ -20,12 +20,12 @@ const items: { href: string; label: string; icon: LucideIcon; planned?: boolean 
   { href: "/settings/organization", label: "Organization", icon: Building2 },
   { href: "/settings/team", label: "Team & roles", icon: Users },
   { href: "/settings/carriers", label: "Carriers", icon: Truck },
-  { href: "/settings/notifications", label: "Notifications", icon: Bell, planned: true },
+  { href: "/settings/notifications", label: "Notifications", icon: Bell },
   { href: "/settings/integrations", label: "Integrations", icon: Plug },
   { href: "/settings/ai", label: "AI & automation", icon: Sparkles },
-  { href: "/settings/billing", label: "Billing", icon: CreditCard, planned: true },
+  { href: "/settings/billing", label: "Billing", icon: CreditCard },
   { href: "/settings/security", label: "Security", icon: ShieldCheck },
-  { href: "/settings/audit", label: "Audit logs", icon: FileClock, planned: true },
+  { href: "/settings/audit", label: "Audit logs", icon: FileClock },
 ];
 
 export function SettingsNav() {

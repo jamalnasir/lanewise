@@ -20,6 +20,7 @@ dependencies = [
   "pillow>=11",
   "boto3>=1.35",
   "anthropic>=1",
+  "tzdata>=2026.6",
 ]
 
 [project.optional-dependencies]

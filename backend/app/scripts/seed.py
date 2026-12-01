@@ -49,6 +49,8 @@ from app.modules.routeplans.models import PlanStatus, RoutePlan, RouteStop
 from app.modules.shipments.models import RiskLevel, Shipment, ShipmentEvent, ShipmentStatus
 from app.modules.tracking.api import register_tracking_number
 from app.modules.tracking.models import TrackingIndex
+from app.modules.workspace.models import CompanyProfile, Location
+from app.modules.workspace.service import get_profile
 
 # One account per role; the password is DEMO_PASSWORD in app/modules/identity/demo.py.
 DEMO_USERS = DEMO_ACCOUNTS
@@ -413,6 +415,8 @@ async def seed_business(session: AsyncSession) -> list[Shipment]:
     """Customers and shipments, written into the demo company's own database."""
     rng = random.Random(42)
     for model in (
+        Location,
+        CompanyProfile,
         RouteStop,
         RoutePlan,
         ShipmentEvent,
@@ -540,6 +544,61 @@ async def ensure_demo_accounts(control: AsyncSession) -> int:
     return added
 
 
+async def seed_company(session: AsyncSession) -> None:
+    """Company profile, locations and service area for the demo workspace."""
+    profile = await get_profile(session, DEMO_TENANT_ID)
+    for field, value in dict(
+        legal_name=f"{DEMO_COMPANY}, Inc.",
+        tagline="Regional carrier · Oakland, California",
+        founded_year=2011,
+        usdot_number="3184207",
+        mc_number="MC-1120458",
+        headquarters="1450 Maritime St, Oakland, CA 94607",
+        phone="(510) 555-0100",
+        website="bayline.example",
+        time_zone="America/Los_Angeles",
+        operating_days=["mon", "tue", "wed", "thu", "fri", "sat"],
+        opens_at="05:00",
+        closes_at="21:00",
+        service_area=[
+            "Alameda",
+            "Contra Costa",
+            "San Joaquin",
+            "Sacramento",
+            "Santa Clara",
+            "Solano",
+            "Yolo",
+        ],
+        sender_name=f"{DEMO_COMPANY.split(' ')[0]} Dispatch",
+        reply_to="dispatch@bayline.example",
+        sms_number="(510) 555-0142",
+        billing_contact="Olivia Grant",
+        invoice_email="billing@bayline.example",
+        billing_address="1450 Maritime St, Oakland, CA 94607",
+    ).items():
+        setattr(profile, field, value)
+    for name, kind, line1, city, postal, docks, hq in (
+        ("Oakland DC", "dc", "1450 Maritime St", "Oakland", "94607", 12, True),
+        ("Sacramento Hub", "hub", "3801 Industrial Blvd", "West Sacramento", "95691", 8, False),
+        ("Stockton DC", "cross_dock", "2120 Navy Dr", "Stockton", "95206", 10, False),
+        ("San Jose Hub", "hub", "1880 Lundy Ave", "San Jose", "95131", 6, False),
+    ):
+        session.add(
+            Location(
+                tenant_id=DEMO_TENANT_ID,
+                name=name,
+                kind=kind,
+                line1=line1,
+                city=city,
+                region="CA",
+                postal_code=postal,
+                docks=docks,
+                is_headquarters=hq,
+            )
+        )
+    await session.commit()
+
+
 async def main() -> None:
     if "--accounts" in sys.argv:  # add missing demo accounts only; keep all data
         async with control_sessionmaker()() as control:
@@ -553,6 +612,7 @@ async def main() -> None:
     async with open_tenant_session(db_name) as session:
         shipments = await seed_business(session)
         await seed_fleet(session)
+        await seed_company(session)
     async with control_sessionmaker()() as control:
         for s in shipments:
             await register_tracking_number(control, DEMO_TENANT_ID, s.tracking_number, s.carrier)

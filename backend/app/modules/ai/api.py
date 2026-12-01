@@ -378,8 +378,11 @@ async def run_agents(
     control: AsyncSession = Depends(get_control_session),
 ):
     """Runs the enabled agents now (the worker also runs them every 15 minutes)."""
+    from app.modules.workspace.service import customer_identity
+
     org = await control.get(Organization, tenant.tenant_id)
-    r = await agents.run(session, tenant.tenant_id, org.name if org else "Lanewise", only=agent)
+    sender, _ = await customer_identity(session, tenant.tenant_id, org.name if org else "Lanewise")
+    r = await agents.run(session, tenant.tenant_id, sender, only=agent)
     return RunOut(
         created=r.created,
         expired=r.expired,
@@ -404,6 +407,9 @@ async def approve_suggestion(
         tenant.tenant_id,
         s,
         by=await _person(control, tenant.user_id),
+        company=org.name
+        if (org := await control.get(Organization, tenant.tenant_id))
+        else "Lanewise",
         subject=body.subject if body else None,
         body=body.body if body else None,
     )

@@ -16,7 +16,7 @@ from collections import deque
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.message import EmailMessage as MimeMessage
-from email.utils import make_msgid
+from email.utils import formataddr, make_msgid, parseaddr
 from typing import Protocol
 
 from app.core.config import get_settings
@@ -31,6 +31,9 @@ class EmailMessage:
     text: str
     link: str | None = None
     action_label: str = "Open Lanewise"
+    # Customer emails go out under the company's name and replies reach its own inbox.
+    from_name: str = ""
+    reply_to: str = ""
     # (filename, content, MIME type), e.g. a return label PDF
     attachments: tuple[tuple[str, bytes, str], ...] = ()
     sent_at: datetime = field(default_factory=lambda: datetime.now(UTC))
@@ -121,7 +124,13 @@ class SmtpSender:
     async def send(self, message: EmailMessage) -> None:
         s = get_settings()
         mime = MimeMessage()
-        mime["From"] = s.mail_from
+        if message.from_name:
+            _, address = parseaddr(s.mail_from)
+            mime["From"] = formataddr((message.from_name, address or s.mail_from))
+        else:
+            mime["From"] = s.mail_from
+        if message.reply_to:
+            mime["Reply-To"] = message.reply_to
         mime["To"] = message.to
         mime["Subject"] = message.subject
         mime["Message-ID"] = make_msgid(domain="lanewise.app")

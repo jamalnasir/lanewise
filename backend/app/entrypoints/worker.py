@@ -15,7 +15,7 @@ import app.models  # noqa: F401
 from app.core import platform
 from app.core.db import control_sessionmaker, open_tenant_session, utcnow
 from app.core.outbox import OutboxEvent
-from app.modules.identity.models import TenantDatabase, TenantDbStatus
+from app.modules.identity.models import Organization, TenantDatabase, TenantDbStatus
 
 log = logging.getLogger("outbox-relay")
 
@@ -47,7 +47,20 @@ async def relay_tenant(db_name: str, batch_size: int = 100) -> int:
             await publish(db_name, event)
             event.published_at = utcnow()
         await session.commit()
+        if events:
+            await notify_people(session, events)
         return len(events)
+
+
+async def notify_people(session, events: list[OutboxEvent]) -> None:
+    """Emails the people who asked to hear about these events (Settings → Notifications)."""
+    from app.modules.workspace import notify
+
+    try:
+        async with control_sessionmaker()() as control:
+            await notify.deliver(session, control, events[0].tenant_id, events)
+    except Exception:  # a mail problem must not stop the relay
+        log.exception("notifications failed")
 
 
 async def relay_once() -> int:
@@ -89,10 +102,31 @@ async def sync_shopify_once() -> int:
     return total
 
 
+async def scheduled_notifications_once() -> None:
+    """Held digests and the daily operations brief, for every company."""
+    from app.modules.workspace import notify
+
+    async with control_sessionmaker()() as control:
+        rows = (
+            await control.execute(
+                select(TenantDatabase.db_name, TenantDatabase.tenant_id, Organization.name)
+                .join(Organization, Organization.id == TenantDatabase.tenant_id)
+                .where(TenantDatabase.status == TenantDbStatus.ACTIVE)
+            )
+        ).all()
+        for db_name, tenant_id, company in rows:
+            try:
+                async with open_tenant_session(db_name) as session:
+                    await notify.flush_digests(session, control, tenant_id)
+                    await notify.send_daily_brief(session, control, tenant_id, company)
+            except Exception:  # one company's failure must not stop the others
+                log.exception("scheduled notifications failed for %s", db_name)
+
+
 async def run_agents_once() -> int:
     """Runs the AI agents for every company that has automatic runs on."""
     from app.modules.ai import agents
-    from app.modules.identity.models import Organization
+    from app.modules.workspace.service import customer_identity
 
     async with control_sessionmaker()() as control:
         rows = (
@@ -107,7 +141,8 @@ async def run_agents_once() -> int:
         try:
             async with open_tenant_session(db_name) as session:
                 if (await agents.get_settings_row(session, tenant_id)).auto_run:
-                    total += (await agents.run(session, tenant_id, company)).created
+                    sender, _ = await customer_identity(session, tenant_id, company)
+                    total += (await agents.run(session, tenant_id, sender)).created
                 else:
                     await session.commit()
         except Exception:  # one company's failure must not stop the others
@@ -131,6 +166,7 @@ async def main() -> None:
             refreshed = await poll_tracking_once()
             if refreshed:
                 log.info("tracking refreshed for %d shipments", refreshed)
+            await scheduled_notifications_once()
             imported = await sync_shopify_once()
             if imported:
                 log.info("imported %d Shopify orders", imported)

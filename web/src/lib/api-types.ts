@@ -1541,6 +1541,204 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Company */
+        get: operations["get_company_v1_company_get"];
+        /** Put Company */
+        put: operations["put_company_v1_company_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/company/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Logo */
+        get: operations["get_logo_v1_company_logo_get"];
+        /** Upload Logo */
+        put: operations["upload_logo_v1_company_logo_put"];
+        post?: never;
+        /** Delete Logo */
+        delete: operations["delete_logo_v1_company_logo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/company/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Location */
+        post: operations["add_location_v1_company_locations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/company/locations/{location_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Location */
+        put: operations["update_location_v1_company_locations__location_id__put"];
+        post?: never;
+        /** Remove Location */
+        delete: operations["remove_location_v1_company_locations__location_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Preferences
+         * @description Your own choices (each person sets theirs; defaults follow your role).
+         */
+        get: operations["get_preferences_v1_notifications_preferences_get"];
+        /** Put Preferences */
+        put: operations["put_preferences_v1_notifications_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/preferences/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Preferences */
+        post: operations["reset_preferences_v1_notifications_preferences_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Test */
+        post: operations["send_test_v1_notifications_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Billing */
+        get: operations["billing_v1_billing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Billing Details */
+        put: operations["put_billing_details_v1_billing_details_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Log
+         * @description Everything people, agents, customers and the system changed. Read-only.
+         */
+        get: operations["audit_log_v1_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/audit/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Export */
+        get: operations["audit_export_v1_audit_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1818,6 +2016,45 @@ export interface components {
              */
             use_driver_vehicle: boolean;
         };
+        /** AuditItem */
+        AuditItem: {
+            /** Id */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Actor Kind */
+            actor_kind: string;
+            /** Actor Name */
+            actor_name: string;
+            /** Action */
+            action: string;
+            /** Target */
+            target: string;
+            /** Category */
+            category: string;
+            /** Source */
+            source: string;
+            /** Detail */
+            detail: string;
+        };
+        /** AuditOut */
+        AuditOut: {
+            /** Items */
+            items: components["schemas"]["AuditItem"][];
+            /** Total */
+            total: number;
+            /** Today */
+            today: number;
+            /** Today By Agents */
+            today_by_agents: number;
+            /** Today By People */
+            today_by_people: number;
+            /** Month */
+            month: number;
+        };
         /** AuthEventOut */
         AuthEventOut: {
             /** Kind */
@@ -1837,6 +2074,58 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** BillingDetails */
+        BillingDetails: {
+            /**
+             * Billing Contact
+             * @default
+             */
+            billing_contact: string;
+            /**
+             * Invoice Email
+             * @default
+             */
+            invoice_email: string | "";
+            /**
+             * Purchase Order
+             * @default
+             */
+            purchase_order: string;
+            /**
+             * Billing Address
+             * @default
+             */
+            billing_address: string;
+            /**
+             * Tax Id
+             * @default
+             */
+            tax_id: string;
+        };
+        /** BillingOut */
+        BillingOut: {
+            /** Plan */
+            plan: string;
+            /** Plan Note */
+            plan_note: string;
+            /**
+             * Period Start
+             * Format: date-time
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date-time
+             */
+            period_end: string;
+            /** Usage */
+            usage: components["schemas"]["UsageLine"][];
+            /** History */
+            history: {
+                [key: string]: unknown;
+            }[];
+            details: components["schemas"]["BillingDetails"];
         };
         /** BuyLabelIn */
         BuyLabelIn: {
@@ -1961,6 +2250,154 @@ export interface components {
             location: string;
             /** Occurred At */
             occurred_at?: string | null;
+        };
+        /** ChannelSet */
+        ChannelSet: {
+            /**
+             * In App
+             * @default false
+             */
+            in_app: boolean;
+            /**
+             * Email
+             * @default false
+             */
+            email: boolean;
+            /**
+             * Sms
+             * @default false
+             */
+            sms: boolean;
+            /**
+             * Push
+             * @default false
+             */
+            push: boolean;
+        };
+        /** CompanyOut */
+        CompanyOut: {
+            /**
+             * Legal Name
+             * @default
+             */
+            legal_name: string;
+            /**
+             * Tagline
+             * @default
+             */
+            tagline: string;
+            /** Founded Year */
+            founded_year?: number | null;
+            /**
+             * Usdot Number
+             * @default
+             */
+            usdot_number: string;
+            /**
+             * Mc Number
+             * @default
+             */
+            mc_number: string;
+            /**
+             * Headquarters
+             * @default
+             */
+            headquarters: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+            /**
+             * Website
+             * @default
+             */
+            website: string;
+            /**
+             * Time Zone
+             * @default America/Los_Angeles
+             */
+            time_zone: string;
+            /**
+             * Distance Unit
+             * @default mi
+             * @enum {string}
+             */
+            distance_unit: "mi" | "km";
+            /**
+             * Weight Unit
+             * @default lb
+             * @enum {string}
+             */
+            weight_unit: "lb" | "kg";
+            /**
+             * Temperature Unit
+             * @default F
+             * @enum {string}
+             */
+            temperature_unit: "F" | "C";
+            /**
+             * Currency
+             * @default USD
+             */
+            currency: string;
+            /**
+             * Week Start
+             * @default monday
+             * @enum {string}
+             */
+            week_start: "monday" | "sunday";
+            /** Operating Days */
+            operating_days?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+            /**
+             * Opens At
+             * @default 05:00
+             */
+            opens_at: string;
+            /**
+             * Closes At
+             * @default 21:00
+             */
+            closes_at: string;
+            /** Service Area */
+            service_area?: string[];
+            /**
+             * Sender Name
+             * @default
+             */
+            sender_name: string;
+            /**
+             * Reply To
+             * @default
+             */
+            reply_to: string | "";
+            /**
+             * Sms Number
+             * @default
+             */
+            sms_number: string;
+            /**
+             * Include Tracking Link
+             * @default true
+             */
+            include_tracking_link: boolean;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Has Logo */
+            has_logo: boolean;
+            /** Logo Version */
+            logo_version: string;
+            /** Locations */
+            locations: components["schemas"]["LocationOut"][];
+            /** Vehicles Total */
+            vehicles_total: number;
         };
         /** ContactIn */
         ContactIn: {
@@ -2815,6 +3252,115 @@ export interface components {
             /** Avg Delay Minutes */
             avg_delay_minutes: number;
         };
+        /** LocationIn */
+        LocationIn: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @default hub
+             * @enum {string}
+             */
+            kind: "dc" | "hub" | "cross_dock" | "yard" | "office";
+            /**
+             * Line1
+             * @default
+             */
+            line1: string;
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /**
+             * Region
+             * @default
+             */
+            region: string;
+            /**
+             * Postal Code
+             * @default
+             */
+            postal_code: string;
+            /**
+             * Country
+             * @default US
+             */
+            country: string;
+            /**
+             * Docks
+             * @default 0
+             */
+            docks: number;
+            /**
+             * Is Headquarters
+             * @default false
+             */
+            is_headquarters: boolean;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /** LocationOut */
+        LocationOut: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @default hub
+             * @enum {string}
+             */
+            kind: "dc" | "hub" | "cross_dock" | "yard" | "office";
+            /**
+             * Line1
+             * @default
+             */
+            line1: string;
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /**
+             * Region
+             * @default
+             */
+            region: string;
+            /**
+             * Postal Code
+             * @default
+             */
+            postal_code: string;
+            /**
+             * Country
+             * @default US
+             */
+            country: string;
+            /**
+             * Docks
+             * @default 0
+             */
+            docks: number;
+            /**
+             * Is Headquarters
+             * @default false
+             */
+            is_headquarters: boolean;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Vehicles */
+            vehicles: number;
+        };
         /** LoginIn */
         LoginIn: {
             /**
@@ -2833,6 +3379,15 @@ export interface components {
             mfa_token: string;
             /** Code */
             code: string;
+        };
+        /** LogoIn */
+        LogoIn: {
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Data Base64 */
+            data_base64: string;
         };
         /** LookupIn */
         LookupIn: {
@@ -2942,6 +3497,77 @@ export interface components {
              *     ]
              */
             methods: ("totp" | "recovery_code")[];
+        };
+        /** NotificationEventOut */
+        NotificationEventOut: {
+            /** Id */
+            id: string;
+            /** Group */
+            group: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /** Routine */
+            routine: boolean;
+            /** In App Available */
+            in_app_available: boolean;
+            /** In App Locked */
+            in_app_locked: boolean;
+        };
+        /** NotificationPrefsIn */
+        NotificationPrefsIn: {
+            /** Channels */
+            channels?: {
+                [key: string]: components["schemas"]["ChannelSet"];
+            };
+            /**
+             * Quiet Hours
+             * @default false
+             */
+            quiet_hours: boolean;
+            /**
+             * Quiet Start
+             * @default 22:00
+             */
+            quiet_start: string;
+            /**
+             * Quiet End
+             * @default 06:00
+             */
+            quiet_end: string;
+            /**
+             * Digest
+             * @default false
+             */
+            digest: boolean;
+        };
+        /** NotificationPrefsOut */
+        NotificationPrefsOut: {
+            /** Events */
+            events: components["schemas"]["NotificationEventOut"][];
+            /** Channels */
+            channels: {
+                [key: string]: components["schemas"]["ChannelSet"];
+            };
+            /** Live Channels */
+            live_channels: string[];
+            /** Quiet Hours */
+            quiet_hours: boolean;
+            /** Quiet Start */
+            quiet_start: string;
+            /** Quiet End */
+            quiet_end: string;
+            /** Digest */
+            digest: boolean;
+            /** Queued */
+            queued: number;
+            /** Last Digest At */
+            last_digest_at: string | null;
+            /** Time Zone */
+            time_zone: string;
+            /** Email */
+            email: string;
         };
         /** OrderCounts */
         OrderCounts: {
@@ -3260,6 +3886,114 @@ export interface components {
             vehicle: components["schemas"]["PersonRef"] | null;
             /** Has Proposal */
             has_proposal: boolean;
+        };
+        /** ProfileFields */
+        ProfileFields: {
+            /**
+             * Legal Name
+             * @default
+             */
+            legal_name: string;
+            /**
+             * Tagline
+             * @default
+             */
+            tagline: string;
+            /** Founded Year */
+            founded_year?: number | null;
+            /**
+             * Usdot Number
+             * @default
+             */
+            usdot_number: string;
+            /**
+             * Mc Number
+             * @default
+             */
+            mc_number: string;
+            /**
+             * Headquarters
+             * @default
+             */
+            headquarters: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+            /**
+             * Website
+             * @default
+             */
+            website: string;
+            /**
+             * Time Zone
+             * @default America/Los_Angeles
+             */
+            time_zone: string;
+            /**
+             * Distance Unit
+             * @default mi
+             * @enum {string}
+             */
+            distance_unit: "mi" | "km";
+            /**
+             * Weight Unit
+             * @default lb
+             * @enum {string}
+             */
+            weight_unit: "lb" | "kg";
+            /**
+             * Temperature Unit
+             * @default F
+             * @enum {string}
+             */
+            temperature_unit: "F" | "C";
+            /**
+             * Currency
+             * @default USD
+             */
+            currency: string;
+            /**
+             * Week Start
+             * @default monday
+             * @enum {string}
+             */
+            week_start: "monday" | "sunday";
+            /** Operating Days */
+            operating_days?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+            /**
+             * Opens At
+             * @default 05:00
+             */
+            opens_at: string;
+            /**
+             * Closes At
+             * @default 21:00
+             */
+            closes_at: string;
+            /** Service Area */
+            service_area?: string[];
+            /**
+             * Sender Name
+             * @default
+             */
+            sender_name: string;
+            /**
+             * Reply To
+             * @default
+             */
+            reply_to: string | "";
+            /**
+             * Sms Number
+             * @default
+             */
+            sms_number: string;
+            /**
+             * Include Tracking Link
+             * @default true
+             */
+            include_tracking_link: boolean;
         };
         /**
          * Provider
@@ -4245,6 +4979,17 @@ export interface components {
             recovery_codes_remaining: number;
             /** Required By */
             required_by: string[];
+        };
+        /** UsageLine */
+        UsageLine: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Used */
+            used: number;
+            /** Note */
+            note: string;
         };
         /** UsageOut */
         UsageOut: {
@@ -7860,6 +8605,446 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_v1_company_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyOut"];
+                };
+            };
+        };
+    };
+    put_company_v1_company_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_logo_v1_company_logo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    upload_logo_v1_company_logo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_logo_v1_company_logo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyOut"];
+                };
+            };
+        };
+    };
+    add_location_v1_company_locations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_location_v1_company_locations__location_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_location_v1_company_locations__location_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_preferences_v1_notifications_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPrefsOut"];
+                };
+            };
+        };
+    };
+    put_preferences_v1_notifications_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPrefsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPrefsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_preferences_v1_notifications_preferences_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPrefsOut"];
+                };
+            };
+        };
+    };
+    send_test_v1_notifications_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    billing_v1_billing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingOut"];
+                };
+            };
+        };
+    };
+    put_billing_details_v1_billing_details_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingDetails"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_log_v1_audit_get: {
+        parameters: {
+            query?: {
+                /** @description 1 = today, 0 = everything */
+                days?: number;
+                actor?: ("person" | "agent" | "customer" | "system") | null;
+                category?: ("shipments" | "dispatch" | "fleet" | "customers" | "documents" | "ai" | "integrations" | "settings" | "security") | null;
+                q?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_export_v1_audit_export_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                actor?: ("person" | "agent" | "customer" | "system") | null;
+                category?: ("shipments" | "dispatch" | "fleet" | "customers" | "documents" | "ai" | "integrations" | "settings" | "security") | null;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
