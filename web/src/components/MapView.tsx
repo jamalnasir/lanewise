@@ -101,7 +101,17 @@ export function MapView({
     const all: [number, number][] = [...points.map((p) => [p.lng, p.lat] as [number, number]), ...lines.flatMap((l) => l.coords)];
     if (all.length > 1) {
       const bounds = all.reduce((b, c) => b.extend(c), new LngLatBounds(all[0], all[0]));
-      map.fitBounds(bounds, { padding, duration: 0 });
+      // Padding leaves room for overlay cards. On a narrow map it can exceed the map itself,
+      // and then fitBounds gives up (the map stays zoomed out to the world), so scale it down
+      // to leave at least 40% of each side for the route.
+      const p = typeof padding === "number" ? { top: padding, bottom: padding, left: padding, right: padding } : padding;
+      const { clientWidth: w, clientHeight: h } = map.getContainer();
+      const sx = Math.min(1, (w * 0.6) / Math.max(p.left + p.right, 1));
+      const sy = Math.min(1, (h * 0.6) / Math.max(p.top + p.bottom, 1));
+      map.fitBounds(bounds, {
+        padding: { top: p.top * sy, bottom: p.bottom * sy, left: p.left * sx, right: p.right * sx },
+        duration: 0,
+      });
     }
 
     return () => {
