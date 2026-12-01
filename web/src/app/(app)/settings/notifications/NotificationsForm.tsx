@@ -83,13 +83,13 @@ export function NotificationsForm({ prefs, sessions, roleName }: { prefs: Notifi
       <section className="rounded-3xl bg-panel p-6">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <p className="text-[16px] font-medium">What you get notified about</p>
-            <p className="text-[13px] text-muted">
+            <p className="text-[15px] font-medium">What you get notified about</p>
+            <p className="text-[12px] text-muted">
               Your own settings · defaults follow your role ({roleName}) · emails go to {prefs.email}
             </p>
           </div>
           <button
-            className="text-[13.5px] font-medium text-brand hover:underline disabled:opacity-50"
+            className="text-[12.5px] font-medium text-brand hover:underline disabled:opacity-50"
             disabled={pending}
             onClick={() =>
               start(async () => {
@@ -103,7 +103,7 @@ export function NotificationsForm({ prefs, sessions, roleName }: { prefs: Notifi
           </button>
         </div>
         <div className="overflow-hidden rounded-2xl bg-white">
-          <table className="w-full text-left text-[14px]">
+          <table className="w-full text-left text-[13px]">
             <thead>
               <tr className="eyebrow border-b border-line">
                 <th className="py-3 pl-4 font-medium">Event</th>
@@ -118,7 +118,7 @@ export function NotificationsForm({ prefs, sessions, roleName }: { prefs: Notifi
             {groups.map((g) => (
               <tbody key={g}>
                 <tr>
-                  <td colSpan={5} className="bg-panel/60 px-4 py-2 text-[11.5px] font-semibold tracking-[0.08em] text-muted uppercase">
+                  <td colSpan={5} className="bg-panel/60 px-4 py-2 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
                     {g}
                   </td>
                 </tr>
@@ -128,7 +128,7 @@ export function NotificationsForm({ prefs, sessions, roleName }: { prefs: Notifi
                     <tr key={e.id} className="border-b border-line last:border-0">
                       <td className="py-3 pl-4">
                         <p className="font-medium">{e.label}</p>
-                        <p className="text-[12.5px] text-muted">{e.description}</p>
+                        <p className="text-[12px] text-muted">{e.description}</p>
                       </td>
                       {CHANNELS.map((c) => {
                         const available = live.has(c.id) && (c.id !== "in_app" || e.in_app_available);
@@ -156,7 +156,7 @@ export function NotificationsForm({ prefs, sessions, roleName }: { prefs: Notifi
             ))}
           </table>
         </div>
-        <p className="mt-3 text-[12.5px] text-muted">
+        <p className="mt-3 text-[12px] text-muted">
           Failed deliveries always email you, even during quiet hours. AI approval requests always show under the bell. You
           aren&apos;t emailed about changes you made yourself.
         </p>
@@ -164,33 +164,33 @@ export function NotificationsForm({ prefs, sessions, roleName }: { prefs: Notifi
 
       <div className="grid grid-cols-2 gap-5">
         <section className="rounded-3xl bg-panel p-6">
-          <p className="mb-4 text-[16px] font-medium">Delivery rules</p>
+          <p className="mb-4 text-[15px] font-medium">Delivery rules</p>
           <div className="space-y-3">
             <div className="rounded-2xl bg-white p-4">
               <div className="flex items-center gap-3">
                 <div className="flex-1">
                   <p className="font-medium">Quiet hours</p>
-                  <p className="text-[13px] text-muted">Routine emails wait until the morning (company time, {prefs.time_zone.replace(/_/g, " ")}).</p>
+                  <p className="text-[12px] text-muted">Routine emails wait until the morning (company time, {prefs.time_zone.replace(/_/g, " ")}).</p>
                 </div>
                 <Toggle on={quiet} onChange={setQuiet} label="Quiet hours" />
               </div>
               {quiet && (
                 <div className="mt-3 flex items-center gap-2">
-                  <input type="time" value={qs} onChange={(e) => setQs(e.target.value)} className={clsx(inputClass, "h-10 text-[14px]")} aria-label="Quiet from" />
+                  <input type="time" value={qs} onChange={(e) => setQs(e.target.value)} className={clsx(inputClass, "h-10 text-[13px]")} aria-label="Quiet from" />
                   <span className="text-muted">to</span>
-                  <input type="time" value={qe} onChange={(e) => setQe(e.target.value)} className={clsx(inputClass, "h-10 text-[14px]")} aria-label="Quiet until" />
+                  <input type="time" value={qe} onChange={(e) => setQe(e.target.value)} className={clsx(inputClass, "h-10 text-[13px]")} aria-label="Quiet until" />
                 </div>
               )}
             </div>
             <div className="flex items-center gap-3 rounded-2xl bg-white p-4">
               <div className="flex-1">
                 <p className="font-medium">Bundle routine updates</p>
-                <p className="text-[13px] text-muted">One digest email every 2 hours instead of one email per update.</p>
+                <p className="text-[12px] text-muted">One digest email every 2 hours instead of one email per update.</p>
               </div>
               <Toggle on={digest} onChange={setDigest} label="Bundle routine updates" />
             </div>
             {prefs.last_digest_at && (
-              <p className="px-1 text-[12.5px] text-muted">
+              <p className="px-1 text-[12px] text-muted">
                 Last digest {fmtDateWith(prefs.last_digest_at, tz, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
               </p>
             )}
@@ -198,13 +198,13 @@ export function NotificationsForm({ prefs, sessions, roleName }: { prefs: Notifi
         </section>
 
         <section className="rounded-3xl bg-panel p-6">
-          <p className="mb-4 text-[16px] font-medium">Where you&apos;re signed in</p>
+          <p className="mb-4 text-[15px] font-medium">Where you&apos;re signed in</p>
           <ul className="space-y-2">
             <li className="flex items-center gap-3 rounded-2xl bg-white p-3.5">
               <Mail size={18} className="text-brand" />
               <div className="flex-1">
                 <p className="font-medium">{prefs.email}</p>
-                <p className="text-[12.5px] text-muted">Email · on</p>
+                <p className="text-[12px] text-muted">Email · on</p>
               </div>
             </li>
             {sessions.slice(0, 4).map((s) => {
@@ -214,7 +214,7 @@ export function NotificationsForm({ prefs, sessions, roleName }: { prefs: Notifi
                   {mobile ? <Smartphone size={18} className="text-muted" /> : <Laptop size={18} className="text-muted" />}
                   <div className="flex-1">
                     <p className="font-medium">{deviceName(s.user_agent)}</p>
-                    <p className="text-[12.5px] text-muted">
+                    <p className="text-[12px] text-muted">
                       In-app alerts · {s.current ? "this device" : `seen ${timeAgo(s.last_used_at, tz)}`}
                     </p>
                   </div>
@@ -222,7 +222,7 @@ export function NotificationsForm({ prefs, sessions, roleName }: { prefs: Notifi
               );
             })}
           </ul>
-          <p className="mt-3 text-[12.5px] text-muted">Push and SMS arrive once the mobile apps and an SMS provider are connected.</p>
+          <p className="mt-3 text-[12px] text-muted">Push and SMS arrive once the mobile apps and an SMS provider are connected.</p>
         </section>
       </div>
     </div>

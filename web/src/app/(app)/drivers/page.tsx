@@ -22,22 +22,22 @@ function Kpi({ label, value, note }: { label: string; value: string; note: strin
   return (
     <div className="flex-1 border-r border-line pr-6 last:border-0">
       <p className="eyebrow">{label}</p>
-      <p className="num mt-1 text-[32px] tracking-[-0.02em]">{value}</p>
-      <p className="text-[13px] text-muted">{note}</p>
+      <p className="num mt-1 text-[28px] tracking-[-0.02em] font-light">{value}</p>
+      <p className="text-[12px] text-muted">{note}</p>
     </div>
   );
 }
 
 function Load({ d, tz }: { d: Driver; tz: string }) {
   const s = d.current_shipment;
-  if (!s) return <span className="text-[13.5px] text-muted">{d.home_base || "—"}</span>;
+  if (!s) return <span className="text-[12.5px] text-muted">{d.home_base || "—"}</span>;
   return (
     <Link href={`/shipments/${s.id}`} className="block leading-tight hover:text-brand">
       <span className="flex items-center gap-2">
-        <span className="font-mono text-[13.5px] font-medium">{s.number}</span>
+        <span className="font-mono text-[12.5px] font-medium">{s.number}</span>
         <StatusPill status={s.status} risk_level={s.risk_level} delay_minutes={s.delay_minutes} />
       </span>
-      <span className="text-[13px] text-muted">
+      <span className="text-[12px] text-muted">
         {s.origin_city} → {s.destination_city} · ETA {fmtTime(s.eta, tz)}
       </span>
     </Link>
@@ -47,14 +47,14 @@ function Load({ d, tz }: { d: Driver; tz: string }) {
 function Licence({ d }: { d: Driver }) {
   if (d.onboarding) {
     const done = d.checks.filter((c) => c.status === "done").length;
-    return <span className="text-[13px] text-warn">{done} of {d.checks.length} checks done</span>;
+    return <span className="text-[12px] text-warn">{done} of {d.checks.length} checks done</span>;
   }
   return d.alerts.length ? (
-    <span className="flex items-center gap-1.5 text-[13px] text-warn" title={d.alerts.join("\n")}>
+    <span className="flex items-center gap-1.5 text-[12px] text-warn" title={d.alerts.join("\n")}>
       <AlertTriangle size={14} /> {d.alerts[0]}
     </span>
   ) : (
-    <span className="text-[13px] text-muted">{[d.license_class, ...(d.endorsements ?? []).map((e) => e[0]!.toUpperCase())].filter(Boolean).join(" · ") || "—"}</span>
+    <span className="text-[12px] text-muted">{[d.license_class, ...(d.endorsements ?? []).map((e) => e[0]!.toUpperCase())].filter(Boolean).join(" · ") || "—"}</span>
   );
 }
 
@@ -103,7 +103,7 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
                 defaultValue={sp.q}
                 placeholder="Search drivers…"
                 aria-label="Search drivers"
-                className="h-11 w-[240px] rounded-full bg-panel px-5 text-[14.5px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
+                className="h-11 w-[240px] rounded-full bg-panel px-5 text-[13px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
               />
             </form>
             <nav className="flex h-11 items-center rounded-full bg-panel p-1" aria-label="View">
@@ -111,12 +111,12 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
                 { v: "table", icon: <List size={16} />, label: "Table" },
                 { v: "cards", icon: <LayoutGrid size={16} />, label: "Cards" },
               ].map((o) => (
-                <Link key={o.v} href={href({ view: o.v === "table" ? undefined : o.v, page: undefined })} aria-current={view === o.v} className={clsx("flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13.5px]", view === o.v ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}>
+                <Link key={o.v} href={href({ view: o.v === "table" ? undefined : o.v, page: undefined })} aria-current={view === o.v} className={clsx("flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px]", view === o.v ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}>
                   {o.icon} {o.label}
                 </Link>
               ))}
             </nav>
-            <a href={`/api/drivers/export?${exportQs}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-white px-5 text-[14.5px] font-medium hover:bg-panel">
+            <a href={`/api/drivers/export?${exportQs}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-white px-5 text-[13px] font-medium hover:bg-panel">
               <Download size={16} /> Export
             </a>
             {canOperate(me.role) && (
@@ -154,7 +154,7 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
                   <Avatar name={d.name} size={44} />
                   <div className="min-w-0 flex-1 leading-tight">
                     <p className="truncate font-medium group-hover:text-brand">{d.name}</p>
-                    <p className="font-mono text-[12.5px] text-muted">
+                    <p className="font-mono text-[12px] text-muted">
                       {d.code}
                       {d.license_class ? ` · ${d.license_class}` : ""}
                     </p>
@@ -164,18 +164,18 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
                 <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-white p-3 text-center">
                   <div>
                     <p className="eyebrow">On-time</p>
-                    <p className="num mt-0.5 text-[15px]">{pct(d.on_time_30d)}</p>
+                    <p className="num mt-0.5 text-[14px]">{pct(d.on_time_30d)}</p>
                   </div>
                   <div>
                     <p className="eyebrow">Loads</p>
-                    <p className="num mt-0.5 text-[15px]">{d.deliveries_30d}</p>
+                    <p className="num mt-0.5 text-[14px]">{d.deliveries_30d}</p>
                   </div>
                   <div>
                     <p className="eyebrow">Vehicle</p>
-                    <p className="mt-0.5 text-[15px]">{d.vehicle?.code ?? "—"}</p>
+                    <p className="mt-0.5 text-[14px]">{d.vehicle?.code ?? "—"}</p>
                   </div>
                 </div>
-                <p className="mt-3 truncate text-[13px] text-muted">
+                <p className="mt-3 truncate text-[12px] text-muted">
                   {d.current_shipment ? `${d.current_shipment.number} · ${d.current_shipment.origin_city} → ${d.current_shipment.destination_city}` : d.home_base || "No load"}
                 </p>
                 <div className="mt-2">
@@ -188,7 +188,7 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
         </div>
       ) : (
         <div className="overflow-hidden rounded-3xl bg-panel p-1.5">
-          <table className="w-full border-separate border-spacing-0 text-left text-[14.5px]">
+          <table className="w-full border-separate border-spacing-0 text-left text-[13px]">
             <thead>
               <tr className="eyebrow">
                 <th className="py-4 pl-5 font-medium">Driver</th>
@@ -210,7 +210,7 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
                         <Avatar name={d.name} size={36} />
                         <span className="leading-tight">
                           <span className="block font-medium group-hover:text-brand">{d.name}</span>
-                          <span className="font-mono text-[12.5px] text-muted">{d.code}</span>
+                          <span className="font-mono text-[12px] text-muted">{d.code}</span>
                         </span>
                       </Link>
                     </td>
@@ -222,13 +222,13 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
                     </td>
                     <td className={td}>
                       <span className={clsx("num", d.on_time_30d !== null && d.on_time_30d < 0.95 && "text-warn")}>{pct(d.on_time_30d)}</span>
-                      <span className="block text-[12.5px] text-muted">{d.deliveries_30d} deliveries</span>
+                      <span className="block text-[12px] text-muted">{d.deliveries_30d} deliveries</span>
                     </td>
                     <td className={td}>
                       {d.vehicle ? (
                         <Link href={`/vehicles/${d.vehicle.id}`} className="leading-tight hover:text-brand">
                           <span className="block font-medium">{d.vehicle.code}</span>
-                          <span className="text-[12.5px] text-muted">{d.vehicle.kind}</span>
+                          <span className="text-[12px] text-muted">{d.vehicle.kind}</span>
                         </Link>
                       ) : (
                         <span className="text-muted">—</span>
@@ -252,7 +252,7 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
         </div>
       )}
 
-      <div className="mt-4 flex items-center justify-between px-2 text-[13.5px] text-muted">
+      <div className="mt-4 flex items-center justify-between px-2 text-[12.5px] text-muted">
         <span>
           Showing <span className="num font-medium text-ink">{data.items.length ? `${(page - 1) * rows + 1}–${Math.min(page * rows, data.items.length)}` : 0}</span> of {data.items.length} drivers
         </span>

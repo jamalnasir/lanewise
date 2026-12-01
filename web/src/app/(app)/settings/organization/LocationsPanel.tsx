@@ -75,7 +75,7 @@ function LocationDialog({ loc, onClose }: { loc: CompanyLocation | null; onClose
           <Field label="Docks">
             <input name="docks" type="number" min={0} max={1000} defaultValue={loc?.docks ?? 0} className={inputClass} />
           </Field>
-          <label className="flex items-center gap-2.5 self-end pb-3 text-[14.5px]">
+          <label className="flex items-center gap-2.5 self-end pb-3 text-[13px]">
             <input name="is_headquarters" type="checkbox" defaultChecked={loc?.is_headquarters} className="h-4 w-4 accent-[#5b3cf2]" />
             Headquarters
           </label>
@@ -102,7 +102,7 @@ export function LocationsPanel({ locations, canEdit }: { locations: CompanyLocat
   return (
     <section className="rounded-3xl bg-panel p-6">
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-[16px] font-medium">Locations · {locations.length}</p>
+        <p className="text-[15px] font-medium">Locations · {locations.length}</p>
         {canEdit && (
           <Button size="sm" onClick={() => setEditing("new")}>
             <Plus size={14} /> Add location
@@ -116,12 +116,12 @@ export function LocationsPanel({ locations, canEdit }: { locations: CompanyLocat
               <MapPin size={16} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-2 text-[14.5px] font-medium">
+              <p className="flex flex-wrap items-center gap-2 text-[13px] font-medium">
                 {l.name}
                 {l.is_headquarters && <Pill tone="brand">Headquarters</Pill>}
               </p>
-              <p className="truncate text-[13px] text-muted">{[l.line1, l.city].filter(Boolean).join(", ") || KINDS[l.kind]}</p>
-              <p className="text-[12.5px] text-muted">
+              <p className="truncate text-[12px] text-muted">{[l.line1, l.city].filter(Boolean).join(", ") || KINDS[l.kind]}</p>
+              <p className="text-[12px] text-muted">
                 {KINDS[l.kind]} · {l.docks} dock{l.docks === 1 ? "" : "s"} · {l.vehicles} vehicle{l.vehicles === 1 ? "" : "s"}
               </p>
             </div>
@@ -147,7 +147,7 @@ export function LocationsPanel({ locations, canEdit }: { locations: CompanyLocat
             )}
           </li>
         ))}
-        {locations.length === 0 && <li className="rounded-2xl bg-white p-4 text-center text-[13.5px] text-muted">Add your depots, hubs and yards. Vehicles are counted by their home base.</li>}
+        {locations.length === 0 && <li className="rounded-2xl bg-white p-4 text-center text-[12.5px] text-muted">Add your depots, hubs and yards. Vehicles are counted by their home base.</li>}
       </ul>
       {editing && <LocationDialog loc={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     </section>

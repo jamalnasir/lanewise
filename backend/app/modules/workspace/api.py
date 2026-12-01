@@ -686,6 +686,11 @@ AUDIT: dict[str, tuple[str, str]] = {
     "agent_suggestion.approved": ("ai", "Approved an agent suggestion"),
     "agent_suggestion.dismissed": ("ai", "Dismissed an agent suggestion"),
     "ai_settings.updated": ("settings", "Changed AI settings"),
+    "ai_policy.updated": ("settings", "Changed the AI autonomy policy"),
+    "agent_settings.updated": ("ai", "Changed an agent's levels and guardrails"),
+    "agents.paused": ("ai", "Paused all agents"),
+    "agents.resumed": ("ai", "Resumed all agents"),
+    "agent_activity.exported": ("ai", "Exported the agent activity log"),
     "carrier_account.connected": ("integrations", "Connected a carrier account"),
     "carrier_account.disconnected": ("integrations", "Disconnected a carrier account"),
     "shopify_store.connected": ("integrations", "Connected a Shopify store"),
@@ -772,6 +777,10 @@ def _audit_item(e: OutboxEvent) -> AuditItem:
     detail = ""
     if e.topic == "agent_suggestion.created":
         action = "Requested approval" if p.get("needs_approval") else "Posted an update"
+    if e.topic == "agent_suggestion.approved" and p.get("automatic"):
+        action = "Carried out a suggestion on its own (autonomous)"
+    if e.topic == "agent_suggestion.dismissed" and p.get("reason"):
+        detail = str(p["reason"])[:300]
     return AuditItem(
         id=str(e.id),
         at=e.created_at,

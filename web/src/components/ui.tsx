@@ -34,8 +34,8 @@ const buttonVariants: Record<Variant, string> = {
   soft: "bg-white text-ink hover:bg-brand-50",
 };
 const buttonSizes: Record<Size, string> = {
-  sm: "h-9 px-4 text-[13.5px]",
-  md: "h-11 px-5 text-[14.5px]",
+  sm: "h-9 px-4 text-[12.5px]",
+  md: "h-11 px-5 text-[13px]",
 };
 
 export function buttonClass(variant: Variant = "outline", size: Size = "md", className?: string) {
@@ -103,7 +103,7 @@ export function Pill({
   return (
     <span
       className={clsx(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium whitespace-nowrap",
         toneClass[tone],
         className,
       )}
@@ -118,7 +118,7 @@ export function Count({ children, active }: { children: ReactNode; active?: bool
   return (
     <span
       className={clsx(
-        "num rounded-full px-2 py-0.5 text-[12px] font-medium",
+        "num rounded-full px-2 py-0.5 text-[11.5px] font-medium",
         active ? "bg-ink text-white" : "bg-panel-2 text-muted",
       )}
     >
@@ -197,7 +197,7 @@ export function AgentLabel({ children, className }: { children: ReactNode; class
   return (
     <div className={clsx("flex items-center gap-2.5", className)}>
       <AgentOrb />
-      <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-brand">{children}</span>
+      <span className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-brand">{children}</span>
     </div>
   );
 }
@@ -253,7 +253,7 @@ export function RiskMeter({ level }: { level: string }) {
   const color = level === "high" ? "bg-bad" : level === "medium" ? "bg-[#f59e0b]" : "bg-ok";
   const text = level === "high" ? "text-bad" : level === "medium" ? "text-warn" : "text-ok";
   return (
-    <span className={clsx("inline-flex items-center gap-2 text-[13.5px] font-medium", text)}>
+    <span className={clsx("inline-flex items-center gap-2 text-[12.5px] font-medium", text)}>
       <span className="flex items-end gap-[2px]" aria-hidden>
         {[0, 1, 2].map((i) => (
           <span
@@ -285,7 +285,7 @@ export function TabLink({
     <Link
       href={href}
       className={clsx(
-        "relative flex items-center gap-2 pb-3.5 text-[15px] transition-colors",
+        "relative flex items-center gap-2 pb-3.5 text-[14px] transition-colors",
         active ? "font-medium text-ink" : "text-muted hover:text-ink",
       )}
     >
@@ -298,7 +298,7 @@ export function TabLink({
 
 export function Delta({ children, tone = "lime" }: { children: ReactNode; tone?: Tone }) {
   return (
-    <span className={clsx("num rounded-full px-2 py-0.5 text-[12.5px] font-semibold", toneClass[tone])}>
+    <span className={clsx("num rounded-full px-2 py-0.5 text-[12px] font-semibold", toneClass[tone])}>
       {children}
     </span>
   );

@@ -94,7 +94,7 @@ export default async function OverviewPage() {
             <SearchBox />
             <Link
               href="/agents"
-              className="flex h-11 items-center gap-2 rounded-full bg-brand-50 pr-4 pl-1.5 text-[13.5px] font-medium text-brand hover:bg-brand-100"
+              className="flex h-11 items-center gap-2 rounded-full bg-brand-50 pr-4 pl-1.5 text-[12.5px] font-medium text-brand hover:bg-brand-100"
               title="Open the AI agents"
             >
               <AgentOrb size={30} />
@@ -144,10 +144,10 @@ export default async function OverviewPage() {
         <Panel className="col-span-12 min-w-0 p-7 xl:col-span-8">
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <p className="text-[18px] font-medium">Dispatch timeline</p>
-              <p className="text-[13.5px] text-muted">Today&apos;s loads by driver, from pickup window to ETA</p>
+              <p className="text-[16px] font-medium">Dispatch timeline</p>
+              <p className="text-[12.5px] text-muted">Today&apos;s loads by driver, from pickup window to ETA</p>
             </div>
-            <Link href="/dispatch" className="shrink-0 text-[14px] font-medium text-brand">
+            <Link href="/dispatch" className="shrink-0 text-[13px] font-medium text-brand">
               Open dispatch →
             </Link>
           </div>
@@ -158,7 +158,7 @@ export default async function OverviewPage() {
               </div>
             </div>
           ) : (
-            <p className="rounded-2xl bg-white p-8 text-center text-[14px] text-muted">The dispatch timeline couldn&apos;t load.</p>
+            <p className="rounded-2xl bg-white p-8 text-center text-[13px] text-muted">The dispatch timeline couldn&apos;t load.</p>
           )}
         </Panel>
 

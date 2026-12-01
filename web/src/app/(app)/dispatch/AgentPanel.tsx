@@ -26,8 +26,8 @@ export async function AgentPanel() {
       <div className="flex items-center gap-3 px-1">
         <AgentOrb size={36} />
         <div className="flex-1 leading-tight">
-          <p className="text-[17px] font-medium">Dispatch agent</p>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-brand">
+          <p className="text-[16px] font-medium">Dispatch agent</p>
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-brand">
             {dispatch?.enabled === false ? "Off" : engineLabel(dispatch?.engine ?? "rules", dispatch?.engine === "llm" ? agents.model : "")} · {list.items.length} open
           </p>
         </div>
@@ -39,12 +39,12 @@ export async function AgentPanel() {
           <SuggestionCard key={s.id} s={s} canAct={canAct} compact showAgent={false} />
         ))}
         {list.items.length === 0 && (
-          <p className="rounded-2xl bg-white p-5 text-center text-[14px] text-muted">
+          <p className="rounded-2xl bg-white p-5 text-center text-[13px] text-muted">
             {dispatch?.enabled === false ? "The Dispatch agent is turned off in Settings." : "Every load picking up in the next 24 hours has a driver."}
           </p>
         )}
       </div>
-      <Link href="/agents" className="mt-3 px-1 text-[13.5px] font-medium text-brand hover:underline">
+      <Link href="/agents" className="mt-3 px-1 text-[12.5px] font-medium text-brand hover:underline">
         All agents and history
       </Link>
     </section>

@@ -48,11 +48,11 @@ function Section({ title, subtitle, icon, children, action }: { title: string; s
     <section className="rounded-3xl bg-panel p-6">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-2 text-[16px] font-medium">
+          <p className="flex items-center gap-2 text-[15px] font-medium">
             {icon}
             {title}
           </p>
-          {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-[12px] text-muted">{subtitle}</p>}
         </div>
         {action}
       </div>
@@ -63,7 +63,7 @@ function Section({ title, subtitle, icon, children, action }: { title: string; s
 
 function Segmented<T extends string>({ value, options, onChange, disabled, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; disabled?: boolean; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex h-12 rounded-xl bg-white p-1 text-[14px]">
+    <div role="radiogroup" aria-label={label} className="flex h-12 rounded-xl bg-white p-1 text-[13px]">
       {options.map(([v, l]) => (
         <button
           key={v}
@@ -157,8 +157,8 @@ export function CompanyEditor({ company, canEdit, aside }: { company: Company; c
                 <CompanyMark name={company.name} size={56} />
               )}
               <div className="min-w-0 flex-1">
-                <p className="text-[17px] font-medium">{company.name}</p>
-                <p className="truncate text-[13.5px] text-muted">{p.tagline || "Add a one-line description below"}</p>
+                <p className="text-[16px] font-medium">{company.name}</p>
+                <p className="truncate text-[12.5px] text-muted">{p.tagline || "Add a one-line description below"}</p>
               </div>
               {canEdit && (
                 <div className="flex shrink-0 items-center gap-1">
@@ -191,7 +191,7 @@ export function CompanyEditor({ company, canEdit, aside }: { company: Company; c
                           toast(r.ok ? (r.message ?? "Removed") : "Couldn't remove it", r.ok ? undefined : r.error);
                         })
                       }
-                      className="rounded-full px-2.5 py-2 text-[13px] text-muted hover:text-bad"
+                      className="rounded-full px-2.5 py-2 text-[12px] text-muted hover:text-bad"
                     >
                       Remove
                     </button>
@@ -283,7 +283,7 @@ export function CompanyEditor({ company, canEdit, aside }: { company: Company; c
                 </div>
               </Field>
             </div>
-            <p className="mt-4 mb-2 text-[13.5px] font-medium text-ink-2">Operating days</p>
+            <p className="mt-4 mb-2 text-[12.5px] font-medium text-ink-2">Operating days</p>
             <div className="flex flex-wrap gap-2">
               {DAYS.map(([d, l]) => (
                 <button
@@ -292,12 +292,12 @@ export function CompanyEditor({ company, canEdit, aside }: { company: Company; c
                   disabled={!canEdit}
                   aria-pressed={days.includes(d)}
                   onClick={() => set("operating_days", days.includes(d) ? days.filter((x) => x !== d) : DAYS.map(([x]) => x).filter((x) => x === d || days.includes(x)))}
-                  className={clsx("h-10 w-14 rounded-xl text-[14px]", days.includes(d) ? "bg-ink font-medium text-white" : "bg-white text-muted hover:text-ink")}
+                  className={clsx("h-10 w-14 rounded-xl text-[13px]", days.includes(d) ? "bg-ink font-medium text-white" : "bg-white text-muted hover:text-ink")}
                 >
                   {l}
                 </button>
               ))}
-              <span className="ml-2 self-center text-[13px] text-muted">
+              <span className="ml-2 self-center text-[12px] text-muted">
                 {days.length ? `${hour12(p.opens_at ?? "05:00")} to ${hour12(p.closes_at ?? "21:00")}` : "Closed every day"}
               </span>
             </div>
@@ -315,26 +315,26 @@ export function CompanyEditor({ company, canEdit, aside }: { company: Company; c
                 <Field label="SMS number" hint="Shown in messages. Sending SMS needs an SMS provider, which isn't connected yet.">
                   {text("sms_number", { maxLength: 40, inputMode: "tel" })}
                 </Field>
-                <label className="flex items-start gap-3 self-end rounded-xl bg-white p-3.5 text-[14.5px]">
+                <label className="flex items-start gap-3 self-end rounded-xl bg-white p-3.5 text-[13px]">
                   <input type="checkbox" checked={p.include_tracking_link} disabled={!canEdit} onChange={(e) => set("include_tracking_link", e.target.checked)} className="mt-1 h-4 w-4 accent-[#5b3cf2]" />
                   <span>
                     Include the live tracking link
-                    <span className="block text-[13px] text-muted">Customers can follow the shipment until delivery.</span>
+                    <span className="block text-[12px] text-muted">Customers can follow the shipment until delivery.</span>
                   </span>
                 </label>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-2xl bg-white p-4">
                   <p className="eyebrow">Email preview</p>
-                  <p className="mt-2 text-[13px] text-muted">
+                  <p className="mt-2 text-[12px] text-muted">
                     From <span className="font-medium text-ink">{sender}</span>
                   </p>
-                  {p.reply_to && <p className="text-[13px] text-muted">Reply to {p.reply_to}</p>}
-                  <p className="mt-2 text-[14px] font-medium">Your delivery is on its way</p>
+                  {p.reply_to && <p className="text-[12px] text-muted">Reply to {p.reply_to}</p>}
+                  <p className="mt-2 text-[13px] font-medium">Your delivery is on its way</p>
                 </div>
                 <div className="rounded-2xl bg-white p-4">
                   <p className="eyebrow">SMS preview</p>
-                  <p className="mt-2 rounded-2xl rounded-bl-md bg-panel px-3.5 py-2.5 text-[13.5px] leading-snug">
+                  <p className="mt-2 rounded-2xl rounded-bl-md bg-panel px-3.5 py-2.5 text-[12.5px] leading-snug">
                     {sender}: Your delivery arrives at 12:40 PM, inside your 12:00 to 2:00 window.
                     {p.include_tracking_link && " Track live: lnws.link/49120"}
                   </p>
@@ -349,7 +349,7 @@ export function CompanyEditor({ company, canEdit, aside }: { company: Company; c
           <Section title={`Service area · ${(p.service_area ?? []).length}`} subtitle="Counties, metros or regions you serve.">
             <div className="flex flex-wrap gap-2">
               {(p.service_area ?? []).map((a) => (
-                <span key={a} className="inline-flex items-center gap-1 rounded-full bg-white py-1.5 pr-1.5 pl-3 text-[13.5px]">
+                <span key={a} className="inline-flex items-center gap-1 rounded-full bg-white py-1.5 pr-1.5 pl-3 text-[12.5px]">
                   {a}
                   {canEdit && (
                     <button type="button" onClick={() => set("service_area", (p.service_area ?? []).filter((x) => x !== a))} className="rounded-full p-0.5 text-muted hover:bg-panel hover:text-bad" aria-label={`Remove ${a}`}>
@@ -358,7 +358,7 @@ export function CompanyEditor({ company, canEdit, aside }: { company: Company; c
                   )}
                 </span>
               ))}
-              {(p.service_area ?? []).length === 0 && <span className="text-[13.5px] text-muted">None added yet.</span>}
+              {(p.service_area ?? []).length === 0 && <span className="text-[12.5px] text-muted">None added yet.</span>}
             </div>
             {canEdit && (
               <div className="mt-3 flex gap-2">
@@ -373,7 +373,7 @@ export function CompanyEditor({ company, canEdit, aside }: { company: Company; c
                   }}
                   maxLength={80}
                   placeholder="Alameda County"
-                  className={clsx(inputClass, "h-10 text-[14px]")}
+                  className={clsx(inputClass, "h-10 text-[13px]")}
                   aria-label="Add an area"
                 />
                 <Button size="sm" type="button" onClick={addArea} disabled={!area.trim()}>
@@ -388,11 +388,11 @@ export function CompanyEditor({ company, canEdit, aside }: { company: Company; c
       {canEdit && (
         <div className="sticky bottom-4 z-10 mt-5 flex items-center justify-end gap-3">
           {error && (
-            <span role="alert" className="rounded-full bg-white px-4 py-2 text-[14px] text-bad shadow-card">
+            <span role="alert" className="rounded-full bg-white px-4 py-2 text-[13px] text-bad shadow-card">
               {error}
             </span>
           )}
-          {dirty && <span className="rounded-full bg-white px-4 py-2 text-[13.5px] text-muted shadow-card">Unsaved changes</span>}
+          {dirty && <span className="rounded-full bg-white px-4 py-2 text-[12.5px] text-muted shadow-card">Unsaved changes</span>}
           <Button variant="primary" onClick={save} disabled={!dirty || saving}>
             {saving ? "Saving…" : "Save changes"}
           </Button>

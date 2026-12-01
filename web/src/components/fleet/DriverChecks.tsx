@@ -44,20 +44,20 @@ export function DriverChecks({ driverId, onboarding, checks, canEdit }: { driver
     <Panel className="p-5">
       <div className="flex items-center justify-between">
         <Eyebrow>Onboarding checks</Eyebrow>
-        <span className={clsx("text-[13px]", done === checks.length ? "text-ok" : "text-muted")}>
+        <span className={clsx("text-[12px]", done === checks.length ? "text-ok" : "text-muted")}>
           {done} of {checks.length} done
         </span>
       </div>
-      {onboarding && <p className="mt-2 text-[13px] text-warn">Off the dispatch board until every check is done.</p>}
+      {onboarding && <p className="mt-2 text-[12px] text-warn">Off the dispatch board until every check is done.</p>}
       <ul className="mt-3 space-y-1">
         {checks.map((c) => (
           <li key={c.key} className="rounded-xl py-2">
             <div className="flex items-start gap-2.5">
               <span className="mt-0.5">{ICON[c.status]}</span>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="text-[14px]">{c.label}</p>
+                <p className="text-[13px]">{c.label}</p>
                 {(c.at || c.note) && (
-                  <p className="mt-0.5 text-[12.5px] text-muted">
+                  <p className="mt-0.5 text-[12px] text-muted">
                     {[c.note, c.by, c.at ? fmtDateWith(c.at, "UTC", { month: "short", day: "numeric" }) : ""].filter(Boolean).join(" · ")}
                   </p>
                 )}
@@ -74,7 +74,7 @@ export function DriverChecks({ driverId, onboarding, checks, canEdit }: { driver
                       setNote("");
                     } else save(c.key, v);
                   }}
-                  className="h-8 rounded-full border border-line bg-white px-2.5 text-[12.5px]"
+                  className="h-8 rounded-full border border-line bg-white px-2.5 text-[12px]"
                 >
                   <option value="pending">Pending</option>
                   <option value="done">Done</option>
@@ -90,9 +90,9 @@ export function DriverChecks({ driverId, onboarding, checks, canEdit }: { driver
                   save(c.key, "attention", note.trim());
                 }}
               >
-                <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="What's missing?" className="h-8 min-w-0 flex-1 rounded-full border border-line bg-white px-3 text-[13px]" />
-                <button className="rounded-full bg-ink px-3 text-[12.5px] text-white">Save</button>
-                <button type="button" onClick={() => setNoteFor(null)} className="text-[12.5px] text-muted">
+                <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="What's missing?" className="h-8 min-w-0 flex-1 rounded-full border border-line bg-white px-3 text-[12px]" />
+                <button className="rounded-full bg-ink px-3 text-[12px] text-white">Save</button>
+                <button type="button" onClick={() => setNoteFor(null)} className="text-[12px] text-muted">
                   Cancel
                 </button>
               </form>

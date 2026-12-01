@@ -58,17 +58,17 @@ function RatesPicker({ shipmentId, canBuy, customsMissing }: { shipmentId: strin
   if (!rates) {
     return (
       <div>
-        <p className="text-[14px] text-muted">Compare live prices from your carriers, then buy a label.</p>
+        <p className="text-[13px] text-muted">Compare live prices from your carriers, then buy a label.</p>
         {customsMissing && <CustomsNeeded />}
         {error && (
-          <p className="mt-3 flex gap-2 rounded-xl bg-warn-bg px-3.5 py-2.5 text-[13.5px] text-warn">
+          <p className="mt-3 flex gap-2 rounded-xl bg-warn-bg px-3.5 py-2.5 text-[12.5px] text-warn">
             <TriangleAlert size={16} className="mt-0.5 shrink-0" /> {error}
           </p>
         )}
         <Button variant="primary" className="mt-4 w-full" onClick={load} disabled={pending || !canBuy}>
           <Tag size={16} /> {pending ? "Getting prices…" : "Get rates"}
         </Button>
-        {!canBuy && <p className="mt-2 text-[12.5px] text-muted">Read-only users can&apos;t buy labels.</p>}
+        {!canBuy && <p className="mt-2 text-[12px] text-muted">Read-only users can&apos;t buy labels.</p>}
       </div>
     );
   }
@@ -76,7 +76,7 @@ function RatesPicker({ shipmentId, canBuy, customsMissing }: { shipmentId: strin
   return (
     <div>
       {error && (
-        <p className="mb-3 flex gap-2 rounded-xl bg-bad-bg px-3.5 py-2.5 text-[13.5px] text-bad">
+        <p className="mb-3 flex gap-2 rounded-xl bg-bad-bg px-3.5 py-2.5 text-[12.5px] text-bad">
           <TriangleAlert size={16} className="mt-0.5 shrink-0" /> {error}
         </p>
       )}
@@ -97,23 +97,23 @@ function RatesPicker({ shipmentId, canBuy, customsMissing }: { shipmentId: strin
               >
                 <CarrierBadge carrier={q.carrier} />
                 <span className="min-w-0 flex-1 leading-tight">
-                  <span className="block truncate text-[14.5px] font-medium">{q.service}</span>
-                  <span className="block truncate text-[12.5px] text-muted">
+                  <span className="block truncate text-[13px] font-medium">{q.service}</span>
+                  <span className="block truncate text-[12px] text-muted">
                     {q.carrier_name}
                     {q.transit_days ? ` · ${q.transit_days} business day${q.transit_days === 1 ? "" : "s"}` : ""}
                   </span>
                 </span>
                 {q.test_carrier && <Pill tone="neutral">Test</Pill>}
-                <span className="num text-[15px] font-semibold">{money(q.amount, q.currency)}</span>
+                <span className="num text-[14px] font-semibold">{money(q.amount, q.currency)}</span>
               </button>
             </li>
           );
         })}
       </ul>
       {customsMissing && <CustomsNeeded />}
-      {rates.quotes.length === 0 && <p className="text-[14px] text-muted">No carrier returned a price.</p>}
+      {rates.quotes.length === 0 && <p className="text-[13px] text-muted">No carrier returned a price.</p>}
       {rates.failures.length > 0 && (
-        <ul className="mt-3 space-y-1 text-[12.5px] text-muted">
+        <ul className="mt-3 space-y-1 text-[12px] text-muted">
           {rates.failures.map((f) => (
             <li key={f.carrier_name}>
               <span className="font-medium text-ink-2">{f.carrier_name}</span>: {f.reason}
@@ -137,7 +137,7 @@ function CustomsNeeded() {
   return (
     <a
       href="#customs"
-      className="mt-3 flex gap-2 rounded-xl bg-warn-bg px-3.5 py-2.5 text-[13.5px] text-warn hover:underline"
+      className="mt-3 flex gap-2 rounded-xl bg-warn-bg px-3.5 py-2.5 text-[12.5px] text-warn hover:underline"
     >
       <FileText size={16} className="mt-0.5 shrink-0" />
       This shipment crosses a border. Add the customs declaration before buying a label.
@@ -171,7 +171,7 @@ export function LabelPanel({
   return (
     <section className="rounded-3xl bg-panel p-6">
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-[17px] font-medium">Shipping label</p>
+        <p className="text-[16px] font-medium">Shipping label</p>
         {active ? (
           <Pill tone="ok" icon={<Check size={13} />}>
             Active
@@ -188,9 +188,9 @@ export function LabelPanel({
           <div className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-card">
             <CarrierBadge carrier={shipment.carrier} />
             <div className="min-w-0 flex-1 leading-tight">
-              <p className="truncate text-[15px] font-medium">{shipment.service}</p>
+              <p className="truncate text-[14px] font-medium">{shipment.service}</p>
               <button
-                className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-[13px] text-muted hover:text-brand"
+                className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-[12px] text-muted hover:text-brand"
                 onClick={async () => {
                   await navigator.clipboard.writeText(shipment.tracking_number);
                   toast("Tracking number copied");
@@ -201,19 +201,19 @@ export function LabelPanel({
               </button>
             </div>
             {shipment.rate_amount != null && (
-              <span className="num text-[16px] font-semibold">{money(shipment.rate_amount, shipment.rate_currency)}</span>
+              <span className="num text-[15px] font-semibold">{money(shipment.rate_amount, shipment.rate_currency)}</span>
             )}
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {!isZpl && (
-              <a href={href} target="_blank" rel="noopener" className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-ink text-[13.5px] font-medium text-white hover:bg-ink-2">
+              <a href={href} target="_blank" rel="noopener" className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-ink text-[12.5px] font-medium text-white hover:bg-ink-2">
                 <Printer size={15} /> Print 4×6 PDF
               </a>
             )}
             <a
               href={`${href}?download=1`}
               className={clsx(
-                "inline-flex h-10 items-center justify-center gap-2 rounded-full border border-line-strong bg-white text-[13.5px] font-medium hover:bg-panel",
+                "inline-flex h-10 items-center justify-center gap-2 rounded-full border border-line-strong bg-white text-[12.5px] font-medium hover:bg-panel",
                 isZpl && "col-span-2",
               )}
             >
@@ -225,12 +225,12 @@ export function LabelPanel({
               href={`/api/invoices/${shipment.id}`}
               target="_blank"
               rel="noopener"
-              className="mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-line-strong bg-white text-[13.5px] font-medium hover:bg-panel"
+              className="mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-line-strong bg-white text-[12.5px] font-medium hover:bg-panel"
             >
               <FileText size={15} /> Commercial invoice (print 3 copies)
             </a>
           )}
-          <p className="mt-3 text-[12.5px] text-muted">
+          <p className="mt-3 text-[12px] text-muted">
             Created {fmtTime(shipment.label_created_at, tz)} ·{" "}
             {shipment.tracking_checked_at ? `tracking checked ${fmtTime(shipment.tracking_checked_at, tz)}` : "tracking not checked yet"}
           </p>
@@ -240,7 +240,7 @@ export function LabelPanel({
             </Button>
             {trackingLink && (
               <a
-                className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] text-muted hover:text-ink"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] text-muted hover:text-ink"
                 href={trackingLink.href}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -269,7 +269,7 @@ export function LabelPanel({
         <RatesPicker shipmentId={shipment.id} canBuy={canBuy} customsMissing={!!customs?.required && !customs.declared} />
       )}
       {!active && (
-        <p className="mt-4 text-[12.5px] text-muted">
+        <p className="mt-4 text-[12px] text-muted">
           Connect your own carrier accounts in{" "}
           <Link href="/settings/carriers" className="font-medium text-brand hover:underline">
             Settings → Carriers

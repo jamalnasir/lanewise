@@ -28,8 +28,8 @@ function toBase64(file: File): Promise<string> {
 function Stat({ label, value, tone }: { label: string; value: number; tone?: "warn" }) {
   return (
     <div className="flex-1 rounded-2xl bg-panel px-4 py-3">
-      <p className="text-[12.5px] text-muted">{label}</p>
-      <p className={clsx("num text-[24px] leading-tight", tone === "warn" && value > 0 && "text-warn")}>{value}</p>
+      <p className="text-[12px] text-muted">{label}</p>
+      <p className={clsx("num text-[22px] leading-tight", tone === "warn" && value > 0 && "text-warn")}>{value}</p>
     </div>
   );
 }
@@ -96,7 +96,7 @@ function ImportFlow({ onClose }: { onClose: () => void }) {
           <Stat label="Skipped" value={result.skipped.length} tone="warn" />
         </div>
         {result.skipped.length > 0 && (
-          <ul className="max-h-48 overflow-y-auto rounded-2xl bg-panel px-4 py-3 text-[13.5px]">
+          <ul className="max-h-48 overflow-y-auto rounded-2xl bg-panel px-4 py-3 text-[12.5px]">
             {result.skipped.map((s) => (
               <li key={s.row} className="py-1">
                 <span className="num font-medium">Row {s.row}</span> · {s.reason}
@@ -125,12 +125,12 @@ function ImportFlow({ onClose }: { onClose: () => void }) {
         >
           <FileUp size={26} className="text-muted" />
           <span className="font-medium">{pending ? "Reading…" : "Choose a CSV file"}</span>
-          <span className="text-[13px] text-muted">Up to 2 MB and 5,000 rows. Existing customers are matched by name and merged, never duplicated.</span>
+          <span className="text-[12px] text-muted">Up to 2 MB and 5,000 rows. Existing customers are matched by name and merged, never duplicated.</span>
           <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
         </label>
       ) : (
         <>
-          <p className="text-[14px] text-muted">
+          <p className="text-[13px] text-muted">
             <span className="font-medium text-ink">{file?.name}</span> · {preview.rows} rows. Check where each column goes.
           </p>
           <div className="flex gap-3">
@@ -139,14 +139,14 @@ function ImportFlow({ onClose }: { onClose: () => void }) {
             <Stat label="Needs fix (skipped)" value={preview.needs_fix} tone="warn" />
           </div>
           {preview.problems.length > 0 && (
-            <ul className="rounded-2xl bg-warn-bg px-4 py-3 text-[13px] text-warn">
+            <ul className="rounded-2xl bg-warn-bg px-4 py-3 text-[12px] text-warn">
               {preview.problems.map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
           )}
           <div className="max-h-[340px] overflow-y-auto rounded-2xl border border-line">
-            <table className="w-full text-left text-[14px]">
+            <table className="w-full text-left text-[13px]">
               <thead className="sticky top-0 bg-white">
                 <tr className="eyebrow">
                   <th className="px-4 py-3 font-medium">CSV column</th>
@@ -167,7 +167,7 @@ function ImportFlow({ onClose }: { onClose: () => void }) {
                         aria-label={`Import ${c.column} as`}
                         value={mapping[c.column] ?? "skip"}
                         onChange={(e) => remap(c.column, e.target.value as CustomerImportTarget)}
-                        className={clsx(inputClass, "h-10 text-[14px]")}
+                        className={clsx(inputClass, "h-10 text-[13px]")}
                       >
                         {IMPORT_TARGETS.map((t) => (
                           <option key={t.value} value={t.value}>

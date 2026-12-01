@@ -28,8 +28,8 @@ function DemoButton({ account }: { account: DemoAccounts["accounts"][number] }) 
     >
       <Avatar name={account.name} size={30} />
       <span className="min-w-0 leading-tight">
-        <span className="block text-[13.5px] font-medium">{mine ? "Signing in…" : roleLabel(account.role)}</span>
-        <span className="block truncate text-[12px] text-muted">{account.name}</span>
+        <span className="block text-[12.5px] font-medium">{mine ? "Signing in…" : roleLabel(account.role)}</span>
+        <span className="block truncate text-[11.5px] text-muted">{account.name}</span>
       </span>
     </button>
   );
@@ -38,7 +38,7 @@ function DemoButton({ account }: { account: DemoAccounts["accounts"][number] }) 
 function DemoSignIn({ demo, next, action, error }: { demo: DemoAccounts; next: string; action: (f: FormData) => void; error?: string }) {
   return (
     <section className="mt-8 rounded-2xl bg-panel p-4" aria-labelledby="demo-title">
-      <p id="demo-title" className="flex items-center gap-1.5 text-[13.5px] font-medium text-ink-2">
+      <p id="demo-title" className="flex items-center gap-1.5 text-[12.5px] font-medium text-ink-2">
         <Zap size={14} className="text-brand" /> Demo: sign in to {demo.company} as
       </p>
       {error && (
@@ -52,7 +52,7 @@ function DemoSignIn({ demo, next, action, error }: { demo: DemoAccounts; next: s
           <DemoButton key={a.email} account={a} />
         ))}
       </form>
-      <p className="mt-3 text-[12px] text-faint">Local development only. Each button is one role, no password needed.</p>
+      <p className="mt-3 text-[11.5px] text-faint">Local development only. Each button is one role, no password needed.</p>
     </section>
   );
 }
@@ -69,8 +69,8 @@ function CodeStep({ next, email, mfaToken, initialError }: { next: string; email
       <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand">
         <ShieldCheck size={22} />
       </span>
-      <h1 className="mt-5 text-[34px] leading-tight font-normal tracking-[-0.03em]">Two-step verification</h1>
-      <p className="mt-2 text-[15px] text-muted">
+      <h1 className="mt-5 text-[30px] leading-tight font-normal tracking-[-0.03em]">Two-step verification</h1>
+      <p className="mt-2 text-[14px] text-muted">
         Enter the code from your authenticator app for <span className="font-medium text-ink">{email}</span>.
       </p>
       <form action={action} className="mt-8 space-y-5">
@@ -81,10 +81,10 @@ function CodeStep({ next, email, mfaToken, initialError }: { next: string; email
         <CodeInput />
         <SubmitButton pendingText="Verifying…">Verify and sign in</SubmitButton>
       </form>
-      <p className="mt-6 text-[13.5px] text-muted">
+      <p className="mt-6 text-[12.5px] text-muted">
         Lost your phone? Use one of the recovery codes you saved when you turned on two-step verification.
       </p>
-      <Link href="/login" className="mt-6 inline-flex items-center gap-2 text-[14px] font-medium hover:underline">
+      <Link href="/login" className="mt-6 inline-flex items-center gap-2 text-[13px] font-medium hover:underline">
         <ArrowLeft size={16} /> Use a different account
       </Link>
     </>
@@ -112,8 +112,8 @@ function PasswordStep({
   }
   return (
     <>
-      <h1 className="text-[36px] leading-tight font-normal tracking-[-0.03em]">Welcome back</h1>
-      <p className="mt-2 text-[15px] text-muted">Sign in to your Lanewise workspace.</p>
+      <h1 className="text-[32px] leading-tight font-normal tracking-[-0.03em]">Welcome back</h1>
+      <p className="mt-2 text-[14px] text-muted">Sign in to your Lanewise workspace.</p>
 
       <form action={action} className="mt-8 space-y-5">
         {state.error ? <Notice tone="bad">{state.error}</Notice> : notice ? <Notice tone="ok">{notice}</Notice> : null}
@@ -132,7 +132,7 @@ function PasswordStep({
         <Field
           label="Password"
           aside={
-            <Link href="/forgot-password" className="text-[13px] font-medium text-brand hover:underline">
+            <Link href="/forgot-password" className="text-[12px] font-medium text-brand hover:underline">
               Forgot password?
             </Link>
           }
@@ -142,7 +142,7 @@ function PasswordStep({
         <SubmitButton pendingText="Signing in…">Sign in</SubmitButton>
       </form>
 
-      <p className="mt-6 text-center text-[14px] text-muted">
+      <p className="mt-6 text-center text-[13px] text-muted">
         New to Lanewise?{" "}
         <Link href="/signup" className="font-medium text-ink hover:underline">
           Create a workspace
@@ -152,7 +152,7 @@ function PasswordStep({
       {demo && <DemoSignIn demo={demo} next={next} action={demoAction} error={demoState.error} />}
 
       {showDemoHint && !demo && (
-        <p className="mt-8 rounded-xl bg-panel px-4 py-3 text-[12.5px] leading-relaxed text-muted">
+        <p className="mt-8 rounded-xl bg-panel px-4 py-3 text-[12px] leading-relaxed text-muted">
           <span className="font-medium text-ink-2">Local demo.</span> Run the seed script, then sign in as{" "}
           <span className="font-mono">demo@bayline.example.com</span>. The password is in{" "}
           <span className="font-mono">backend/app/scripts/seed.py</span>.

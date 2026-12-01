@@ -59,7 +59,7 @@ export function UploadButton({
           <form onSubmit={submit} className="space-y-4">
             {error && <Notice tone="bad">{error}</Notice>}
             <Field label="File (PDF or photo, up to 10 MB)">
-              <input name="file" type="file" required accept="application/pdf,image/jpeg,image/png,image/webp,image/heic" className="block w-full text-[14px]" />
+              <input name="file" type="file" required accept="application/pdf,image/jpeg,image/png,image/webp,image/heic" className="block w-full text-[13px]" />
             </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Type">
@@ -131,10 +131,10 @@ function RowActions({ d, canManage }: { d: DocumentItem; canManage: boolean }) {
 
 export function DocumentsTable({ items, canManage, compact }: { items: DocumentItem[]; canManage: boolean; compact?: boolean }) {
   const tz = useTimeZone();
-  if (items.length === 0) return <p className="rounded-2xl bg-panel px-5 py-8 text-center text-[14px] text-muted">No documents yet.</p>;
+  if (items.length === 0) return <p className="rounded-2xl bg-panel px-5 py-8 text-center text-[13px] text-muted">No documents yet.</p>;
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-card">
-      <table className="w-full text-left text-[14px]">
+      <table className="w-full text-left text-[13px]">
         <thead>
           <tr className="eyebrow border-b border-line">
             <th className="py-3 pl-4 font-medium">File</th>
@@ -157,7 +157,7 @@ export function DocumentsTable({ items, canManage, compact }: { items: DocumentI
                     {isImage ? <ImageIcon size={17} className="shrink-0 text-brand" /> : <FileText size={17} className="shrink-0 text-bad" />}
                     <span className="leading-tight">
                       <span className="block max-w-[280px] truncate font-medium">{d.filename}</span>
-                      <span className="text-[12px] text-muted">
+                      <span className="text-[11.5px] text-muted">
                         {d.size_bytes ? `${Math.max(1, Math.round(d.size_bytes / 1024))} KB` : "Generated"}
                         {d.expires_on && ` · expires ${fmtDateWith(d.expires_on, "UTC", { month: "short", day: "numeric", year: "numeric" })}`}
                       </span>
@@ -166,7 +166,7 @@ export function DocumentsTable({ items, canManage, compact }: { items: DocumentI
                 </td>
                 <td className="py-3 pr-3 text-ink-2">{DOC_KINDS[d.kind] ?? d.kind}</td>
                 {!compact && (
-                  <td className="py-3 pr-3 text-[13.5px]">
+                  <td className="py-3 pr-3 text-[12.5px]">
                     {d.shipment_number && (
                       <a href={`/shipments/${d.shipment_id}`} className="block font-mono text-brand hover:underline">
                         {d.shipment_number}
@@ -185,8 +185,8 @@ export function DocumentsTable({ items, canManage, compact }: { items: DocumentI
                     {!d.shipment_number && !d.driver_name && !d.vehicle_code && <span className="text-muted">—</span>}
                   </td>
                 )}
-                {!compact && <td className="py-3 pr-3 text-[13.5px] text-ink-2">{d.uploaded_by || "—"}</td>}
-                <td className="py-3 pr-3 text-[13.5px] text-muted">{fmtDateWith(d.created_at, tz, { month: "short", day: "numeric" })}</td>
+                {!compact && <td className="py-3 pr-3 text-[12.5px] text-ink-2">{d.uploaded_by || "—"}</td>}
+                <td className="py-3 pr-3 text-[12.5px] text-muted">{fmtDateWith(d.created_at, tz, { month: "short", day: "numeric" })}</td>
                 <td className="py-3 pr-3">
                   {d.expiring ? <Pill tone="warn">Expiring</Pill> : <Pill tone={st.tone}>{st.label}</Pill>}
                 </td>

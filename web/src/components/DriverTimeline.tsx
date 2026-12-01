@@ -57,7 +57,7 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
       key={b.shipment_id}
       href={`/shipments/${b.shipment_id}`}
       title={`${b.number} · ${b.customer} · ${b.lane} · ${b.status.replaceAll("_", " ")}${b.delay_minutes > 0 ? ` · +${b.delay_minutes} min` : ""}\n${clock(b.start)}–${clock(b.end)}`}
-      className={clsx("num absolute flex h-9 min-w-[6px] items-center overflow-hidden rounded-[10px] px-2.5 text-[13px] font-medium whitespace-nowrap hover:z-10 hover:ring-2 hover:ring-brand-200", TONE[b.tone])}
+      className={clsx("num absolute flex h-9 min-w-[6px] items-center overflow-hidden rounded-[10px] px-2.5 text-[12px] font-medium whitespace-nowrap hover:z-10 hover:ring-2 hover:ring-brand-200", TONE[b.tone])}
       style={{ left: left(b.start), width: width(b.start, b.end), top: lane * LANE }}
     >
       {b.number.replace(/^[A-Z]+-/, "")}
@@ -65,7 +65,7 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
   );
 
   if (rows.length === 0 && unassigned.length === 0) {
-    return <p className="rounded-2xl bg-white p-8 text-center text-[14px] text-muted">No drivers on the roster yet.</p>;
+    return <p className="rounded-2xl bg-white p-8 text-center text-[13px] text-muted">No drivers on the roster yet.</p>;
   }
 
   return (
@@ -76,14 +76,14 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
           {ticks.map((h, i) => (
             <span
               key={h}
-              className={clsx("num absolute text-[13px] text-muted", i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
+              className={clsx("num absolute text-[12px] text-muted", i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
               style={{ left: left(h) }}
             >
               {clock(h)}
             </span>
           ))}
           {now !== null && (
-            <span className="num absolute -top-1 z-20 -translate-x-1/2 rounded-full bg-brand px-2.5 py-1 text-[12.5px] font-semibold text-white" style={{ left: left(now) }}>
+            <span className="num absolute -top-1 z-20 -translate-x-1/2 rounded-full bg-brand px-2.5 py-1 text-[12px] font-semibold text-white" style={{ left: left(now) }}>
               {clock(now)}
             </span>
           )}
@@ -94,8 +94,8 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
         {unassigned.length > 0 && (
           <div className="grid grid-cols-[190px_1fr] items-center border-t border-line py-2.5">
             <div className="leading-tight">
-              <p className="text-[14.5px] font-medium">Unassigned</p>
-              <p className="text-[13px] text-warn">
+              <p className="text-[13px] font-medium">Unassigned</p>
+              <p className="text-[12px] text-warn">
                 {data.unassigned.length} load{data.unassigned.length === 1 ? "" : "s"} need a driver
               </p>
             </div>
@@ -123,8 +123,8 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
               <Link href={`/drivers/${row.driver_id}`} className="group flex min-w-0 items-center gap-3 pr-3">
                 <Avatar name={row.name} size={34} />
                 <span className="min-w-0 leading-tight">
-                  <span className="block truncate text-[14.5px] font-medium group-hover:text-brand">{row.name}</span>
-                  <span className={clsx("block truncate text-[13px]", row.status === "available" ? "text-ok" : row.late_minutes > 0 ? "text-bad" : "text-muted")}>
+                  <span className="block truncate text-[13px] font-medium group-hover:text-brand">{row.name}</span>
+                  <span className={clsx("block truncate text-[12px]", row.status === "available" ? "text-ok" : row.late_minutes > 0 ? "text-bad" : "text-muted")}>
                     {st?.label ?? row.status}
                     {row.vehicle ? ` · ${row.vehicle}` : ""}
                   </span>
@@ -139,7 +139,7 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
                       key={item.suggestion_id}
                       href="/agents"
                       title={item.title}
-                      className="absolute flex h-9 items-center gap-1.5 overflow-hidden rounded-[10px] border-[1.5px] border-dashed border-brand-200 bg-brand-50 px-2.5 text-[13px] font-medium whitespace-nowrap text-brand"
+                      className="absolute flex h-9 items-center gap-1.5 overflow-hidden rounded-[10px] border-[1.5px] border-dashed border-brand-200 bg-brand-50 px-2.5 text-[12px] font-medium whitespace-nowrap text-brand"
                       style={{ left: left(item.start), width: width(item.start, item.end), top: lane * LANE }}
                     >
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
@@ -148,22 +148,22 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
                   ),
                 )}
                 {last && visible(last) && last.end < END - 0.8 && (
-                  <span className="num pointer-events-none absolute top-1.5 rounded-full border border-bad/40 bg-bad-bg px-2 py-0.5 text-[12px] font-medium text-bad" style={{ left: `calc(${left(last.end)} + 6px)` }}>
+                  <span className="num pointer-events-none absolute top-1.5 rounded-full border border-bad/40 bg-bad-bg px-2 py-0.5 text-[11.5px] font-medium text-bad" style={{ left: `calc(${left(last.end)} + 6px)` }}>
                     +{last.delay_minutes}m
                   </span>
                 )}
                 {hidden > 0 && (
-                  <Link href={`/drivers/${row.driver_id}`} className="absolute right-0 bottom-0 rounded-full bg-panel px-2 py-0.5 text-[12px] text-muted hover:text-ink">
+                  <Link href={`/drivers/${row.driver_id}`} className="absolute right-0 bottom-0 rounded-full bg-panel px-2 py-0.5 text-[11.5px] text-muted hover:text-ink">
                     +{hidden} more
                   </Link>
                 )}
-                {placed.length === 0 && <span className="absolute inset-y-0 left-0 flex items-center text-[13px] text-faint">No loads today</span>}
+                {placed.length === 0 && <span className="absolute inset-y-0 left-0 flex items-center text-[12px] text-faint">No loads today</span>}
               </div>
             </div>
           );
         })}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12.5px] text-muted">
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-muted">
         {[
           ["bg-panel-2", "Delivered"],
           ["bg-brand", "On the road"],

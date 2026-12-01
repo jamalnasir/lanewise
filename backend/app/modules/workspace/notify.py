@@ -198,6 +198,25 @@ async def _prefs(
     return {p.user_id: p for p in rows}
 
 
+async def approval_routes(
+    session: AsyncSession, tenant_id: uuid.UUID, member_ids: set[str]
+) -> dict[str, set[str]]:
+    """agent -> the user ids who get its approval requests, for agents whose area has an
+    approver (or backup) who is still a member. Other agents notify as before."""
+    from app.modules.ai import policy
+    from app.modules.ai.models import AISettings
+
+    row = await session.scalar(select(AISettings).where(AISettings.tenant_id == tenant_id))
+    if row is None:
+        return {}
+    out = {}
+    for agent, area in policy.AREA_BY_AGENT.items():
+        ids = {x for x in policy.approver_ids(row, area) if x in member_ids}
+        if ids:
+            out[agent] = ids
+    return out
+
+
 def _link(path: str) -> str:
     return get_settings().web_base_url.rstrip("/") + path
 
@@ -216,12 +235,18 @@ async def deliver(
     prefs = await _prefs(session, tenant_id)
     sender = get_email_sender()
     sent = 0
-    for user_id, _name, email, role in await _members(control, tenant_id):
+    members = await _members(control, tenant_id)
+    routes = await approval_routes(session, tenant_id, {str(m[0]) for m in members})
+    for user_id, _name, email, role in members:
         pref = prefs.get(user_id)
         wanted = effective(pref, role)
         for event, (nid, subject, text, path) in items:
             if not wanted[nid]["email"]:
                 continue
+            if nid == "ai_approvals":
+                chosen = routes.get(str((event.payload or {}).get("agent", "")))
+                if chosen and str(user_id) not in chosen:
+                    continue  # the area has its own approver (and backup)
             if event.actor_id == str(user_id):
                 continue  # don't email people about what they just did
             hold = (

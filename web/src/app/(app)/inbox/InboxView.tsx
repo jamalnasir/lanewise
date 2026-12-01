@@ -84,7 +84,7 @@ export function InboxView(props: Props) {
 
   return (
     <>
-      <header className="flex items-center gap-3 pb-7">
+      <header className="flex items-center gap-3 pb-5">
         <div className="flex-1">
           <p className="eyebrow mb-2">Network / Communication</p>
           <h1 className="display">Inbox</h1>
@@ -110,7 +110,7 @@ export function InboxView(props: Props) {
         ) : (
           <section className="flex min-h-[760px] flex-col items-center justify-center rounded-3xl bg-panel p-10 text-center text-muted">
             <Mail size={28} className="mb-3 text-faint" />
-            <p className="text-[15px]">{q ? "No threads match your search." : "No conversations here yet."}</p>
+            <p className="text-[14px]">{q ? "No threads match your search." : "No conversations here yet."}</p>
             {canWrite && (
               <Button className="mt-4" size="sm" onClick={() => setDialog("new")}>
                 <Plus size={15} /> New message
@@ -148,7 +148,7 @@ function ThreadList({ tab, q, archived, items, total, counts, drafts, detail, se
   const shownDraft = drafts.find((d) => d.id === selectedDraft) ?? drafts[0];
   return (
     <section>
-      <div className="grid grid-cols-4 rounded-full bg-panel p-1 text-[13.5px]">
+      <div className="grid grid-cols-4 rounded-full bg-panel p-1 text-[12.5px]">
         {INBOX_TABS.map((t) => (
           <Link
             key={t.id}
@@ -174,7 +174,7 @@ function ThreadList({ tab, q, archived, items, total, counts, drafts, detail, se
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search names, subjects, messages"
-              className="min-w-0 flex-1 bg-transparent text-[14.5px] outline-none placeholder:text-faint"
+              className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint"
               aria-label="Search conversations"
             />
             {q && (
@@ -185,7 +185,7 @@ function ThreadList({ tab, q, archived, items, total, counts, drafts, detail, se
           </label>
           <Link
             href={inboxHref({ tab, q, archived: archived ? null : "1" })}
-            className="flex h-11 items-center gap-1.5 rounded-full px-3 text-[13px] text-muted hover:bg-panel hover:text-ink"
+            className="flex h-11 items-center gap-1.5 rounded-full px-3 text-[12px] text-muted hover:bg-panel hover:text-ink"
             title={archived ? "Show open threads" : "Show archived threads"}
           >
             {archived ? <ArchiveRestore size={15} /> : <Archive size={15} />} {archived ? "Open" : "Archived"}
@@ -208,19 +208,19 @@ function ThreadList({ tab, q, archived, items, total, counts, drafts, detail, se
                 <div className="min-w-0 flex-1">
                   <div className="flex justify-between gap-2">
                     <p className="truncate font-medium">{d.contact_name || d.to}</p>
-                    <span className="num shrink-0 text-[13px] text-muted">{listTime(d.created_at, tz)}</span>
+                    <span className="num shrink-0 text-[12px] text-muted">{listTime(d.created_at, tz)}</span>
                   </div>
-                  <p className="truncate text-[13.5px] text-brand">
+                  <p className="truncate text-[12.5px] text-brand">
                     {d.customer_name}
                     {d.shipment_number && ` · ${d.shipment_number}`}
                   </p>
-                  <p className="mt-0.5 line-clamp-2 text-[13.5px] leading-snug text-brand">AI draft waiting for approval: {d.body}</p>
+                  <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-brand">AI draft waiting for approval: {d.body}</p>
                 </div>
               </Link>
             </li>
           ))}
           {drafts.length === 0 && (
-            <li className="rounded-2xl bg-panel p-6 text-center text-[14px] text-muted">
+            <li className="rounded-2xl bg-panel p-6 text-center text-[13px] text-muted">
               No drafts waiting. The customer agent drafts an email when a load runs 30+ minutes late or a delivery fails.
             </li>
           )}
@@ -244,23 +244,23 @@ function ThreadList({ tab, q, archived, items, total, counts, drafts, detail, se
                   <div className="min-w-0 flex-1">
                     <div className="flex justify-between gap-2">
                       <p className={clsx("truncate", t.unread ? "font-semibold" : "font-medium")}>{t.name}</p>
-                      <span className={clsx("num shrink-0 text-[13px]", t.unread ? "font-medium text-brand" : "text-muted")}>
+                      <span className={clsx("num shrink-0 text-[12px]", t.unread ? "font-medium text-brand" : "text-muted")}>
                         {listTime(t.last_message_at, tz)}
                       </span>
                     </div>
-                    <p className="truncate text-[13.5px] text-brand">{threadContext(t)}</p>
-                    <p className={clsx("mt-0.5 line-clamp-2 text-[13.5px] leading-snug", t.unread ? "text-ink" : "text-ink-2")}>{t.last_preview}</p>
+                    <p className="truncate text-[12.5px] text-brand">{threadContext(t)}</p>
+                    <p className={clsx("mt-0.5 line-clamp-2 text-[12.5px] leading-snug", t.unread ? "text-ink" : "text-ink-2")}>{t.last_preview}</p>
                   </div>
                 </Link>
               </li>
             ))}
             {items.length === 0 && (
-              <li className="rounded-2xl bg-panel p-6 text-center text-[14px] text-muted">
+              <li className="rounded-2xl bg-panel p-6 text-center text-[13px] text-muted">
                 {q ? `Nothing matches “${q}”.` : archived ? "No archived threads." : "No threads yet."}
               </li>
             )}
           </ul>
-          {total > items.length && <p className="mt-3 text-center text-[13px] text-muted">Showing the {items.length} most recent of {total}.</p>}
+          {total > items.length && <p className="mt-3 text-center text-[12px] text-muted">Showing the {items.length} most recent of {total}.</p>}
         </>
       )}
     </section>
@@ -332,8 +332,8 @@ function ThreadPane({
       <div className="flex items-center gap-3 border-b border-line px-6 py-4">
         <Avatar name={c.name} size={44} />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-[16px] font-medium">{c.name}</p>
-          <p className="truncate text-[13.5px] text-muted">
+          <p className="truncate text-[15px] font-medium">{c.name}</p>
+          <p className="truncate text-[12.5px] text-muted">
             {[c.role, c.company, CHANNEL[c.channel]].filter(Boolean).join(" · ")}
             {c.status === "archived" && " · Archived"}
           </p>
@@ -341,7 +341,7 @@ function ThreadPane({
         {detail.shipment && (
           <Link
             href={`/shipments/${detail.shipment.id}`}
-            className="flex items-center gap-2 rounded-full bg-white px-3.5 py-2 font-mono text-[13.5px] shadow-card hover:ring-2 hover:ring-brand-200"
+            className="flex items-center gap-2 rounded-full bg-white px-3.5 py-2 font-mono text-[12.5px] shadow-card hover:ring-2 hover:ring-brand-200"
           >
             <Package size={15} /> {detail.shipment.number}
           </Link>
@@ -369,7 +369,7 @@ function ThreadPane({
           {menu && (
             <>
               <button className="fixed inset-0 z-10 cursor-default" aria-label="Close menu" onClick={() => setMenu(false)} />
-              <div className="absolute right-0 z-20 mt-2 w-56 rounded-2xl bg-white p-1.5 text-[14px] shadow-pop">
+              <div className="absolute right-0 z-20 mt-2 w-56 rounded-2xl bg-white p-1.5 text-[13px] shadow-pop">
                 {c.customer_id && (
                   <MenuLink href={`/customers/${c.customer_id}`} icon={<Building2 size={16} />}>
                     Open account
@@ -408,7 +408,7 @@ function ThreadPane({
       </div>
 
       <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
-        {c.subject && <p className="text-center text-[13.5px] font-medium text-ink-2">{c.subject}</p>}
+        {c.subject && <p className="text-center text-[12.5px] font-medium text-ink-2">{c.subject}</p>}
         {groups.map((g) => (
           <div key={g.day} className="space-y-5">
             <p className="eyebrow text-center">{g.day}</p>
@@ -449,17 +449,17 @@ function attribution(m: InboxMessage, me: string) {
 function MessageRow({ m, name, me, tz }: { m: InboxMessage; name: string; me: string; tz: string }) {
   if (m.direction === "event")
     return (
-      <p className="mx-auto flex w-fit items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-[13.5px] text-brand">
+      <p className="mx-auto flex w-fit items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-[12.5px] text-brand">
         <AgentOrb size={20} /> {m.body} · {fmtTime(m.sent_at, tz)}
       </p>
     );
   if (m.direction === "note")
     return (
       <div className="mx-auto max-w-[86%] rounded-2xl border border-dashed border-[#e9c46a] bg-[#fff8e1] px-4 py-3">
-        <p className="mb-1 flex items-center gap-1.5 text-[12.5px] font-medium text-warn">
+        <p className="mb-1 flex items-center gap-1.5 text-[12px] font-medium text-warn">
           <StickyNote size={14} /> Internal note · {attribution(m, me)} · {fmtTime(m.sent_at, tz)}
         </p>
-        <p className="whitespace-pre-line text-[14.5px] leading-snug text-ink-2">{m.body}</p>
+        <p className="whitespace-pre-line text-[13px] leading-snug text-ink-2">{m.body}</p>
       </div>
     );
   if (m.direction === "in")
@@ -467,8 +467,8 @@ function MessageRow({ m, name, me, tz }: { m: InboxMessage; name: string; me: st
       <div className="flex max-w-[78%] gap-3">
         <Avatar name={m.author_name || name} size={34} className="mt-auto" />
         <div>
-          <p className="whitespace-pre-line rounded-2xl rounded-bl-md bg-white px-4 py-3 text-[15px] leading-snug shadow-card">{m.body}</p>
-          <p className="num mt-1 text-[12.5px] text-muted">
+          <p className="whitespace-pre-line rounded-2xl rounded-bl-md bg-white px-4 py-3 text-[14px] leading-snug shadow-card">{m.body}</p>
+          <p className="num mt-1 text-[12px] text-muted">
             {m.author_name || name} · {fmtTime(m.sent_at, tz)}
           </p>
         </div>
@@ -478,17 +478,17 @@ function MessageRow({ m, name, me, tz }: { m: InboxMessage; name: string; me: st
     <div className="ml-auto max-w-[78%] text-right">
       <p
         className={clsx(
-          "whitespace-pre-line rounded-2xl rounded-br-md px-4 py-3 text-left text-[15px] leading-snug",
+          "whitespace-pre-line rounded-2xl rounded-br-md px-4 py-3 text-left text-[14px] leading-snug",
           m.status === "failed" ? "bg-bad-bg text-ink" : "bg-ink text-white",
         )}
       >
         {m.body}
       </p>
-      <p className="mt-1 flex items-center justify-end gap-1.5 text-[12.5px] text-muted">
+      <p className="mt-1 flex items-center justify-end gap-1.5 text-[12px] text-muted">
         {m.author_kind === "agent" && <AgentOrb size={16} />}
         {attribution(m, me)} · {m.channel === "email" ? "emailed" : "sent"} {fmtTime(m.sent_at, tz)}
       </p>
-      {m.status === "failed" && <p className="mt-0.5 text-[12.5px] text-bad">Not sent: {m.error || "the email failed"}</p>}
+      {m.status === "failed" && <p className="mt-0.5 text-[12px] text-bad">Not sent: {m.error || "the email failed"}</p>}
     </div>
   );
 }
@@ -562,7 +562,7 @@ function Composer({
 
   return (
     <div className={clsx("m-4 rounded-2xl p-4 shadow-card", mode === "note" ? "bg-[#fffbeb]" : "bg-white")}>
-      <div className="flex items-center justify-between gap-3 text-[13.5px]">
+      <div className="flex items-center justify-between gap-3 text-[12.5px]">
         <div className="flex rounded-full bg-panel p-0.5">
           {!internal && (
             <button onClick={() => setMode("reply")} className={clsx("rounded-full px-3 py-1", mode === "reply" ? "bg-white font-medium shadow-card" : "text-muted")}>
@@ -593,10 +593,10 @@ function Composer({
         onChange={(e) => setText(e.target.value)}
         placeholder={mode === "note" ? "Write a note for the team…" : "Write a reply, pick a template, or draft one with AI…"}
         rows={4}
-        className="mt-3 w-full resize-y rounded-xl bg-panel px-3.5 py-3 text-[15px] outline-none focus:ring-2 focus:ring-brand-200"
+        className="mt-3 w-full resize-y rounded-xl bg-panel px-3.5 py-3 text-[14px] outline-none focus:ring-2 focus:ring-brand-200"
       />
       {engine && (
-        <p className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-brand">
+        <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-brand">
           <Sparkles size={13} /> {engine}. Review before sending.
         </p>
       )}
@@ -607,7 +607,7 @@ function Composer({
               value=""
               onChange={(e) => insertTemplate(e.target.value)}
               disabled={pending || templates.length === 0}
-              className="h-9 rounded-full border border-line-strong bg-white px-3 text-[13.5px]"
+              className="h-9 rounded-full border border-line-strong bg-white px-3 text-[12.5px]"
               aria-label="Insert a template"
             >
               <option value="">{templates.length ? "Template…" : "No templates"}</option>
@@ -620,7 +620,7 @@ function Composer({
             {tones ? (
               <span className="flex items-center gap-1 rounded-full bg-brand-50 p-0.5">
                 {TONES.map((t) => (
-                  <button key={t.id} onClick={() => draft(t.id)} disabled={pending} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-brand hover:bg-white">
+                  <button key={t.id} onClick={() => draft(t.id)} disabled={pending} className="rounded-full px-3 py-1.5 text-[12px] font-medium text-brand hover:bg-white">
                     {t.label}
                   </button>
                 ))}
@@ -698,15 +698,15 @@ function ContextAside({ detail, onSuggest }: { detail: ConversationDetail; onSug
           <Eyebrow className="mb-2.5">Shipment</Eyebrow>
           <Link href={`/shipments/${s.id}`} className="block rounded-3xl bg-panel p-5 hover:bg-panel-2">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[14px] font-medium">{s.number}</span>
+              <span className="font-mono text-[13px] font-medium">{s.number}</span>
               <StatusPill {...s} />
             </div>
             <div className="mt-3 flex items-center gap-2.5">
               <CompanyMark name={s.customer_name} size={30} />
               <span className="font-medium">{s.customer_name}</span>
-              <span className="text-[13.5px] text-muted">· {s.pallets} pallets</span>
+              <span className="text-[12.5px] text-muted">· {s.pallets} pallets</span>
             </div>
-            <div className="mt-3 space-y-2 rounded-2xl bg-white p-4 text-[14.5px]">
+            <div className="mt-3 space-y-2 rounded-2xl bg-white p-4 text-[13px]">
               <p className="flex justify-between">
                 {s.origin_city}, {s.origin_region}
                 <span className="num text-muted">{fmtTime(s.pickup_window_start, tz)}</span>
@@ -717,7 +717,7 @@ function ContextAside({ detail, onSuggest }: { detail: ConversationDetail; onSug
               </p>
             </div>
             <div className="mt-3 flex items-center justify-between">
-              <span className="flex items-center gap-2 text-[14px]">
+              <span className="flex items-center gap-2 text-[13px]">
                 <Avatar name={s.driver_name || "Unassigned"} size={26} /> {s.driver_name || "Unassigned"}
               </span>
               <RiskMeter level={s.risk_level} />
@@ -729,7 +729,7 @@ function ContextAside({ detail, onSuggest }: { detail: ConversationDetail; onSug
       {customer && (
         <section>
           <Eyebrow className="mb-2.5">Customer</Eyebrow>
-          <div className="rounded-3xl bg-panel px-5 py-2 text-[14.5px]">
+          <div className="rounded-3xl bg-panel px-5 py-2 text-[13px]">
             {[
               ["Account", `${customer.name} · ${TIER[customer.tier] ?? customer.tier}`],
               ["Prefers", customer.contact_preference || "—"],
@@ -750,15 +750,15 @@ function ContextAside({ detail, onSuggest }: { detail: ConversationDetail; onSug
       {person && (
         <section>
           <Eyebrow className="mb-2.5">{driver && !contact ? "Driver" : "Contact"}</Eyebrow>
-          <div className="rounded-3xl bg-panel p-5 text-[14.5px]">
+          <div className="rounded-3xl bg-panel p-5 text-[13px]">
             <div className="flex items-center gap-3">
               <Avatar name={person.name} size={38} />
               <div className="min-w-0 leading-tight">
                 <p className="truncate font-medium">{person.name}</p>
-                <p className="truncate text-[13px] text-muted">{contact ? contact.title || "Contact" : `${driver!.code}${driver!.home_base ? ` · ${driver!.home_base}` : ""}`}</p>
+                <p className="truncate text-[12px] text-muted">{contact ? contact.title || "Contact" : `${driver!.code}${driver!.home_base ? ` · ${driver!.home_base}` : ""}`}</p>
               </div>
             </div>
-            <div className="mt-3 space-y-1.5 text-[14px]">
+            <div className="mt-3 space-y-1.5 text-[13px]">
               {person.email ? (
                 <p className="flex items-center gap-2 truncate">
                   <Mail size={14} className="text-muted" /> {person.email}
@@ -785,7 +785,7 @@ function ContextAside({ detail, onSuggest }: { detail: ConversationDetail; onSug
                 key={x.label}
                 onClick={() => onSuggest(x.text)}
                 title={x.text}
-                className="flex w-full items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-left text-[14.5px] font-medium hover:border-brand-200 hover:bg-brand-50"
+                className="flex w-full items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-left text-[13px] font-medium hover:border-brand-200 hover:bg-brand-50"
               >
                 <span className="text-brand">{x.icon}</span> {x.label}
               </button>
@@ -805,7 +805,7 @@ function DraftPane({ drafts, selected, canWrite }: { drafts: AIDraft[]; selected
     return (
       <section className="flex min-h-[760px] flex-col items-center justify-center rounded-3xl bg-panel p-10 text-center text-muted">
         <AgentOrb size={40} />
-        <p className="mt-3 text-[15px]">No AI drafts are waiting for approval.</p>
+        <p className="mt-3 text-[14px]">No AI drafts are waiting for approval.</p>
       </section>
     );
   return <DraftEditor key={d.id} d={d} canWrite={canWrite} />;
@@ -838,49 +838,49 @@ function DraftEditor({ d, canWrite }: { d: AIDraft; canWrite: boolean }) {
       <div className="flex items-center gap-3 border-b border-line px-6 py-4">
         <Avatar name={d.contact_name || d.to} size={44} />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-[16px] font-medium">{d.contact_name || d.to}</p>
-          <p className="truncate text-[13.5px] text-muted">{[d.customer_name, "Email", d.to].filter(Boolean).join(" · ")}</p>
+          <p className="truncate text-[15px] font-medium">{d.contact_name || d.to}</p>
+          <p className="truncate text-[12.5px] text-muted">{[d.customer_name, "Email", d.to].filter(Boolean).join(" · ")}</p>
         </div>
         {d.shipment_id && (
           <Link
             href={`/shipments/${d.shipment_id}`}
-            className="flex items-center gap-2 rounded-full bg-white px-3.5 py-2 font-mono text-[13.5px] shadow-card hover:ring-2 hover:ring-brand-200"
+            className="flex items-center gap-2 rounded-full bg-white px-3.5 py-2 font-mono text-[12.5px] shadow-card hover:ring-2 hover:ring-brand-200"
           >
             <Package size={15} /> {d.shipment_number}
           </Link>
         )}
       </div>
       <div className="flex-1 space-y-4 px-6 py-6">
-        <p className="mx-auto flex w-fit items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-[13.5px] text-brand">
+        <p className="mx-auto flex w-fit items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-[12.5px] text-brand">
           <AgentOrb size={20} /> Customer agent drafted this · {d.impact}
         </p>
         <label className="block">
-          <span className="mb-1.5 block text-[13px] font-medium text-ink-2">Subject</span>
+          <span className="mb-1.5 block text-[12px] font-medium text-ink-2">Subject</span>
           <input
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             disabled={!canWrite}
-            className="h-11 w-full rounded-xl bg-white px-3.5 text-[15px] shadow-card outline-none focus:ring-2 focus:ring-brand-200"
+            className="h-11 w-full rounded-xl bg-white px-3.5 text-[14px] shadow-card outline-none focus:ring-2 focus:ring-brand-200"
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-[13px] font-medium text-ink-2">Message</span>
+          <span className="mb-1.5 block text-[12px] font-medium text-ink-2">Message</span>
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
             disabled={!canWrite}
             rows={12}
-            className="w-full resize-y rounded-xl bg-white px-3.5 py-3 text-[15px] leading-snug shadow-card outline-none focus:ring-2 focus:ring-brand-200"
+            className="w-full resize-y rounded-xl bg-white px-3.5 py-3 text-[14px] leading-snug shadow-card outline-none focus:ring-2 focus:ring-brand-200"
           />
         </label>
-        <p className="flex items-center gap-1.5 text-[12.5px] text-brand">
+        <p className="flex items-center gap-1.5 text-[12px] text-brand">
           <Sparkles size={13} /> {engineLabel(d.engine, d.model)}
           {d.note && <span className="text-muted">· {d.note}</span>}
         </p>
       </div>
       {canWrite && (
         <div className="m-4 flex items-center gap-2 rounded-2xl bg-white p-4 shadow-card">
-          <span className="text-[13px] text-muted">{edited ? "Your edits will be sent." : "Nothing is sent until you approve."}</span>
+          <span className="text-[12px] text-muted">{edited ? "Your edits will be sent." : "Nothing is sent until you approve."}</span>
           <Button size="sm" variant="ghost" className="ml-auto" onClick={dismiss} disabled={pending}>
             Dismiss
           </Button>
@@ -901,7 +901,7 @@ function DraftAside({ drafts, selected }: { drafts: AIDraft[]; selected: string 
     <aside className="space-y-5">
       <section>
         <Eyebrow className="mb-2.5">Why this draft</Eyebrow>
-        <div className="rounded-3xl bg-panel px-5 py-2 text-[14.5px]">
+        <div className="rounded-3xl bg-panel px-5 py-2 text-[13px]">
           {[
             ["Situation", d.impact],
             ["Customer", d.customer_name || "—"],
@@ -928,7 +928,7 @@ function DraftAside({ drafts, selected }: { drafts: AIDraft[]; selected: string 
           </Link>
         )}
       </div>
-      <p className="text-[13px] leading-relaxed text-muted">
+      <p className="text-[12px] leading-relaxed text-muted">
         Approving sends the email from your company&apos;s customer sender and logs it in {d.contact_name || "the contact"}&apos;s thread as
         “Customer agent · approved by you”.
       </p>

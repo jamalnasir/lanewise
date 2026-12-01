@@ -118,7 +118,7 @@ export function SitesManager({ customerId, sites, canEdit }: { customerId: strin
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-[18px] font-medium">Addresses</p>
+        <p className="text-[16px] font-medium">Addresses</p>
         {canEdit && (
           <Button size="sm" onClick={() => setEditing("new")}>
             <Plus size={15} /> Add location
@@ -133,7 +133,7 @@ export function SitesManager({ customerId, sites, canEdit }: { customerId: strin
               <MapPin size={18} className="mt-0.5 text-muted" />
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{s.name}</p>
-                <p className="text-[13.5px] text-muted">
+                <p className="text-[12.5px] text-muted">
                   {[s.line1, [s.city, s.region].filter(Boolean).join(", "), s.postal_code].filter(Boolean).join(" · ") || "No address"}
                 </p>
               </div>
@@ -154,7 +154,7 @@ export function SitesManager({ customerId, sites, canEdit }: { customerId: strin
                 </span>
               )}
             </div>
-            <dl className="mt-3 space-y-1.5 text-[13.5px]">
+            <dl className="mt-3 space-y-1.5 text-[12.5px]">
               <div className="flex gap-3">
                 <dt className="w-32 shrink-0 text-muted">Receiving hours</dt>
                 <dd>{s.receiving_hours || "—"}</dd>
@@ -167,7 +167,7 @@ export function SitesManager({ customerId, sites, canEdit }: { customerId: strin
           </div>
         ))}
       </div>
-      {sites.length === 0 && <p className="rounded-3xl bg-panel p-8 text-center text-[14px] text-muted">No locations yet.</p>}
+      {sites.length === 0 && <p className="rounded-3xl bg-panel p-8 text-center text-[13px] text-muted">No locations yet.</p>}
       {editing && <SiteDialog customerId={customerId} site={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     </div>
   );
@@ -252,7 +252,7 @@ export function ContractsManager({
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-[18px] font-medium">Contracts</p>
+        <p className="text-[16px] font-medium">Contracts</p>
         {canEdit && (
           <Button size="sm" onClick={() => setEditing("new")}>
             <Plus size={15} /> Add contract
@@ -266,7 +266,7 @@ export function ContractsManager({
             <FileText size={18} className="text-muted" />
             <div className="min-w-0 flex-1 leading-tight">
               <p className="font-medium">{k.name}</p>
-              <p className="text-[13.5px] text-muted">
+              <p className="text-[12.5px] text-muted">
                 {k.starts_on ? `Started ${calendarDate(k.starts_on)}` : "No start date"}
                 {k.renews_on ? ` · Renews ${calendarDate(k.renews_on)}` : ""}
                 {k.document_id ? (
@@ -278,7 +278,7 @@ export function ContractsManager({
                   </>
                 ) : null}
               </p>
-              {k.notes && <p className="mt-1 text-[13.5px] whitespace-pre-line">{k.notes}</p>}
+              {k.notes && <p className="mt-1 text-[12.5px] whitespace-pre-line">{k.notes}</p>}
             </div>
             <RenewBadge days={k.renews_in_days} />
             {canEdit && (
@@ -299,7 +299,7 @@ export function ContractsManager({
             )}
           </li>
         ))}
-        {contracts.length === 0 && <li className="py-8 text-center text-[14px] text-muted">No contracts yet.</li>}
+        {contracts.length === 0 && <li className="py-8 text-center text-[13px] text-muted">No contracts yet.</li>}
       </ul>
       {editing && <ContractDialog customerId={customerId} contract={editing === "new" ? null : editing} docs={docs} onClose={() => setEditing(null)} />}
     </div>
@@ -327,7 +327,7 @@ export function TestReportButton({ customerId }: { customerId: string }) {
       >
         <Send size={14} /> {pending ? "Sending…" : "Send a test report now"}
       </Button>
-      {error && <p className="mt-2 text-[13px] text-bad">{error}</p>}
+      {error && <p className="mt-2 text-[12px] text-bad">{error}</p>}
     </div>
   );
 }

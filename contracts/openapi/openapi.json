@@ -7568,6 +7568,77 @@
         ]
       }
     },
+    "/v1/ai/policy": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Get Policy",
+        "description": "Autonomy levels, the workspace maximum per capability, approvers and policies.",
+        "operationId": "get_policy_v1_ai_policy_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Put Policy",
+        "operationId": "put_policy_v1_ai_policy_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/agents": {
       "get": {
         "tags": [
@@ -7645,6 +7716,18 @@
             }
           },
           {
+            "name": "actionable",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only ones with an action to approve",
+              "default": false,
+              "title": "Actionable"
+            },
+            "description": "Only ones with an action to approve"
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -7687,7 +7770,7 @@
           "ai"
         ],
         "summary": "Run Agents",
-        "description": "Runs the enabled agents now (the worker also runs them every 15 minutes).",
+        "description": "Runs the enabled agents now (the worker also runs them every 15 minutes). Refused while\nthe workspace has paused its agents.",
         "operationId": "run_agents_v1_agents_run_post",
         "security": [
           {
@@ -7814,6 +7897,7 @@
           "ai"
         ],
         "summary": "Dismiss Suggestion",
+        "description": "Dismisses it. The reason is required when the workspace policy asks for one.",
         "operationId": "dismiss_suggestion_v1_agents_suggestions__suggestion_id__dismiss_post",
         "security": [
           {
@@ -7832,6 +7916,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DismissIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -7839,6 +7940,604 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SuggestionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents/pause": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Pause Agents",
+        "description": "The master switch: while paused, no agent runs (automatically or with Run now).",
+        "operationId": "pause_agents_v1_agents_pause_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PauseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PauseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/agents/overview": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Agents Overview",
+        "description": "The /agents page: what the agents did today, decisions over 30 days, policy and cards.",
+        "operationId": "agents_overview_v1_agents_overview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "UTC",
+              "title": "Tz"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents/suggestions/approve-all": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Approve All",
+        "description": "Approves each suggestion in turn, as written. One failing doesn't stop the others.",
+        "operationId": "approve_all_v1_agents_suggestions_approve_all_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkApproveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkApproveOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/agents/activity": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Agent Activity",
+        "description": "Every suggestion the agents made and what happened to it. `days=1` is today in `tz`.",
+        "operationId": "agent_activity_v1_agents_activity_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "description": "1 = today in `tz`",
+              "default": 7,
+              "title": "Days"
+            },
+            "description": "1 = today in `tz`"
+          },
+          {
+            "name": "agent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "dispatch",
+                    "customer",
+                    "fleet",
+                    "briefing"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent"
+            }
+          },
+          {
+            "name": "decision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "automatic",
+                    "approved",
+                    "dismissed",
+                    "waiting",
+                    "expired",
+                    "failed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Decision"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "Searches the title and reference",
+              "default": "",
+              "title": "Q"
+            },
+            "description": "Searches the title and reference"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "UTC",
+              "title": "Tz"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents/activity/export": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Agent Activity Export",
+        "operationId": "agent_activity_export_v1_agents_activity_export_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "agent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "dispatch",
+                    "customer",
+                    "fleet",
+                    "briefing"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent"
+            }
+          },
+          {
+            "name": "decision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "automatic",
+                    "approved",
+                    "dismissed",
+                    "waiting",
+                    "expired",
+                    "failed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Decision"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "UTC",
+              "title": "Tz"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents/{agent}": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Agent Detail",
+        "description": "One agent: today's numbers, capabilities and levels, 30 days of actions, guardrails.",
+        "operationId": "agent_detail_v1_agents__agent__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "dispatch",
+                "customer",
+                "fleet",
+                "briefing"
+              ],
+              "type": "string",
+              "title": "Agent"
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "UTC",
+              "title": "Tz"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Put Agent",
+        "description": "Turns the agent on or off and sets its levels (at most the workspace maximum; leave a\ncapability out to follow the workspace default) and guardrails.",
+        "operationId": "put_agent_v1_agents__agent__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "dispatch",
+                "customer",
+                "fleet",
+                "briefing"
+              ],
+              "type": "string",
+              "title": "Agent"
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "UTC",
+              "title": "Tz"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSettingsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents/{agent}/test-run": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Test Run Agent",
+        "description": "What the agent would suggest right now, with today's levels and guardrails. Nothing is\nsaved or sent, and the LLM isn't called: the text is the rules engine's.",
+        "operationId": "test_run_agent_v1_agents__agent__test_run_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "dispatch",
+                "customer",
+                "fleet",
+                "briefing"
+              ],
+              "type": "string",
+              "title": "Agent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DryRunOut"
                 }
               }
             }
@@ -8956,6 +9655,182 @@
         ],
         "title": "AcceptInviteIn"
       },
+      "ActivityCounts": {
+        "properties": {
+          "all": {
+            "type": "integer",
+            "title": "All",
+            "default": 0
+          },
+          "automatic": {
+            "type": "integer",
+            "title": "Automatic",
+            "default": 0
+          },
+          "approved": {
+            "type": "integer",
+            "title": "Approved",
+            "default": 0
+          },
+          "dismissed": {
+            "type": "integer",
+            "title": "Dismissed",
+            "default": 0
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting",
+            "default": 0
+          },
+          "expired": {
+            "type": "integer",
+            "title": "Expired",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "ActivityCounts"
+      },
+      "ActivityItemOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "agent_label": {
+            "type": "string",
+            "title": "Agent Label"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SuggestionStatus"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "approved",
+              "dismissed",
+              "waiting",
+              "expired",
+              "failed"
+            ],
+            "title": "Decision"
+          },
+          "decision_text": {
+            "type": "string",
+            "title": "Decision Text"
+          },
+          "resolved_by": {
+            "type": "string",
+            "title": "Resolved By"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "dismiss_reason": {
+            "type": "string",
+            "title": "Dismiss Reason"
+          },
+          "waiting_for": {
+            "type": "string",
+            "title": "Waiting For"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "agent",
+          "agent_label",
+          "kind",
+          "title",
+          "body",
+          "ref",
+          "href",
+          "level",
+          "status",
+          "decision",
+          "decision_text",
+          "resolved_by",
+          "resolved_at",
+          "dismiss_reason",
+          "waiting_for"
+        ],
+        "title": "ActivityItemOut"
+      },
+      "ActivityOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ActivityCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "counts"
+        ],
+        "title": "ActivityOut"
+      },
       "AddressIn": {
         "properties": {
           "city": {
@@ -8983,6 +9858,208 @@
           "postal_code"
         ],
         "title": "AddressIn"
+      },
+      "AgentCardOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "paused",
+              "needs_you",
+              "active",
+              "idle"
+            ],
+            "title": "Status"
+          },
+          "needs_you": {
+            "type": "integer",
+            "title": "Needs You"
+          },
+          "stats": {
+            "items": {
+              "$ref": "#/components/schemas/StatOut"
+            },
+            "type": "array",
+            "title": "Stats"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LatestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_level": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "draft",
+              "approve_first",
+              "autonomous"
+            ],
+            "title": "Max Level"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "llm"
+            ],
+            "title": "Engine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "role",
+          "enabled",
+          "status",
+          "needs_you",
+          "stats",
+          "latest",
+          "max_level",
+          "engine"
+        ],
+        "title": "AgentCardOut"
+      },
+      "AgentDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "mission": {
+            "type": "string",
+            "title": "Mission"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "llm"
+            ],
+            "title": "Engine"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "live_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Since"
+          },
+          "default_level": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "draft",
+              "approve_first",
+              "autonomous"
+            ],
+            "title": "Default Level"
+          },
+          "today": {
+            "$ref": "#/components/schemas/TodayOut"
+          },
+          "capabilities": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilityOut"
+            },
+            "type": "array",
+            "title": "Capabilities"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DayOut"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "guardrails": {
+            "items": {
+              "$ref": "#/components/schemas/GuardrailOut"
+            },
+            "type": "array",
+            "title": "Guardrails"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityItemOut"
+            },
+            "type": "array",
+            "title": "Recent"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "role",
+          "mission",
+          "enabled",
+          "paused",
+          "engine",
+          "model",
+          "live_since",
+          "default_level",
+          "today",
+          "capabilities",
+          "days",
+          "guardrails",
+          "recent",
+          "can_manage"
+        ],
+        "title": "AgentDetailOut"
       },
       "AgentOut": {
         "properties": {
@@ -9131,6 +10208,38 @@
           "effective_engine"
         ],
         "title": "AgentSettingOut"
+      },
+      "AgentSettingsIn": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "levels": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "observe",
+                "recommend",
+                "draft",
+                "approve_first",
+                "autonomous"
+              ]
+            },
+            "type": "object",
+            "title": "Levels"
+          },
+          "guardrails": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/GuardrailIn"
+            },
+            "type": "object",
+            "title": "Guardrails"
+          }
+        },
+        "type": "object",
+        "title": "AgentSettingsIn"
       },
       "AgentsOut": {
         "properties": {
@@ -9389,6 +10498,85 @@
         "type": "object",
         "title": "ApproveIn",
         "description": "For customer emails: the text as edited before sending."
+      },
+      "ApproverIn": {
+        "properties": {
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "backup_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Id"
+          }
+        },
+        "type": "object",
+        "title": "ApproverIn"
+      },
+      "ApproverOut": {
+        "properties": {
+          "area": {
+            "type": "string",
+            "enum": [
+              "dispatch",
+              "customer",
+              "fleet"
+            ],
+            "title": "Area"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "backup_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area",
+          "label",
+          "user_id",
+          "backup_id"
+        ],
+        "title": "ApproverOut"
       },
       "AssignmentIn": {
         "properties": {
@@ -9762,6 +10950,70 @@
         ],
         "title": "Brief"
       },
+      "BulkApproveIn": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "BulkApproveIn"
+      },
+      "BulkApproveOut": {
+        "properties": {
+          "approved": {
+            "type": "integer",
+            "title": "Approved"
+          },
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/BulkFailure"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "approved",
+          "failed"
+        ],
+        "title": "BulkApproveOut"
+      },
+      "BulkFailure": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "error"
+        ],
+        "title": "BulkFailure"
+      },
       "BuyLabelIn": {
         "properties": {
           "carrier_account_id": {
@@ -9795,6 +11047,97 @@
           "service_code"
         ],
         "title": "BuyLabelIn"
+      },
+      "CapabilityOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "agent_label": {
+            "type": "string",
+            "title": "Agent Label"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "info_only": {
+            "type": "boolean",
+            "title": "Info Only"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "draft",
+              "approve_first",
+              "autonomous"
+            ],
+            "title": "Level"
+          },
+          "agent_level": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "draft",
+              "approve_first",
+              "autonomous"
+            ],
+            "title": "Agent Level"
+          },
+          "overridden": {
+            "type": "boolean",
+            "title": "Overridden"
+          },
+          "max_level": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "draft",
+              "approve_first",
+              "autonomous"
+            ],
+            "title": "Max Level"
+          },
+          "hard_max": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "draft",
+              "approve_first",
+              "autonomous"
+            ],
+            "title": "Hard Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "agent",
+          "agent_label",
+          "label",
+          "description",
+          "info_only",
+          "level",
+          "agent_level",
+          "overridden",
+          "max_level",
+          "hard_max"
+        ],
+        "title": "CapabilityOut"
       },
       "CarrierAccountIn": {
         "properties": {
@@ -12661,6 +14004,30 @@
         ],
         "title": "DayOnTime"
       },
+      "DayOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "automatic": {
+            "type": "integer",
+            "title": "Automatic"
+          },
+          "needed_approval": {
+            "type": "integer",
+            "title": "Needed Approval"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "automatic",
+          "needed_approval"
+        ],
+        "title": "DayOut"
+      },
       "DayPoint": {
         "properties": {
           "day": {
@@ -12758,6 +14125,18 @@
           "lng"
         ],
         "title": "DepotIn"
+      },
+      "DismissIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "DismissIn"
       },
       "DispatchTimeline": {
         "properties": {
@@ -14469,6 +15848,116 @@
         ],
         "title": "DriverStat"
       },
+      "DryRunItem": {
+        "properties": {
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "impact": {
+            "type": "string",
+            "title": "Impact"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "draft",
+              "approve_first",
+              "autonomous"
+            ],
+            "title": "Level"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "info",
+              "ask",
+              "auto",
+              "held"
+            ],
+            "title": "Outcome"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent",
+          "kind",
+          "title",
+          "body",
+          "impact",
+          "ref",
+          "href",
+          "level",
+          "outcome",
+          "note"
+        ],
+        "title": "DryRunItem"
+      },
+      "DryRunOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DryRunItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "already_open": {
+            "type": "integer",
+            "title": "Already Open"
+          },
+          "would_expire": {
+            "type": "integer",
+            "title": "Would Expire"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "engine_note": {
+            "type": "string",
+            "title": "Engine Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "already_open",
+          "would_expire",
+          "notes",
+          "engine_note"
+        ],
+        "title": "DryRunOut"
+      },
       "DueVehicle": {
         "properties": {
           "id": {
@@ -15036,6 +16525,99 @@
         ],
         "title": "FuelOut"
       },
+      "GuardrailIn": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "value"
+        ],
+        "title": "GuardrailIn"
+      },
+      "GuardrailOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "number",
+              "time_range"
+            ],
+            "title": "Kind"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "default": {
+            "type": "string",
+            "title": "Default"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "help",
+          "kind",
+          "unit",
+          "enabled",
+          "value",
+          "default"
+        ],
+        "title": "GuardrailOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -15542,6 +17124,68 @@
           "avg_delay_minutes"
         ],
         "title": "LaneStat"
+      },
+      "LatestOut": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "approved",
+              "dismissed",
+              "waiting",
+              "expired",
+              "failed"
+            ],
+            "title": "Decision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "title",
+          "decision"
+        ],
+        "title": "LatestOut"
+      },
+      "LevelOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "draft",
+              "approve_first",
+              "autonomous"
+            ],
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "description"
+        ],
+        "title": "LevelOut"
       },
       "LocationIn": {
         "properties": {
@@ -16746,6 +18390,100 @@
         "type": "object",
         "title": "OrgUpdate"
       },
+      "OverviewOut": {
+        "properties": {
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          },
+          "paused_by": {
+            "type": "string",
+            "title": "Paused By"
+          },
+          "paused_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused At"
+          },
+          "agents_active": {
+            "type": "integer",
+            "title": "Agents Active"
+          },
+          "actions_today": {
+            "type": "integer",
+            "title": "Actions Today"
+          },
+          "no_person_today": {
+            "type": "integer",
+            "title": "No Person Today"
+          },
+          "awaiting": {
+            "type": "integer",
+            "title": "Awaiting"
+          },
+          "approved_30d": {
+            "type": "integer",
+            "title": "Approved 30D"
+          },
+          "dismissed_30d": {
+            "type": "integer",
+            "title": "Dismissed 30D"
+          },
+          "acceptance_rate_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptance Rate 30D"
+          },
+          "capabilities": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilityOut"
+            },
+            "type": "array",
+            "title": "Capabilities"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentCardOut"
+            },
+            "type": "array",
+            "title": "Agents"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paused",
+          "paused_by",
+          "paused_at",
+          "agents_active",
+          "actions_today",
+          "no_person_today",
+          "awaiting",
+          "approved_30d",
+          "dismissed_30d",
+          "acceptance_rate_30d",
+          "capabilities",
+          "agents",
+          "can_manage"
+        ],
+        "title": "OverviewOut"
+      },
       "ParcelIn": {
         "properties": {
           "weight_lb": {
@@ -16779,6 +18517,50 @@
           "weight_lb"
         ],
         "title": "ParcelIn"
+      },
+      "PauseIn": {
+        "properties": {
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paused"
+        ],
+        "title": "PauseIn"
+      },
+      "PauseOut": {
+        "properties": {
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          },
+          "paused_by": {
+            "type": "string",
+            "title": "Paused By"
+          },
+          "paused_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paused",
+          "paused_by",
+          "paused_at"
+        ],
+        "title": "PauseOut"
       },
       "PersonRef": {
         "properties": {
@@ -17160,6 +18942,218 @@
           "has_proposal"
         ],
         "title": "PlanSummary"
+      },
+      "PolicyCapabilityOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "agent_label": {
+            "type": "string",
+            "title": "Agent Label"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "info_only": {
+            "type": "boolean",
+            "title": "Info Only"
+          },
+          "max_level": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "draft",
+              "approve_first",
+              "autonomous"
+            ],
+            "title": "Max Level"
+          },
+          "hard_max": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "draft",
+              "approve_first",
+              "autonomous"
+            ],
+            "title": "Hard Max"
+          },
+          "recommended_max": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "draft",
+              "approve_first",
+              "autonomous"
+            ],
+            "title": "Recommended Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "agent",
+          "agent_label",
+          "label",
+          "description",
+          "info_only",
+          "max_level",
+          "hard_max",
+          "recommended_max"
+        ],
+        "title": "PolicyCapabilityOut"
+      },
+      "PolicyIn": {
+        "properties": {
+          "default_level": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "draft",
+              "approve_first",
+              "autonomous"
+            ],
+            "title": "Default Level",
+            "default": "approve_first"
+          },
+          "capability_max": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "observe",
+                "recommend",
+                "draft",
+                "approve_first",
+                "autonomous"
+              ]
+            },
+            "type": "object",
+            "title": "Capability Max"
+          },
+          "approvers": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ApproverIn"
+            },
+            "propertyNames": {
+              "enum": [
+                "dispatch",
+                "customer",
+                "fleet"
+              ]
+            },
+            "type": "object",
+            "title": "Approvers"
+          },
+          "require_dismiss_reason": {
+            "type": "boolean",
+            "title": "Require Dismiss Reason",
+            "default": false
+          },
+          "explain_recommendations": {
+            "type": "boolean",
+            "title": "Explain Recommendations",
+            "default": true
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PolicyIn"
+      },
+      "PolicyOut": {
+        "properties": {
+          "default_level": {
+            "type": "string",
+            "enum": [
+              "observe",
+              "recommend",
+              "draft",
+              "approve_first",
+              "autonomous"
+            ],
+            "title": "Default Level"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/LevelOut"
+            },
+            "type": "array",
+            "title": "Levels"
+          },
+          "capabilities": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCapabilityOut"
+            },
+            "type": "array",
+            "title": "Capabilities"
+          },
+          "approvers": {
+            "items": {
+              "$ref": "#/components/schemas/ApproverOut"
+            },
+            "type": "array",
+            "title": "Approvers"
+          },
+          "require_dismiss_reason": {
+            "type": "boolean",
+            "title": "Require Dismiss Reason"
+          },
+          "explain_recommendations": {
+            "type": "boolean",
+            "title": "Explain Recommendations"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          },
+          "paused_by": {
+            "type": "string",
+            "title": "Paused By"
+          },
+          "paused_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "default_level",
+          "levels",
+          "capabilities",
+          "approvers",
+          "require_dismiss_reason",
+          "explain_recommendations",
+          "paused",
+          "paused_by",
+          "paused_at"
+        ],
+        "title": "PolicyOut"
       },
       "ProfileFields": {
         "properties": {
@@ -18207,6 +20201,18 @@
             },
             "type": "array",
             "title": "Errors"
+          },
+          "auto_approved": {
+            "type": "integer",
+            "title": "Auto Approved",
+            "default": 0
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
           }
         },
         "type": "object",
@@ -20216,6 +22222,24 @@
         ],
         "title": "StaffReturnIn"
       },
+      "StatOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "StatOut"
+      },
       "StopOut": {
         "properties": {
           "id": {
@@ -20486,6 +22510,44 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level",
+            "default": ""
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic",
+            "default": false
+          },
+          "dismiss_reason": {
+            "type": "string",
+            "title": "Dismiss Reason",
+            "default": ""
+          },
+          "waiting_for": {
+            "type": "string",
+            "title": "Waiting For",
+            "default": ""
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "approved",
+              "dismissed",
+              "waiting",
+              "expired",
+              "failed"
+            ],
+            "title": "Decision",
+            "default": "waiting"
+          },
+          "decision_text": {
+            "type": "string",
+            "title": "Decision Text",
+            "default": ""
           }
         },
         "type": "object",
@@ -20909,6 +22971,52 @@
           "end"
         ],
         "title": "TimelineSuggestion"
+      },
+      "TodayOut": {
+        "properties": {
+          "suggestions": {
+            "type": "integer",
+            "title": "Suggestions"
+          },
+          "approved": {
+            "type": "integer",
+            "title": "Approved"
+          },
+          "dismissed": {
+            "type": "integer",
+            "title": "Dismissed"
+          },
+          "automatic": {
+            "type": "integer",
+            "title": "Automatic"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "oldest_pending_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Pending At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestions",
+          "approved",
+          "dismissed",
+          "automatic",
+          "pending",
+          "oldest_pending_at"
+        ],
+        "title": "TodayOut"
       },
       "TokenOut": {
         "properties": {

@@ -47,6 +47,16 @@ class AISettings(TenantMixin, TimestampMixin, TenantBase):
     output_tokens: Mapped[int] = mapped_column(Integer, default=0)
     last_error: Mapped[str] = mapped_column(String(500), default="")
     last_run_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    # Autonomy policy (see policy.py). Agents' own levels and guardrails live in `agents`.
+    paused: Mapped[bool] = mapped_column(default=False)  # master switch: no agent runs
+    paused_by: Mapped[str] = mapped_column(String(120), default="")
+    paused_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    default_level: Mapped[str] = mapped_column(String(16), default="approve_first")
+    capability_max: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # kind -> level
+    # {"dispatch": {"user_id": "...", "backup_id": "..."}, "customer": {...}, "fleet": {...}}
+    approvers: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    require_dismiss_reason: Mapped[bool] = mapped_column(default=False)
+    explain_recommendations: Mapped[bool] = mapped_column(default=True)
 
 
 class SuggestionStatus(StrEnum):
@@ -79,3 +89,6 @@ class AgentSuggestion(TenantMixin, TimestampMixin, TenantBase):
     ref: Mapped[str] = mapped_column(String(60), default="")
     resolved_by: Mapped[str] = mapped_column(String(120), default="")
     resolved_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    level: Mapped[str] = mapped_column(String(16), default="")  # autonomy level when created
+    automatic: Mapped[bool] = mapped_column(default=False)  # approved by the agent itself
+    dismiss_reason: Mapped[str] = mapped_column(String(500), default="")

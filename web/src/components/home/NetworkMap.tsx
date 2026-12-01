@@ -55,7 +55,7 @@ export async function NetworkMap({
       {!empty && <MapView className="absolute inset-0" points={points} lines={lines} padding={{ top: 80, bottom: 80, left: 50, right: 70 }} layers={LAYERS} />}
       <Link
         href="/tracking"
-        className="absolute top-4 left-4 z-10 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[13.5px] font-medium shadow-card hover:text-brand"
+        className="absolute top-4 left-4 z-10 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-medium shadow-card hover:text-brand"
       >
         <span className="relative flex h-2 w-2">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-60" />
@@ -65,11 +65,11 @@ export async function NetworkMap({
       </Link>
       {empty ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-8 text-center">
-          <p className="text-[15px] font-medium">Nothing on the road right now</p>
-          <p className="text-[13px] text-muted">Loads appear here once they&apos;re picked up. Add depots in Settings → Company.</p>
+          <p className="text-[14px] font-medium">Nothing on the road right now</p>
+          <p className="text-[12px] text-muted">Loads appear here once they&apos;re picked up. Add depots in Settings → Company.</p>
         </div>
       ) : (
-        <div className="absolute bottom-4 left-4 z-10 rounded-2xl bg-white/95 px-3 py-2 text-[12px] text-ink-2 shadow-card">
+        <div className="absolute bottom-4 left-4 z-10 rounded-2xl bg-white/95 px-3 py-2 text-[11.5px] text-ink-2 shadow-card">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-ink" /> On plan
@@ -89,7 +89,7 @@ export async function NetworkMap({
               </span>
             )}
           </div>
-          <p className="mt-1 text-[11.5px] text-muted">
+          <p className="mt-1 text-[11px] text-muted">
             Positions estimated from pickup time and ETA
             {unmapped > 0 ? ` · ${unmapped} not mapped` : ""}
           </p>

@@ -94,16 +94,16 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
               defaultValue={sp.q}
               placeholder="Search loads, drivers, trucks…"
               aria-label="Search loads"
-              className="h-11 w-[300px] rounded-full bg-panel px-5 text-[14.5px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
+              className="h-11 w-[300px] rounded-full bg-panel px-5 text-[13px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
             />
           </form>
         }
       />
       <div className="grid grid-cols-[340px_1fr_340px] gap-5">
         <section className="flex max-h-[calc(100dvh-230px)] flex-col">
-          <p className="text-[17px] font-medium">On the road</p>
-          <p className="text-[13px] text-muted">{moving.length} loads moving</p>
-          <nav className="mt-3 flex gap-2 text-[13.5px]" aria-label="Filter">
+          <p className="text-[16px] font-medium">On the road</p>
+          <p className="text-[12px] text-muted">{moving.length} loads moving</p>
+          <nav className="mt-3 flex gap-2 text-[12.5px]" aria-label="Filter">
             {FILTERS.map((f) => (
               <Link key={f.key} href={href({ filter: f.key, selected: undefined })} scroll={false} className={clsx("rounded-full px-3.5 py-1.5", filter === f.key ? "bg-ink text-white" : "bg-panel hover:bg-panel-2")}>
                 {f.label} <span className={filter === f.key ? "text-white/60" : "text-muted"}>{counts[f.key]}</span>
@@ -124,13 +124,13 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
                     <Avatar name={s.driver_name || s.number} size={34} />
                     <div className="min-w-0 flex-1 leading-tight">
                       <p className="truncate font-medium">{s.driver_name || "No driver"}</p>
-                      <p className="truncate text-[12.5px] text-muted">
+                      <p className="truncate text-[12px] text-muted">
                         {s.vehicle_label || "—"} · {s.number}
                       </p>
                     </div>
-                    <span className={clsx("num text-[13px]", s.delay_minutes > 0 ? "text-bad" : "text-ok")}>{s.delay_minutes > 0 ? `+${s.delay_minutes} min` : "On plan"}</span>
+                    <span className={clsx("num text-[12px]", s.delay_minutes > 0 ? "text-bad" : "text-ok")}>{s.delay_minutes > 0 ? `+${s.delay_minutes} min` : "On plan"}</span>
                   </div>
-                  <div className="mt-2.5 flex items-center justify-between text-[12.5px] text-muted">
+                  <div className="mt-2.5 flex items-center justify-between text-[12px] text-muted">
                     <StatusPill {...s} />
                     <span className="truncate">
                       {s.origin_city} → {s.destination_city}
@@ -142,7 +142,7 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
                 </Link>
               );
             })}
-            {list.length === 0 && <p className="rounded-2xl bg-panel p-6 text-center text-[14px] text-muted">No loads match.</p>}
+            {list.length === 0 && <p className="rounded-2xl bg-panel p-6 text-center text-[13px] text-muted">No loads match.</p>}
           </div>
         </section>
 
@@ -159,7 +159,7 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
               { key: "traffic", label: "Traffic", unavailable: "No live traffic source connected" },
             ]}
           />
-          <div className="absolute bottom-4 left-4 flex gap-4 rounded-full bg-white px-4 py-2 text-[13px] shadow-card">
+          <div className="absolute bottom-4 left-4 flex gap-4 rounded-full bg-white px-4 py-2 text-[12px] shadow-card">
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-ink" /> On plan</span>
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#f59e0b]" /> Delayed or selected</span>
             <span className="flex items-center gap-1.5 text-muted">First {shown.length} shown</span>
@@ -174,8 +174,8 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
                   <Truck size={20} />
                 </span>
                 <div className="min-w-0 leading-tight">
-                  <p className="text-[17px] font-medium">{selected.vehicle_label || "No vehicle"}</p>
-                  <p className="font-mono text-[12.5px] text-muted">{selected.number}</p>
+                  <p className="text-[16px] font-medium">{selected.vehicle_label || "No vehicle"}</p>
+                  <p className="font-mono text-[12px] text-muted">{selected.number}</p>
                 </div>
               </div>
               {selected.driver_id && (
@@ -187,37 +187,37 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <div className="rounded-xl bg-white p-3 shadow-card">
                   <Eyebrow>ETA</Eyebrow>
-                  <p className={clsx("num mt-1 text-[18px] font-medium", selected.delay_minutes > 0 && "text-bad")}>{fmtTime(selected.eta, tz)}</p>
-                  <p className="text-[12px] text-muted">{selected.delay_minutes > 0 ? `+${selected.delay_minutes} min vs plan` : "on plan"}</p>
+                  <p className={clsx("num mt-1 text-[16px] font-medium", selected.delay_minutes > 0 && "text-bad")}>{fmtTime(selected.eta, tz)}</p>
+                  <p className="text-[11.5px] text-muted">{selected.delay_minutes > 0 ? `+${selected.delay_minutes} min vs plan` : "on plan"}</p>
                 </div>
                 <div className="rounded-xl bg-white p-3 shadow-card">
                   <Eyebrow>Progress</Eyebrow>
-                  <p className="num mt-1 text-[18px] font-medium">{Math.round(progress(selected, now) * 100)}%</p>
-                  <p className="text-[12px] text-muted">by schedule</p>
+                  <p className="num mt-1 text-[16px] font-medium">{Math.round(progress(selected, now) * 100)}%</p>
+                  <p className="text-[11.5px] text-muted">by schedule</p>
                 </div>
                 <div className="rounded-xl bg-white p-3 shadow-card">
                   <Eyebrow>Fuel</Eyebrow>
-                  <p className="num mt-1 flex items-center gap-1.5 text-[18px] font-medium">
+                  <p className="num mt-1 flex items-center gap-1.5 text-[16px] font-medium">
                     <Fuel size={15} className="text-muted" /> {vehicle?.fuel_pct != null ? `${vehicle.fuel_pct}%` : "—"}
                   </p>
-                  <p className="text-[12px] text-muted">last reported</p>
+                  <p className="text-[11.5px] text-muted">last reported</p>
                 </div>
                 <div className="rounded-xl bg-white p-3 shadow-card">
                   <Eyebrow>Window</Eyebrow>
-                  <p className="num mt-1 text-[14.5px] font-medium">{fmtWindow(selected.delivery_window_start, selected.delivery_window_end, tz)}</p>
-                  <p className="text-[12px] text-muted">{fmtDay(selected.delivery_window_start, tz)}</p>
+                  <p className="num mt-1 text-[13px] font-medium">{fmtWindow(selected.delivery_window_start, selected.delivery_window_end, tz)}</p>
+                  <p className="text-[11.5px] text-muted">{fmtDay(selected.delivery_window_start, tz)}</p>
                 </div>
               </div>
-              <p className="mt-4 text-[14px]">
+              <p className="mt-4 text-[13px]">
                 {selected.origin_name} <ArrowRight size={13} className="inline" /> {selected.destination_name}
               </p>
-              <p className="text-[13px] text-muted">
+              <p className="text-[12px] text-muted">
                 {selected.customer_name}
                 {selected.route_label ? ` · ${selected.route_label}` : ""}
                 {selected.distance_mi ? ` · ${selected.distance_mi} mi` : ""}
               </p>
               {selected.events.length > 0 && (
-                <p className="mt-3 rounded-xl bg-white px-3 py-2 text-[13px] text-ink-2">
+                <p className="mt-3 rounded-xl bg-white px-3 py-2 text-[12px] text-ink-2">
                   Last update: {selected.events[selected.events.length - 1]!.description} · {fmtTime(selected.events[selected.events.length - 1]!.occurred_at, tz)}
                 </p>
               )}
@@ -226,7 +226,7 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
               </ButtonLink>
             </Panel>
           ) : (
-            <Panel className="p-6 text-center text-[14px] text-muted">Nothing on the road.</Panel>
+            <Panel className="p-6 text-center text-[13px] text-muted">Nothing on the road.</Panel>
           )}
         </aside>
       </div>

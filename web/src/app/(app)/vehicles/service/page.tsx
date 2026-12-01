@@ -43,8 +43,8 @@ export default async function ServiceSchedulePage() {
         <Panel className="p-6">
           <div className="flex items-center gap-2">
             <CalendarCheck2 size={18} />
-            <p className="text-[18px] font-medium">Booked visits</p>
-            <span className="num text-[14px] text-muted">{data.scheduled.length}</span>
+            <p className="text-[16px] font-medium">Booked visits</p>
+            <span className="num text-[13px] text-muted">{data.scheduled.length}</span>
           </div>
           <ul className="mt-3 divide-y divide-line">
             {data.scheduled.map((r) => {
@@ -53,7 +53,7 @@ export default async function ServiceSchedulePage() {
                 <li key={r.id} className="flex items-center gap-4 py-3.5">
                   <span className="w-[92px] shrink-0 leading-tight">
                     <span className="block font-medium">{fmtDay(r.scheduled_for, tz)}</span>
-                    <span className="num text-[12.5px] text-muted">{fmtTime(r.scheduled_for, tz)}</span>
+                    <span className="num text-[12px] text-muted">{fmtTime(r.scheduled_for, tz)}</span>
                   </span>
                   <span className="min-w-0 flex-1 leading-tight">
                     <span className="block truncate font-medium">
@@ -62,7 +62,7 @@ export default async function ServiceSchedulePage() {
                       </Link>{" "}
                       · {r.title}
                     </span>
-                    <span className="block truncate text-[12.5px] text-muted">
+                    <span className="block truncate text-[12px] text-muted">
                       {[r.vehicle.kind, r.shop, r.extra_items.length ? `also ${r.extra_items.join(", ").toLowerCase()}` : null].filter(Boolean).join(" · ")}
                     </span>
                   </span>
@@ -73,7 +73,7 @@ export default async function ServiceSchedulePage() {
                 </li>
               );
             })}
-            {data.scheduled.length === 0 && <li className="py-8 text-[14px] text-muted">No service visits booked. Book one from a vehicle&apos;s page.</li>}
+            {data.scheduled.length === 0 && <li className="py-8 text-[13px] text-muted">No service visits booked. Book one from a vehicle&apos;s page.</li>}
           </ul>
         </Panel>
 
@@ -93,20 +93,20 @@ export default async function ServiceSchedulePage() {
                         {v.code} <span className="font-normal text-muted">· {v.kind || "—"}</span>
                       </Link>
                       {v.booked ? (
-                        <span className="flex items-center gap-1 text-[12.5px] text-ok">
+                        <span className="flex items-center gap-1 text-[12px] text-ok">
                           <Clock size={13} /> Booked
                         </span>
                       ) : (
-                        <Link href={`/vehicles/${v.id}`} className="text-[12.5px] text-brand hover:underline">
+                        <Link href={`/vehicles/${v.id}`} className="text-[12px] text-brand hover:underline">
                           Book
                         </Link>
                       )}
                     </div>
-                    <p className={clsx("mt-0.5 text-[13px]", URGENCY_CLASS[u.tone])}>{v.reasons.join(" · ")}</p>
+                    <p className={clsx("mt-0.5 text-[12px]", URGENCY_CLASS[u.tone])}>{v.reasons.join(" · ")}</p>
                   </li>
                 );
               })}
-              {data.due.length === 0 && <li className="py-6 text-[14px] text-muted">Nothing due in the next two weeks.</li>}
+              {data.due.length === 0 && <li className="py-6 text-[13px] text-muted">Nothing due in the next two weeks.</li>}
             </ul>
           </Panel>
         </aside>

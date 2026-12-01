@@ -76,8 +76,8 @@ function Section({ n, title, action, children }: { n: string; title: string; act
   return (
     <Panel className="p-6">
       <div className="mb-5 flex items-center gap-3">
-        <span className="num flex h-8 w-8 items-center justify-center rounded-full bg-white text-[13px] font-semibold shadow-card">{n}</span>
-        <p className="text-[18px] font-medium">{title}</p>
+        <span className="num flex h-8 w-8 items-center justify-center rounded-full bg-white text-[12px] font-semibold shadow-card">{n}</span>
+        <p className="text-[16px] font-medium">{title}</p>
         {action && <span className="ml-auto">{action}</span>}
       </div>
       {children}
@@ -138,7 +138,7 @@ export function CustomerEditor({ customer, members }: { customer?: Customer; mem
 
   return (
     <>
-      <header className="flex items-center gap-4 pb-7">
+      <header className="flex items-center gap-4 pb-5">
         <div className="flex-1">
           <p className="eyebrow mb-2">CRM / Customers</p>
           <h1 className="display">{customer ? `Edit ${customer.name}` : "New customer"}</h1>
@@ -257,7 +257,7 @@ export function CustomerEditor({ customer, members }: { customer?: Customer; mem
                   </div>
                 </div>
               ))}
-              {f.contacts.length === 0 && <p className="text-[14px] text-muted">No contacts yet.</p>}
+              {f.contacts.length === 0 && <p className="text-[13px] text-muted">No contacts yet.</p>}
             </div>
           </Section>
 
@@ -306,7 +306,7 @@ export function CustomerEditor({ customer, members }: { customer?: Customer; mem
                   </div>
                 </div>
               ))}
-              {f.sites.length === 0 && <p className="text-[14px] text-muted">No locations yet. Add the sites you pick up from or deliver to.</p>}
+              {f.sites.length === 0 && <p className="text-[13px] text-muted">No locations yet. Add the sites you pick up from or deliver to.</p>}
             </div>
           </Section>
         </div>
@@ -316,8 +316,8 @@ export function CustomerEditor({ customer, members }: { customer?: Customer; mem
             <div className="flex items-center gap-3">
               <CompanyMark name={f.name || "New customer"} size={48} />
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[17px] font-medium">{f.name || "New customer"}</p>
-                <p className="truncate text-[13px] text-muted">{f.legal_name || f.website || "—"}</p>
+                <p className="truncate text-[16px] font-medium">{f.name || "New customer"}</p>
+                <p className="truncate text-[12px] text-muted">{f.legal_name || f.website || "—"}</p>
               </div>
               <Pill tone={customerStatusTone[f.status]}>{customerStatusLabel[f.status]}</Pill>
             </div>
@@ -325,12 +325,12 @@ export function CustomerEditor({ customer, members }: { customer?: Customer; mem
               {[tierLabel[f.tier], f.industry, f.payment_terms, sitesLabel ? `${sitesLabel} location${sitesLabel === 1 ? "" : "s"}` : null, ...cities.slice(0, 3)]
                 .filter(Boolean)
                 .map((t) => (
-                  <span key={t} className="rounded-full bg-white px-2.5 py-1 text-[12.5px] text-ink-2">
+                  <span key={t} className="rounded-full bg-white px-2.5 py-1 text-[12px] text-ink-2">
                     {t}
                   </span>
                 ))}
             </div>
-            <dl className="mt-4 space-y-2 text-[13.5px]">
+            <dl className="mt-4 space-y-2 text-[12.5px]">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Owner</dt>
                 <dd className="font-medium">{owner?.name ?? "Unassigned"}</dd>
@@ -348,11 +348,11 @@ export function CustomerEditor({ customer, members }: { customer?: Customer; mem
 
           <Panel className="p-5">
             <Eyebrow>Preferences</Eyebrow>
-            <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-3.5 text-[14px]">
+            <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-3.5 text-[13px]">
               <input type="checkbox" checked={f.weekly_report} onChange={(e) => set("weekly_report", e.target.checked)} className="mt-0.5 h-4 w-4 accent-brand" />
               <span>
                 <span className="block font-medium">Weekly on-time report</span>
-                <span className="text-[13px] text-muted">
+                <span className="text-[12px] text-muted">
                   Every Monday after 8:00 AM, the primary contact gets last week&apos;s deliveries, on-time rate and late loads.
                 </span>
               </span>

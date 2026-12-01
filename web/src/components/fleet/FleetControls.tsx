@@ -25,7 +25,7 @@ export function DutyStatusSelect({ driverId, value }: { driverId: string; value:
           toast(r.ok ? "Duty status updated" : "Couldn't update", r.ok ? undefined : r.error);
         })
       }
-      className="h-11 rounded-full border border-line-strong bg-white px-4 text-[14px] font-medium"
+      className="h-11 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium"
     >
       <option value="on_duty">On duty</option>
       <option value="on_break">On break</option>
@@ -47,7 +47,7 @@ export function VehicleStatusSelect({ vehicleId, value }: { vehicleId: string; v
           toast(r.ok ? "Vehicle status updated" : "Couldn't update", r.ok ? undefined : r.error);
         })
       }
-      className="h-11 rounded-full border border-line-strong bg-white px-4 text-[14px] font-medium"
+      className="h-11 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium"
     >
       <option value="in_service">In service</option>
       <option value="in_shop">In shop</option>
@@ -73,14 +73,14 @@ export function AssignLoadButton({ driverId, driverName, open }: { driverId: str
         <Dialog title={`Assign a load to ${driverName}`} onClose={() => setShow(false)}>
           {error && <Notice tone="bad">{error}</Notice>}
           {open.length === 0 ? (
-            <p className="text-[14px] text-muted">There are no booked shipments without a driver.</p>
+            <p className="text-[13px] text-muted">There are no booked shipments without a driver.</p>
           ) : (
             <ul className="max-h-[420px] divide-y divide-line overflow-y-auto rounded-2xl bg-panel">
               {open.map((s) => (
                 <li key={s.id} className="flex items-center gap-3 px-4 py-3">
                   <span className="min-w-0 flex-1 leading-tight">
-                    <span className="block font-mono text-[14px] font-medium">{s.number}</span>
-                    <span className="text-[13px] text-muted">
+                    <span className="block font-mono text-[13px] font-medium">{s.number}</span>
+                    <span className="text-[12px] text-muted">
                       {s.lane} · pickup {s.pickup}
                     </span>
                   </span>

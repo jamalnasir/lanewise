@@ -53,15 +53,15 @@ export function NotificationsButton() {
           <aside className="absolute top-3 right-3 bottom-3 flex w-[480px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[28px] bg-white shadow-pop animate-[panel-in_.22s_ease-out]">
             <header className="flex items-start justify-between px-7 pt-7">
               <div>
-                <h2 className="text-[26px] font-medium tracking-[-0.02em]">Notifications</h2>
-                <p className="mt-0.5 text-[14px] text-muted">What the AI agents suggest right now</p>
+                <h2 className="text-[22px] font-medium tracking-[-0.02em]">Notifications</h2>
+                <p className="mt-0.5 text-[13px] text-muted">What the AI agents suggest right now</p>
               </div>
               <button className="rounded-full p-2 text-ink-2 hover:bg-panel" aria-label="Close" onClick={() => setOpen(false)}>
                 <X size={20} />
               </button>
             </header>
 
-            <div className="mx-7 mt-5 grid grid-cols-3 rounded-full bg-panel p-1 text-[14px]">
+            <div className="mx-7 mt-5 grid grid-cols-3 rounded-full bg-panel p-1 text-[13px]">
               {tabs.map((t) => (
                 <button
                   key={t}
@@ -76,7 +76,7 @@ export function NotificationsButton() {
 
             <div className="flex-1 space-y-3 overflow-y-auto bg-white px-5 pt-5 pb-6">
               {items === null || (loading && all.length === 0) ? (
-                <p className="px-2 pt-6 text-center text-[14px] text-muted">Loading…</p>
+                <p className="px-2 pt-6 text-center text-[13px] text-muted">Loading…</p>
               ) : (
                 shown.map((s) => (
                   <div key={s.id} className="rounded-2xl bg-panel p-1">
@@ -84,9 +84,9 @@ export function NotificationsButton() {
                   </div>
                 ))
               )}
-              {items !== null && !loading && shown.length === 0 && <p className="px-2 pt-6 text-center text-[14px] text-muted">Nothing needs you right now.</p>}
+              {items !== null && !loading && shown.length === 0 && <p className="px-2 pt-6 text-center text-[13px] text-muted">Nothing needs you right now.</p>}
             </div>
-            <footer className="border-t border-line px-7 py-4 text-[14px]">
+            <footer className="border-t border-line px-7 py-4 text-[13px]">
               <Link href="/agents" onClick={() => setOpen(false)} className="font-medium text-brand hover:underline">
                 Open AI agents
               </Link>

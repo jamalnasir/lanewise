@@ -75,7 +75,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 defaultValue={sp.q}
                 placeholder="Search orders, buyers, cities…"
                 aria-label="Search orders"
-                className="h-11 w-[300px] rounded-full bg-panel pr-5 pl-11 text-[14.5px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
+                className="h-11 w-[300px] rounded-full bg-panel pr-5 pl-11 text-[13px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
               />
             </form>
             {stores.stores.length > 0 && (
@@ -90,8 +90,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       {stores.stores.length === 0 && data.counts.open + data.counts.shipped + data.counts.closed === 0 ? (
         <div className="flex flex-col items-center rounded-3xl bg-panel px-8 py-16 text-center">
           <ChannelMark size={56} />
-          <p className="mt-4 text-[18px] font-medium">Ship your store&apos;s orders from here</p>
-          <p className="mt-1 max-w-md text-[14px] text-muted">
+          <p className="mt-4 text-[16px] font-medium">Ship your store&apos;s orders from here</p>
+          <p className="mt-1 max-w-md text-[13px] text-muted">
             Connect a Shopify store and its unfulfilled orders show up here. Turn one into a shipment, buy the label, and the
             tracking number goes back to Shopify.
           </p>
@@ -100,7 +100,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               <Plug size={17} /> Connect Shopify
             </ButtonLink>
           ) : (
-            <p className="mt-4 text-[13px] text-muted">Ask an owner or admin to connect your store.</p>
+            <p className="mt-4 text-[12px] text-muted">Ask an owner or admin to connect your store.</p>
           )}
         </div>
       ) : (
@@ -114,14 +114,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               ))}
             </nav>
             {sp.q && (
-              <Link href={href(status)} className="mb-2.5 flex h-9 items-center gap-2 rounded-full bg-ink px-4 text-[13.5px] text-white">
+              <Link href={href(status)} className="mb-2.5 flex h-9 items-center gap-2 rounded-full bg-ink px-4 text-[12.5px] text-white">
                 “{sp.q}” <span className="text-white/60">✕</span>
               </Link>
             )}
           </div>
           <OrdersTable items={data.items} canShip={canOperate(me.role)} />
           {data.total > data.items.length && (
-            <p className="mt-4 px-2 text-[13.5px] text-muted">
+            <p className="mt-4 px-2 text-[12.5px] text-muted">
               Showing the latest {data.items.length} of {data.total} orders. Search to find older ones.
             </p>
           )}

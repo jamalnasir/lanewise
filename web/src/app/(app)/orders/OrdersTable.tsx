@@ -56,10 +56,10 @@ function ShipDialog({ order, onClose }: { order: Order; onClose: () => void }) {
       <form onSubmit={submit} className="relative w-full max-w-[480px] space-y-4 rounded-[28px] bg-white p-7 shadow-pop">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="ship-title" className="text-[22px] font-medium tracking-[-0.02em]">
+            <h2 id="ship-title" className="text-[20px] font-medium tracking-[-0.02em]">
               Ship order {order.number}
             </h2>
-            <p className="text-[14px] text-muted">
+            <p className="text-[13px] text-muted">
               To {order.ship_name || order.ship_company}, {order.ship_city} {order.ship_region} {order.ship_country}
             </p>
           </div>
@@ -72,7 +72,7 @@ function ShipDialog({ order, onClose }: { order: Order; onClose: () => void }) {
 
         <div className="grid grid-cols-4 gap-3">
           <label className="col-span-4 block">
-            <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">Package weight (lb)</span>
+            <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Package weight (lb)</span>
             <input
               name="weight_lb"
               type="number"
@@ -82,21 +82,21 @@ function ShipDialog({ order, onClose }: { order: Order; onClose: () => void }) {
               defaultValue={weight > 0 ? Math.ceil(weight) : undefined}
               className={inputClass}
             />
-            <span className="mt-1 block text-[12.5px] text-muted">
+            <span className="mt-1 block text-[12px] text-muted">
               {weight > 0 ? `${weight} lb from Shopify, rounded up. Add packaging if it's heavy.` : "Shopify has no weight for these products."}
             </span>
           </label>
           {(["length_in", "width_in", "height_in"] as const).map((k, i) => (
             <label key={k} className={clsx("block", i === 0 && "col-start-1")}>
-              <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">{["Length", "Width", "Height"][i]} (in)</span>
+              <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">{["Length", "Width", "Height"][i]} (in)</span>
               <input name={k} type="number" min={1} max={200} step="0.1" className={inputClass} />
             </label>
           ))}
-          <p className="col-span-4 -mt-1 text-[12.5px] text-muted">Optional. Carriers price larger boxes by size.</p>
+          <p className="col-span-4 -mt-1 text-[12px] text-muted">Optional. Carriers price larger boxes by size.</p>
         </div>
 
         {international && (
-          <p className="flex items-start gap-2 rounded-xl bg-panel px-3.5 py-2.5 text-[13px] text-ink-2">
+          <p className="flex items-start gap-2 rounded-xl bg-panel px-3.5 py-2.5 text-[12px] text-ink-2">
             <Globe2 size={15} className="mt-0.5 shrink-0 text-brand" />
             International order: the customs declaration is filled in from the order&apos;s products. Check it on the
             shipment before buying the label.
@@ -120,7 +120,7 @@ function TrackingCell({ o }: { o: Order }) {
   const [pending, start] = useTransition();
   if (o.fulfillment_status === "sent") {
     return (
-      <span className="flex items-center gap-1.5 text-[13px] text-ok">
+      <span className="flex items-center gap-1.5 text-[12px] text-ok">
         <CheckCircle2 size={14} /> Tracking sent to Shopify
       </span>
     );
@@ -128,7 +128,7 @@ function TrackingCell({ o }: { o: Order }) {
   if (o.fulfillment_status === "failed") {
     return (
       <div className="max-w-[260px] space-y-1">
-        <p className="flex items-start gap-1.5 text-[13px] text-bad">
+        <p className="flex items-start gap-1.5 text-[12px] text-bad">
           <TriangleAlert size={14} className="mt-0.5 shrink-0" />
           <span className="line-clamp-2" title={o.fulfillment_error}>
             {o.fulfillment_error || "Shopify didn't accept the tracking number"}
@@ -142,7 +142,7 @@ function TrackingCell({ o }: { o: Order }) {
               toast(r.ok ? `Tracking sent for ${o.number}` : "Shopify still refused it", r.ok ? undefined : r.error);
             })
           }
-          className="flex items-center gap-1 text-[13px] font-medium text-brand hover:underline disabled:opacity-50"
+          className="flex items-center gap-1 text-[12px] font-medium text-brand hover:underline disabled:opacity-50"
         >
           <RefreshCcw size={13} /> {pending ? "Sending…" : "Try again"}
         </button>
@@ -150,9 +150,9 @@ function TrackingCell({ o }: { o: Order }) {
     );
   }
   if (o.fulfillment_error) {
-    return <span className="text-[13px] text-warn">{o.fulfillment_error}</span>;
+    return <span className="text-[12px] text-warn">{o.fulfillment_error}</span>;
   }
-  return <span className="text-[13px] text-faint">—</span>;
+  return <span className="text-[12px] text-faint">—</span>;
 }
 
 export function OrdersTable({ items, canShip }: { items: Order[]; canShip: boolean }) {
@@ -162,8 +162,8 @@ export function OrdersTable({ items, canShip }: { items: Order[]; canShip: boole
   if (items.length === 0) {
     return (
       <div className="rounded-3xl bg-panel px-8 py-14 text-center">
-        <p className="text-[16px] font-medium">No orders here</p>
-        <p className="mt-1 text-[14px] text-muted">New Shopify orders appear a few minutes after they&apos;re placed.</p>
+        <p className="text-[15px] font-medium">No orders here</p>
+        <p className="mt-1 text-[13px] text-muted">New Shopify orders appear a few minutes after they&apos;re placed.</p>
       </div>
     );
   }
@@ -190,28 +190,28 @@ export function OrdersTable({ items, canShip }: { items: Order[]; canShip: boole
                 <tr key={o.id}>
                   <td className={clsx(td, "pl-5")}>
                     <p className="font-medium">{o.number}</p>
-                    <p className="text-[12.5px] text-muted">
+                    <p className="text-[12px] text-muted">
                       {fmtDate(o.placed_at, tz)} · {fmtTime(o.placed_at, tz)} · {o.store_name}
                     </p>
                   </td>
                   <td className={td}>
-                    <p className="text-[14px]">{o.ship_company || o.ship_name || "—"}</p>
-                    <p className="flex items-center gap-1.5 text-[12.5px] text-muted">
+                    <p className="text-[13px]">{o.ship_company || o.ship_name || "—"}</p>
+                    <p className="flex items-center gap-1.5 text-[12px] text-muted">
                       {o.ship_city}
                       {o.ship_region ? `, ${o.ship_region}` : ""}
                       {o.ship_country !== "US" && <Pill tone="brand">{o.ship_country}</Pill>}
                     </p>
                   </td>
                   <td className={td}>
-                    <p className="max-w-[240px] truncate text-[14px]" title={o.items.map((it) => `${it.quantity} × ${it.title}`).join("\n")}>
+                    <p className="max-w-[240px] truncate text-[13px]" title={o.items.map((it) => `${it.quantity} × ${it.title}`).join("\n")}>
                       {o.items[0]?.title}
                       {o.items.length > 1 && <span className="text-muted"> +{o.items.length - 1} more</span>}
                     </p>
-                    <p className="text-[12.5px] text-muted">
+                    <p className="text-[12px] text-muted">
                       {qty} item{qty === 1 ? "" : "s"} · {money(o.total_amount, o.currency)}
                     </p>
                   </td>
-                  <td className={clsx(td, "num text-right text-[14px] whitespace-nowrap")}>
+                  <td className={clsx(td, "num text-right text-[13px] whitespace-nowrap")}>
                     {Number(o.weight_lb) > 0 ? `${Number(o.weight_lb)} lb` : <span className="text-warn">Not set</span>}
                   </td>
                   <td className={clsx(td, "pl-6")}>
@@ -220,14 +220,14 @@ export function OrdersTable({ items, canShip }: { items: Order[]; canShip: boole
                         <span className="flex items-center gap-1 font-medium text-brand group-hover:underline">
                           {o.shipment_number} <ArrowRight size={14} />
                         </span>
-                        <span className="font-mono text-[12px] text-muted">{o.tracking_number || "No label yet"}</span>
+                        <span className="font-mono text-[11.5px] text-muted">{o.tracking_number || "No label yet"}</span>
                       </Link>
                     ) : o.status === "open" && canShip ? (
                       <Button size="sm" variant="primary" onClick={() => setShipping(o)}>
                         <PackagePlus size={15} /> Create shipment
                       </Button>
                     ) : (
-                      <span className="text-[13px] text-faint">{o.status === "closed" ? "Fulfilled in Shopify" : "—"}</span>
+                      <span className="text-[12px] text-faint">{o.status === "closed" ? "Fulfilled in Shopify" : "—"}</span>
                     )}
                   </td>
                   <td className={clsx(td, "pr-5")}>

@@ -71,7 +71,7 @@ export default async function ShipmentsPage({
             <SearchBox />
             <a
               href={`/api/shipments/export?${new URLSearchParams(Object.entries({ view, q: sp.q ?? "", customer_id: customerId ?? "" }).filter(([, v]) => v && v !== "all"))}`}
-              className="flex h-11 items-center gap-2 rounded-full border border-line-strong px-5 text-[14.5px] font-medium hover:bg-panel"
+              className="flex h-11 items-center gap-2 rounded-full border border-line-strong px-5 text-[13px] font-medium hover:bg-panel"
               title="Download every shipment in this view as CSV"
             >
               <Download size={17} /> Export
@@ -96,16 +96,16 @@ export default async function ShipmentsPage({
       <div className="mb-5 flex flex-wrap items-center gap-2.5">
         <CustomerFilter customers={customers.items.map((c) => ({ id: c.id, name: c.name }))} />
         {sp.q && (
-          <Link href={href({ view, customer_id: customerId })} className="flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[14px] text-white">
+          <Link href={href({ view, customer_id: customerId })} className="flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[13px] text-white">
             “{sp.q}” <span className="text-white/60">✕</span>
           </Link>
         )}
-        <p className="ml-auto text-[14px] text-muted">Highest risk first, then soonest ETA</p>
+        <p className="ml-auto text-[13px] text-muted">Highest risk first, then soonest ETA</p>
       </div>
 
       <ShipmentsTable items={data.items} />
 
-      <div className="mt-5 flex items-center justify-between px-2 text-[14px] text-muted">
+      <div className="mt-5 flex items-center justify-between px-2 text-[13px] text-muted">
         <p>
           Showing <span className="num font-medium text-ink">{from}–{to}</span> of {fmtInt(data.total)} shipments
         </p>

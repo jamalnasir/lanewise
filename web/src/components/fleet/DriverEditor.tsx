@@ -60,8 +60,8 @@ function Section({ n, title, note, children }: { n: string; title: string; note?
   return (
     <Panel className="p-6">
       <div className="mb-5 flex items-center gap-3">
-        <span className="num flex h-8 w-8 items-center justify-center rounded-full bg-white text-[13px] font-semibold shadow-card">{n}</span>
-        <p className="text-[18px] font-medium">{title}</p>
+        <span className="num flex h-8 w-8 items-center justify-center rounded-full bg-white text-[12px] font-semibold shadow-card">{n}</span>
+        <p className="text-[16px] font-medium">{title}</p>
         {note}
       </div>
       <div className="grid grid-cols-2 gap-4">{children}</div>
@@ -108,7 +108,7 @@ export function DriverEditor({ driver, vehicles, terminals }: { driver?: Driver;
 
   return (
     <>
-      <header className="flex items-center gap-4 pb-7">
+      <header className="flex items-center gap-4 pb-5">
         <div className="flex-1">
           <p className="eyebrow mb-2">Network / Drivers</p>
           <h1 className="display">{driver ? `Edit ${driver.name}` : "Add driver"}</h1>
@@ -148,7 +148,7 @@ export function DriverEditor({ driver, vehicles, terminals }: { driver?: Driver;
             title="Licence and medical card"
             note={
               hazmat ? (
-                <span className="ml-auto flex items-center gap-1.5 rounded-full bg-warn-bg px-3 py-1 text-[12.5px] text-warn">
+                <span className="ml-auto flex items-center gap-1.5 rounded-full bg-warn-bg px-3 py-1 text-[12px] text-warn">
                   <AlertTriangle size={13} /> Hazmat needs a TSA threat assessment
                 </span>
               ) : undefined
@@ -174,7 +174,7 @@ export function DriverEditor({ driver, vehicles, terminals }: { driver?: Driver;
             </Field>
             <Field label="CDL expires">{date("license_expires_on")}</Field>
             <div className="col-span-2">
-              <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">Endorsements</span>
+              <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Endorsements</span>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(ENDORSEMENTS).map(([k, l]) => {
                   const on = (f.endorsements ?? []).includes(k as never);
@@ -184,7 +184,7 @@ export function DriverEditor({ driver, vehicles, terminals }: { driver?: Driver;
                       type="button"
                       aria-pressed={on}
                       onClick={() => set("endorsements", (on ? (f.endorsements ?? []).filter((x) => x !== k) : [...(f.endorsements ?? []), k]) as Form["endorsements"])}
-                      className={clsx("rounded-full border px-3.5 py-1.5 text-[13.5px]", on ? "border-ink bg-ink text-white" : "border-line-strong bg-white hover:bg-panel")}
+                      className={clsx("rounded-full border px-3.5 py-1.5 text-[12.5px]", on ? "border-ink bg-ink text-white" : "border-line-strong bg-white hover:bg-panel")}
                     >
                       {l}
                     </button>
@@ -257,8 +257,8 @@ export function DriverEditor({ driver, vehicles, terminals }: { driver?: Driver;
             <div className="flex items-center gap-3">
               <Avatar name={f.name || "New driver"} size={48} />
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[17px] font-medium">{f.name || "New driver"}</p>
-                <p className="text-[13px] text-muted">
+                <p className="truncate text-[16px] font-medium">{f.name || "New driver"}</p>
+                <p className="text-[12px] text-muted">
                   {driver?.code ?? "Code assigned on save"}
                   {f.home_base ? ` · ${f.home_base}` : ""}
                 </p>
@@ -269,7 +269,7 @@ export function DriverEditor({ driver, vehicles, terminals }: { driver?: Driver;
               {[f.license_class, DRIVER_TYPES[f.driver_type ?? "company"], ...(f.endorsements ?? []).map((e) => ENDORSEMENTS[e]), f.team === "team" ? "Team" : null, vehicle?.code]
                 .filter(Boolean)
                 .map((t) => (
-                  <span key={t} className="rounded-full bg-white px-2.5 py-1 text-[12.5px] text-ink-2">
+                  <span key={t} className="rounded-full bg-white px-2.5 py-1 text-[12px] text-ink-2">
                     {t}
                   </span>
                 ))}
@@ -277,25 +277,25 @@ export function DriverEditor({ driver, vehicles, terminals }: { driver?: Driver;
           </Panel>
 
           {driver ? (
-            <Panel className="p-5 text-[13.5px] text-muted">Onboarding checks and documents are managed on the driver&apos;s page.</Panel>
+            <Panel className="p-5 text-[12.5px] text-muted">Onboarding checks and documents are managed on the driver&apos;s page.</Panel>
           ) : (
             <Panel className="p-5">
               <Eyebrow>Onboarding checks</Eyebrow>
-              <ul className="mt-3 space-y-2.5 text-[14px]">
+              <ul className="mt-3 space-y-2.5 text-[13px]">
                 {checks.map(([k, label]) => (
                   <li key={k} className={clsx("flex items-center gap-2.5", f.skip_onboarding && "text-muted line-through")}>
                     <Circle size={15} className="text-faint" /> {label}
                   </li>
                 ))}
               </ul>
-              <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-3.5 text-[14px]">
+              <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-3.5 text-[13px]">
                 <input type="checkbox" checked={!!f.skip_onboarding} onChange={(e) => set("skip_onboarding", e.target.checked)} className="mt-0.5 h-4 w-4 accent-brand" />
                 <span>
                   <span className="block font-medium">Already onboarded</span>
-                  <span className="text-[13px] text-muted">Skip the checks and put this driver on the roster now, for drivers who passed them before joining Lanewise.</span>
+                  <span className="text-[12px] text-muted">Skip the checks and put this driver on the roster now, for drivers who passed them before joining Lanewise.</span>
                 </span>
               </label>
-              <p className="mt-4 flex gap-2 text-[13px] text-muted">
+              <p className="mt-4 flex gap-2 text-[12px] text-muted">
                 {f.skip_onboarding ? <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-ok" /> : <ShieldCheck size={15} className="mt-0.5 shrink-0" />}
                 {f.skip_onboarding ? "The driver can be assigned loads straight away." : "The driver stays off dispatch until every check is done. You tick them off on the driver's page."}
               </p>

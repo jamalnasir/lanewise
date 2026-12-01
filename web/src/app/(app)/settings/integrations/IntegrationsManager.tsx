@@ -31,9 +31,9 @@ export function ChannelMark({ size = 44 }: { size?: number }) {
 function field(label: string, input: ReactNode, hint?: ReactNode) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">{label}</span>
+      <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">{label}</span>
       {input}
-      {hint && <span className="mt-1 block text-[12.5px] text-muted">{hint}</span>}
+      {hint && <span className="mt-1 block text-[12px] text-muted">{hint}</span>}
     </label>
   );
 }
@@ -95,17 +95,17 @@ function ConnectDialog({
         <div className="flex items-start gap-4">
           <ChannelMark />
           <div className="flex-1">
-            <h2 id="shopify-title" className="text-[22px] font-medium tracking-[-0.02em]">
+            <h2 id="shopify-title" className="text-[20px] font-medium tracking-[-0.02em]">
               Connect a Shopify store
             </h2>
-            <p className="text-[14px] text-muted">Import unfulfilled orders and send tracking numbers back.</p>
+            <p className="text-[13px] text-muted">Import unfulfilled orders and send tracking numbers back.</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-panel" aria-label="Close">
             <X size={18} />
           </button>
         </div>
 
-        <ol className="list-decimal space-y-1 rounded-2xl bg-panel py-3 pr-4 pl-9 text-[13.5px] text-ink-2">
+        <ol className="list-decimal space-y-1 rounded-2xl bg-panel py-3 pr-4 pl-9 text-[12.5px] text-ink-2">
           <li>
             In the{" "}
             <a
@@ -119,7 +119,7 @@ function ConnectDialog({
             of the organization that owns the store, create an app.
           </li>
           <li>
-            Give it the scopes <span className="font-mono text-[12.5px]">{scopes.join(", ")}</span>.
+            Give it the scopes <span className="font-mono text-[12px]">{scopes.join(", ")}</span>.
           </li>
           <li>Install it on your store, then copy its client ID and secret here.</li>
         </ol>
@@ -159,7 +159,7 @@ function ConnectDialog({
         </div>
 
         <fieldset className="space-y-3">
-          <legend className="mb-2 text-[14.5px] font-medium">Ship from</legend>
+          <legend className="mb-2 text-[13px] font-medium">Ship from</legend>
           <div className="grid grid-cols-6 gap-3">
             <div className="col-span-3">{field("Name", <input name="from_name" required maxLength={160} placeholder="Warehouse or business name" className={inputClass} />)}</div>
             <div className="col-span-3">{field("Phone", <input name="from_phone" maxLength={30} className={inputClass} />)}</div>
@@ -176,12 +176,12 @@ function ConnectDialog({
           </div>
         </fieldset>
 
-        <label className="flex items-center gap-2.5 text-[14px]">
+        <label className="flex items-center gap-2.5 text-[13px]">
           <input type="checkbox" name="notify_customer" defaultChecked className="h-4 w-4 accent-[var(--color-brand)]" />
           Let Shopify email buyers their tracking number
         </label>
 
-        <p className="flex items-start gap-2 rounded-xl bg-panel px-3.5 py-2.5 text-[13px] text-ink-2">
+        <p className="flex items-start gap-2 rounded-xl bg-panel px-3.5 py-2.5 text-[12px] text-ink-2">
           <Lock size={15} className="mt-0.5 shrink-0 text-ok" />
           Lanewise checks these keys with Shopify before saving, stores them encrypted in your company&apos;s database,
           and never shows the secret again.
@@ -213,21 +213,21 @@ function StoreRow({ s, canManage, canSync }: { s: ShopifyStore; canManage: boole
     <li className={clsx("flex items-center gap-4 rounded-2xl bg-white p-4 shadow-card", pending && "opacity-60")}>
       <ChannelMark />
       <div className="min-w-0 flex-1 leading-tight">
-        <p className="text-[15.5px] font-medium">
-          {s.name} <span className="font-mono text-[13px] font-normal text-muted">{s.shop_domain}</span>
+        <p className="text-[14px] font-medium">
+          {s.name} <span className="font-mono text-[12px] font-normal text-muted">{s.shop_domain}</span>
         </p>
-        <p className="mt-1 truncate text-[13px] text-muted">
+        <p className="mt-1 truncate text-[12px] text-muted">
           For {s.customer_name} · ships from {from.city}, {from.region} {from.country} ·{" "}
           <Link href="/orders" className="font-medium text-brand hover:underline">
             {s.open_orders} open order{s.open_orders === 1 ? "" : "s"}
           </Link>
         </p>
         {s.last_error ? (
-          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-bad">
+          <p className="mt-1 flex items-center gap-1.5 text-[12px] text-bad">
             <TriangleAlert size={14} className="shrink-0" /> {s.last_error}
           </p>
         ) : (
-          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ok">
+          <p className="mt-1 flex items-center gap-1.5 text-[12px] text-ok">
             <CheckCircle2 size={14} /> Connected · synced {timeAgo(s.last_synced_at, tz).toLowerCase()}
           </p>
         )}
@@ -274,8 +274,8 @@ export function IntegrationsManager({
     <>
       <div className="mb-5 flex items-start justify-between gap-6">
         <div>
-          <h2 className="text-[20px] font-medium tracking-[-0.01em]">Integrations</h2>
-          <p className="text-[14px] text-muted">
+          <h2 className="text-[18px] font-medium tracking-[-0.01em]">Integrations</h2>
+          <p className="text-[13px] text-muted">
             Sales channels whose orders become shipments. Buying the label sends the tracking number back to the store.
           </p>
         </div>
@@ -295,8 +295,8 @@ export function IntegrationsManager({
       {data.stores.length === 0 && (
         <div className="flex flex-col items-center rounded-3xl bg-panel px-8 py-14 text-center">
           <ChannelMark size={56} />
-          <p className="mt-4 text-[17px] font-medium">No stores connected</p>
-          <p className="mt-1 max-w-md text-[14px] text-muted">
+          <p className="mt-4 text-[16px] font-medium">No stores connected</p>
+          <p className="mt-1 max-w-md text-[13px] text-muted">
             Connect a Shopify store to import its unfulfilled orders, turn them into shipments, and send tracking numbers
             back automatically.
           </p>
@@ -306,18 +306,18 @@ export function IntegrationsManager({
                 <Plug size={17} /> Connect Shopify
               </Button>
             ) : (
-              <p className="mt-4 text-[13px] text-muted">
+              <p className="mt-4 text-[12px] text-muted">
                 Add a <Link href="/customers" className="font-medium text-brand hover:underline">customer</Link> first:
                 store orders are booked for one.
               </p>
             )
           ) : (
-            <p className="mt-4 text-[13px] text-muted">Ask an owner or admin to connect one.</p>
+            <p className="mt-4 text-[12px] text-muted">Ask an owner or admin to connect one.</p>
           )}
         </div>
       )}
 
-      <p className="mt-5 text-[13px] text-muted">
+      <p className="mt-5 text-[12px] text-muted">
         More channels (WooCommerce, Amazon, eBay) are planned. Stores are checked for new orders every few minutes; use
         Sync now to check right away.
       </p>

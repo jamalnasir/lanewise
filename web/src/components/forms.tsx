@@ -6,7 +6,7 @@ import { useState, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 export const inputClass =
-  "h-12 w-full rounded-xl border border-line bg-white px-3.5 text-[15px] outline-none transition placeholder:text-faint focus:border-brand focus:ring-4 focus:ring-brand-100 aria-[invalid=true]:border-bad";
+  "h-12 w-full rounded-xl border border-line bg-white px-3.5 text-[14px] outline-none transition placeholder:text-faint focus:border-brand focus:ring-4 focus:ring-brand-100 aria-[invalid=true]:border-bad";
 
 export function Field({
   label,
@@ -21,12 +21,12 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 flex items-center justify-between text-[13.5px] font-medium text-ink-2">
+      <span className="mb-1.5 flex items-center justify-between text-[12.5px] font-medium text-ink-2">
         {label}
         {aside}
       </span>
       {children}
-      {hint && <span className="mt-1.5 block text-[12.5px] text-muted">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-[12px] text-muted">{hint}</span>}
     </label>
   );
 }
@@ -58,7 +58,7 @@ export function SubmitButton({ children, pendingText }: { children: ReactNode; p
     <button
       type="submit"
       disabled={pending}
-      className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-[15px] font-medium text-white shadow-[0_8px_20px_-8px_rgb(91_60_242/0.7)] transition hover:bg-brand-600 disabled:opacity-60"
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-[14px] font-medium text-white shadow-[0_8px_20px_-8px_rgb(91_60_242/0.7)] transition hover:bg-brand-600 disabled:opacity-60"
     >
       {pending ? pendingText : children}
     </button>
@@ -73,7 +73,7 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "ok" | "ba
   }[tone];
   const Icon = tone === "bad" ? AlertTriangle : tone === "ok" ? CheckCircle2 : Info;
   return (
-    <div role={tone === "bad" ? "alert" : "status"} className={clsx("flex items-start gap-2.5 rounded-xl px-4 py-3 text-[14px]", styles)}>
+    <div role={tone === "bad" ? "alert" : "status"} className={clsx("flex items-start gap-2.5 rounded-xl px-4 py-3 text-[13px]", styles)}>
       <Icon size={17} className="mt-0.5 shrink-0" />
       <div>{children}</div>
     </div>

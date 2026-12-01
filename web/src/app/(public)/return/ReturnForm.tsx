@@ -65,8 +65,8 @@ export function ReturnForm() {
     return (
       <Card>
         <CheckCircle2 size={40} className="text-ok" />
-        <h1 className="mt-4 text-[26px] font-medium tracking-[-0.02em]">Return requested</h1>
-        <p className="mt-2 text-[15px] text-ink-2">
+        <h1 className="mt-4 text-[22px] font-medium tracking-[-0.02em]">Return requested</h1>
+        <p className="mt-2 text-[14px] text-ink-2">
           Your request number is <span className="font-medium">{done.number}</span>. We sent a confirmation to{" "}
           {done.email}. Once {parcel?.info.company} approves it, you&apos;ll get an email with a prepaid return label to
           print.
@@ -81,18 +81,18 @@ export function ReturnForm() {
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand">
           <PackageSearch size={24} />
         </span>
-        <h1 className="mt-4 text-[26px] font-medium tracking-[-0.02em]">Return a parcel</h1>
-        <p className="mt-1 text-[15px] text-muted">
+        <h1 className="mt-4 text-[22px] font-medium tracking-[-0.02em]">Return a parcel</h1>
+        <p className="mt-1 text-[14px] text-muted">
           Enter the tracking number from your shipping email and the postal code it was delivered to.
         </p>
         <form onSubmit={find} className="mt-6 space-y-4">
           {error && <Notice tone="bad">{error}</Notice>}
           <label className="block">
-            <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">Tracking number</span>
+            <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Tracking number</span>
             <input name="tracking" required minLength={4} maxLength={64} autoComplete="off" spellCheck={false} className={`${inputClass} font-mono uppercase`} />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">Delivery postal code</span>
+            <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Delivery postal code</span>
             <input name="postal" required minLength={2} maxLength={20} autoComplete="postal-code" className={`${inputClass} uppercase`} />
           </label>
           <Button type="submit" variant="primary" disabled={pending} className="w-full justify-center">
@@ -112,13 +112,13 @@ export function ReturnForm() {
           setParcel(null);
           setError(null);
         }}
-        className="mb-4 flex items-center gap-1 text-[13.5px] text-muted hover:text-ink"
+        className="mb-4 flex items-center gap-1 text-[12.5px] text-muted hover:text-ink"
       >
         <ArrowLeft size={15} /> Different parcel
       </button>
       <p className="eyebrow">{info.company}</p>
-      <h1 className="mt-1 text-[24px] font-medium tracking-[-0.02em]">Return parcel {info.tracking_number}</h1>
-      <p className="mt-1 text-[14px] text-muted">
+      <h1 className="mt-1 text-[22px] font-medium tracking-[-0.02em]">Return parcel {info.tracking_number}</h1>
+      <p className="mt-1 text-[13px] text-muted">
         Delivered to {info.city}
         {info.delivered_at ? ` on ${fmtDate(info.delivered_at, tz)}` : ""}
         {info.window_ends && info.returnable ? ` · returns accepted until ${fmtDate(info.window_ends, tz)}` : ""}
@@ -132,11 +132,11 @@ export function ReturnForm() {
         <form onSubmit={submit} className="mt-6 space-y-4">
           {error && <Notice tone="bad">{error}</Notice>}
           <fieldset>
-            <legend className="mb-1.5 text-[13.5px] font-medium text-ink-2">What are you sending back?</legend>
+            <legend className="mb-1.5 text-[12.5px] font-medium text-ink-2">What are you sending back?</legend>
             <ul className="divide-y divide-line rounded-2xl bg-panel">
               {info.items.map((it, i) => (
                 <li key={it.title} className="flex items-center gap-3 px-4 py-2.5">
-                  <span className="min-w-0 flex-1 truncate text-[14.5px]">{it.title}</span>
+                  <span className="min-w-0 flex-1 truncate text-[13px]">{it.title}</span>
                   <input
                     name={`qty-${i}`}
                     type="number"
@@ -146,13 +146,13 @@ export function ReturnForm() {
                     aria-label={`How many ${it.title}`}
                     className={`${inputClass} !h-9 !w-20 shrink-0 text-right`}
                   />
-                  <span className="w-12 text-[13px] text-muted">of {it.quantity}</span>
+                  <span className="w-12 text-[12px] text-muted">of {it.quantity}</span>
                 </li>
               ))}
             </ul>
           </fieldset>
           <label className="block">
-            <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">Why?</span>
+            <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Why?</span>
             <select name="reason" required defaultValue="" className={inputClass}>
               <option value="" disabled>
                 Choose a reason
@@ -165,13 +165,13 @@ export function ReturnForm() {
             </select>
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">Anything else? (optional)</span>
+            <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Anything else? (optional)</span>
             <textarea name="notes" rows={3} maxLength={2000} className={`${inputClass} h-auto py-2`} />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">Your email</span>
+            <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Your email</span>
             <input name="email" type="email" required autoComplete="email" className={inputClass} />
-            <span className="mt-1 block text-[12.5px] text-muted">We&apos;ll send the return label here.</span>
+            <span className="mt-1 block text-[12px] text-muted">We&apos;ll send the return label here.</span>
           </label>
           <Button type="submit" variant="primary" disabled={pending} className="w-full justify-center">
             <Undo2 size={16} /> {pending ? "Sending…" : "Request return"}

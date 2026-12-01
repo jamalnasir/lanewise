@@ -112,17 +112,17 @@ export function CustomsPanel({
     });
   };
 
-  const cell = "h-10 w-full rounded-lg border border-line bg-white px-2.5 text-[14px] outline-none focus:border-brand disabled:bg-panel";
+  const cell = "h-10 w-full rounded-lg border border-line bg-white px-2.5 text-[13px] outline-none focus:border-brand disabled:bg-panel";
 
   return (
     <Panel className="scroll-mt-24 p-6" id="customs">
       <div className="mb-4 flex items-start gap-3">
         <div className="flex-1">
-          <p className="flex items-center gap-2 text-[17px] font-medium">
+          <p className="flex items-center gap-2 text-[16px] font-medium">
             Customs declaration
             {d ? <Pill tone="ok">Declared</Pill> : <Pill tone="warn">Needed</Pill>}
           </p>
-          <p className="text-[13.5px] text-muted">
+          <p className="text-[12.5px] text-muted">
             Crossing into {destinationCountry}: carriers file this with customs and print it on the commercial invoice.
           </p>
         </div>
@@ -131,7 +131,7 @@ export function CustomsPanel({
             href={`/api/invoices/${shipmentId}`}
             target="_blank"
             rel="noopener"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3.5 text-[13px] font-medium hover:bg-panel"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3.5 text-[12px] font-medium hover:bg-panel"
           >
             <FileText size={14} /> {data.locked ? "Commercial invoice" : "Draft invoice"}
           </a>
@@ -139,12 +139,12 @@ export function CustomsPanel({
       </div>
 
       {data.locked && (
-        <p className="mb-4 flex items-center gap-2 rounded-xl bg-panel px-3.5 py-2.5 text-[13.5px] text-ink-2">
+        <p className="mb-4 flex items-center gap-2 rounded-xl bg-panel px-3.5 py-2.5 text-[12.5px] text-ink-2">
           <Lock size={15} className="shrink-0 text-muted" /> Filed with the label. Void the label to change it.
         </p>
       )}
       {error && (
-        <p className="mb-4 flex gap-2 rounded-xl bg-bad-bg px-3.5 py-2.5 text-[13.5px] text-bad">
+        <p className="mb-4 flex gap-2 rounded-xl bg-bad-bg px-3.5 py-2.5 text-[12.5px] text-bad">
           <TriangleAlert size={16} className="mt-0.5 shrink-0" /> {error}
         </p>
       )}
@@ -152,7 +152,7 @@ export function CustomsPanel({
       <fieldset disabled={locked || pending} className="space-y-4">
         <div className="grid grid-cols-3 gap-4">
           <label className="block">
-            <span className="mb-1.5 block text-[13px] text-muted">Contents</span>
+            <span className="mb-1.5 block text-[12px] text-muted">Contents</span>
             <select className={inputClass} value={contents} onChange={(e) => setContents(e.target.value as CustomsIn["contents_type"])}>
               {CONTENTS.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -162,7 +162,7 @@ export function CustomsPanel({
             </select>
           </label>
           <div>
-            <span className="mb-1.5 block text-[13px] text-muted">Duties and taxes</span>
+            <span className="mb-1.5 block text-[12px] text-muted">Duties and taxes</span>
             <div role="radiogroup" aria-label="Who pays duties and taxes" className="grid h-12 grid-cols-2 gap-1 rounded-xl bg-panel p-1">
               {(
                 [
@@ -178,7 +178,7 @@ export function CustomsPanel({
                   title={value === "DAP" ? "DAP: delivered at place" : "DDP: delivered duty paid"}
                   onClick={() => setIncoterm(value)}
                   className={clsx(
-                    "rounded-lg text-[13.5px]",
+                    "rounded-lg text-[12.5px]",
                     incoterm === value ? "bg-white font-medium shadow-card" : "text-ink-2 hover:bg-white/60",
                   )}
                 >
@@ -188,7 +188,7 @@ export function CustomsPanel({
             </div>
           </div>
           <label className="block">
-            <span className="mb-1.5 block text-[13px] text-muted">Currency</span>
+            <span className="mb-1.5 block text-[12px] text-muted">Currency</span>
             <select className={inputClass} value={currency} onChange={(e) => setCurrency(e.target.value)}>
               {CURRENCIES.map((c) => (
                 <option key={c}>{c}</option>
@@ -196,22 +196,22 @@ export function CustomsPanel({
             </select>
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-[13px] text-muted">Invoice number</span>
+            <span className="mb-1.5 block text-[12px] text-muted">Invoice number</span>
             <input className={inputClass} value={invoiceNumber} maxLength={35} placeholder={shipmentNumber} onChange={(e) => setInvoiceNumber(e.target.value)} />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-[13px] text-muted">Your tax ID (EIN / EORI, optional)</span>
+            <span className="mb-1.5 block text-[12px] text-muted">Your tax ID (EIN / EORI, optional)</span>
             <input className={inputClass} value={exporterTax} maxLength={40} onChange={(e) => setExporterTax(e.target.value)} />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-[13px] text-muted">Receiver&apos;s tax / VAT ID (optional)</span>
+            <span className="mb-1.5 block text-[12px] text-muted">Receiver&apos;s tax / VAT ID (optional)</span>
             <input className={inputClass} value={importerTax} maxLength={40} onChange={(e) => setImporterTax(e.target.value)} />
           </label>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] border-separate border-spacing-y-1.5 text-left">
-            <thead className="text-[12px] text-muted">
+            <thead className="text-[11.5px] text-muted">
               <tr>
                 <th className="w-[30%] font-normal">Description</th>
                 <th className="w-[8%] font-normal">Qty</th>
@@ -283,17 +283,17 @@ export function CustomsPanel({
               <Plus size={14} /> Add item
             </Button>
           )}
-          <p className="num ml-auto text-[13.5px] text-ink-2">
+          <p className="num ml-auto text-[12.5px] text-ink-2">
             {items.length} line{items.length === 1 ? "" : "s"} · {totalWeight.toFixed(1)} lb ·{" "}
             <span className="font-semibold text-ink">{money(totalValue, currency)}</span>
           </p>
         </div>
         {heavier && (
-          <p className="flex items-center gap-2 text-[13px] text-warn">
+          <p className="flex items-center gap-2 text-[12px] text-warn">
             <TriangleAlert size={15} /> Items weigh more than the shipment ({shipmentWeightLb} lb). Check the weights.
           </p>
         )}
-        <p className="text-[12.5px] text-muted">
+        <p className="text-[12px] text-muted">
           Describe each item specifically (material and use), as customs officers read it. HS codes speed up clearance and
           are required by many countries.
         </p>

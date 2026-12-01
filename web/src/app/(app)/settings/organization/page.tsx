@@ -15,7 +15,7 @@ export const metadata = { title: "Organization" };
 
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 border-b border-line py-3 text-[14px] last:border-b-0">
+    <div className="flex items-center justify-between gap-6 border-b border-line py-3 text-[13px] last:border-b-0">
       <span className="text-muted">{k}</span>
       <span className="text-right font-medium">{v}</span>
     </div>
@@ -39,8 +39,8 @@ export default async function OrganizationPage() {
     <>
       <div className="mb-5 flex items-start justify-between">
         <div>
-          <h2 className="text-[20px] font-medium tracking-[-0.01em]">Organization</h2>
-          <p className="text-[14px] text-muted">Company details shown on documents, invoices and customer messages.</p>
+          <h2 className="text-[18px] font-medium tracking-[-0.01em]">Organization</h2>
+          <p className="text-[13px] text-muted">Company details shown on documents, invoices and customer messages.</p>
         </div>
         <div className="flex gap-2">
           {company.usdot_number && (
@@ -65,7 +65,7 @@ export default async function OrganizationPage() {
                 <Row k="Pending invitations" v={org.pending_invitations} />
                 <Row k="Your role" v={roleLabel(me.role)} />
               </div>
-              <p className="mt-4 flex gap-2 text-[13px] leading-relaxed text-muted">
+              <p className="mt-4 flex gap-2 text-[12px] leading-relaxed text-muted">
                 <Database size={15} className="mt-0.5 shrink-0 text-brand" />
                 {org.name}&apos;s data is stored in a database of its own, separate from every other company on Lanewise.
               </p>

@@ -10,7 +10,7 @@ export function CustomerFilter({ customers }: { customers: { id: string; name: s
   const params = useSearchParams();
   const value = params.get("customer_id") ?? "";
   return (
-    <label className="flex h-10 items-center gap-2 rounded-full bg-panel pr-2 pl-4 text-[14px]">
+    <label className="flex h-10 items-center gap-2 rounded-full bg-panel pr-2 pl-4 text-[13px]">
       <Building2 size={15} className="text-muted" />
       <span className="text-faint">Customer</span>
       <select

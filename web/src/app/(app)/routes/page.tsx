@@ -76,7 +76,7 @@ export default async function RoutesPage({ searchParams }: { searchParams: Promi
         title="Route optimization"
         actions={
           <>
-            <nav className="flex h-11 items-center rounded-full bg-panel p-1 text-[14px]" aria-label="Date range">
+            <nav className="flex h-11 items-center rounded-full bg-panel p-1 text-[13px]" aria-label="Date range">
               {RANGES.map((r) => (
                 <Link
                   key={r.key}
@@ -98,19 +98,19 @@ export default async function RoutesPage({ searchParams }: { searchParams: Promi
           <Link
             key={p.id}
             href={`/routes?range=${range.key}&plan=${p.id}`}
-            className={clsx("shrink-0 rounded-2xl px-4 py-2.5 text-[13.5px] leading-tight", p.id === plan?.id ? "bg-ink text-white" : "bg-panel hover:bg-panel-2")}
+            className={clsx("shrink-0 rounded-2xl px-4 py-2.5 text-[12.5px] leading-tight", p.id === plan?.id ? "bg-ink text-white" : "bg-panel hover:bg-panel-2")}
           >
             <span className="block font-medium">
               {p.code} · {p.name}
             </span>
-            <span className={clsx("text-[12.5px]", p.id === plan?.id ? "text-white/65" : "text-muted")}>
+            <span className={clsx("text-[12px]", p.id === plan?.id ? "text-white/65" : "text-muted")}>
               {p.plan_date} · {hm(p.depart_time)} · {p.stops} stops · {p.driver?.label ?? "no driver"}
               {p.has_proposal && " · better order found"}
             </span>
           </Link>
         ))}
         {plans.length === 0 && (
-          <p className="rounded-2xl bg-panel px-5 py-3 text-[14px] text-muted">
+          <p className="rounded-2xl bg-panel px-5 py-3 text-[13px] text-muted">
             No routes {range.key === "week" ? "in the next 7 days" : range.label.toLowerCase()}. {canOperate(me.role) ? "Create one with New route." : ""}
           </p>
         )}

@@ -12,8 +12,8 @@ export default function SignupPage() {
   const v = state.values ?? {};
   return (
     <>
-      <h1 className="text-[36px] leading-tight font-normal tracking-[-0.03em]">Create your workspace</h1>
-      <p className="mt-2 text-[15px] text-muted">
+      <h1 className="text-[32px] leading-tight font-normal tracking-[-0.03em]">Create your workspace</h1>
+      <p className="mt-2 text-[14px] text-muted">
         Your company gets its own workspace and its own database. Invite your team once you&apos;re in.
       </p>
 
@@ -43,7 +43,7 @@ export default function SignupPage() {
         <SubmitButton pendingText="Setting up your workspace…">Create workspace</SubmitButton>
       </form>
 
-      <p className="mt-6 text-center text-[14px] text-muted">
+      <p className="mt-6 text-center text-[13px] text-muted">
         Already have an account?{" "}
         <Link href="/login" className="font-medium text-ink hover:underline">
           Sign in

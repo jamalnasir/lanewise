@@ -37,8 +37,8 @@ export function Toaster() {
             <Check size={17} strokeWidth={2.8} />
           </span>
           <div>
-            <p className="text-[14.5px] font-medium">{t.title}</p>
-            {t.detail && <p className="text-[13px] text-white/60">{t.detail}</p>}
+            <p className="text-[13px] font-medium">{t.title}</p>
+            {t.detail && <p className="text-[12px] text-white/60">{t.detail}</p>}
           </div>
         </div>
       ))}

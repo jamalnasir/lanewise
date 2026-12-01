@@ -75,7 +75,7 @@ function isActive(pathname: string, href: string) {
 function NavItem({ item, active, badge }: { item: Item; active: boolean; badge?: number }) {
   const Icon = item.icon;
   const cls = clsx(
-    "flex h-10 items-center gap-3 rounded-xl px-3 text-[14.5px] transition-colors",
+    "flex h-10 items-center gap-3 rounded-xl px-3 text-[13px] transition-colors",
     active ? "bg-white font-medium text-ink shadow-card" : "text-ink-2 hover:bg-white/70",
     item.planned && "cursor-not-allowed opacity-45 hover:bg-transparent",
   );
@@ -114,7 +114,7 @@ export function Sidebar({ user, role, workspace, workspaces, counts }: ProfileMe
     <nav aria-label="Main" className="sticky top-0 flex h-dvh w-[232px] shrink-0 flex-col px-3 py-5">
       <Link href="/" className="mb-5 flex items-center gap-2.5 px-2" aria-label={BRAND.name}>
         <LanewiseMark size={36} title={BRAND.name} />
-        <span className="text-[17px] font-semibold tracking-[-0.02em]">{BRAND.name}</span>
+        <span className="text-[16px] font-semibold tracking-[-0.02em]">{BRAND.name}</span>
       </Link>
       <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {sections.map((section) => (
@@ -138,8 +138,8 @@ export function Sidebar({ user, role, workspace, workspaces, counts }: ProfileMe
         <div className="mt-1 flex items-center gap-3 px-1">
           <ProfileMenu user={user} role={role} workspace={workspace} workspaces={workspaces} />
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-[14px] font-medium">{user.name}</p>
-            <p className="truncate text-[12px] text-muted">{roleLabel(role)}</p>
+            <p className="truncate text-[13px] font-medium">{user.name}</p>
+            <p className="truncate text-[11.5px] text-muted">{roleLabel(role)}</p>
           </div>
         </div>
       </div>

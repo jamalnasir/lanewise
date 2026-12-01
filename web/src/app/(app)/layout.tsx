@@ -34,7 +34,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         workspaces={me.workspaces.map((w) => ({ id: w.tenant_id, name: w.name, role: w.role }))}
         counts={counts}
       />
-      <main className="my-3 mr-3 min-w-0 flex-1 rounded-[30px] bg-white px-10 pt-9 pb-10 shadow-card">{children}</main>
+      <main className="my-2 mr-2 min-w-0 flex-1 rounded-[28px] bg-white px-7 pt-6 pb-7 shadow-card">{children}</main>
       <CommandPalette />
     </div>
   );

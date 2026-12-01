@@ -62,10 +62,10 @@ function StartReturnDialog({
       <form onSubmit={submit} className="relative w-full max-w-[500px] space-y-4 rounded-[28px] bg-white p-7 shadow-pop">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="return-title" className="text-[22px] font-medium tracking-[-0.02em]">
+            <h2 id="return-title" className="text-[20px] font-medium tracking-[-0.02em]">
               Start a return
             </h2>
-            <p className="text-[14px] text-muted">Creates a return shipment back to your pickup address.</p>
+            <p className="text-[13px] text-muted">Creates a return shipment back to your pickup address.</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-panel" aria-label="Close">
             <X size={18} />
@@ -73,7 +73,7 @@ function StartReturnDialog({
         </div>
         {error && <Notice tone="bad">{error}</Notice>}
         <label className="block">
-          <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">Reason</span>
+          <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Reason</span>
           <select name="reason" required defaultValue="damaged" className={inputClass}>
             {RETURN_REASONS.map((r) => (
               <option key={r.value} value={r.value}>
@@ -83,11 +83,11 @@ function StartReturnDialog({
           </select>
         </label>
         <fieldset>
-          <legend className="mb-1.5 text-[13.5px] font-medium text-ink-2">Items coming back</legend>
+          <legend className="mb-1.5 text-[12.5px] font-medium text-ink-2">Items coming back</legend>
           <ul className="divide-y divide-line rounded-2xl bg-panel">
             {items.map((it, i) => (
               <li key={it.title} className="flex items-center gap-3 px-4 py-2.5">
-                <span className="min-w-0 flex-1 truncate text-[14px]">{it.title}</span>
+                <span className="min-w-0 flex-1 truncate text-[13px]">{it.title}</span>
                 <input
                   name={`qty-${i}`}
                   type="number"
@@ -97,18 +97,18 @@ function StartReturnDialog({
                   aria-label={`Quantity of ${it.title}`}
                   className={`${inputClass} !h-9 !w-20 shrink-0 text-right`}
                 />
-                <span className="w-12 text-[13px] text-muted">of {it.quantity}</span>
+                <span className="w-12 text-[12px] text-muted">of {it.quantity}</span>
               </li>
             ))}
           </ul>
         </fieldset>
         <label className="block">
-          <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">Email the label to</span>
+          <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Email the label to</span>
           <input name="email" type="email" placeholder="buyer@example.com" className={inputClass} />
-          <span className="mt-1 block text-[12.5px] text-muted">Optional. Store orders use the buyer&apos;s email.</span>
+          <span className="mt-1 block text-[12px] text-muted">Optional. Store orders use the buyer&apos;s email.</span>
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">Notes</span>
+          <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Notes</span>
           <textarea name="notes" rows={2} maxLength={2000} className={`${inputClass} h-auto py-2`} />
         </label>
         <div className="flex justify-end gap-2">
@@ -164,15 +164,15 @@ export function ReturnsPanel({
     const st = RETURN_STATUS[r.status]!;
     return (
       <Panel className="p-6">
-        <p className="flex items-center gap-2 text-[15px] font-medium">
+        <p className="flex items-center gap-2 text-[14px] font-medium">
           <Undo2 size={16} /> Return {r.number}
           <Pill tone={st.tone}>{st.label}</Pill>
         </p>
-        <p className="mt-2 text-[14px] text-ink-2">
+        <p className="mt-2 text-[13px] text-ink-2">
           {r.reason_label} · {r.items.map((i) => `${i.quantity} × ${i.title}`).join(", ")}
         </p>
-        {r.notes && <p className="mt-1 text-[13.5px] text-muted">“{r.notes}”</p>}
-        <p className="mt-2 text-[13px] text-muted">
+        {r.notes && <p className="mt-1 text-[12.5px] text-muted">“{r.notes}”</p>}
+        <p className="mt-2 text-[12px] text-muted">
           Returning{" "}
           <Link href={`/shipments/${r.shipment_id}`} className="font-medium text-brand hover:underline">
             {r.shipment_number}
@@ -196,7 +196,7 @@ export function ReturnsPanel({
   return (
     <Panel className="p-6">
       <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-[15px] font-medium">
+        <p className="flex items-center gap-2 text-[14px] font-medium">
           <Undo2 size={16} /> Returns
         </p>
         {canManage && data.can_return && (
@@ -206,7 +206,7 @@ export function ReturnsPanel({
         )}
       </div>
       {data.returns.length === 0 ? (
-        <p className="mt-2 text-[14px] text-muted">
+        <p className="mt-2 text-[13px] text-muted">
           No returns. Buyers can also ask for one on your return page with this tracking number.
         </p>
       ) : (
@@ -215,10 +215,10 @@ export function ReturnsPanel({
             const st = RETURN_STATUS[ret.status]!;
             return (
               <li key={ret.id} className="rounded-2xl bg-white px-4 py-3 shadow-card">
-                <p className="flex items-center gap-2 text-[14.5px] font-medium">
+                <p className="flex items-center gap-2 text-[13px] font-medium">
                   {ret.number} <Pill tone={st.tone}>{st.label}</Pill>
                 </p>
-                <p className="mt-0.5 text-[13px] text-muted">
+                <p className="mt-0.5 text-[12px] text-muted">
                   {ret.reason_label} · {fmtDate(ret.created_at, tz)}
                   {ret.return_shipment_id && (
                     <>

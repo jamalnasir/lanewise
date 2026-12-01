@@ -52,7 +52,7 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
           <Link
             href="/return"
             target="_blank"
-            className="flex h-11 items-center gap-2 rounded-full border border-line-strong px-5 text-[14.5px] font-medium hover:bg-panel"
+            className="flex h-11 items-center gap-2 rounded-full border border-line-strong px-5 text-[13px] font-medium hover:bg-panel"
           >
             Buyers&apos; return page <ExternalLink size={15} />
           </Link>

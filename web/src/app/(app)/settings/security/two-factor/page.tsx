@@ -20,19 +20,19 @@ export default async function TwoFactorPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <Link href="/settings/security" className="mb-4 inline-flex items-center gap-2 text-[14px] text-muted hover:text-ink">
+      <Link href="/settings/security" className="mb-4 inline-flex items-center gap-2 text-[13px] text-muted hover:text-ink">
         <ArrowLeft size={16} /> Security
       </Link>
       <div className="mb-5">
-        <h2 className="text-[20px] font-medium tracking-[-0.01em]">Two-step verification</h2>
-        <p className="text-[14px] text-muted">
+        <h2 className="text-[18px] font-medium tracking-[-0.01em]">Two-step verification</h2>
+        <p className="text-[13px] text-muted">
           After your password, Lanewise also asks for a 6-digit code from an authenticator app on your phone. It
           applies to your account in every workspace.
         </p>
       </div>
 
       {(required || me.two_factor_setup_required) && !status.enabled && (
-        <div className="mb-5 flex items-start gap-3 rounded-2xl bg-warn-bg px-5 py-4 text-[14.5px] text-warn">
+        <div className="mb-5 flex items-start gap-3 rounded-2xl bg-warn-bg px-5 py-4 text-[13px] text-warn">
           <Lock size={18} className="mt-0.5 shrink-0" />
           <p>
             <span className="font-medium">{me.organization.name} requires two-step verification.</span> Set it up to

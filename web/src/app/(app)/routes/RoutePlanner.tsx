@@ -30,12 +30,12 @@ const DEPOTS = [
 
 function Metric({ label, cur, opt, better, unit }: { label: string; cur: string; opt: string; better: string; unit?: string }) {
   return (
-    <tr className="border-t border-line text-[14px]">
+    <tr className="border-t border-line text-[13px]">
       <td className="py-2.5">{label}</td>
       <td className="num py-2.5 text-right text-muted">{cur}</td>
       <td className="num py-2.5 text-right font-medium">{opt}</td>
       <td className="py-2.5 text-right">
-        <span className={clsx("num rounded-full px-2 py-0.5 text-[12.5px]", better.startsWith("−") || better.startsWith("+") ? "bg-[#ecfccb] text-[#3f6212]" : "bg-panel text-muted")}>
+        <span className={clsx("num rounded-full px-2 py-0.5 text-[12px]", better.startsWith("−") || better.startsWith("+") ? "bg-[#ecfccb] text-[#3f6212]" : "bg-panel text-muted")}>
           {better}
           {unit}
         </span>
@@ -160,7 +160,7 @@ function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) 
   return (
     <Dialog title={`Edit stops · ${plan.code}`} onClose={onClose} wide>
       {error && <Notice tone="bad">{error}</Notice>}
-      <p className="mb-2 text-[13px] text-muted">Drag a stop by its handle to change the order, or focus the handle and use the arrow keys.</p>
+      <p className="mb-2 text-[12px] text-muted">Drag a stop by its handle to change the order, or focus the handle and use the arrow keys.</p>
       <ol ref={list} className={clsx("relative max-h-[380px] space-y-2 overflow-y-auto", dragKey && "select-none")} aria-label="Stops in order">
         {stops.map((s, i) => (
           <li
@@ -171,7 +171,7 @@ function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) 
             }}
             style={drag ? { transform: `translateY(${offset(i)}px)` } : undefined}
             className={clsx(
-              "flex items-center gap-2 rounded-xl bg-panel px-2 py-2 text-[14px]",
+              "flex items-center gap-2 rounded-xl bg-panel px-2 py-2 text-[13px]",
               // Only the rows making room animate; the grabbed row tracks the pointer exactly.
               drag && dragKey !== s.key && "transition-transform duration-150 ease-out",
               dragKey === s.key && "relative z-10 bg-white shadow-pop ring-2 ring-brand",
@@ -206,7 +206,7 @@ function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) 
             </button>
           </li>
         ))}
-        {stops.length === 0 && <li className="text-[14px] text-muted">No stops.</li>}
+        {stops.length === 0 && <li className="text-[13px] text-muted">No stops.</li>}
       </ol>
       <form onSubmit={add} className="mt-4 grid grid-cols-[1fr_1fr_110px_110px_auto] items-end gap-2">
         <Field label="Customer or place">
@@ -229,7 +229,7 @@ function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) 
           <Plus size={15} /> Add
         </Button>
       </form>
-      <p className="mt-2 text-[12.5px] text-muted">New stops are placed at the city centre until street addresses are geocoded.</p>
+      <p className="mt-2 text-[12px] text-muted">New stops are placed at the city centre until street addresses are geocoded.</p>
       <div className="mt-5 flex justify-end gap-2">
         <Button onClick={onClose}>Cancel</Button>
         <Button variant="primary" disabled={pending} onClick={save}>
@@ -390,10 +390,10 @@ export function RoutePlanner({
       <Panel className="p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[19px] font-medium">
+            <p className="text-[17px] font-medium">
               {plan.code} · {plan.name}
             </p>
-            <p className="text-[13.5px] text-muted">
+            <p className="text-[12.5px] text-muted">
               {plan.plan_date} · {plan.stops} stops · departs {hm(plan.depart_time)} · back {hm(cur.finish)}
             </p>
           </div>
@@ -409,7 +409,7 @@ export function RoutePlanner({
                   aria-label="Driver"
                   value={plan.driver?.id ?? ""}
                   onChange={(e) => run(() => updatePlanAction(plan.id, { driver_id: e.target.value || null }), () => "Driver updated")}
-                  className="h-9 rounded-lg border border-line bg-white px-2 text-[13.5px]"
+                  className="h-9 rounded-lg border border-line bg-white px-2 text-[12.5px]"
                 >
                   <option value="">No driver</option>
                   {drivers.map((d) => (
@@ -422,7 +422,7 @@ export function RoutePlanner({
                   aria-label="Vehicle"
                   value={plan.vehicle?.id ?? ""}
                   onChange={(e) => run(() => updatePlanAction(plan.id, { vehicle_id: e.target.value || null }), () => "Vehicle updated")}
-                  className="h-9 rounded-lg border border-line bg-white px-2 text-[13.5px]"
+                  className="h-9 rounded-lg border border-line bg-white px-2 text-[12.5px]"
                 >
                   <option value="">No vehicle</option>
                   {vehicles.map((v) => (
@@ -435,14 +435,14 @@ export function RoutePlanner({
             ) : (
               <div className="leading-tight">
                 <p className="font-medium">{plan.driver?.label ?? "No driver"}</p>
-                <p className="text-[13px] text-muted">{plan.vehicle ? `${plan.vehicle.label} · ${plan.vehicle.detail}` : "No vehicle"}</p>
+                <p className="text-[12px] text-muted">{plan.vehicle ? `${plan.vehicle.label} · ${plan.vehicle.detail}` : "No vehicle"}</p>
               </div>
             )}
           </div>
         </div>
 
         {plan.proposed && (
-          <div className="mt-4 flex rounded-full bg-panel p-1 text-[13.5px]">
+          <div className="mt-4 flex rounded-full bg-panel p-1 text-[12.5px]">
             {(["current", "proposed"] as const).map((v) => (
               <button key={v} onClick={() => setView(v)} className={clsx("flex-1 rounded-full py-1.5", view === v ? "bg-white font-medium shadow-card" : "text-muted")}>
                 {v === "current" ? "Current order" : "Optimized order"}
@@ -454,11 +454,11 @@ export function RoutePlanner({
         <ol className="mt-3 divide-y divide-line">
           {stops.map((s) => (
             <li key={s.id} className="flex items-center gap-3 py-2.5">
-              <span className={clsx("num flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold text-white", s.late_minutes > 0 ? "bg-bad" : s.moved ? "bg-brand" : "bg-ink")}>{s.position}</span>
+              <span className={clsx("num flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold text-white", s.late_minutes > 0 ? "bg-bad" : s.moved ? "bg-brand" : "bg-ink")}>{s.position}</span>
               <CompanyMark name={s.name} size={28} />
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[14.5px] font-medium">{s.name}</p>
-                <p className={clsx("num truncate text-[12.5px]", s.late_minutes > 0 ? "text-bad" : s.moved ? "text-brand" : "text-muted")}>
+                <p className="truncate text-[13px] font-medium">{s.name}</p>
+                <p className={clsx("num truncate text-[12px]", s.late_minutes > 0 ? "text-bad" : s.moved ? "text-brand" : "text-muted")}>
                   Window {win(s.window_start, s.window_end)}
                   {s.late_minutes > 0 && ` · ${s.late_minutes} min late`}
                   {s.moved > 0 && ` · moved up ${s.moved}`}
@@ -466,18 +466,18 @@ export function RoutePlanner({
                 </p>
               </div>
               <div className="text-right leading-tight">
-                <p className="num text-[14.5px] font-medium">{hm(s.eta)}</p>
-                <p className="text-[11.5px] text-muted">ETA</p>
+                <p className="num text-[13px] font-medium">{hm(s.eta)}</p>
+                <p className="text-[11px] text-muted">ETA</p>
               </div>
             </li>
           ))}
-          <li className="flex items-center gap-3 py-2.5 text-[14.5px]">
+          <li className="flex items-center gap-3 py-2.5 text-[13px]">
             <Warehouse size={18} className="mx-1.5 text-ink-2" />
             <span className="flex-1">Return to {plan.depot_name}</span>
             <span className="num font-medium">{hm(view === "proposed" && opt ? opt.finish : cur.finish)}</span>
           </li>
         </ol>
-        {plan.stops === 0 && <p className="py-4 text-[14px] text-muted">No stops yet.</p>}
+        {plan.stops === 0 && <p className="py-4 text-[13px] text-muted">No stops yet.</p>}
 
         <div className="mt-4 flex flex-wrap gap-2">
           {canManage && (
@@ -485,7 +485,7 @@ export function RoutePlanner({
               Edit stops
             </Button>
           )}
-          <a href={`/api/route-plans/${plan.id}/manifest`} className="flex h-9 items-center gap-1.5 rounded-full border border-line-strong px-4 text-[13.5px] font-medium hover:bg-panel">
+          <a href={`/api/route-plans/${plan.id}/manifest`} className="flex h-9 items-center gap-1.5 rounded-full border border-line-strong px-4 text-[12.5px] font-medium hover:bg-panel">
             <Download size={15} /> Export manifest
           </a>
           {canManage && plan.status !== "dispatched" && plan.stops > 0 && (
@@ -511,7 +511,7 @@ export function RoutePlanner({
             { key: "traffic", label: "Traffic", unavailable: "No live traffic source connected" },
           ]}
         />
-        <div className="absolute top-4 left-4 flex gap-4 rounded-full bg-white px-4 py-2 text-[13px] shadow-card">
+        <div className="absolute top-4 left-4 flex gap-4 rounded-full bg-white px-4 py-2 text-[12px] shadow-card">
           <span className="flex items-center gap-1.5">
             <span className="w-5 border-t-2 border-dashed border-[#8a8a94]" /> Current · {cur.distance_mi} mi
           </span>
@@ -526,7 +526,7 @@ export function RoutePlanner({
         <div className="absolute right-4 bottom-4 w-[430px] rounded-3xl bg-white p-5 shadow-pop">
           {opt ? (
             <>
-              <p className="flex items-center gap-2 text-[16px] font-medium">
+              <p className="flex items-center gap-2 text-[15px] font-medium">
                 <Sparkles size={17} className="text-brand" /> A better order is available
               </p>
               <table className="mt-3 w-full">
@@ -547,7 +547,7 @@ export function RoutePlanner({
                 </tbody>
               </table>
               {plan.reason && (
-                <p className="mt-3 flex gap-2 rounded-2xl bg-brand-50 p-3 text-[13px] leading-snug text-ink-2">
+                <p className="mt-3 flex gap-2 rounded-2xl bg-brand-50 p-3 text-[12px] leading-snug text-ink-2">
                   <Info size={15} className="mt-0.5 shrink-0 text-brand" /> {plan.reason}
                 </p>
               )}
@@ -564,8 +564,8 @@ export function RoutePlanner({
             </>
           ) : (
             <>
-              <p className="text-[16px] font-medium">Route summary</p>
-              <div className="mt-3 grid grid-cols-4 gap-3 text-[13px]">
+              <p className="text-[15px] font-medium">Route summary</p>
+              <div className="mt-3 grid grid-cols-4 gap-3 text-[12px]">
                 {[
                   ["Distance", `${cur.distance_mi} mi`],
                   ["Drive time", mins(cur.drive_minutes)],
@@ -574,7 +574,7 @@ export function RoutePlanner({
                 ].map(([k, v]) => (
                   <div key={k}>
                     <p className="eyebrow">{k}</p>
-                    <p className={clsx("num mt-1 text-[16px] font-medium", k === "In window" && cur.in_window < cur.stops && "text-bad")}>{v}</p>
+                    <p className={clsx("num mt-1 text-[15px] font-medium", k === "In window" && cur.in_window < cur.stops && "text-bad")}>{v}</p>
                   </div>
                 ))}
               </div>

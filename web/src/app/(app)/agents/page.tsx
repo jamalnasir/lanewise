@@ -1,34 +1,90 @@
 import clsx from "clsx";
-import { Settings2, Sparkles } from "lucide-react";
+import { Check, CheckCircle2, History, Lock, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
-import { AgentIcon, SuggestionCard } from "@/components/agents/SuggestionCard";
+import { AgentTile } from "@/components/agents/AgentTile";
+import { AutonomyMeter } from "@/components/agents/AutonomyMeter";
 import { ApiErrorState } from "@/components/ApiErrorState";
+import { SearchBox } from "@/components/shell/SearchBox";
 import { Topbar } from "@/components/shell/Topbar";
-import { ButtonLink, Pill } from "@/components/ui";
-import { api, getMe, type AgentsPage, type Me, type SuggestionsPage } from "@/lib/api";
-import { PROVIDER_LABELS } from "@/lib/agents";
-import { fmtDateWith } from "@/lib/format";
+import { AgentOrb, ButtonLink } from "@/components/ui";
+import { api, getMe, type AgentCard, type AgentCapability, type AgentsOverview, type Me, type Suggestion } from "@/lib/api";
+import { DECISION_LABEL, LEVEL_LABELS, PROVIDER_LABELS, runsOnItsOwn, type Level } from "@/lib/agents";
+import { fmtDateWith, fmtPct } from "@/lib/format";
 import { canOperate, isAdmin } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
 
+import { ApprovalsDrawer } from "./ApprovalsDrawer";
+import { PauseButton } from "./PauseButton";
 import { RunButton } from "./RunButton";
 
 export const metadata = { title: "AI agents" };
 
-export default async function AgentsRoute({ searchParams }: { searchParams: Promise<{ agent?: string; view?: string }> }) {
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** A dot and a word: amber "Needs you · 1", green "Active", grey "Idle" / "Paused". */
+function StatusDot({ card }: { card: AgentCard }) {
+  const [dot, text, label] =
+    card.status === "paused"
+      ? ["bg-faint", "text-muted", "Paused"]
+      : card.status === "needs_you"
+        ? ["bg-[#f59e0b]", "text-[#b45309]", `Needs you · ${card.needs_you}`]
+        : card.status === "active"
+          ? ["bg-ok", "text-ok", "Active"]
+          : ["bg-faint", "text-muted", "Idle"];
+  return (
+    <span className={clsx("flex items-center gap-1.5 text-[12px] font-medium", text)}>
+      <span className={clsx("h-1.5 w-1.5 rounded-full", dot)} /> {label}
+    </span>
+  );
+}
+
+/** "Runs on its own" / "Asks you first", a compact list on the dark band. */
+function PolicyPanel({ title, icon, rowIcon, items }: { title: string; icon: React.ReactNode; rowIcon: React.ReactNode; items: AgentCapability[] }) {
+  return (
+    <div className="min-w-[200px] rounded-2xl bg-white/[0.06] px-4 py-3.5">
+      <p className="flex items-center gap-2 text-[13px] font-semibold text-white">
+        {icon} {title}
+      </p>
+      <ul className="mt-2 space-y-1.5">
+        {items.map((c) => (
+          <li key={c.kind} className="flex items-center gap-2 text-[12px] text-white/70" title={`${LEVEL_LABELS[c.level as Level]} · ${c.agent}`}>
+            {rowIcon}
+            <span className="truncate">{c.label}</span>
+          </li>
+        ))}
+        {items.length === 0 && <li className="text-[12px] text-white/50">Nothing right now.</li>}
+      </ul>
+    </div>
+  );
+}
+
+/** Inline figure on the dark band: label over value. */
+function BandKpi({ label, value, href, accent }: { label: string; value: string; href?: string; accent?: boolean }) {
+  const body = (
+    <>
+      <span className="block text-[11px] font-medium tracking-[0.055em] text-white/55 uppercase">{label}</span>
+      <span className={clsx("num mt-1.5 block text-[24px] leading-none tracking-[-0.03em]", accent ? "text-[#d9f99d]" : "text-white")}>{value}</span>
+    </>
+  );
+  return href ? (
+    <Link href={href} scroll={false} className="rounded-lg hover:opacity-80" aria-label={`${label}: ${value}. Open the approvals`}>
+      {body}
+    </Link>
+  ) : (
+    <div>{body}</div>
+  );
+}
+
+export default async function AgentsRoute({ searchParams }: { searchParams: Promise<{ drawer?: string }> }) {
   const sp = await searchParams;
-  const history = sp.view === "history";
+  const drawerOpen = sp.drawer === "approvals";
   const tz = await getTimeZone();
-  let data: AgentsPage;
-  let list: SuggestionsPage;
+  let data: AgentsOverview;
   let me: Me;
+  let engine: Awaited<ReturnType<typeof api.agents>>;
   try {
-    [data, list, me] = await Promise.all([
-      api.agents(),
-      api.suggestions({ agent: sp.agent, status: history ? "resolved" : "open", limit: 100 }),
-      getMe(),
-    ]);
+    [data, me, engine] = await Promise.all([api.agentsOverview(tz), getMe(), api.agents()]);
   } catch (e) {
     return (
       <>
@@ -37,119 +93,126 @@ export default async function AgentsRoute({ searchParams }: { searchParams: Prom
       </>
     );
   }
-  const usingLlm = data.agents.some((a) => a.enabled && a.engine === "llm");
-  const q = (patch: Record<string, string | undefined>) => {
-    const p = new URLSearchParams();
-    const next = { agent: sp.agent, view: sp.view, ...patch };
-    for (const [k, v] of Object.entries(next)) if (v) p.set(k, v);
-    return `/agents${p.size ? `?${p}` : ""}`;
-  };
-  const briefing = list.items.find((s) => s.agent === "briefing" && s.status === "open");
-  const items = list.items.filter((s) => s !== briefing);
+  let approvals: Suggestion[] = [];
+  let askReason = false;
+  if (drawerOpen) {
+    try {
+      const [list, policy] = await Promise.all([api.suggestions({ status: "open", actionable: true, limit: 100 }), api.aiPolicy()]);
+      approvals = list.items;
+      askReason = policy.require_dismiss_reason;
+    } catch (e) {
+      return <ApiErrorState error={e} />;
+    }
+  }
+  const own = data.capabilities.filter((c) => c.info_only || runsOnItsOwn(c.level));
+  const asks = data.capabilities.filter((c) => !c.info_only && !runsOnItsOwn(c.level));
+  const operator = canOperate(me.role);
+  const admin = isAdmin(me.role);
 
   return (
     <>
       <Topbar
-        breadcrumb="Intelligence / AI agents"
+        breadcrumb="AI / Agents"
         title="AI agents"
-        subtitle="Agents watch your loads, customers and fleet, and suggest what to do. Nothing changes until someone approves."
         actions={
           <>
-            {isAdmin(me.role) && (
+            <SearchBox />
+            <ButtonLink href="/agents/activity">
+              <History size={16} /> Activity log
+            </ButtonLink>
+            {admin && (
               <ButtonLink href="/settings/ai">
-                <Settings2 size={16} /> Engine & models
+                <ShieldCheck size={16} /> Permissions
               </ButtonLink>
             )}
-            {canOperate(me.role) && <RunButton />}
+            {operator && !data.paused && <RunButton label="Run now" />}
+            {admin && <PauseButton paused={data.paused} />}
           </>
         }
       />
 
-      <div className="ai-surface mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-3xl px-6 py-4 text-[14px]">
-        <span className="flex items-center gap-2.5">
-          <Sparkles size={18} className="text-brand" />
-          <span className="font-medium">
-            {data.engine === "llm" ? `LLM engine · ${PROVIDER_LABELS[data.provider] ?? data.provider} · ${data.model}` : "Rules engine"}
+      {data.paused && (
+        <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-warn-bg px-5 py-3 text-[13px] text-warn">
+          <span className="font-medium">All agents are paused.</span>
+          <span>
+            No agent runs, automatically or with Run now
+            {data.paused_by && `, since ${data.paused_by} paused them`}
+            {data.paused_at && ` ${fmtDateWith(data.paused_at, tz, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`}.
           </span>
-        </span>
-        {usingLlm && !data.llm_ready && <Pill tone="warn">LLM not set up · rules are used</Pill>}
-        <span className="text-muted">{data.auto_run ? "Runs automatically every 15 minutes" : "Automatic runs are off"}</span>
-        <span className="text-muted">
-          Last run {data.last_run_at ? fmtDateWith(data.last_run_at, tz, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "never"}
-        </span>
-        {data.last_error && <span className="text-warn">Last LLM error: {data.last_error}</span>}
-      </div>
-
-      <div className="mb-6 grid grid-cols-4 gap-3">
-        {data.agents.map((a) => (
-          <Link
-            key={a.id}
-            href={q({ agent: sp.agent === a.id ? undefined : a.id })}
-            className={clsx(
-              "flex flex-col rounded-2xl p-4 transition hover:-translate-y-px",
-              sp.agent === a.id ? "bg-ink text-white" : "bg-panel hover:shadow-card",
-              !a.enabled && "opacity-55",
-            )}
-          >
-            <div className="flex items-center gap-3">
-              <AgentIcon agent={a.id} size={34} />
-              <p className="flex-1 text-[15px] font-medium leading-tight">{a.label}</p>
-              <span className="num text-[24px] tracking-[-0.02em]">{a.open}</span>
-            </div>
-            <p className={clsx("mt-2.5 flex-1 text-[13px] leading-snug", sp.agent === a.id ? "text-white/70" : "text-muted")}>{a.description}</p>
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              {a.enabled ? (
-                <Pill tone={a.engine === "llm" ? "brand" : "neutral"}>{a.engine === "llm" ? "LLM" : "Rules"}</Pill>
-              ) : (
-                <Pill tone="neutral">Off</Pill>
-              )}
-              <span className={clsx("text-[12.5px]", sp.agent === a.id ? "text-white/70" : "text-muted")}>
-                {a.approved_7d} approved · {a.dismissed_7d} dismissed this week
-              </span>
-            </div>
-          </Link>
-        ))}
-      </div>
-
-      {briefing && (
-        <div className="mb-5">
-          <SuggestionCard s={briefing} canAct={canOperate(me.role)} />
         </div>
       )}
 
-      <div className="mb-3 flex items-center justify-between">
-        <nav className="flex h-10 items-center rounded-full bg-panel p-1 text-[14px]" aria-label="Suggestions">
-          {[
-            { key: undefined, label: `Open${history ? "" : ` · ${list.items.length}`}` },
-            { key: "history", label: "History" },
-          ].map((t) => (
-            <Link
-              key={t.label}
-              href={q({ view: t.key })}
-              aria-current={(t.key === "history") === history ? "page" : undefined}
-              className={clsx("rounded-full px-4 py-1.5", (t.key === "history") === history ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}
-            >
-              {t.label}
-            </Link>
-          ))}
-        </nav>
-        {sp.agent && (
-          <Link href={q({ agent: undefined })} className="text-[14px] font-medium text-brand hover:underline">
-            Show all agents
-          </Link>
-        )}
-      </div>
+      {/* Dark summary band: what the agents did today, the figures that matter, and the policy. */}
+      <section className="mb-4 flex flex-wrap items-stretch gap-6 rounded-3xl bg-ink p-6 text-white">
+        <div className="flex min-w-[320px] flex-1 flex-col">
+          <p className="flex items-center gap-2 text-[11px] font-medium tracking-[0.055em] text-white/60 uppercase">
+            <AgentOrb size={18} />
+            {data.paused ? "All agents paused" : `${plural(data.agents_active, "agent")} active`}
+            {" · "}
+            {engine.engine === "llm" ? `LLM · ${PROVIDER_LABELS[engine.provider] ?? engine.provider}` : "Rules"}
+            {engine.auto_run && !data.paused ? " · every 15 min" : ""}
+          </p>
+          <h2 className="mt-5 max-w-[680px] text-[22px] leading-snug font-light tracking-[-0.02em]">
+            {plural(data.actions_today, "action")} today.{" "}
+            {data.actions_today ? `${Math.round((data.no_person_today / data.actions_today) * 100)}% needed no person` : "Nothing needed a person"}, and{" "}
+            {data.awaiting ? `${plural(data.awaiting, "decision is", "decisions are")} waiting for you.` : "nothing is waiting for you."}
+          </h2>
+          <div className="mt-auto flex flex-wrap gap-x-9 gap-y-4 pt-6">
+            <BandKpi label="Approved · 30 d" value={String(data.approved_30d)} />
+            <BandKpi label="Dismissed · 30 d" value={String(data.dismissed_30d)} />
+            <BandKpi label="Acceptance · 30 d" value={data.acceptance_rate_30d === null || data.acceptance_rate_30d === undefined ? "—" : fmtPct(data.acceptance_rate_30d, 0)} />
+            <BandKpi label="Awaiting you" value={String(data.awaiting)} href={data.awaiting ? "/agents?drawer=approvals" : undefined} accent />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <PolicyPanel title="Runs on its own" icon={<CheckCircle2 size={15} className="text-[#4ade80]" />} rowIcon={<Check size={12} className="shrink-0 text-[#4ade80]" />} items={own} />
+          <PolicyPanel title="Asks you first" icon={<Lock size={14} className="text-[#c4b5fd]" />} rowIcon={<Lock size={11} className="shrink-0 text-[#c4b5fd]" />} items={asks} />
+        </div>
+      </section>
 
-      <div className="grid grid-cols-2 gap-3">
-        {items.map((s) => (
-          <SuggestionCard key={s.id} s={s} canAct={canOperate(me.role)} />
+      <div className="mb-8 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {data.agents.map((a) => (
+          <Link key={a.id} href={`/agents/${a.id}`} className={clsx("flex flex-col rounded-2xl bg-panel p-4 transition hover:shadow-card", a.status === "paused" && "opacity-70")}>
+            <div className="flex items-start justify-between gap-2">
+              <AgentTile agent={a.id} />
+              <StatusDot card={a} />
+            </div>
+            <p className="mt-2.5 text-[13px] font-medium">{a.label}</p>
+            <p className="text-[12px] leading-snug text-muted">{a.role}</p>
+            <dl className="mt-3 grid grid-cols-2 gap-3">
+              {a.stats.map((s) => (
+                <div key={s.label}>
+                  <dd className="num text-[22px] leading-tight tracking-[-0.03em]">{s.value}</dd>
+                  <dt className="text-[12px] leading-tight text-muted">{s.label}</dt>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-3 flex min-h-[36px] items-center gap-2.5 rounded-xl bg-white px-3 py-2 text-[12px]">
+              {a.latest ? (
+                <>
+                  <span className="num shrink-0 text-muted">{fmtDateWith(a.latest.at, tz, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>
+                  <span className="min-w-0 flex-1 truncate font-medium" title={a.latest.title}>
+                    {a.latest.title}
+                  </span>
+                  <span
+                    className={clsx(
+                      "shrink-0 rounded-md px-1.5 py-0.5 font-medium",
+                      a.latest.decision === "automatic" ? "bg-brand-50 text-brand" : a.latest.decision === "waiting" ? "bg-[#fef3c7] text-[#b45309]" : "bg-panel text-ink-2",
+                    )}
+                  >
+                    {a.latest.decision === "automatic" ? "Auto" : DECISION_LABEL[a.latest.decision]}
+                  </span>
+                </>
+              ) : (
+                <span className="text-muted">No actions yet</span>
+              )}
+            </div>
+            <AutonomyMeter level={a.max_level} wide className="mt-3" />
+          </Link>
         ))}
       </div>
-      {items.length === 0 && !briefing && (
-        <p className="rounded-2xl bg-panel px-5 py-10 text-center text-[14px] text-muted">
-          {history ? "Nothing approved or dismissed yet." : "No open suggestions. The agents will add more as things come up."}
-        </p>
-      )}
+
+      {drawerOpen && <ApprovalsDrawer items={approvals} askReason={askReason} canAct={operator} closeHref="/agents" />}
     </>
   );
 }

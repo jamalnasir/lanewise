@@ -41,9 +41,9 @@ function Stat({ label, value, note }: { label: string; value: string; note: stri
     <div className="flex-1 border-l border-line pl-6 first:border-l-0 first:pl-0">
       <Eyebrow>{label}</Eyebrow>
       <div className="mt-2 flex items-center gap-2.5">
-        <span className="num text-[38px] leading-none tracking-[-0.03em]">{value}</span>
+        <span className="num text-[34px] leading-none tracking-[-0.03em] font-light">{value}</span>
       </div>
-      <p className="mt-2.5 text-[13.5px] text-muted">{note}</p>
+      <p className="mt-2.5 text-[12.5px] text-muted">{note}</p>
     </div>
   );
 }
@@ -122,7 +122,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         actions={
           <>
             <ImportButton />
-            <a href={`/api/customers/export${exportQs.size ? `?${exportQs}` : ""}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-white px-5 text-[14.5px] font-medium hover:bg-panel">
+            <a href={`/api/customers/export${exportQs.size ? `?${exportQs}` : ""}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-white px-5 text-[13px] font-medium hover:bg-panel">
               <Download size={17} /> Export CSV
             </a>
             <ButtonLink href="/customers/new" variant="primary">
@@ -149,7 +149,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
               <Link
                 key={s.value}
                 href={href({ q, status: s.value, sort, order })}
-                className={clsx("flex items-center gap-2 rounded-full px-4 py-2 text-[14px]", on ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}
+                className={clsx("flex items-center gap-2 rounded-full px-4 py-2 text-[13px]", on ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}
               >
                 {s.label} <Count active={on}>{n}</Count>
               </Link>
@@ -166,11 +166,11 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             defaultValue={q}
             placeholder="Search name, legal name or contact"
             aria-label="Search customers"
-            className="h-11 w-[320px] rounded-full bg-panel pr-4 pl-11 text-[14.5px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
+            className="h-11 w-[320px] rounded-full bg-panel pr-4 pl-11 text-[13px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
           />
         </form>
         {q && (
-          <Link href={href({ status, sort, order })} className="rounded-full bg-ink px-3 py-1.5 text-[13px] text-white">
+          <Link href={href({ status, sort, order })} className="rounded-full bg-ink px-3 py-1.5 text-[12px] text-white">
             “{q}” <span className="text-white/60">✕</span>
           </Link>
         )}
@@ -205,13 +205,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
               const link = `/customers/${c.id}`;
               const last = c.last_interaction;
               return (
-                <tr key={c.id} className="group text-[14.5px] hover:bg-[#fafafb]">
+                <tr key={c.id} className="group text-[13px] hover:bg-[#fafafb]">
                   <td className="border-b border-line py-4 pl-5">
                     <Link href={link} className="flex items-center gap-3">
                       <CompanyMark name={c.name} size={36} />
                       <span className="leading-tight">
                         <span className="block font-medium group-hover:text-brand">{c.name}</span>
-                        <span className="text-[13px] text-muted">
+                        <span className="text-[12px] text-muted">
                           {tierLabel[c.tier]}
                           {c.locations_summary ? ` · ${c.locations_summary}` : ""}
                         </span>
@@ -224,7 +224,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                         <Avatar name={primary.name} size={34} />
                         <div className="leading-tight">
                           <p className="font-medium">{primary.name}</p>
-                          <p className="text-[13px] text-muted">{primary.title}</p>
+                          <p className="text-[12px] text-muted">{primary.title}</p>
                         </div>
                       </div>
                     ) : (
@@ -245,7 +245,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                       </span>
                     </span>
                   </td>
-                  <td className="border-b border-line py-4 text-[13.5px]">
+                  <td className="border-b border-line py-4 text-[12.5px]">
                     {last ? (
                       <span>
                         {channelLabel[last.channel] ?? last.channel} · <span className="num">{lastSeen(last.at, tz)}</span>
@@ -262,7 +262,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             })}
             {data.items.length === 0 && (
               <tr>
-                <td colSpan={8} className="py-12 text-center text-[14.5px] text-muted">
+                <td colSpan={8} className="py-12 text-center text-[13px] text-muted">
                   {q ? `No customers match “${q}”.` : "No customers here yet."}
                 </td>
               </tr>
@@ -271,7 +271,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         </table>
       </div>
 
-      <div className="mt-5 flex items-center justify-between px-2 text-[14px] text-muted">
+      <div className="mt-5 flex items-center justify-between px-2 text-[13px] text-muted">
         <p>
           Showing <span className="num font-medium text-ink">{from}–{to}</span> of {fmtInt(data.total)} accounts
         </p>

@@ -23,13 +23,13 @@ function Step({ n, title, active, done, children }: { n: number; title: string; 
       <div className="flex items-center gap-3">
         <span
           className={clsx(
-            "num flex h-8 w-8 items-center justify-center rounded-xl text-[13px] font-semibold",
+            "num flex h-8 w-8 items-center justify-center rounded-xl text-[12px] font-semibold",
             done ? "bg-ok text-white" : "bg-ink text-white",
           )}
         >
           {done ? <Check size={15} strokeWidth={3} /> : n}
         </span>
-        <p className="text-[16.5px] font-medium">{title}</p>
+        <p className="text-[15px] font-medium">{title}</p>
       </div>
       {active && <div className="mt-5">{children}</div>}
     </section>
@@ -50,11 +50,11 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   };
   return (
     <div>
-      <p className="text-[14.5px] text-ink-2">
+      <p className="text-[13px] text-ink-2">
         If you lose your phone, each of these codes signs you in once. They&apos;re shown only now: store them in your
         password manager or print them.
       </p>
-      <ol className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-white p-4 font-mono text-[15px] shadow-card">
+      <ol className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-white p-4 font-mono text-[14px] shadow-card">
         {codes.map((c) => (
           <li key={c} className="rounded-lg px-2 py-1.5 tracking-wider">
             {c}
@@ -76,7 +76,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
           <Download size={15} /> Download .txt
         </Button>
       </div>
-      <label className="mt-5 flex items-center gap-2.5 text-[14px]">
+      <label className="mt-5 flex items-center gap-2.5 text-[13px]">
         <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="h-[18px] w-[18px] accent-brand" />
         I&apos;ve saved my recovery codes
       </label>
@@ -125,7 +125,7 @@ export function SetupWizard() {
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-brand shadow-card">
             <Smartphone size={24} />
           </span>
-          <p className="max-w-[560px] flex-1 text-[14.5px] text-ink-2">
+          <p className="max-w-[560px] flex-1 text-[13px] text-ink-2">
             Any authenticator app works: Google Authenticator, Microsoft Authenticator, 1Password, Authy or Bitwarden.
             Install one on your phone, then continue.
           </p>
@@ -146,26 +146,26 @@ export function SetupWizard() {
                 aria-label="QR code for your authenticator app"
                 dangerouslySetInnerHTML={{ __html: qr.svg }}
               />
-              <p className="mt-3 text-[12.5px] text-muted">Can&apos;t scan? Enter this key in the app instead:</p>
+              <p className="mt-3 text-[12px] text-muted">Can&apos;t scan? Enter this key in the app instead:</p>
               <button
                 type="button"
                 onClick={async () => {
                   await navigator.clipboard.writeText(qr.secret);
                   toast("Setup key copied");
                 }}
-                className="mt-1.5 w-full rounded-xl bg-white px-3 py-2 text-left font-mono text-[12.5px] leading-relaxed tracking-wider break-all shadow-card hover:bg-brand-50"
+                className="mt-1.5 w-full rounded-xl bg-white px-3 py-2 text-left font-mono text-[12px] leading-relaxed tracking-wider break-all shadow-card hover:bg-brand-50"
                 title="Copy setup key"
               >
                 {qr.secret.match(/.{1,4}/g)?.join(" ")}
               </button>
             </div>
             <form onSubmit={confirm} className="max-w-[360px] space-y-4">
-              <p className="text-[14.5px] text-ink-2">
+              <p className="text-[13px] text-ink-2">
                 Open your authenticator app, add an account by scanning this QR code, then type the 6-digit code it shows
                 for <span className="font-medium">Lanewise</span>.
               </p>
               <label className="block">
-                <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">6-digit code</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">6-digit code</span>
                 <input
                   name="code"
                   required
@@ -175,7 +175,7 @@ export function SetupWizard() {
                   pattern="[0-9 ]{6,7}"
                   maxLength={7}
                   placeholder="123 456"
-                  className={`${inputClass} num text-center font-mono text-[22px] tracking-[0.35em]`}
+                  className={`${inputClass} num text-center font-mono text-[20px] tracking-[0.35em]`}
                 />
               </label>
               <Button type="submit" variant="primary" disabled={pending} className="w-full">
@@ -219,7 +219,7 @@ export function ManageTwoFactor({ status }: { status: TwoFactorStatus }) {
   if (codes) {
     return (
       <section className={card}>
-        <p className="mb-4 text-[16.5px] font-medium">New recovery codes</p>
+        <p className="mb-4 text-[15px] font-medium">New recovery codes</p>
         <RecoveryCodes
           codes={codes}
           onDone={() => {
@@ -260,8 +260,8 @@ export function ManageTwoFactor({ status }: { status: TwoFactorStatus }) {
           <ShieldCheck size={24} />
         </span>
         <div className="flex-1">
-          <p className="text-[16.5px] font-medium">Two-step verification is on</p>
-          <p className="text-[14px] text-muted">
+          <p className="text-[15px] font-medium">Two-step verification is on</p>
+          <p className="text-[13px] text-muted">
             Since {since} · authenticator app ·{" "}
             <span className={status.recovery_codes_remaining <= 3 ? "font-medium text-warn" : ""}>
               {status.recovery_codes_remaining} recovery code{status.recovery_codes_remaining === 1 ? "" : "s"} left
@@ -277,9 +277,9 @@ export function ManageTwoFactor({ status }: { status: TwoFactorStatus }) {
         <section className={card}>
           <div className="flex items-center gap-2.5">
             <KeyRound size={18} className="text-brand" />
-            <p className="text-[16px] font-medium">Recovery codes</p>
+            <p className="text-[15px] font-medium">Recovery codes</p>
           </div>
-          <p className="mt-2 text-[14px] text-muted">
+          <p className="mt-2 text-[13px] text-muted">
             Lost a code list, or running low? New codes replace all the old ones.
           </p>
           <Button size="sm" className="mt-4" onClick={() => { setMode("regenerate"); setError(null); }}>
@@ -289,9 +289,9 @@ export function ManageTwoFactor({ status }: { status: TwoFactorStatus }) {
         <section className={card}>
           <div className="flex items-center gap-2.5">
             <ShieldOff size={18} className="text-bad" />
-            <p className="text-[16px] font-medium">Turn off</p>
+            <p className="text-[15px] font-medium">Turn off</p>
           </div>
-          <p className="mt-2 text-[14px] text-muted">
+          <p className="mt-2 text-[13px] text-muted">
             {locked
               ? `${status.required_by.join(", ")} requires two-step verification, so it can't be turned off.`
               : "Your account will be protected by your password only."}
@@ -306,13 +306,13 @@ export function ManageTwoFactor({ status }: { status: TwoFactorStatus }) {
 
       {mode !== "idle" && (
         <form onSubmit={submit} className={clsx(card, "max-w-[460px] space-y-4")}>
-          <p className="text-[16px] font-medium">
+          <p className="text-[15px] font-medium">
             {mode === "regenerate" ? "Confirm it's you" : "Turn off two-step verification"}
           </p>
           {error && <Notice tone="bad">{error}</Notice>}
           {mode === "disable" && (
             <label className="block">
-              <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">Password</span>
+              <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Password</span>
               <PasswordInput name="password" autoComplete="current-password" required />
             </label>
           )}

@@ -18,8 +18,8 @@ export default async function NotificationsPage() {
   return (
     <>
       <div className="mb-5">
-        <h2 className="text-[20px] font-medium tracking-[-0.01em]">Notifications</h2>
-        <p className="text-[14px] text-muted">
+        <h2 className="text-[18px] font-medium tracking-[-0.01em]">Notifications</h2>
+        <p className="text-[13px] text-muted">
           Choose what reaches you and where. Quiet hours and digests keep routine updates from drowning out what&apos;s urgent.
         </p>
       </div>

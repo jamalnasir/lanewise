@@ -1425,6 +1425,42 @@ async def seed_vehicle_maintenance(session: AsyncSession) -> None:
     await session.commit()
 
 
+async def seed_ai_settings(session: AsyncSession) -> None:
+    """AI autonomy defaults for the demo: an approver per area (the demo accounts are created
+    again on every seed, so their ids are refreshed), and fleet reminders that run on their
+    own. Levels someone already changed are kept."""
+    from app.modules.ai import agents as ai_agents
+
+    emails = {
+        "dispatch": "dispatch@bayline.example.com",
+        "success": "success@bayline.example.com",
+        "ops": "ops@bayline.example.com",
+    }
+    async with control_sessionmaker()() as control:
+        ids = {
+            email: str(uid)
+            for email, uid in await control.execute(
+                select(User.email, User.id).where(User.email.in_(list(emails.values())))
+            )
+        }
+    row = await ai_agents.get_settings_row(session, DEMO_TENANT_ID)
+    routing = {
+        "dispatch": {"user_id": ids.get(emails["dispatch"]), "backup_id": ids.get(emails["ops"])},
+        "customer": {"user_id": ids.get(emails["success"]), "backup_id": ids.get(emails["ops"])},
+        "fleet": {"user_id": ids.get(emails["ops"])},
+    }
+    row.approvers = {
+        area: {k: v for k, v in conf.items() if v}
+        for area, conf in routing.items()
+        if conf["user_id"]
+    }
+    fleet_conf = ai_agents.agent_config(row, "fleet")
+    if not fleet_conf.get("levels"):
+        levels = {"driver_document": "autonomous", "low_fuel": "autonomous"}
+        row.agents = {**(row.agents or {}), "fleet": {**fleet_conf, "levels": levels}}
+    await session.commit()
+
+
 async def main() -> None:
     if "--accounts" in sys.argv:  # add missing demo accounts only; keep all data
         async with control_sessionmaker()() as control:
@@ -1443,6 +1479,7 @@ async def main() -> None:
         await seed_company(session)
         await seed_vehicle_maintenance(session)
         await seed_inbox(session)
+        await seed_ai_settings(session)
     async with control_sessionmaker()() as control:
         for s in shipments:
             await register_tracking_number(control, DEMO_TENANT_ID, s.tracking_number, s.carrier)

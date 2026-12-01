@@ -24,10 +24,10 @@ function Kpi({ label, value, note, change }: { label: string; value: string; not
     <div className="flex-1 border-r border-line pr-6 last:border-0">
       <p className="eyebrow">{label}</p>
       <p className="mt-1 flex items-center gap-2">
-        <span className="num text-[30px] tracking-[-0.02em]">{value}</span>
-        {change && <span className={clsx("num rounded-full px-2 py-0.5 text-[12px] font-medium", change.good ? "bg-[#ecfccb] text-[#3f6212]" : "bg-bad-bg text-bad")}>{change.text}</span>}
+        <span className="num text-[26px] tracking-[-0.02em] font-light">{value}</span>
+        {change && <span className={clsx("num rounded-full px-2 py-0.5 text-[11.5px] font-medium", change.good ? "bg-[#ecfccb] text-[#3f6212]" : "bg-bad-bg text-bad")}>{change.text}</span>}
       </p>
-      <p className="text-[13px] text-muted">{note}</p>
+      <p className="text-[12px] text-muted">{note}</p>
     </div>
   );
 }
@@ -44,7 +44,7 @@ function VolumeChart({ data }: { data: Analytics["series"] }) {
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Deliveries per day, late part in red">
       {[0, Math.round(max / 2), max].map((v) => (
         <g key={v}>
-          <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" className="fill-muted text-[12px]">
+          <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" className="fill-muted text-[11.5px]">
             {v}
           </text>
           <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#efeff2" />
@@ -59,7 +59,7 @@ function VolumeChart({ data }: { data: Analytics["series"] }) {
             <rect x={x} y={y(d.on_time)} width={w} height={H - pad.b - y(d.on_time)} rx={2} fill="#d4d4da" />
             {d.late > 0 && <rect x={x} y={y(d.delivered)} width={w} height={y(d.on_time) - y(d.delivered)} rx={2} fill="#d92d20" />}
             {i % every === 0 && (
-              <text x={x + w / 2} y={H - 8} textAnchor="middle" className="fill-muted text-[12px]">
+              <text x={x + w / 2} y={H - 8} textAnchor="middle" className="fill-muted text-[11.5px]">
                 {fmtDateWith(d.day, "UTC", { month: "short", day: "numeric" })}
               </text>
             )}
@@ -98,7 +98,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         breadcrumb={`Intelligence / Analytics · ${fmtDateWith(a.start, "UTC", { month: "short", day: "numeric" })} to ${fmtDateWith(a.end, "UTC", { month: "short", day: "numeric" })}`}
         title="Analytics"
         actions={
-          <nav className="flex h-11 items-center rounded-full bg-panel p-1 text-[14px]" aria-label="Period">
+          <nav className="flex h-11 items-center rounded-full bg-panel p-1 text-[13px]" aria-label="Period">
             {PERIODS.map((p) => (
               <Link key={p} href={`/analytics?days=${p}`} aria-current={days === p ? "page" : undefined} className={clsx("rounded-full px-4 py-2", days === p ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}>
                 {p === 90 ? "Quarter" : `${p} days`}
@@ -120,18 +120,18 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       <div className="grid grid-cols-[1fr_380px] gap-5">
         <div className="min-w-0 space-y-5">
           <Panel className="p-6">
-            <p className="text-[17px] font-medium">On-time delivery</p>
-            <p className="mb-2 text-[13px] text-muted">Share of each day&apos;s deliveries inside their window · dashed line is the 95% target</p>
+            <p className="text-[16px] font-medium">On-time delivery</p>
+            <p className="mb-2 text-[12px] text-muted">Share of each day&apos;s deliveries inside their window · dashed line is the 95% target</p>
             {a.delivered ? <OnTimeChart series={series} start={new Date(`${a.start}T12:00:00Z`)} /> : <p className="py-10 text-center text-muted">No deliveries in this period.</p>}
           </Panel>
           <Panel className="p-6">
-            <p className="text-[17px] font-medium">Shipment volume</p>
-            <p className="mb-2 text-[13px] text-muted">Deliveries per day · late deliveries in red</p>
+            <p className="text-[16px] font-medium">Shipment volume</p>
+            <p className="mb-2 text-[12px] text-muted">Deliveries per day · late deliveries in red</p>
             <VolumeChart data={a.series} />
           </Panel>
           <Panel className="p-6">
-            <p className="text-[17px] font-medium">Busiest lanes</p>
-            <table className="mt-3 w-full text-left text-[14px]">
+            <p className="text-[16px] font-medium">Busiest lanes</p>
+            <table className="mt-3 w-full text-left text-[13px]">
               <thead>
                 <tr className="eyebrow">
                   <th className="pb-2 font-medium">Lane</th>
@@ -156,11 +156,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 
         <aside className="space-y-5">
           <Panel className="p-5">
-            <p className="text-[16px] font-medium">Revenue by customer</p>
+            <p className="text-[15px] font-medium">Revenue by customer</p>
             <ul className="mt-3 space-y-3">
               {a.by_customer.map((c) => (
                 <li key={c.customer_id}>
-                  <Link href={`/customers/${c.customer_id}`} className="flex items-center gap-2.5 text-[14px] hover:text-brand">
+                  <Link href={`/customers/${c.customer_id}`} className="flex items-center gap-2.5 text-[13px] hover:text-brand">
                     <CompanyMark name={c.name} size={24} />
                     <span className="min-w-0 flex-1 truncate">{c.name}</span>
                     <span className="num font-medium">{fmtMoney(Number(c.revenue), true)}</span>
@@ -170,12 +170,12 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
                   </div>
                 </li>
               ))}
-              {a.by_customer.length === 0 && <li className="text-[14px] text-muted">No revenue yet.</li>}
+              {a.by_customer.length === 0 && <li className="text-[13px] text-muted">No revenue yet.</li>}
             </ul>
           </Panel>
           <Panel className="p-5">
-            <p className="text-[16px] font-medium">Exception mix</p>
-            <ul className="mt-3 space-y-2 text-[14px]">
+            <p className="text-[15px] font-medium">Exception mix</p>
+            <ul className="mt-3 space-y-2 text-[13px]">
               {Object.entries(a.delay_mix).map(([k, v]) => (
                 <li key={k} className="flex items-center justify-between">
                   <span>{k}</span>
@@ -188,10 +188,10 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
             </ul>
           </Panel>
           <Panel className="p-5">
-            <p className="text-[16px] font-medium">Drivers</p>
+            <p className="text-[15px] font-medium">Drivers</p>
             <ul className="mt-3 space-y-2.5">
               {a.drivers.map((d) => (
-                <li key={d.name} className="flex items-center gap-2.5 text-[14px]">
+                <li key={d.name} className="flex items-center gap-2.5 text-[13px]">
                   <Avatar name={d.name} size={26} />
                   {d.driver_id ? (
                     <Link href={`/drivers/${d.driver_id}`} className="min-w-0 flex-1 truncate hover:text-brand">

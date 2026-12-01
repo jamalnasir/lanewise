@@ -27,8 +27,8 @@ function Tile({ label, value, note, tone }: { label: string; value: string; note
   return (
     <div className="rounded-2xl bg-white p-4 shadow-card">
       <Eyebrow>{label}</Eyebrow>
-      <p className="num mt-1 text-[26px] tracking-[-0.02em]">{value}</p>
-      <p className={clsx("text-[12.5px]", tone === "warn" ? "text-warn" : tone === "ok" ? "text-ok" : "text-muted")}>{note}</p>
+      <p className="num mt-1 text-[22px] tracking-[-0.02em]">{value}</p>
+      <p className={clsx("text-[12px]", tone === "warn" ? "text-warn" : tone === "ok" ? "text-ok" : "text-muted")}>{note}</p>
     </div>
   );
 }
@@ -97,11 +97,11 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <Eyebrow>Current load</Eyebrow>
-                    <p className="mt-2 flex items-center gap-3 text-[22px] tracking-[-0.01em]">
+                    <p className="mt-2 flex items-center gap-3 text-[20px] tracking-[-0.01em]">
                       {s.origin_city} → {s.destination_city}
                       <StatusPill status={s.status} risk_level={s.risk_level} delay_minutes={s.delay_minutes} />
                     </p>
-                    <p className="mt-1 text-[14px] text-muted">
+                    <p className="mt-1 text-[13px] text-muted">
                       <span className="font-mono">{s.number}</span>
                       {s.route_label ? ` · ${s.route_label}` : ""}
                       {s.distance_mi ? ` · ${s.distance_mi} mi` : ""}
@@ -109,16 +109,16 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
                   </div>
                   <div className="text-right">
                     <Eyebrow>ETA</Eyebrow>
-                    <p className={clsx("num mt-1 text-[28px]", s.delay_minutes > 0 && "text-bad")}>{fmtTime(s.eta, tz)}</p>
-                    {s.delay_minutes > 0 && <p className="text-[13px] text-bad">+{s.delay_minutes} min vs plan</p>}
+                    <p className={clsx("num mt-1 text-[24px]", s.delay_minutes > 0 && "text-bad")}>{fmtTime(s.eta, tz)}</p>
+                    {s.delay_minutes > 0 && <p className="text-[12px] text-bad">+{s.delay_minutes} min vs plan</p>}
                   </div>
                 </div>
-                <p className="mt-3 text-[13.5px] text-muted">
+                <p className="mt-3 text-[12.5px] text-muted">
                   Pickup {fmtDay(s.pickup_window_start, tz)} {fmtTime(s.pickup_window_start, tz)} · deliver by {fmtTime(s.delivery_window_end, tz)}
                 </p>
               </Link>
             ) : (
-              <p className="text-[15px] text-muted">No load right now.{manage && unassigned.length ? ` ${unassigned.length} booked shipments have no driver.` : ""}</p>
+              <p className="text-[14px] text-muted">No load right now.{manage && unassigned.length ? ` ${unassigned.length} booked shipments have no driver.` : ""}</p>
             )}
           </Panel>
 
@@ -131,8 +131,8 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
 
           <Panel className="p-6">
             <div className="flex items-center justify-between">
-              <p className="text-[18px] font-medium">Recent loads</p>
-              <span className="text-[13px] text-muted">last {d.recent_shipments.length}</span>
+              <p className="text-[16px] font-medium">Recent loads</p>
+              <span className="text-[12px] text-muted">last {d.recent_shipments.length}</span>
             </div>
             <ul className="mt-2 divide-y divide-line">
               {d.recent_shipments.map((r) => (
@@ -142,7 +142,7 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
                       <span className="block font-medium">
                         {r.customer_name} · {r.origin_city} → {r.destination_city}
                       </span>
-                      <span className="font-mono text-[12.5px] text-muted">
+                      <span className="font-mono text-[12px] text-muted">
                         {r.number} · {fmtDay(r.delivery_window_start, tz)} {fmtWindow(r.delivery_window_start, r.delivery_window_end, tz)}
                       </span>
                     </span>
@@ -154,13 +154,13 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
                   </Link>
                 </li>
               ))}
-              {d.recent_shipments.length === 0 && <li className="py-6 text-[14px] text-muted">No loads yet.</li>}
+              {d.recent_shipments.length === 0 && <li className="py-6 text-[13px] text-muted">No loads yet.</li>}
             </ul>
           </Panel>
 
           <Panel className="p-6">
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-[18px] font-medium">Documents</p>
+              <p className="text-[16px] font-medium">Documents</p>
               {manage && <UploadButton link={{ driver_id: d.id }} defaultKind="driver_document" size="sm" />}
             </div>
             <DocumentsTable items={docs.items} canManage={manage} compact />
@@ -169,7 +169,7 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
 
         <aside className="space-y-5">
           {d.alerts.length > 0 && (
-            <div className="rounded-2xl bg-warn-bg p-4 text-[14px] text-warn">
+            <div className="rounded-2xl bg-warn-bg p-4 text-[13px] text-warn">
               {d.alerts.map((a) => (
                 <p key={a} className="flex items-center gap-2">
                   <AlertTriangle size={15} /> {a}
@@ -181,11 +181,11 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
             <Eyebrow>Vehicle</Eyebrow>
             {d.vehicle ? (
               <Link href={`/vehicles/${d.vehicle.id}`} className="mt-2 block hover:text-brand">
-                <p className="text-[18px] font-medium">{d.vehicle.code}</p>
-                <p className="text-[13.5px] text-muted">{d.vehicle.kind || "—"}</p>
+                <p className="text-[16px] font-medium">{d.vehicle.code}</p>
+                <p className="text-[12.5px] text-muted">{d.vehicle.kind || "—"}</p>
               </Link>
             ) : (
-              <p className="mt-2 text-[14px] text-muted">No usual vehicle.</p>
+              <p className="mt-2 text-[13px] text-muted">No usual vehicle.</p>
             )}
           </Panel>
           <DriverChecks driverId={d.id} onboarding={d.onboarding} checks={d.checks} canEdit={manage} />
@@ -198,7 +198,7 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
                 </ButtonLink>
               )}
             </div>
-            <dl className="mt-3 space-y-2.5 text-[14px]">
+            <dl className="mt-3 space-y-2.5 text-[13px]">
               {[
                 ["Phone", d.phone],
                 ["Email", d.email],
@@ -225,7 +225,7 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
                 </div>
               ))}
             </dl>
-            {d.notes && <p className="mt-3 rounded-xl bg-white px-3 py-2 text-[13.5px] text-ink-2">{d.notes}</p>}
+            {d.notes && <p className="mt-3 rounded-xl bg-white px-3 py-2 text-[12.5px] text-ink-2">{d.notes}</p>}
           </Panel>
           {manage && <RemoveButton kind="driver" id={d.id} name={d.name} />}
         </aside>

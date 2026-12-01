@@ -19,10 +19,10 @@ function Setting({ title, hint, value }: { title: string; hint: string; value: R
   return (
     <div className="flex items-center gap-4 border-b border-line py-3.5 last:border-b-0">
       <div className="flex-1">
-        <p className="text-[14.5px] font-medium">{title}</p>
-        <p className="text-[13px] text-muted">{hint}</p>
+        <p className="text-[13px] font-medium">{title}</p>
+        <p className="text-[12px] text-muted">{hint}</p>
       </div>
-      <div className="text-[14px]">{value}</div>
+      <div className="text-[13px]">{value}</div>
     </div>
   );
 }
@@ -43,14 +43,14 @@ export default async function SecurityPage() {
   return (
     <>
       <div className="mb-5">
-        <h2 className="text-[20px] font-medium tracking-[-0.01em]">Security</h2>
-        <p className="text-[14px] text-muted">Sign-in, devices and account activity for {me.organization.name}.</p>
+        <h2 className="text-[18px] font-medium tracking-[-0.01em]">Security</h2>
+        <p className="text-[13px] text-muted">Sign-in, devices and account activity for {me.organization.name}.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-5">
         <section className="rounded-3xl bg-panel p-6">
-          <p className="text-[16px] font-medium">Sign in</p>
-          <p className="text-[13px] text-muted">Applies to every member of this workspace</p>
+          <p className="text-[15px] font-medium">Sign in</p>
+          <p className="text-[12px] text-muted">Applies to every member of this workspace</p>
           <div className="mt-3">
             <Setting
               title="Email and password"
@@ -65,8 +65,8 @@ export default async function SecurityPage() {
                   href="/settings/security/two-factor"
                   className={
                     me.two_factor_enabled
-                      ? "inline-flex items-center gap-1.5 rounded-full bg-ok-bg px-3 py-1 text-[13px] font-medium text-ok"
-                      : "inline-flex rounded-full bg-brand px-3.5 py-1.5 text-[13px] font-medium text-white hover:bg-brand-600"
+                      ? "inline-flex items-center gap-1.5 rounded-full bg-ok-bg px-3 py-1 text-[12px] font-medium text-ok"
+                      : "inline-flex rounded-full bg-brand px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-brand-600"
                   }
                 >
                   {me.two_factor_enabled ? (
@@ -92,8 +92,8 @@ export default async function SecurityPage() {
         </section>
 
         <section className="rounded-3xl bg-panel p-6">
-          <p className="text-[16px] font-medium">Data protection</p>
-          <p className="text-[13px] text-muted">How this workspace&apos;s data is kept apart</p>
+          <p className="text-[15px] font-medium">Data protection</p>
+          <p className="text-[12px] text-muted">How this workspace&apos;s data is kept apart</p>
           <div className="mt-3">
             <Setting title="Storage" hint="Shipments, customers and messages" value="Dedicated database" />
             <Setting title="Shared directory" hint="Only sign-in accounts and workspace membership" value="Control database" />
@@ -107,8 +107,8 @@ export default async function SecurityPage() {
         <SessionList sessions={sessions} />
 
         <section className="rounded-3xl bg-panel p-6">
-          <p className="text-[16px] font-medium">Security events</p>
-          {!isAdmin(me.role) && <p className="mt-2 text-[13.5px] text-muted">Visible to owners and admins.</p>}
+          <p className="text-[15px] font-medium">Security events</p>
+          {!isAdmin(me.role) && <p className="mt-2 text-[12.5px] text-muted">Visible to owners and admins.</p>}
           <ul className="mt-3 space-y-3.5">
             {events.slice(0, 8).map((e, i) => {
               const warn = WARNING_EVENTS.has(e.kind);
@@ -121,8 +121,8 @@ export default async function SecurityPage() {
                     <Icon size={15} />
                   </span>
                   <div className="leading-tight">
-                    <p className="text-[14px] font-medium">{describeEvent(e)}</p>
-                    <p className="text-[12.5px] text-muted">
+                    <p className="text-[13px] font-medium">{describeEvent(e)}</p>
+                    <p className="text-[12px] text-muted">
                       {e.actor_name ?? e.user_name ?? (typeof e.detail.email === "string" ? e.detail.email : "Unknown")} ·{" "}
                       {timeAgo(e.created_at, tz)}
                       {e.ip ? ` · ${e.ip}` : ""}
@@ -131,7 +131,7 @@ export default async function SecurityPage() {
                 </li>
               );
             })}
-            {isAdmin(me.role) && events.length === 0 && <li className="text-[13.5px] text-muted">No events yet.</li>}
+            {isAdmin(me.role) && events.length === 0 && <li className="text-[12.5px] text-muted">No events yet.</li>}
           </ul>
         </section>
       </div>

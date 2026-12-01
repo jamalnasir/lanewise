@@ -116,9 +116,9 @@ function ConnectDialog({ initial, onClose }: { initial: CarrierCode; onClose: ()
 
   const field = (label: string, input: React.ReactNode, hint?: string) => (
     <label className="block">
-      <span className="mb-1.5 block text-[13.5px] font-medium text-ink-2">{label}</span>
+      <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">{label}</span>
       {input}
-      {hint && <span className="mt-1 block text-[12.5px] text-muted">{hint}</span>}
+      {hint && <span className="mt-1 block text-[12px] text-muted">{hint}</span>}
     </label>
   );
 
@@ -133,10 +133,10 @@ function ConnectDialog({ initial, onClose }: { initial: CarrierCode; onClose: ()
         <div className="flex items-start gap-4">
           <CarrierMark carrier={carrier} />
           <div className="flex-1">
-            <h2 id="connect-title" className="text-[22px] font-medium tracking-[-0.02em]">
+            <h2 id="connect-title" className="text-[20px] font-medium tracking-[-0.02em]">
               Connect {c.name}
             </h2>
-            <p className="text-[14px] text-muted">
+            <p className="text-[13px] text-muted">
               Use your {c.name} account number and an app from{" "}
               <a
                 href={`https://${c.portal}`}
@@ -166,7 +166,7 @@ function ConnectDialog({ initial, onClose }: { initial: CarrierCode; onClose: ()
                 setError(null);
               }}
               className={clsx(
-                "flex items-center justify-center gap-2 rounded-xl px-2 py-2 text-[13.5px]",
+                "flex items-center justify-center gap-2 rounded-xl px-2 py-2 text-[12.5px]",
                 code === carrier ? "bg-white font-medium text-ink shadow-card" : "text-ink-2 hover:bg-white/60",
               )}
             >
@@ -177,7 +177,7 @@ function ConnectDialog({ initial, onClose }: { initial: CarrierCode; onClose: ()
         </div>
 
         {error && <Notice tone="bad">{error}</Notice>}
-        {c.note && <p className="text-[13px] text-muted">{c.note}</p>}
+        {c.note && <p className="text-[12px] text-muted">{c.note}</p>}
 
         <div className="grid grid-cols-2 gap-4">
           {field(
@@ -231,9 +231,9 @@ function ConnectDialog({ initial, onClose }: { initial: CarrierCode; onClose: ()
         )}
 
         {carrier === "fedex" && (
-          <details className="rounded-xl bg-panel px-3.5 py-2.5 text-[13.5px]">
+          <details className="rounded-xl bg-panel px-3.5 py-2.5 text-[12.5px]">
             <summary className="cursor-pointer font-medium text-ink-2">Separate Track API keys (optional)</summary>
-            <p className="mt-1.5 text-[12.5px] text-muted">
+            <p className="mt-1.5 text-[12px] text-muted">
               FedEx sometimes puts the Track API in its own project with its own keys. Leave these empty if one project
               has all three APIs.
             </p>
@@ -247,7 +247,7 @@ function ConnectDialog({ initial, onClose }: { initial: CarrierCode; onClose: ()
           </details>
         )}
 
-        <p className="flex items-start gap-2 rounded-xl bg-panel px-3.5 py-2.5 text-[13px] text-ink-2">
+        <p className="flex items-start gap-2 rounded-xl bg-panel px-3.5 py-2.5 text-[12px] text-ink-2">
           <Lock size={15} className="mt-0.5 shrink-0 text-ok" />
           Lanewise checks these credentials with {c.name} before saving, stores them encrypted in your company&apos;s
           database, and never shows the secret again.
@@ -278,20 +278,20 @@ function AccountRow({ a, canManage }: { a: CarrierAccount; canManage: boolean })
     <li className={clsx("flex items-center gap-4 rounded-2xl bg-white p-4 shadow-card", pending && "opacity-60")}>
       <CarrierMark carrier={a.carrier} size={44} />
       <div className="min-w-0 flex-1 leading-tight">
-        <p className="flex items-center gap-2 text-[15.5px] font-medium">
+        <p className="flex items-center gap-2 text-[14px] font-medium">
           {a.name}
           <Pill tone={a.environment === "production" ? "ok" : "warn"}>{a.environment === "production" ? "Production" : "Sandbox"}</Pill>
         </p>
-        <p className="mt-1 text-[13px] text-muted">
+        <p className="mt-1 text-[12px] text-muted">
           {a.carrier === "ups" ? "Shipper" : a.carrier === "usps" ? "EPS account" : "Account"} <span className="font-mono">{a.account_number_masked}</span> ·{" "}
           {a.label_format} labels
         </p>
         {a.last_error ? (
-          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-bad">
+          <p className="mt-1 flex items-center gap-1.5 text-[12px] text-bad">
             <TriangleAlert size={14} /> {a.last_error}
           </p>
         ) : (
-          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ok">
+          <p className="mt-1 flex items-center gap-1.5 text-[12px] text-ok">
             <CheckCircle2 size={14} /> Connected · checked {timeAgo(a.last_verified_at, tz).toLowerCase()}
           </p>
         )}
@@ -326,8 +326,8 @@ export function CarriersManager({ data, canManage }: { data: CarrierAccounts; ca
     <>
       <div className="mb-5 flex items-start justify-between gap-6">
         <div>
-          <h2 className="text-[20px] font-medium tracking-[-0.01em]">Carriers</h2>
-          <p className="text-[14px] text-muted">
+          <h2 className="text-[18px] font-medium tracking-[-0.01em]">Carriers</h2>
+          <p className="text-[13px] text-muted">
             Your own carrier accounts. Their live rates appear on every shipment, and labels are billed to them.
           </p>
         </div>
@@ -345,8 +345,8 @@ export function CarriersManager({ data, canManage }: { data: CarrierAccounts; ca
       </ul>
       {data.accounts.length === 0 && (
         <div className="flex flex-col items-center rounded-3xl bg-panel px-8 py-14 text-center">
-          <p className="text-[17px] font-medium">No carrier accounts yet</p>
-          <p className="mt-1 max-w-md text-[14px] text-muted">
+          <p className="text-[16px] font-medium">No carrier accounts yet</p>
+          <p className="mt-1 max-w-md text-[13px] text-muted">
             Connect your own carrier accounts to compare live prices and print real labels.
           </p>
           {canManage ? (
@@ -360,20 +360,20 @@ export function CarriersManager({ data, canManage }: { data: CarrierAccounts; ca
                   className="flex min-w-0 flex-col items-center gap-3 rounded-2xl bg-white px-3 py-5 shadow-card transition hover:-translate-y-0.5 hover:shadow-pop"
                 >
                   <CarrierMark carrier={code} size={48} />
-                  <span className="flex items-center gap-1 text-[13.5px] font-medium">
+                  <span className="flex items-center gap-1 text-[12.5px] font-medium">
                     <Plug size={14} className="text-brand" /> {CARRIERS[code].name}
                   </span>
                 </button>
               ))}
             </div>
           ) : (
-            <p className="mt-4 text-[13px] text-muted">Ask an owner or admin to connect one.</p>
+            <p className="mt-4 text-[12px] text-muted">Ask an owner or admin to connect one.</p>
           )}
         </div>
       )}
 
       {data.test_carriers_enabled && (
-        <p className="mt-5 flex items-start gap-2.5 rounded-2xl bg-panel px-5 py-4 text-[13.5px] text-ink-2">
+        <p className="mt-5 flex items-start gap-2.5 rounded-2xl bg-panel px-5 py-4 text-[12.5px] text-ink-2">
           <FlaskConical size={17} className="mt-0.5 shrink-0 text-brand" />
           <span>
             <span className="font-medium">Test carriers are on</span> (local development). Swiftline, BayLink and

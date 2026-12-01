@@ -34,14 +34,14 @@ export function OnTimeLine({ data, target = 95 }: { data: CustomerOnTime; target
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`On-time delivery, last ${data.days} days, by ${data.bucket}`}>
       {[min, Math.round((min + max) / 2), max].map((v) => (
         <g key={v}>
-          <text x={pad.l - 14} y={y(v) + 4} textAnchor="end" className="fill-muted text-[13px]">
+          <text x={pad.l - 14} y={y(v) + 4} textAnchor="end" className="fill-muted text-[12px]">
             {v}%
           </text>
           <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#efeff2" />
         </g>
       ))}
       <line x1={pad.l} x2={W - pad.r} y1={y(target)} y2={y(target)} stroke="#16a34a" strokeDasharray="5 5" strokeWidth="1.4" />
-      <text x={pad.l + 8} y={y(target) + 18} className="fill-ok text-[13px] font-medium">
+      <text x={pad.l + 8} y={y(target) + 18} className="fill-ok text-[12px] font-medium">
         Target {target}%
       </text>
       {segments.map((d) => (
@@ -57,7 +57,7 @@ export function OnTimeLine({ data, target = 95 }: { data: CustomerOnTime; target
       <line x1={pad.l} x2={pad.l} y1={pad.t} y2={H - pad.b} stroke="#0e0e12" strokeWidth="1.2" />
       <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} stroke="#0e0e12" strokeWidth="1.2" />
       {ticks.map((i) => (
-        <text key={i} x={x(i)} y={H - 8} textAnchor="middle" className="fill-muted text-[13px]">
+        <text key={i} x={x(i)} y={H - 8} textAnchor="middle" className="fill-muted text-[12px]">
           {label(pts[i]!.b.start)}
         </text>
       ))}

@@ -35,7 +35,7 @@ export function SettingsNav() {
       {items.map(({ href, label, icon: Icon, planned }) => {
         const active = pathname === href;
         const cls = clsx(
-          "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14.5px]",
+          "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px]",
           active ? "bg-white font-medium text-ink shadow-card" : "text-ink-2 hover:bg-white/70",
           planned && "pointer-events-none opacity-45",
         );

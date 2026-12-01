@@ -109,6 +109,19 @@ export type AgentInfo = S["AgentOut"];
 export type Suggestion = S["SuggestionOut"];
 export type SuggestionsPage = S["SuggestionsOut"];
 export type AgentRun = S["RunOut"];
+export type AgentsOverview = S["OverviewOut"];
+export type AgentCard = S["AgentCardOut"];
+export type AgentCapability = S["CapabilityOut"];
+export type AgentDetail = S["AgentDetailOut"];
+export type AgentSettingsIn = S["AgentSettingsIn"];
+export type AgentGuardrail = S["GuardrailOut"];
+export type AgentDryRun = S["DryRunOut"];
+export type AgentActivity = S["ActivityOut"];
+export type AgentActivityItem = S["ActivityItemOut"];
+export type AutonomyLevel = S["LevelOut"]["id"];
+export type AIPolicy = S["PolicyOut"];
+export type AIPolicyIn = S["PolicyIn"];
+export type BulkApprove = S["BulkApproveOut"];
 export type Company = S["CompanyOut"];
 export type CompanyProfileIn = S["ProfileFields"];
 export type CompanyLocation = S["LocationOut"];
@@ -310,14 +323,28 @@ export const api = {
   saveAiSettings: (body: AISettingsIn) => request<AISettings>("/v1/ai/settings", json("PUT", body)),
   testAiSettings: (body: S["TestIn"]) => request<AITest>("/v1/ai/settings/test", json("POST", body)),
   agents: () => request<AgentsPage>("/v1/agents"),
-  suggestions: (params: { agent?: string; status?: "open" | "resolved" | "all"; limit?: number } = {}) => {
+  suggestions: (params: { agent?: string; status?: "open" | "resolved" | "all"; actionable?: boolean; limit?: number } = {}) => {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
     return request<SuggestionsPage>(`/v1/agents/suggestions?${qs}`);
   },
   runAgents: (agent?: string) => request<AgentRun>(`/v1/agents/run${agent ? `?agent=${agent}` : ""}`, json("POST")),
   approveSuggestion: (id: string, body?: { subject?: string; body?: string }) =>
     request<Suggestion>(`/v1/agents/suggestions/${id}/approve`, json("POST", body ?? {})),
-  dismissSuggestion: (id: string) => request<Suggestion>(`/v1/agents/suggestions/${id}/dismiss`, json("POST")),
+  dismissSuggestion: (id: string, reason?: string) =>
+    request<Suggestion>(`/v1/agents/suggestions/${id}/dismiss`, json("POST", { reason: reason ?? "" })),
+  approveAll: (ids: string[]) => request<BulkApprove>("/v1/agents/suggestions/approve-all", json("POST", { ids })),
+  agentsOverview: (tz: string) => request<AgentsOverview>(`/v1/agents/overview?${new URLSearchParams({ tz })}`),
+  pauseAgents: (paused: boolean) => request<S["PauseOut"]>("/v1/agents/pause", json("POST", { paused })),
+  agentDetail: (agent: string, tz: string) => request<AgentDetail>(`/v1/agents/${agent}?${new URLSearchParams({ tz })}`),
+  saveAgent: (agent: string, body: AgentSettingsIn, tz: string) =>
+    request<AgentDetail>(`/v1/agents/${agent}?${new URLSearchParams({ tz })}`, json("PUT", body)),
+  testRunAgent: (agent: string) => request<AgentDryRun>(`/v1/agents/${agent}/test-run`, json("POST")),
+  agentActivity: (params: { days?: number; agent?: string; decision?: string; q?: string; limit?: number; offset?: number; tz?: string }) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+    return request<AgentActivity>(`/v1/agents/activity?${qs}`);
+  },
+  aiPolicy: () => request<AIPolicy>("/v1/ai/policy"),
+  saveAiPolicy: (body: AIPolicyIn) => request<AIPolicy>("/v1/ai/policy", json("PUT", body)),
   // Company settings
   company: () => request<Company>("/v1/company"),
   saveCompany: (body: CompanyProfileIn) => request<Company>("/v1/company", json("PUT", body)),

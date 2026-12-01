@@ -20,8 +20,8 @@ type AgentEngine = "default" | "rules" | "llm";
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <Panel className="p-6">
-      <h2 className="text-[17px] font-medium">{title}</h2>
-      {subtitle && <p className="mt-0.5 mb-4 text-[13.5px] text-muted">{subtitle}</p>}
+      <h2 className="text-[16px] font-medium">{title}</h2>
+      {subtitle && <p className="mt-0.5 mb-4 text-[12.5px] text-muted">{subtitle}</p>}
       {!subtitle && <div className="mb-4" />}
       {children}
     </Panel>
@@ -42,8 +42,8 @@ function Choice({ active, onClick, disabled, icon, title, children }: { active: 
     >
       <span className={clsx("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", active ? "bg-brand text-white" : "bg-panel text-ink-2")}>{icon}</span>
       <span>
-        <span className="block text-[15px] font-medium">{title}</span>
-        <span className="mt-0.5 block text-[13px] leading-snug text-muted">{children}</span>
+        <span className="block text-[14px] font-medium">{title}</span>
+        <span className="mt-0.5 block text-[12px] leading-snug text-muted">{children}</span>
       </span>
     </button>
   );
@@ -134,16 +134,16 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
               }}
               aria-pressed={provider === x.id}
               className={clsx(
-                "rounded-xl border-2 bg-white px-3 py-2.5 text-left text-[14px] transition disabled:cursor-not-allowed",
+                "rounded-xl border-2 bg-white px-3 py-2.5 text-left text-[13px] transition disabled:cursor-not-allowed",
                 provider === x.id ? "border-brand font-medium" : "border-transparent hover:border-line-strong",
               )}
             >
               {x.label}
-              {settings.provider === x.id && settings.has_key && <span className="block text-[12px] font-normal text-muted">Key saved</span>}
+              {settings.provider === x.id && settings.has_key && <span className="block text-[11.5px] font-normal text-muted">Key saved</span>}
             </button>
           ))}
         </div>
-        <p className="mt-3 text-[13px] text-muted">{p.help}</p>
+        <p className="mt-3 text-[12px] text-muted">{p.help}</p>
 
         <div className="mt-4 grid grid-cols-2 gap-4">
           <Field label="Model">
@@ -178,11 +178,11 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
             hint={keySaved ? `A key ending in ${settings.key_hint} is saved, encrypted. Leave this blank to keep it.` : "Stored encrypted. It's never shown again."}
             aside={
               keySaved && canManage ? (
-                <button type="button" onClick={() => setClearKey(true)} className="text-[12.5px] font-normal text-bad hover:underline">
+                <button type="button" onClick={() => setClearKey(true)} className="text-[12px] font-normal text-bad hover:underline">
                   Remove saved key
                 </button>
               ) : clearKey ? (
-                <button type="button" onClick={() => setClearKey(false)} className="text-[12.5px] font-normal text-brand hover:underline">
+                <button type="button" onClick={() => setClearKey(false)} className="text-[12px] font-normal text-brand hover:underline">
                   Keep saved key
                 </button>
               ) : undefined
@@ -202,7 +202,7 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
               <PlugZap size={16} /> {testing ? "Testing…" : "Test connection"}
             </Button>
             {test && (
-              <span className={clsx("flex items-center gap-1.5 pb-3 text-[13.5px]", test.ok ? "text-ok" : "text-bad")}>
+              <span className={clsx("flex items-center gap-1.5 pb-3 text-[12.5px]", test.ok ? "text-ok" : "text-bad")}>
                 {test.ok ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
                 {test.message}
                 {test.ok && test.latency_ms > 0 && <span className="text-muted">· {test.latency_ms} ms</span>}
@@ -220,21 +220,21 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
               <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5">
                 <AgentIcon agent={a.id} size={34} />
                 <div className="min-w-[220px] flex-1">
-                  <p className="text-[15px] font-medium">{a.label}</p>
-                  <p className="text-[13px] leading-snug text-muted">{a.description}</p>
+                  <p className="text-[14px] font-medium">{a.label}</p>
+                  <p className="text-[12px] leading-snug text-muted">{a.description}</p>
                 </div>
                 <select
                   value={cur.engine}
                   disabled={disabled || !cur.enabled}
                   onChange={(e) => setAgents((s) => ({ ...s, [a.id]: { ...cur, engine: e.target.value as AgentEngine } }))}
-                  className={clsx(inputClass, "h-10 w-[170px] text-[14px]")}
+                  className={clsx(inputClass, "h-10 w-[170px] text-[13px]")}
                   aria-label={`${a.label} engine`}
                 >
                   <option value="default">Default ({engine === "llm" ? "LLM" : "Rules"})</option>
                   <option value="rules">Rules</option>
                   <option value="llm">LLM</option>
                 </select>
-                <label className="flex items-center gap-2 text-[14px]">
+                <label className="flex items-center gap-2 text-[13px]">
                   <input
                     type="checkbox"
                     checked={cur.enabled}
@@ -253,11 +253,11 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
       <Section title="Automation and limits">
         <div className="grid grid-cols-2 gap-6">
           <div>
-            <label className="flex items-start gap-3 text-[14.5px]">
+            <label className="flex items-start gap-3 text-[13px]">
               <input type="checkbox" checked={autoRun} disabled={disabled} onChange={(e) => setAutoRun(e.target.checked)} className="mt-1 h-4 w-4 accent-[#5b3cf2]" />
               <span>
                 Run the agents every 15 minutes
-                <span className="block text-[13px] text-muted">
+                <span className="block text-[12px] text-muted">
                   Otherwise they run when someone presses Run on the <Link href="/agents" className="text-brand hover:underline">AI agents</Link> page.
                 </span>
               </span>
@@ -272,19 +272,19 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
             <p className="eyebrow">This month · {settings.usage.month}</p>
             <div className="mt-2 grid grid-cols-3 gap-3">
               <div>
-                <p className="num text-[24px]">{fmtInt(settings.usage.llm_calls)}</p>
-                <p className="text-[12.5px] text-muted">LLM calls</p>
+                <p className="num text-[22px]">{fmtInt(settings.usage.llm_calls)}</p>
+                <p className="text-[12px] text-muted">LLM calls</p>
               </div>
               <div>
-                <p className="num text-[24px]">{fmtInt(settings.usage.input_tokens)}</p>
-                <p className="text-[12.5px] text-muted">input tokens</p>
+                <p className="num text-[22px]">{fmtInt(settings.usage.input_tokens)}</p>
+                <p className="text-[12px] text-muted">input tokens</p>
               </div>
               <div>
-                <p className="num text-[24px]">{fmtInt(settings.usage.output_tokens)}</p>
-                <p className="text-[12.5px] text-muted">output tokens</p>
+                <p className="num text-[22px]">{fmtInt(settings.usage.output_tokens)}</p>
+                <p className="text-[12px] text-muted">output tokens</p>
               </div>
             </div>
-            {settings.last_error && <p className="mt-3 text-[13px] text-warn">Last LLM error: {settings.last_error}</p>}
+            {settings.last_error && <p className="mt-3 text-[12px] text-warn">Last LLM error: {settings.last_error}</p>}
           </div>
         </div>
       </Section>
@@ -292,7 +292,7 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
       {canManage && (
         <div className="flex items-center justify-end gap-3">
           {error && (
-            <span role="alert" className="text-[14px] text-bad">
+            <span role="alert" className="text-[13px] text-bad">
               {error}
             </span>
           )}

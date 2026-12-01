@@ -44,8 +44,8 @@ export function RequireTwoFactor({
   return (
     <div className="flex items-center gap-4 border-b border-line py-3.5">
       <div className="flex-1">
-        <p className="text-[14.5px] font-medium">Require for all members</p>
-        <p className="text-[13px] text-muted">
+        <p className="text-[13px] font-medium">Require for all members</p>
+        <p className="text-[12px] text-muted">
           {enrolled} of {total} member{total === 1 ? "" : "s"} enrolled
           {canEdit && !selfEnrolled && !on && " · turn it on for your own account first"}
           {!canEdit && " · owners and admins can change this"}

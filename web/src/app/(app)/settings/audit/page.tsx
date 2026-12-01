@@ -62,7 +62,7 @@ export default async function AuditPageRoute({ searchParams }: { searchParams: P
     return <ApiErrorState error={e} />;
   }
   if (!isAdmin(me.role)) {
-    return <p className="rounded-3xl bg-panel p-8 text-center text-[14px] text-muted">Only owners and admins can see the audit log.</p>;
+    return <p className="rounded-3xl bg-panel p-8 text-center text-[13px] text-muted">Only owners and admins can see the audit log.</p>;
   }
   const days = DAYS.some((d) => d.v === sp.days) ? sp.days! : "7";
   const page = Math.max(1, Number(sp.page) || 1);
@@ -87,10 +87,10 @@ export default async function AuditPageRoute({ searchParams }: { searchParams: P
     <>
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-[20px] font-medium tracking-[-0.01em]">Audit logs</h2>
-          <p className="text-[14px] text-muted">Every change made by people, agents, customers and the system: who, what and when. Entries can&apos;t be edited.</p>
+          <h2 className="text-[18px] font-medium tracking-[-0.01em]">Audit logs</h2>
+          <p className="text-[13px] text-muted">Every change made by people, agents, customers and the system: who, what and when. Entries can&apos;t be edited.</p>
         </div>
-        <a href={`/api/audit/export?${exportQs}`} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-white px-5 text-[14.5px] font-medium hover:bg-panel">
+        <a href={`/api/audit/export?${exportQs}`} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-white px-5 text-[13px] font-medium hover:bg-panel">
           <Download size={16} /> Export CSV
         </a>
       </div>
@@ -103,22 +103,22 @@ export default async function AuditPageRoute({ searchParams }: { searchParams: P
           { label: "This month", value: log.month },
         ].map((s) => (
           <div key={s.label} className="rounded-2xl bg-panel p-4">
-            <p className="text-[13px] text-muted">{s.label}</p>
-            <p className="num mt-1 text-[26px] tracking-[-0.02em]">{fmtInt(s.value)}</p>
+            <p className="text-[12px] text-muted">{s.label}</p>
+            <p className="num mt-1 text-[22px] tracking-[-0.02em]">{fmtInt(s.value)}</p>
           </div>
         ))}
       </div>
 
       <div className="mb-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <nav className="flex h-10 items-center rounded-full bg-panel p-1 text-[13.5px]" aria-label="Date range">
+          <nav className="flex h-10 items-center rounded-full bg-panel p-1 text-[12.5px]" aria-label="Date range">
             {DAYS.map((d) => (
               <Link key={d.v} href={href({ days: d.v, page: undefined })} className={clsx("rounded-full px-3.5 py-1.5", days === d.v ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}>
                 {d.label}
               </Link>
             ))}
           </nav>
-          <nav className="flex h-10 items-center rounded-full bg-panel p-1 text-[13.5px]" aria-label="Actor">
+          <nav className="flex h-10 items-center rounded-full bg-panel p-1 text-[12.5px]" aria-label="Actor">
             {ACTORS.map((a) => (
               <Link key={a.v} href={href({ actor: a.v || undefined, page: undefined })} className={clsx("rounded-full px-3.5 py-1.5", (sp.actor ?? "") === a.v ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}>
                 {a.label}
@@ -130,7 +130,7 @@ export default async function AuditPageRoute({ searchParams }: { searchParams: P
             {sp.actor && <input type="hidden" name="actor" value={sp.actor} />}
             {sp.category && <input type="hidden" name="category" value={sp.category} />}
             <Search size={15} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
-            <input name="q" defaultValue={sp.q} maxLength={80} placeholder="Search actor or action" className="h-10 w-[240px] rounded-full border border-line bg-white pr-4 pl-9 text-[14px] outline-none focus:border-brand" />
+            <input name="q" defaultValue={sp.q} maxLength={80} placeholder="Search actor or action" className="h-10 w-[240px] rounded-full border border-line bg-white pr-4 pl-9 text-[13px] outline-none focus:border-brand" />
           </form>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -138,7 +138,7 @@ export default async function AuditPageRoute({ searchParams }: { searchParams: P
             <Link
               key={c.v}
               href={href({ category: c.v || undefined, page: undefined })}
-              className={clsx("rounded-full px-3 py-1.5 text-[13px]", (sp.category ?? "") === c.v ? "bg-ink font-medium text-white" : "bg-panel text-ink-2 hover:bg-panel-2")}
+              className={clsx("rounded-full px-3 py-1.5 text-[12px]", (sp.category ?? "") === c.v ? "bg-ink font-medium text-white" : "bg-panel text-ink-2 hover:bg-panel-2")}
             >
               {c.label}
             </Link>
@@ -147,7 +147,7 @@ export default async function AuditPageRoute({ searchParams }: { searchParams: P
       </div>
 
       <div className="overflow-hidden rounded-2xl bg-white shadow-card">
-        <table className="w-full text-left text-[14px]">
+        <table className="w-full text-left text-[13px]">
           <thead>
             <tr className="eyebrow border-b border-line">
               <th className="w-[130px] py-3 pl-4 font-medium">Time</th>
@@ -160,7 +160,7 @@ export default async function AuditPageRoute({ searchParams }: { searchParams: P
           <tbody>
             {log.items.map((i) => (
               <tr key={i.id} className="border-b border-line last:border-0">
-                <td className="num py-3 pl-4 text-[13px] whitespace-nowrap text-muted">
+                <td className="num py-3 pl-4 text-[12px] whitespace-nowrap text-muted">
                   {fmtDateWith(i.at, tz, { month: "short", day: "numeric" })} · {fmtDateWith(i.at, tz, { hour: "numeric", minute: "2-digit" })}
                 </td>
                 <td className="py-3">
@@ -168,7 +168,7 @@ export default async function AuditPageRoute({ searchParams }: { searchParams: P
                     <ActorIcon kind={i.actor_kind} name={i.actor_name} />
                     <span className="leading-tight">
                       <span className="block font-medium">{i.actor_name}</span>
-                      <span className="text-[12px] text-muted">{{ person: "Person", agent: "AI agent", customer: "Customer", system: "System" }[i.actor_kind] ?? i.actor_kind}</span>
+                      <span className="text-[11.5px] text-muted">{{ person: "Person", agent: "AI agent", customer: "Customer", system: "System" }[i.actor_kind] ?? i.actor_kind}</span>
                     </span>
                   </span>
                 </td>
@@ -193,7 +193,7 @@ export default async function AuditPageRoute({ searchParams }: { searchParams: P
         </table>
       </div>
 
-      <div className="mt-4 flex items-center justify-between text-[13.5px] text-muted">
+      <div className="mt-4 flex items-center justify-between text-[12.5px] text-muted">
         <span className="flex items-center gap-1.5">
           <Lock size={13} /> Showing {log.total ? (page - 1) * PER_PAGE + 1 : 0}–{Math.min(page * PER_PAGE, log.total)} of {fmtInt(log.total)} events
         </span>

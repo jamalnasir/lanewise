@@ -54,7 +54,7 @@ const SHIPMENT_VIEWS = [
 
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-line py-3.5 text-[14.5px] last:border-b-0">
+    <div className="flex items-center justify-between gap-4 border-b border-line py-3.5 text-[13px] last:border-b-0">
       <span className="text-muted">{k}</span>
       <span className="min-w-0 truncate text-right font-medium">{v}</span>
     </div>
@@ -65,8 +65,8 @@ function Tile({ label, value, note, noteTone }: { label: string; value: string; 
   return (
     <div className="rounded-3xl bg-panel p-5">
       <Eyebrow>{label}</Eyebrow>
-      <p className="num mt-2 text-[34px] leading-none tracking-[-0.03em]">{value}</p>
-      <p className={clsx("mt-3 text-[13.5px]", noteTone === "ok" ? "text-ok" : "text-muted")}>{note}</p>
+      <p className="num mt-2 text-[30px] leading-none tracking-[-0.03em] font-light">{value}</p>
+      <p className={clsx("mt-3 text-[12.5px]", noteTone === "ok" ? "text-ok" : "text-muted")}>{note}</p>
     </div>
   );
 }
@@ -190,8 +190,8 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         <Panel className="self-start p-6">
           <Eyebrow>Account health</Eyebrow>
           <p className="mt-2 flex items-baseline gap-2">
-            <span className="num text-[72px] leading-none tracking-[-0.05em]">{c.health_score}</span>
-            <span className="text-[15px] text-muted">/ 100 · {healthy}</span>
+            <span className="num text-[64px] leading-none tracking-[-0.05em] font-light">{c.health_score}</span>
+            <span className="text-[14px] text-muted">/ 100 · {healthy}</span>
           </p>
           <div className="mt-4 grid grid-cols-5 gap-1.5">
             {[0, 1, 2, 3, 4].map((i) => (
@@ -234,7 +234,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                 <Avatar name={p.name} size={40} />
                 <div className="min-w-0 flex-1 leading-tight">
                   <p className="font-medium">{p.name}</p>
-                  <p className="truncate text-[13px] text-muted">{[p.title, p.role !== "primary" ? contactRoleLabel[p.role] : null].filter(Boolean).join(" · ")}</p>
+                  <p className="truncate text-[12px] text-muted">{[p.title, p.role !== "primary" ? contactRoleLabel[p.role] : null].filter(Boolean).join(" · ")}</p>
                 </div>
                 {p.is_primary && (
                   <Pill tone="neutral" className="bg-white">
@@ -246,24 +246,24 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                 </Link>
               </li>
             ))}
-            {c.contacts.length === 0 && <li className="py-2 text-[14px] text-muted">No contacts yet.</li>}
+            {c.contacts.length === 0 && <li className="py-2 text-[13px] text-muted">No contacts yet.</li>}
           </ul>
 
           <Eyebrow className="mt-6">Contracts</Eyebrow>
           <ul className="mt-2 space-y-2">
             {c.contracts.map((k) => (
-              <li key={k.id} className="flex items-center justify-between gap-3 text-[14.5px]">
+              <li key={k.id} className="flex items-center justify-between gap-3 text-[13px]">
                 <Link href={tabHref("contracts")} className="truncate font-medium hover:text-brand">
                   {k.name}
                 </Link>
                 <RenewBadge days={k.renews_in_days} />
               </li>
             ))}
-            {c.contracts.length === 0 && <li className="text-[14px] text-muted">No contracts on file.</li>}
+            {c.contracts.length === 0 && <li className="text-[13px] text-muted">No contracts on file.</li>}
           </ul>
 
           <Eyebrow className="mt-6">Weekly on-time report</Eyebrow>
-          <p className="mt-2 text-[14px] text-muted">
+          <p className="mt-2 text-[13px] text-muted">
             {c.weekly_report
               ? `On · Mondays after 8:00 AM to ${primary?.email || "the primary contact"}`
               : "Off. Turn it on in Edit."}
@@ -278,7 +278,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           <ul className="mt-3 space-y-4">
             {topLanes.map(([lane, n]) => (
               <li key={lane}>
-                <div className="flex justify-between text-[14.5px]">
+                <div className="flex justify-between text-[13px]">
                   <span className="font-medium">{lane}</span>
                   <span className="num text-muted">{n} loads</span>
                 </div>
@@ -287,7 +287,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                 </span>
               </li>
             ))}
-            {topLanes.length === 0 && <li className="text-[14px] text-muted">No shipments yet.</li>}
+            {topLanes.length === 0 && <li className="text-[13px] text-muted">No shipments yet.</li>}
           </ul>
         </Panel>
 
@@ -318,7 +318,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           {tab === "overview" && (
             <>
               {renewing.length > 0 && (
-                <div className="mb-5 flex items-center gap-3 rounded-2xl bg-warn-bg px-4 py-3 text-[14px] text-warn">
+                <div className="mb-5 flex items-center gap-3 rounded-2xl bg-warn-bg px-4 py-3 text-[13px] text-warn">
                   {renewing.map((k) => `${k.name} renews ${k.renews_in_days! < 0 ? `${-k.renews_in_days!} days ago` : `in ${k.renews_in_days} days`}`).join(" · ")}
                 </div>
               )}
@@ -333,8 +333,8 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                 <Panel className="mt-5 p-6">
                   <div className="mb-3 flex items-center justify-between">
                     <div>
-                      <p className="text-[18px] font-medium">On-time delivery</p>
-                      <p className="text-[13.5px] text-muted">
+                      <p className="text-[16px] font-medium">On-time delivery</p>
+                      <p className="text-[12.5px] text-muted">
                         {onTime.delivered
                           ? `${fmtPct(onTime.on_time / onTime.delivered)} · ${fmtInt(onTime.on_time)} of ${fmtInt(onTime.delivered)} delivered on time, by ${onTime.bucket}`
                           : "No deliveries in this period"}
@@ -346,7 +346,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                           key={r.days}
                           href={tabHref("overview", r.days === 30 ? {} : { range: r.days })}
                           scroll={false}
-                          className={clsx("rounded-full px-3.5 py-1.5 text-[13.5px]", range === r.days ? "bg-ink font-medium text-white" : "text-muted hover:text-ink")}
+                          className={clsx("rounded-full px-3.5 py-1.5 text-[12.5px]", range === r.days ? "bg-ink font-medium text-white" : "text-muted hover:text-ink")}
                         >
                           {r.label}
                         </Link>
@@ -359,8 +359,8 @@ export default async function CustomerPage({ params, searchParams }: { params: P
 
               <Panel className="mt-5 p-6">
                 <div className="flex items-center justify-between">
-                  <p className="text-[18px] font-medium">Active shipments</p>
-                  <Link href={tabHref("shipments")} className="text-[14px] font-medium text-brand">
+                  <p className="text-[16px] font-medium">Active shipments</p>
+                  <Link href={tabHref("shipments")} className="text-[13px] font-medium text-brand">
                     All shipments →
                   </Link>
                 </div>
@@ -376,7 +376,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                   <Link
                     key={v.key}
                     href={tabHref("shipments", v.key === "all" ? {} : { view: v.key })}
-                    className={clsx("rounded-full px-4 py-2 text-[14px]", view === v.key ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}
+                    className={clsx("rounded-full px-4 py-2 text-[13px]", view === v.key ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}
                   >
                     {v.label} <span className="num text-muted">{shipmentsPage.counts[v.key as keyof ShipmentPage["counts"]] ?? 0}</span>
                   </Link>
@@ -397,7 +397,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           {tab === "communication" && (
             <Panel className="p-6">
               <div className="mb-2 flex items-center justify-between">
-                <p className="text-[18px] font-medium">Conversations</p>
+                <p className="text-[16px] font-medium">Conversations</p>
                 <span className="flex gap-2">
                   <ButtonLink href={`/inbox?q=${encodeURIComponent(c.name)}`} size="sm">
                     Open inbox
@@ -408,7 +408,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                 </span>
               </div>
               {conversations === null ? (
-                <p className="py-8 text-center text-[14px] text-muted">Conversations aren&apos;t available right now. Open the inbox to see them.</p>
+                <p className="py-8 text-center text-[13px] text-muted">Conversations aren&apos;t available right now. Open the inbox to see them.</p>
               ) : (
                 <ul className="divide-y divide-line">
                   {conversations.map((m) => (
@@ -420,9 +420,9 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                             {m.name}
                             {m.subject ? <span className="font-normal text-muted"> · {m.subject}</span> : null}
                           </p>
-                          <p className="truncate text-[13.5px] text-muted">{m.last_preview}</p>
+                          <p className="truncate text-[12.5px] text-muted">{m.last_preview}</p>
                         </div>
-                        <div className="text-right text-[13px] leading-tight text-muted">
+                        <div className="text-right text-[12px] leading-tight text-muted">
                           <p>{channelLabel[m.channel] ?? m.channel}</p>
                           <p className="num">{fmtDateWith(m.last_message_at, tz, { month: "short", day: "numeric" })} · {fmtTime(m.last_message_at, tz)}</p>
                         </div>
@@ -430,7 +430,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                       </Link>
                     </li>
                   ))}
-                  {conversations.length === 0 && <li className="py-8 text-center text-[14px] text-muted">No conversations with {c.name} yet.</li>}
+                  {conversations.length === 0 && <li className="py-8 text-center text-[13px] text-muted">No conversations with {c.name} yet.</li>}
                 </ul>
               )}
             </Panel>
@@ -438,13 +438,13 @@ export default async function CustomerPage({ params, searchParams }: { params: P
 
           {tab === "documents" && documents && (
             <Panel className="p-6">
-              <p className="mb-2 text-[18px] font-medium">Documents on {c.name}&apos;s shipments</p>
+              <p className="mb-2 text-[16px] font-medium">Documents on {c.name}&apos;s shipments</p>
               <ul className="divide-y divide-line">
                 {documents.items.map((d) => (
                   <li key={d.id} className="flex items-center gap-4 py-3.5">
                     <div className="min-w-0 flex-1 leading-tight">
                       <p className="truncate font-medium">{d.filename}</p>
-                      <p className="text-[13.5px] text-muted">
+                      <p className="text-[12.5px] text-muted">
                         {DOC_KINDS[d.kind] ?? d.kind}
                         {d.shipment_id && (
                           <>
@@ -464,7 +464,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                     </a>
                   </li>
                 ))}
-                {documents.items.length === 0 && <li className="py-8 text-center text-[14px] text-muted">No documents on this customer&apos;s shipments yet.</li>}
+                {documents.items.length === 0 && <li className="py-8 text-center text-[13px] text-muted">No documents on this customer&apos;s shipments yet.</li>}
               </ul>
             </Panel>
           )}
@@ -485,8 +485,8 @@ function ShipmentRows({ items, tz, empty }: { items: Shipment[]; tz: string; emp
         <li key={s.id}>
           <Link href={`/shipments/${s.id}`} className="flex items-center gap-4 py-3.5 hover:bg-panel/60">
             <div className="flex-1 leading-tight">
-              <p className="font-mono text-[14px] font-medium">{s.number}</p>
-              <p className="text-[13.5px] text-muted">
+              <p className="font-mono text-[13px] font-medium">{s.number}</p>
+              <p className="text-[12.5px] text-muted">
                 {s.origin_city} → {s.destination_city}
               </p>
             </div>
@@ -495,19 +495,19 @@ function ShipmentRows({ items, tz, empty }: { items: Shipment[]; tz: string; emp
               {s.status === "delivered" ? (
                 <>
                   <p className={clsx("num font-medium", s.delay_minutes > 0 && "text-warn")}>{s.delay_minutes > 0 ? `${s.delay_minutes} min late` : "On time"}</p>
-                  <p className="text-[12px] text-muted">{fmtDateWith(s.delivery_window_start, tz, { month: "short", day: "numeric" })}</p>
+                  <p className="text-[11.5px] text-muted">{fmtDateWith(s.delivery_window_start, tz, { month: "short", day: "numeric" })}</p>
                 </>
               ) : (
                 <>
                   <p className={clsx("num font-medium", s.risk_level !== "low" && "text-warn")}>{fmtTime(s.eta, tz)}</p>
-                  <p className="text-[12px] text-muted">ETA</p>
+                  <p className="text-[11.5px] text-muted">ETA</p>
                 </>
               )}
             </div>
           </Link>
         </li>
       ))}
-      {items.length === 0 && <li className="py-6 text-[14px] text-muted">{empty}</li>}
+      {items.length === 0 && <li className="py-6 text-[13px] text-muted">{empty}</li>}
     </ul>
   );
 }
@@ -517,7 +517,7 @@ function Pager({ page, total, href, noun }: { page: number; total: number; href:
   const from = total ? (page - 1) * CUSTOMER_PAGE_SIZE + 1 : 0;
   const to = Math.min(total, page * CUSTOMER_PAGE_SIZE);
   return (
-    <div className="mt-4 flex items-center justify-between px-2 text-[14px] text-muted">
+    <div className="mt-4 flex items-center justify-between px-2 text-[13px] text-muted">
       <p>
         Showing <span className="num font-medium text-ink">{from}–{to}</span> of {fmtInt(total)} {noun}
       </p>

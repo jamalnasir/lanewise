@@ -64,11 +64,11 @@
 @layer components {
   /* Small uppercase section label, e.g. "ACCOUNT HEALTH" */
   .eyebrow {
-    @apply text-[11.5px] font-medium uppercase tracking-[0.09em] text-muted;
+    @apply text-[11px] leading-[14px] font-medium uppercase tracking-[0.055em] text-muted;
   }
   /* Large page title, light weight and tight tracking */
   .display {
-    @apply text-[44px] leading-[1.05] font-normal tracking-[-0.035em] text-ink;
+    @apply text-[40px] leading-[1.1] font-light tracking-[-0.04em] text-ink;
   }
   .num {
     font-variant-numeric: tabular-nums;

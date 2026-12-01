@@ -119,10 +119,10 @@ export function ScheduleServiceButton({
               </Field>
             </div>
             <fieldset>
-              <legend className="mb-1.5 text-[13.5px] font-medium text-ink-2">Do at the same visit</legend>
+              <legend className="mb-1.5 text-[12.5px] font-medium text-ink-2">Do at the same visit</legend>
               <div className="grid grid-cols-2 gap-2">
                 {SAME_VISIT_ITEMS.map((item) => (
-                  <label key={item} className="flex items-center gap-2.5 rounded-xl bg-panel px-3 py-2.5 text-[14px]">
+                  <label key={item} className="flex items-center gap-2.5 rounded-xl bg-panel px-3 py-2.5 text-[13px]">
                     <input type="checkbox" name="extra" value={item} className="h-4 w-4 accent-brand" /> {item}
                   </label>
                 ))}
@@ -131,7 +131,7 @@ export function ScheduleServiceButton({
             <Field label="Notes">
               <textarea name="notes" rows={2} maxLength={2000} className={`${inputClass} h-auto py-2`} />
             </Field>
-            <div className="space-y-2 text-[14px]">
+            <div className="space-y-2 text-[13px]">
               <label className="flex items-center gap-2.5">
                 <input type="checkbox" name="notify" disabled={!hasDriver} className="h-4 w-4 accent-brand" />
                 Notify the driver by email {!hasDriver && <span className="text-muted">(no regular driver)</span>}
@@ -189,7 +189,7 @@ export function ReassignDriverButton({
               ))}
             </select>
           </Field>
-          <p className="mt-3 text-[13px] text-muted">
+          <p className="mt-3 text-[12px] text-muted">
             {picked?.vehicle ? `${picked.name} moves off ${picked.vehicle}. ` : ""}
             Anyone else who drove this vehicle regularly is unassigned from it.
           </p>
@@ -275,7 +275,7 @@ export function ServiceActions({ vehicleId, recordId, title, odometer }: { vehic
                 <input name="cost" type="number" min={0} step="0.01" className={inputClass} />
               </Field>
             </div>
-            <p className="text-[13px] text-muted">A PM sets the next service mileage from this reading and the vehicle&apos;s PM interval.</p>
+            <p className="text-[12px] text-muted">A PM sets the next service mileage from this reading and the vehicle&apos;s PM interval.</p>
             <div className="flex justify-end gap-2">
               <Button type="button" onClick={() => setOpen(false)}>
                 Back

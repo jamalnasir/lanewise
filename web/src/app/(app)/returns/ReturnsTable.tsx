@@ -55,7 +55,7 @@ function Actions({ r }: { r: ReturnRequest }) {
         {r.status === "approved" && r.return_shipment_id && (
           <Link
             href={`/shipments/${r.return_shipment_id}`}
-            className="flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-600"
+            className="flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-[12.5px] font-medium text-white hover:bg-brand-600"
           >
             Buy label <ArrowRight size={14} />
           </Link>
@@ -74,8 +74,8 @@ export function ReturnsTable({ items, canManage }: { items: ReturnRequest[]; can
   if (items.length === 0) {
     return (
       <div className="rounded-3xl bg-panel px-8 py-14 text-center">
-        <p className="text-[16px] font-medium">Nothing here</p>
-        <p className="mt-1 text-[14px] text-muted">
+        <p className="text-[15px] font-medium">Nothing here</p>
+        <p className="mt-1 text-[13px] text-muted">
           Start a return from a delivered shipment, or share your return page with buyers.
         </p>
       </div>
@@ -107,24 +107,24 @@ export function ReturnsTable({ items, canManage }: { items: ReturnRequest[]; can
               <tr key={r.id}>
                 <td className={clsx(td, "pl-5")}>
                   <p className="font-medium whitespace-nowrap">{r.number}</p>
-                  <p className="text-[12.5px] text-muted">
+                  <p className="text-[12px] text-muted">
                     {fmtDate(r.created_at, tz)} · {fmtTime(r.created_at, tz)} · {r.requested_by === "buyer" ? "by buyer" : "by your team"}
                   </p>
                 </td>
                 <td className={td}>
-                  <p className="text-[14px]">{r.buyer_name || "—"}</p>
-                  <p className="max-w-[200px] truncate text-[12.5px] text-muted">{r.contact_email || r.buyer_city}</p>
+                  <p className="text-[13px]">{r.buyer_name || "—"}</p>
+                  <p className="max-w-[200px] truncate text-[12px] text-muted">{r.contact_email || r.buyer_city}</p>
                 </td>
                 <td className={td}>
-                  <p className="text-[14px]">{r.reason_label}</p>
+                  <p className="text-[13px]">{r.reason_label}</p>
                   <p
-                    className="max-w-[240px] truncate text-[12.5px] text-muted"
+                    className="max-w-[240px] truncate text-[12px] text-muted"
                     title={[r.items.map((it) => `${it.quantity} × ${it.title}`).join("\n"), r.notes].filter(Boolean).join("\n\n")}
                   >
                     {r.notes ? `“${r.notes}”` : r.items.map((it) => `${it.quantity} × ${it.title}`).join(", ")}
                   </p>
                 </td>
-                <td className={clsx(td, "text-[13.5px] whitespace-nowrap")}>
+                <td className={clsx(td, "text-[12.5px] whitespace-nowrap")}>
                   <Link href={`/shipments/${r.shipment_id}`} className="font-medium text-brand hover:underline">
                     {r.shipment_number}
                   </Link>
@@ -135,7 +135,7 @@ export function ReturnsTable({ items, canManage }: { items: ReturnRequest[]; can
                         {r.return_shipment_number}
                       </Link>
                       {r.return_tracking_number && (
-                        <span className="block font-mono text-[12px] text-muted">{r.return_tracking_number}</span>
+                        <span className="block font-mono text-[11.5px] text-muted">{r.return_tracking_number}</span>
                       )}
                     </>
                   )}
@@ -143,9 +143,9 @@ export function ReturnsTable({ items, canManage }: { items: ReturnRequest[]; can
                 <td className={td}>
                   <Pill tone={st.tone}>{st.label}</Pill>
                   {r.return_shipment_status === "delivered" && r.status !== "received" && (
-                    <p className="mt-1 text-[12.5px] text-ok">Carrier delivered it back</p>
+                    <p className="mt-1 text-[12px] text-ok">Carrier delivered it back</p>
                   )}
-                  {r.decision_note && <p className="mt-1 max-w-[200px] truncate text-[12.5px] text-muted">{r.decision_note}</p>}
+                  {r.decision_note && <p className="mt-1 max-w-[200px] truncate text-[12px] text-muted">{r.decision_note}</p>}
                 </td>
                 {canManage && (
                   <td className={clsx(td, "pr-5")}>

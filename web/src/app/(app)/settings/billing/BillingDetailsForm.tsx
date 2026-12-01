@@ -52,7 +52,7 @@ export function BillingDetailsForm({ details, canEdit }: { details: BillingDetai
       ))}
       {canEdit && (
         <div className="flex items-center justify-end gap-3">
-          {error && <span className="text-[13.5px] text-bad">{error}</span>}
+          {error && <span className="text-[12.5px] text-bad">{error}</span>}
           <Button type="submit" variant="primary" disabled={!dirty || pending}>
             {pending ? "Saving…" : "Save details"}
           </Button>

@@ -28,7 +28,7 @@ export default async function BillingPage() {
     return <ApiErrorState error={e} />;
   }
   if (!isAdmin(me.role)) {
-    return <p className="rounded-3xl bg-panel p-8 text-center text-[14px] text-muted">Only owners and admins can see billing.</p>;
+    return <p className="rounded-3xl bg-panel p-8 text-center text-[13px] text-muted">Only owners and admins can see billing.</p>;
   }
   let b: Billing;
   try {
@@ -47,11 +47,11 @@ export default async function BillingPage() {
   return (
     <>
       <div className="mb-5">
-        <h2 className="text-[20px] font-medium tracking-[-0.01em]">Billing</h2>
-        <p className="text-[14px] text-muted">Plan, usage and billing details for {me.organization.name}.</p>
+        <h2 className="text-[18px] font-medium tracking-[-0.01em]">Billing</h2>
+        <p className="text-[13px] text-muted">Plan, usage and billing details for {me.organization.name}.</p>
       </div>
 
-      <p className="mb-5 flex gap-2.5 rounded-2xl bg-info-bg px-5 py-3.5 text-[14px] text-brand">
+      <p className="mb-5 flex gap-2.5 rounded-2xl bg-info-bg px-5 py-3.5 text-[13px] text-brand">
         <Info size={17} className="mt-0.5 shrink-0" />
         {b.plan_note}
       </p>
@@ -59,26 +59,26 @@ export default async function BillingPage() {
       <div className="grid grid-cols-[minmax(0,1fr)_380px] gap-5">
         <div className="min-w-0 space-y-5">
           <section className="rounded-3xl bg-panel p-6">
-            <p className="text-[16px] font-medium">Usage this month</p>
-            <p className="mb-4 text-[13px] text-muted">{period} · counted from your own data</p>
+            <p className="text-[15px] font-medium">Usage this month</p>
+            <p className="mb-4 text-[12px] text-muted">{period} · counted from your own data</p>
             <div className="grid grid-cols-3 gap-3">
               {b.usage.map((u) => (
                 <div key={u.key} className="rounded-2xl bg-white p-4">
-                  <p className="flex items-center gap-2 text-[13.5px] text-muted">
+                  <p className="flex items-center gap-2 text-[12.5px] text-muted">
                     <span className="text-brand">{ICONS[u.key]}</span>
                     {u.label}
                   </p>
-                  <p className="num mt-1 text-[28px] tracking-[-0.02em]">{fmtInt(u.used)}</p>
-                  <p className="text-[12.5px] text-muted">{u.note}</p>
+                  <p className="num mt-1 text-[24px] tracking-[-0.02em] font-light">{fmtInt(u.used)}</p>
+                  <p className="text-[12px] text-muted">{u.note}</p>
                 </div>
               ))}
             </div>
           </section>
 
           <section className="rounded-3xl bg-panel p-6">
-            <p className="mb-4 text-[16px] font-medium">Usage history</p>
+            <p className="mb-4 text-[15px] font-medium">Usage history</p>
             <div className="overflow-hidden rounded-2xl bg-white">
-              <table className="w-full text-left text-[14px]">
+              <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="eyebrow border-b border-line">
                     <th className="py-3 pl-4 font-medium">Month</th>
@@ -111,14 +111,14 @@ export default async function BillingPage() {
           </section>
 
           <section className="rounded-3xl bg-panel p-6">
-            <p className="text-[16px] font-medium">Invoices</p>
-            <p className="mt-3 rounded-2xl bg-white p-5 text-center text-[14px] text-muted">No invoices yet. They appear here once billing is connected.</p>
+            <p className="text-[15px] font-medium">Invoices</p>
+            <p className="mt-3 rounded-2xl bg-white p-5 text-center text-[13px] text-muted">No invoices yet. They appear here once billing is connected.</p>
           </section>
         </div>
 
         <section className="self-start rounded-3xl bg-panel p-6">
-          <p className="text-[16px] font-medium">Billing details</p>
-          <p className="mb-4 text-[13px] text-muted">Printed on invoices once billing is connected.</p>
+          <p className="text-[15px] font-medium">Billing details</p>
+          <p className="mb-4 text-[12px] text-muted">Printed on invoices once billing is connected.</p>
           <BillingDetailsForm details={b.details} canEdit />
         </section>
       </div>

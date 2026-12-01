@@ -6,14 +6,17 @@ writes a suggestion with the company's engine:
   candidates the rules found. Its answer is validated; anything off (an error, an invalid
   choice, the monthly limit) falls back to rules for that suggestion, and the note says why.
 
-Agents only suggest. Nothing changes until a person approves (see service.approve).
+What happens next depends on the capability's autonomy level (policy.py): information only
+(observe), wait for a person's approval, or approve itself (autonomous, only for low-risk
+kinds). The finders' thresholds are the agent's guardrails. `run(dry_run=True)` works out the
+same suggestions without saving, sending or calling the LLM.
 """
 
 import json
 import logging
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select
@@ -22,8 +25,9 @@ from sqlalchemy.orm import selectinload
 
 from app.core.crypto import unseal_json
 from app.core.db import utcnow
+from app.core.errors import DomainError
 from app.core.outbox import Actor, record_event, reset_actor, set_actor
-from app.modules.ai import providers
+from app.modules.ai import policy, providers
 from app.modules.ai.models import AgentSuggestion, AISettings, Engine, SuggestionStatus
 from app.modules.ai.providers import LLMConfig, LLMError
 from app.modules.crm.models import Customer
@@ -32,6 +36,7 @@ from app.modules.fleet.models import Driver, VehicleStatus
 from app.modules.insights.api import collect_exceptions
 from app.modules.shipments.models import Shipment
 from app.modules.shipments.models import ShipmentStatus as S
+from app.modules.workspace.models import CompanyProfile
 
 log = logging.getLogger(__name__)
 KEY_PURPOSE = "ai-provider-key"
@@ -41,21 +46,30 @@ DISMISS_QUIET_HOURS = 24  # a dismissed suggestion isn't offered again for this 
 AGENTS: dict[str, dict[str, str]] = {
     "dispatch": {
         "label": "Dispatch agent",
+        "role": "Covers loads that have no driver yet",
+        "mission": "Make sure every load has a driver and a working truck before pickup.",
         "description": "Finds loads picking up in the next 24 hours with no driver and suggests "
         "the best available driver and truck.",
     },
     "customer": {
         "label": "Customer agent",
+        "role": "Tells customers about late and failed deliveries",
+        "mission": "Keep customers told about delays and failed deliveries before they ask.",
         "description": "Drafts an update email to the customer when a load runs 30+ minutes "
         "late or a delivery fails. You review the email before it's sent.",
     },
     "fleet": {
         "label": "Fleet agent",
+        "role": "Watches service, fuel and driver documents",
+        "mission": "Keep trucks serviced and fuelled and drivers' documents current, so "
+        "nothing stops a load.",
         "description": "Watches service dates, mileage and driver documents; suggests taking a "
         "truck into the shop before service is overdue.",
     },
     "briefing": {
         "label": "Ops briefing",
+        "role": "Summarises what needs attention",
+        "mission": "Give the team a short, current picture of what needs attention first.",
         "description": "Writes a short briefing of what needs attention, from the exceptions list.",
     },
 }
@@ -82,7 +96,12 @@ class RunResult:
     expired: int = 0
     llm_calls: int = 0
     fallbacks: int = 0
+    auto_approved: int = 0
+    already_open: int = 0
+    paused: bool = False
     errors: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)  # what the guardrails held back
+    preview: list[dict[str, Any]] = field(default_factory=list)  # dry run only
 
 
 # ---------------------------------------------------------------- settings helpers
@@ -158,17 +177,28 @@ def _when(dt: datetime, now: datetime) -> str:
     return f"in {minutes // 60} h {minutes % 60:02d} min"
 
 
-async def find_dispatch(session: AsyncSession, t: uuid.UUID, now: datetime) -> list[Candidate]:
+def unassigned_loads_query(t: uuid.UUID, now: datetime, row: AISettings | None = None):
+    """Booked loads with no driver inside the dispatch agent's lookahead guardrails."""
+    stmt = select(Shipment).where(
+        Shipment.tenant_id == t,
+        Shipment.status == S.BOOKED,
+        Shipment.driver_id.is_(None),
+    )
+    ahead_on, ahead = policy.guardrail(row, "dispatch", "lookahead_hours")
+    if ahead_on:
+        stmt = stmt.where(Shipment.pickup_window_start <= now + timedelta(hours=int(ahead)))
+    lead_on, lead = policy.guardrail(row, "dispatch", "min_lead_hours")
+    if lead_on:
+        stmt = stmt.where(Shipment.pickup_window_start >= now + timedelta(hours=int(lead)))
+    return stmt
+
+
+async def find_dispatch(
+    session: AsyncSession, t: uuid.UUID, now: datetime, row: AISettings | None = None
+) -> list[Candidate]:
     loads = list(
         await session.scalars(
-            select(Shipment)
-            .where(
-                Shipment.tenant_id == t,
-                Shipment.status == S.BOOKED,
-                Shipment.driver_id.is_(None),
-                Shipment.pickup_window_start <= now + timedelta(hours=24),
-            )
-            .order_by(Shipment.pickup_window_start)
+            unassigned_loads_query(t, now, row).order_by(Shipment.pickup_window_start)
         )
     )
     if not loads:
@@ -267,7 +297,11 @@ async def _customer_names(
 
 
 async def find_customer(
-    session: AsyncSession, t: uuid.UUID, now: datetime, company: str
+    session: AsyncSession,
+    t: uuid.UUID,
+    now: datetime,
+    company: str,
+    row: AISettings | None = None,
 ) -> list[Candidate]:
     loads = list(
         await session.scalars(
@@ -277,7 +311,8 @@ async def find_customer(
             )
         )
     )
-    loads = [s for s in loads if s.status == S.FAILED or s.delay_minutes >= 30]
+    late_on, late = policy.guardrail(row, "customer", "late_minutes")
+    loads = [s for s in loads if s.status == S.FAILED or (late_on and s.delay_minutes >= int(late))]
     if not loads:
         return []
     customers = {
@@ -308,7 +343,7 @@ async def find_customer(
                 f"{s.destination_name} in {s.destination_city}"
                 + (f" ({s.status_note.lower()})" if s.status_note else "")
                 + ". We're arranging a redelivery and will confirm the new time shortly.\n\n"
-                f"Sorry for the inconvenience.\n\n{company} dispatch"
+                f"Sorry for the inconvenience.\n\n{signoff(company)}"
             )
             bucket = "failed"
         else:
@@ -319,7 +354,7 @@ async def find_customer(
                 f"running about {s.delay_minutes} minutes behind schedule"
                 + (f" ({s.status_note.lower()})" if s.status_note else "")
                 + ", so we now expect it about that much later than planned. We'll let you "
-                f"know if anything changes.\n\nThanks for your patience.\n\n{company} dispatch"
+                f"know if anything changes.\n\nThanks for your patience.\n\n{signoff(company)}"
             )
             bucket = f"late{s.delay_minutes // 60}"
         out.append(
@@ -354,23 +389,56 @@ async def find_customer(
     return out
 
 
-async def find_fleet(session: AsyncSession, t: uuid.UUID, now: datetime) -> list[Candidate]:
+async def find_fleet(
+    session: AsyncSession, t: uuid.UUID, now: datetime, row: AISettings | None = None
+) -> list[Candidate]:
     today = now.date()
+    days_on, service_days = policy.guardrail(row, "fleet", "service_days")
+    miles_on, service_miles = policy.guardrail(row, "fleet", "service_miles")
+    docs_on, doc_days = policy.guardrail(row, "fleet", "document_days")
+    fuel_on, fuel_pct = policy.guardrail(row, "fleet", "low_fuel_pct")
     out = []
     vehicles = await fleet.list_vehicles(session, t)
     vstats = await fleet.vehicle_stats(session, t, [v.id for v in vehicles])
     for v in vehicles:
         if v.status != VehicleStatus.IN_SERVICE:
             continue
+        if fuel_on and v.fuel_pct is not None and v.fuel_pct < int(fuel_pct):
+            stamp = v.updated_at.strftime("%Y%m%d%H%M") if v.updated_at else ""
+            out.append(
+                Candidate(
+                    agent="fleet",
+                    kind="low_fuel",
+                    dedupe_key=f"fuel:{v.id}:{v.fuel_pct}:{stamp}",  # one per reading
+                    href=f"/vehicles/{v.id}",
+                    ref=v.code,
+                    title=f"{v.code} is at {v.fuel_pct}% fuel",
+                    body=(
+                        f"{fleet.vehicle_label(v)} last reported {v.fuel_pct}% fuel, below "
+                        f"the {int(fuel_pct)}% alert level. Plan a fuel stop before its next "
+                        "load."
+                    ),
+                    impact="Avoid running dry",
+                    facts={"vehicle": fleet.vehicle_label(v), "fuel_pct": v.fuel_pct},
+                )
+            )
         reasons = []
-        if v.next_service_on is not None and (v.next_service_on - today).days <= 3:
+        if (
+            days_on
+            and v.next_service_on is not None
+            and (v.next_service_on - today).days <= int(service_days)
+        ):
             days = (v.next_service_on - today).days
             reasons.append(
                 f"service overdue since {v.next_service_on.isoformat()}"
                 if days < 0
                 else f"service due {'today' if days == 0 else f'in {days} days'}"
             )
-        if v.next_service_mi is not None and v.next_service_mi - v.odometer_mi <= 250:
+        if (
+            miles_on
+            and v.next_service_mi is not None
+            and v.next_service_mi - v.odometer_mi <= int(service_miles)
+        ):
             left = v.next_service_mi - v.odometer_mi
             reasons.append(
                 "service mileage reached" if left <= 0 else f"{left:,} mi to service mileage"
@@ -409,10 +477,7 @@ async def find_fleet(session: AsyncSession, t: uuid.UUID, now: datetime) -> list
             )
         )
     for d in await fleet.list_drivers(session, t):
-        for alert in fleet.driver_alerts(d, today):
-            soon = "expired" in alert or any(f"in {n} day" in alert for n in range(0, 15))
-            if not soon:
-                continue
+        for alert in driver_document_alerts(d, today, int(doc_days) if docs_on else None):
             out.append(
                 Candidate(
                     agent="fleet",
@@ -433,9 +498,29 @@ async def find_fleet(session: AsyncSession, t: uuid.UUID, now: datetime) -> list
     return out
 
 
-async def find_briefing(session: AsyncSession, t: uuid.UUID, now: datetime) -> list[Candidate]:
+def driver_document_alerts(d: Driver, today: date, within_days: int | None) -> list[str]:
+    """Expired documents, and (when `within_days` is set) ones expiring that soon. Same text
+    as fleet.driver_alerts, so suggestions keep their keys."""
+    alerts = []
+    for label, when in (("Licence", d.license_expires_on), ("Medical card", d.medical_expires_on)):
+        if when is None:
+            continue
+        days = (when - today).days
+        if days < 0:
+            alerts.append(f"{label} expired {when.isoformat()}")
+        elif within_days is not None and days <= within_days:
+            alerts.append(f"{label} expires in {days} day{'s' if days != 1 else ''}")
+    return alerts
+
+
+async def find_briefing(
+    session: AsyncSession, t: uuid.UUID, now: datetime, row: AISettings | None = None
+) -> list[Candidate]:
     ex = await collect_exceptions(session, t)
     if not ex.items:
+        return []
+    min_on, minimum = policy.guardrail(row, "briefing", "min_exceptions")
+    if min_on and ex.counts.all < int(minimum):
         return []
     c = ex.counts
     top = ex.items[:8]
@@ -508,7 +593,7 @@ def _prompt(c: Candidate) -> str:
         return (
             f"Write an email to a customer contact about their shipment.\nFacts:\n{facts}\n\n"
             "Apologise briefly, say what happened and what happens next. Sign off as "
-            f"{c.facts.get('company')} dispatch. Under 120 words. Reply as "
+            f"{signoff(str(c.facts.get('company') or ''))}. Under 120 words. Reply as "
             '{"subject": "<= 90 chars", "body": "<the email, plain text with line breaks>"}'
         )
     if c.kind == "briefing":
@@ -560,37 +645,130 @@ def _apply_llm(c: Candidate, data: dict[str, Any]) -> None:
 
 # ---------------------------------------------------------------- run
 
+EXPLAIN = (
+    " Always include one short sentence saying which of the given facts led to the suggestion."
+)
+def signoff(name: str) -> str:
+    """Sign as "<sender> dispatch", unless the sender name already says it ("Bayline Dispatch")."""
+    name = name.strip()
+    return name if name.lower().endswith("dispatch") else f"{name} dispatch"
+
 
 FINDERS = ("dispatch", "customer", "fleet", "briefing")
 
 
 async def _find(
-    agent: str, session: AsyncSession, t: uuid.UUID, now: datetime, company: str
+    agent: str,
+    session: AsyncSession,
+    t: uuid.UUID,
+    now: datetime,
+    company: str,
+    row: AISettings,
 ) -> list[Candidate]:
     if agent == "dispatch":
-        return await find_dispatch(session, t, now)
+        return await find_dispatch(session, t, now, row)
     if agent == "customer":
-        return await find_customer(session, t, now, company)
+        return await find_customer(session, t, now, company, row)
     if agent == "fleet":
-        return await find_fleet(session, t, now)
-    return await find_briefing(session, t, now)
+        return await find_fleet(session, t, now, row)
+    return await find_briefing(session, t, now, row)
+
+
+async def company_now(session: AsyncSession, t: uuid.UUID) -> datetime:
+    """Now in the company's time zone."""
+    from app.modules.workspace.notify import company_zone
+
+    profile = await session.scalar(select(CompanyProfile).where(CompanyProfile.tenant_id == t))
+    return utcnow().astimezone(company_zone(profile))
+
+
+async def quiet_hours_note(session: AsyncSession, t: uuid.UUID, row: AISettings) -> str:
+    """Why customer emails are held right now ('' when they aren't)."""
+    on, value = policy.guardrail(row, "customer", "quiet_hours")
+    if not on or not policy.in_time_range(str(value), await company_now(session, t)):
+        return ""
+    start, _, end = str(value).partition("-")
+    return f"Quiet hours ({start}–{end} company time): customer emails aren't drafted or sent now"
+
+
+def _outcome(c: Candidate, level: str) -> tuple[str, str]:
+    """info (no action), ask (waits for a person) or auto (the agent approves it)."""
+    if level == "autonomous":
+        if c.kind == "vehicle_in_shop" and c.facts.get("on_the_road"):
+            return "ask", "Autonomous, but the truck is on a load, so a person books it in"
+        return "auto", ""
+    return ("ask", "") if c.action else ("info", "")
+
+
+def _preview(c: Candidate, level: str, outcome: str, note: str) -> dict[str, Any]:
+    return {
+        "agent": c.agent,
+        "kind": c.kind,
+        "title": c.title[:200],
+        "body": c.body,
+        "impact": c.impact[:120],
+        "ref": c.ref[:60],
+        "href": c.href,
+        "level": level,
+        "outcome": outcome,
+        "note": note,
+    }
+
+
+async def _auto_approve(
+    session: AsyncSession, t: uuid.UUID, s: AgentSuggestion, company: str, result: RunResult
+) -> AISettings:
+    """The agent approves its own suggestion, as itself. Returns the settings row again, since
+    a failed approval rolls the session back."""
+    from app.modules.ai import service  # service imports this module
+
+    label = AGENTS[s.agent]["label"]
+    title = s.title
+    await session.commit()  # keep this run's suggestions whatever happens next
+    token = set_actor(Actor("agent", label, s.agent, "Autonomous · policy"))
+    try:
+        await service.approve(
+            session, t, s, by=f"{label} · automatic", company=company, automatic=True
+        )
+        result.auto_approved += 1
+    except DomainError as exc:
+        result.errors.append(f"{label} couldn't carry out “{title}”: {exc.message}")
+    finally:
+        reset_actor(token)
+    return await get_settings_row(session, t)
 
 
 async def run(
-    session: AsyncSession, t: uuid.UUID, company: str, only: str | None = None
+    session: AsyncSession,
+    t: uuid.UUID,
+    company: str,
+    only: str | None = None,
+    *,
+    dry_run: bool = False,
 ) -> RunResult:
-    """Finds situations for every enabled agent, writes new suggestions, and expires open ones
-    whose situation has gone away."""
+    """Finds situations for every enabled agent, writes new suggestions (information only,
+    waiting for approval, or approved by the agent, per the autonomy levels), and expires open
+    ones whose situation has gone away.
+
+    Nothing runs while the workspace has paused its agents. `dry_run` works out what would be
+    suggested (with rules, for disabled agents too) and saves, sends and calls nothing."""
     row = await get_settings_row(session, t)
     now = utcnow()
     result = RunResult()
+    if row.paused and not dry_run:
+        result.paused = True
+        await session.commit()
+        return result
     cfg: LLMConfig | None = None
     for agent in FINDERS:
         if only and agent != only:
             continue
-        if not agent_config(row, agent).get("enabled", True):
+        if not dry_run and not agent_config(row, agent).get("enabled", True):
             continue
-        candidates = await _find(agent, session, t, now, company)
+        candidates = await _find(agent, session, t, now, company, row)
+        held = await quiet_hours_note(session, t, row) if agent == "customer" else ""
+        if held:
+            result.notes.append(held)
         keys = {c.dedupe_key for c in candidates}
         existing = list(
             await session.scalars(
@@ -599,11 +777,13 @@ async def run(
                 )
             )
         )
+        open_keys = {s.dedupe_key for s in existing if s.status == SuggestionStatus.OPEN}
         for s in existing:
             if s.status == SuggestionStatus.OPEN and s.dedupe_key not in keys:
-                s.status = SuggestionStatus.EXPIRED
-                s.resolved_at = now
                 result.expired += 1
+                if not dry_run:
+                    s.status = SuggestionStatus.EXPIRED
+                    s.resolved_at = now
         quiet = now - timedelta(hours=DISMISS_QUIET_HOURS)
         seen = {
             s.dedupe_key
@@ -615,6 +795,19 @@ async def run(
         engine = effective_engine(row, agent)
         for c in candidates:
             if c.dedupe_key in seen:
+                result.already_open += c.dedupe_key in open_keys
+                continue
+            level = policy.effective_level(row, c.kind)
+            if held:
+                if dry_run:
+                    result.preview.append(_preview(c, level, "held", held))
+                continue
+            if dry_run:
+                if level == "observe":
+                    c.action = {}
+                outcome, why = _outcome(c, level)
+                result.preview.append(_preview(c, level, outcome, why))
+                seen.add(c.dedupe_key)
                 continue
             used, model, note = "rules", "", ""
             if engine == Engine.LLM:
@@ -627,11 +820,12 @@ async def run(
                     used, note = "rules_fallback", f"Rules used: {why_not}"
                 else:
                     cfg = cfg or llm_config(row)
+                    system = SYSTEM.format(company=company)
+                    if row.explain_recommendations and c.kind != "email_customer":
+                        system += EXPLAIN
                     try:
                         result.llm_calls += 1
-                        reply = await providers.complete(
-                            cfg, SYSTEM.format(company=company), _prompt(c)
-                        )
+                        reply = await providers.complete(cfg, system, _prompt(c))
                         record_usage(row, reply)
                         _apply_llm(c, providers.parse_json(reply.text))
                         used, model = "llm", row.model
@@ -641,6 +835,9 @@ async def run(
                         result.errors.append(exc.message)
                 if used == "rules_fallback":
                     result.fallbacks += 1
+            if level == "observe":
+                c.action = {}  # information only
+            outcome, why = _outcome(c, level)
             suggestion = AgentSuggestion(
                 tenant_id=t,
                 agent=agent,
@@ -652,9 +849,10 @@ async def run(
                 action=c.action,
                 engine=used,
                 model=model,
-                note=note[:500],
+                note=(note or why)[:500],
                 href=c.href,
                 ref=c.ref[:60],
+                level=level,
             )
             session.add(suggestion)
             await session.flush()
@@ -672,13 +870,19 @@ async def run(
                         "kind": c.kind,
                         "title": c.title[:200],
                         "ref": c.ref,
-                        "needs_approval": bool(c.action),
+                        "level": level,
+                        "needs_approval": outcome == "ask",
                     },
                 )
             finally:
                 reset_actor(token)
             seen.add(c.dedupe_key)
             result.created += 1
+            if outcome == "auto":
+                row = await _auto_approve(session, t, suggestion, company, result)
+    if dry_run:
+        await session.rollback()  # nothing from a test run is kept
+        return result
     if result.llm_calls and not result.errors:
         row.last_error = ""
     row.last_run_at = now

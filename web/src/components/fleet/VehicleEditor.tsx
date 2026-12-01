@@ -58,8 +58,8 @@ function Section({ n, title, children }: { n: string; title: string; children: R
   return (
     <Panel className="p-6">
       <div className="mb-5 flex items-center gap-3">
-        <span className="num flex h-8 w-8 items-center justify-center rounded-full bg-white text-[13px] font-semibold shadow-card">{n}</span>
-        <p className="text-[18px] font-medium">{title}</p>
+        <span className="num flex h-8 w-8 items-center justify-center rounded-full bg-white text-[12px] font-semibold shadow-card">{n}</span>
+        <p className="text-[16px] font-medium">{title}</p>
       </div>
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">{children}</div>
     </Panel>
@@ -125,7 +125,7 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
 
   return (
     <>
-      <header className="flex items-center gap-4 pb-7">
+      <header className="flex items-center gap-4 pb-5">
         <div className="flex-1">
           <p className="eyebrow mb-2">Network / Vehicles</p>
           <h1 className="display">{vehicle ? `Edit ${vehicle.code}` : "Add vehicle"}</h1>
@@ -252,20 +252,20 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
           <Panel className="p-5">
             <div className="flex items-center justify-between">
               <Pill tone={status.tone}>{status.label}</Pill>
-              <span className="text-[12.5px] text-muted">Preview</span>
+              <span className="text-[12px] text-muted">Preview</span>
             </div>
             <div className="mt-4 flex items-center gap-3">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-ink shadow-card">
                 <Truck size={22} />
               </span>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="text-[19px] font-medium uppercase">{vehicle?.code ?? (f.code || "New vehicle")}</p>
-                <p className="truncate text-[13px] text-muted">
+                <p className="text-[17px] font-medium uppercase">{vehicle?.code ?? (f.code || "New vehicle")}</p>
+                <p className="truncate text-[12px] text-muted">
                   {[f.year, f.make, f.model].filter(Boolean).join(" ") || "—"} · {f.kind || "—"}
                 </p>
               </div>
             </div>
-            <dl className="mt-4 space-y-2 text-[13.5px]">
+            <dl className="mt-4 space-y-2 text-[12.5px]">
               {[
                 ["Driver", driver?.name ?? "—"],
                 ["Home terminal", f.home_base || "—"],
@@ -289,18 +289,18 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
               <Eyebrow>Ready for dispatch</Eyebrow>
               <Pill tone={ready ? "ok" : "warn"}>{ready ? "Ready" : `${checklist.filter((c) => !c.ok).length} to do`}</Pill>
             </div>
-            <ul className="mt-3 space-y-3 text-[14px]">
+            <ul className="mt-3 space-y-3 text-[13px]">
               {checklist.map((c) => (
                 <li key={c.label} className="flex items-start gap-2.5">
                   {c.ok ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-ok" /> : <Circle size={16} className="mt-0.5 shrink-0 text-faint" />}
                   <span className="leading-tight">
                     <span className="block">{c.label}</span>
-                    <span className={clsx("text-[12.5px]", c.ok ? "text-muted" : "text-warn")}>{c.note}</span>
+                    <span className={clsx("text-[12px]", c.ok ? "text-muted" : "text-warn")}>{c.note}</span>
                   </span>
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-[12.5px] text-muted">For information only: it doesn&apos;t block saving or dispatch.</p>
+            <p className="mt-4 text-[12px] text-muted">For information only: it doesn&apos;t block saving or dispatch.</p>
           </Panel>
         </aside>
       </div>

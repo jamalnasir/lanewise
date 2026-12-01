@@ -2144,6 +2144,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ai/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Policy
+         * @description Autonomy levels, the workspace maximum per capability, approvers and policies.
+         */
+        get: operations["get_policy_v1_ai_policy_get"];
+        /** Put Policy */
+        put: operations["put_policy_v1_ai_policy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/agents": {
         parameters: {
             query?: never;
@@ -2189,7 +2210,8 @@ export interface paths {
         put?: never;
         /**
          * Run Agents
-         * @description Runs the enabled agents now (the worker also runs them every 15 minutes).
+         * @description Runs the enabled agents now (the worker also runs them every 15 minutes). Refused while
+         *     the workspace has paused its agents.
          */
         post: operations["run_agents_v1_agents_run_post"];
         delete?: never;
@@ -2227,8 +2249,154 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Dismiss Suggestion */
+        /**
+         * Dismiss Suggestion
+         * @description Dismisses it. The reason is required when the workspace policy asks for one.
+         */
         post: operations["dismiss_suggestion_v1_agents_suggestions__suggestion_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause Agents
+         * @description The master switch: while paused, no agent runs (automatically or with Run now).
+         */
+        post: operations["pause_agents_v1_agents_pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agents Overview
+         * @description The /agents page: what the agents did today, decisions over 30 days, policy and cards.
+         */
+        get: operations["agents_overview_v1_agents_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/suggestions/approve-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve All
+         * @description Approves each suggestion in turn, as written. One failing doesn't stop the others.
+         */
+        post: operations["approve_all_v1_agents_suggestions_approve_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent Activity
+         * @description Every suggestion the agents made and what happened to it. `days=1` is today in `tz`.
+         */
+        get: operations["agent_activity_v1_agents_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/activity/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agent Activity Export */
+        get: operations["agent_activity_export_v1_agents_activity_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/{agent}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent Detail
+         * @description One agent: today's numbers, capabilities and levels, 30 days of actions, guardrails.
+         */
+        get: operations["agent_detail_v1_agents__agent__get"];
+        /**
+         * Put Agent
+         * @description Turns the agent on or off and sets its levels (at most the workspace maximum; leave a
+         *     capability out to follow the workspace default) and guardrails.
+         */
+        put: operations["put_agent_v1_agents__agent__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/{agent}/test-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Run Agent
+         * @description What the agent would suggest right now, with today's levels and guardrails. Nothing is
+         *     saved or sent, and the LLM isn't called: the text is the rules engine's.
+         */
+        post: operations["test_run_agent_v1_agents__agent__test_run_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2578,6 +2746,97 @@ export interface components {
             /** Code */
             code?: string | null;
         };
+        /** ActivityCounts */
+        ActivityCounts: {
+            /**
+             * All
+             * @default 0
+             */
+            all: number;
+            /**
+             * Automatic
+             * @default 0
+             */
+            automatic: number;
+            /**
+             * Approved
+             * @default 0
+             */
+            approved: number;
+            /**
+             * Dismissed
+             * @default 0
+             */
+            dismissed: number;
+            /**
+             * Waiting
+             * @default 0
+             */
+            waiting: number;
+            /**
+             * Expired
+             * @default 0
+             */
+            expired: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+        };
+        /** ActivityItemOut */
+        ActivityItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Agent */
+            agent: string;
+            /** Agent Label */
+            agent_label: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Ref */
+            ref: string;
+            /** Href */
+            href: string;
+            /** Level */
+            level: string;
+            status: components["schemas"]["SuggestionStatus"];
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "automatic" | "approved" | "dismissed" | "waiting" | "expired" | "failed";
+            /** Decision Text */
+            decision_text: string;
+            /** Resolved By */
+            resolved_by: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Dismiss Reason */
+            dismiss_reason: string;
+            /** Waiting For */
+            waiting_for: string;
+        };
+        /** ActivityOut */
+        ActivityOut: {
+            /** Items */
+            items: components["schemas"]["ActivityItemOut"][];
+            /** Total */
+            total: number;
+            counts: components["schemas"]["ActivityCounts"];
+        };
         /** AddressIn */
         AddressIn: {
             /** City */
@@ -2591,6 +2850,77 @@ export interface components {
              * @default US
              */
             country: string;
+        };
+        /** AgentCardOut */
+        AgentCardOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Role */
+            role: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "paused" | "needs_you" | "active" | "idle";
+            /** Needs You */
+            needs_you: number;
+            /** Stats */
+            stats: components["schemas"]["StatOut"][];
+            latest: components["schemas"]["LatestOut"] | null;
+            /**
+             * Max Level
+             * @enum {string}
+             */
+            max_level: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "rules" | "llm";
+        };
+        /** AgentDetailOut */
+        AgentDetailOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Role */
+            role: string;
+            /** Mission */
+            mission: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Paused */
+            paused: boolean;
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "rules" | "llm";
+            /** Model */
+            model: string;
+            /** Live Since */
+            live_since: string | null;
+            /**
+             * Default Level
+             * @enum {string}
+             */
+            default_level: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+            today: components["schemas"]["TodayOut"];
+            /** Capabilities */
+            capabilities: components["schemas"]["CapabilityOut"][];
+            /** Days */
+            days: components["schemas"]["DayOut"][];
+            /** Guardrails */
+            guardrails: components["schemas"]["GuardrailOut"][];
+            /** Recent */
+            recent: components["schemas"]["ActivityItemOut"][];
+            /** Can Manage */
+            can_manage: boolean;
         };
         /** AgentOut */
         AgentOut: {
@@ -2661,6 +2991,22 @@ export interface components {
              * @enum {string}
              */
             effective_engine: "rules" | "llm";
+        };
+        /** AgentSettingsIn */
+        AgentSettingsIn: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Levels */
+            levels?: {
+                [key: string]: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+            };
+            /** Guardrails */
+            guardrails?: {
+                [key: string]: components["schemas"]["GuardrailIn"];
+            };
         };
         /** AgentsOut */
         AgentsOut: {
@@ -2740,6 +3086,27 @@ export interface components {
             subject?: string | null;
             /** Body */
             body?: string | null;
+        };
+        /** ApproverIn */
+        ApproverIn: {
+            /** User Id */
+            user_id?: string | null;
+            /** Backup Id */
+            backup_id?: string | null;
+        };
+        /** ApproverOut */
+        ApproverOut: {
+            /**
+             * Area
+             * @enum {string}
+             */
+            area: "dispatch" | "customer" | "fleet";
+            /** Label */
+            label: string;
+            /** User Id */
+            user_id: string | null;
+            /** Backup Id */
+            backup_id: string | null;
         };
         /** AssignmentIn */
         AssignmentIn: {
@@ -2895,6 +3262,30 @@ export interface components {
             /** Engine */
             engine: string | null;
         };
+        /** BulkApproveIn */
+        BulkApproveIn: {
+            /** Ids */
+            ids: string[];
+        };
+        /** BulkApproveOut */
+        BulkApproveOut: {
+            /** Approved */
+            approved: number;
+            /** Failed */
+            failed: components["schemas"]["BulkFailure"][];
+        };
+        /** BulkFailure */
+        BulkFailure: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Error */
+            error: string;
+        };
         /** BuyLabelIn */
         BuyLabelIn: {
             /** Carrier Account Id */
@@ -2903,6 +3294,43 @@ export interface components {
             carrier: string;
             /** Service Code */
             service_code: string;
+        };
+        /** CapabilityOut */
+        CapabilityOut: {
+            /** Kind */
+            kind: string;
+            /** Agent */
+            agent: string;
+            /** Agent Label */
+            agent_label: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /** Info Only */
+            info_only: boolean;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+            /**
+             * Agent Level
+             * @enum {string}
+             */
+            agent_level: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+            /** Overridden */
+            overridden: boolean;
+            /**
+             * Max Level
+             * @enum {string}
+             */
+            max_level: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+            /**
+             * Hard Max
+             * @enum {string}
+             */
+            hard_max: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
         };
         /** CarrierAccountIn */
         CarrierAccountIn: {
@@ -4130,6 +4558,18 @@ export interface components {
             /** Rate */
             rate: number | null;
         };
+        /** DayOut */
+        DayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Automatic */
+            automatic: number;
+            /** Needed Approval */
+            needed_approval: number;
+        };
         /** DayPoint */
         DayPoint: {
             /**
@@ -4165,6 +4605,14 @@ export interface components {
             lat: number;
             /** Lng */
             lng: number;
+        };
+        /** DismissIn */
+        DismissIn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
         };
         /** DispatchTimeline */
         DispatchTimeline: {
@@ -4761,6 +5209,48 @@ export interface components {
             /** On Time Rate */
             on_time_rate: number | null;
         };
+        /** DryRunItem */
+        DryRunItem: {
+            /** Agent */
+            agent: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Impact */
+            impact: string;
+            /** Ref */
+            ref: string;
+            /** Href */
+            href: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "info" | "ask" | "auto" | "held";
+            /** Note */
+            note: string;
+        };
+        /** DryRunOut */
+        DryRunOut: {
+            /** Items */
+            items: components["schemas"]["DryRunItem"][];
+            /** Already Open */
+            already_open: number;
+            /** Would Expire */
+            would_expire: number;
+            /** Notes */
+            notes: string[];
+            /** Engine Note */
+            engine_note: string;
+        };
         /** DueVehicle */
         DueVehicle: {
             /**
@@ -4971,6 +5461,39 @@ export interface components {
             odometer_mi: number | null;
             /** Location */
             location: string;
+        };
+        /** GuardrailIn */
+        GuardrailIn: {
+            /** Enabled */
+            enabled: boolean;
+            /** Value */
+            value: string;
+        };
+        /** GuardrailOut */
+        GuardrailOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Help */
+            help: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "number" | "time_range";
+            /** Unit */
+            unit: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Value */
+            value: string;
+            /** Default */
+            default: string;
+            /** Min */
+            min?: number | null;
+            /** Max */
+            max?: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -5205,6 +5728,33 @@ export interface components {
             on_time_rate: number | null;
             /** Avg Delay Minutes */
             avg_delay_minutes: number;
+        };
+        /** LatestOut */
+        LatestOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Title */
+            title: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "automatic" | "approved" | "dismissed" | "waiting" | "expired" | "failed";
+        };
+        /** LevelOut */
+        LevelOut: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
         };
         /** LocationIn */
         LocationIn: {
@@ -5754,6 +6304,35 @@ export interface components {
             /** Require Two Factor */
             require_two_factor?: boolean | null;
         };
+        /** OverviewOut */
+        OverviewOut: {
+            /** Paused */
+            paused: boolean;
+            /** Paused By */
+            paused_by: string;
+            /** Paused At */
+            paused_at: string | null;
+            /** Agents Active */
+            agents_active: number;
+            /** Actions Today */
+            actions_today: number;
+            /** No Person Today */
+            no_person_today: number;
+            /** Awaiting */
+            awaiting: number;
+            /** Approved 30D */
+            approved_30d: number;
+            /** Dismissed 30D */
+            dismissed_30d: number;
+            /** Acceptance Rate 30D */
+            acceptance_rate_30d: number | null;
+            /** Capabilities */
+            capabilities: components["schemas"]["CapabilityOut"][];
+            /** Agents */
+            agents: components["schemas"]["AgentCardOut"][];
+            /** Can Manage */
+            can_manage: boolean;
+        };
         /** ParcelIn */
         ParcelIn: {
             /** Weight Lb */
@@ -5778,6 +6357,20 @@ export interface components {
              * @default 0
              */
             pallets: number;
+        };
+        /** PauseIn */
+        PauseIn: {
+            /** Paused */
+            paused: boolean;
+        };
+        /** PauseOut */
+        PauseOut: {
+            /** Paused */
+            paused: boolean;
+            /** Paused By */
+            paused_by: string;
+            /** Paused At */
+            paused_at: string | null;
         };
         /** PersonRef */
         PersonRef: {
@@ -5905,6 +6498,92 @@ export interface components {
             vehicle: components["schemas"]["PersonRef"] | null;
             /** Has Proposal */
             has_proposal: boolean;
+        };
+        /** PolicyCapabilityOut */
+        PolicyCapabilityOut: {
+            /** Kind */
+            kind: string;
+            /** Agent */
+            agent: string;
+            /** Agent Label */
+            agent_label: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /** Info Only */
+            info_only: boolean;
+            /**
+             * Max Level
+             * @enum {string}
+             */
+            max_level: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+            /**
+             * Hard Max
+             * @enum {string}
+             */
+            hard_max: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+            /**
+             * Recommended Max
+             * @enum {string}
+             */
+            recommended_max: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+        };
+        /** PolicyIn */
+        PolicyIn: {
+            /**
+             * Default Level
+             * @default approve_first
+             * @enum {string}
+             */
+            default_level: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+            /** Capability Max */
+            capability_max?: {
+                [key: string]: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+            };
+            /** Approvers */
+            approvers?: {
+                [key: string]: components["schemas"]["ApproverIn"];
+            };
+            /**
+             * Require Dismiss Reason
+             * @default false
+             */
+            require_dismiss_reason: boolean;
+            /**
+             * Explain Recommendations
+             * @default true
+             */
+            explain_recommendations: boolean;
+            /**
+             * Paused
+             * @default false
+             */
+            paused: boolean;
+        };
+        /** PolicyOut */
+        PolicyOut: {
+            /**
+             * Default Level
+             * @enum {string}
+             */
+            default_level: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
+            /** Levels */
+            levels: components["schemas"]["LevelOut"][];
+            /** Capabilities */
+            capabilities: components["schemas"]["PolicyCapabilityOut"][];
+            /** Approvers */
+            approvers: components["schemas"]["ApproverOut"][];
+            /** Require Dismiss Reason */
+            require_dismiss_reason: boolean;
+            /** Explain Recommendations */
+            explain_recommendations: boolean;
+            /** Paused */
+            paused: boolean;
+            /** Paused By */
+            paused_by: string;
+            /** Paused At */
+            paused_at: string | null;
         };
         /** ProfileFields */
         ProfileFields: {
@@ -6354,6 +7033,13 @@ export interface components {
             fallbacks: number;
             /** Errors */
             errors: string[];
+            /**
+             * Auto Approved
+             * @default 0
+             */
+            auto_approved: number;
+            /** Notes */
+            notes?: string[];
         };
         /** ScheduleItem */
         ScheduleItem: {
@@ -7167,6 +7853,13 @@ export interface components {
              */
             contact_email?: string | null;
         };
+        /** StatOut */
+        StatOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
         /** StopOut */
         StopOut: {
             /**
@@ -7288,6 +7981,37 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Level
+             * @default
+             */
+            level: string;
+            /**
+             * Automatic
+             * @default false
+             */
+            automatic: boolean;
+            /**
+             * Dismiss Reason
+             * @default
+             */
+            dismiss_reason: string;
+            /**
+             * Waiting For
+             * @default
+             */
+            waiting_for: string;
+            /**
+             * Decision
+             * @default waiting
+             * @enum {string}
+             */
+            decision: "automatic" | "approved" | "dismissed" | "waiting" | "expired" | "failed";
+            /**
+             * Decision Text
+             * @default
+             */
+            decision_text: string;
         };
         /**
          * SuggestionStatus
@@ -7458,6 +8182,21 @@ export interface components {
             start: number;
             /** End */
             end: number;
+        };
+        /** TodayOut */
+        TodayOut: {
+            /** Suggestions */
+            suggestions: number;
+            /** Approved */
+            approved: number;
+            /** Dismissed */
+            dismissed: number;
+            /** Automatic */
+            automatic: number;
+            /** Pending */
+            pending: number;
+            /** Oldest Pending At */
+            oldest_pending_at: string | null;
         };
         /** TokenOut */
         TokenOut: {
@@ -12790,6 +13529,59 @@ export interface operations {
             };
         };
     };
+    get_policy_v1_ai_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyOut"];
+                };
+            };
+        };
+    };
+    put_policy_v1_ai_policy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_agents_v1_agents_get: {
         parameters: {
             query?: never;
@@ -12815,6 +13607,8 @@ export interface operations {
             query?: {
                 agent?: ("dispatch" | "customer" | "fleet" | "briefing") | null;
                 status?: "open" | "resolved" | "all";
+                /** @description Only ones with an action to approve */
+                actionable?: boolean;
                 limit?: number;
             };
             header?: never;
@@ -12918,7 +13712,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DismissIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -12927,6 +13725,278 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_agents_v1_agents_pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PauseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PauseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agents_overview_v1_agents_overview_get: {
+        parameters: {
+            query?: {
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_all_v1_agents_suggestions_approve_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkApproveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_activity_v1_agents_activity_get: {
+        parameters: {
+            query?: {
+                /** @description 1 = today in `tz` */
+                days?: number;
+                agent?: ("dispatch" | "customer" | "fleet" | "briefing") | null;
+                decision?: ("automatic" | "approved" | "dismissed" | "waiting" | "expired" | "failed") | null;
+                /** @description Searches the title and reference */
+                q?: string;
+                limit?: number;
+                offset?: number;
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_activity_export_v1_agents_activity_export_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                agent?: ("dispatch" | "customer" | "fleet" | "briefing") | null;
+                decision?: ("automatic" | "approved" | "dismissed" | "waiting" | "expired" | "failed") | null;
+                q?: string;
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_detail_v1_agents__agent__get: {
+        parameters: {
+            query?: {
+                tz?: string;
+            };
+            header?: never;
+            path: {
+                agent: "dispatch" | "customer" | "fleet" | "briefing";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_agent_v1_agents__agent__put: {
+        parameters: {
+            query?: {
+                tz?: string;
+            };
+            header?: never;
+            path: {
+                agent: "dispatch" | "customer" | "fleet" | "briefing";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_run_agent_v1_agents__agent__test_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent: "dispatch" | "customer" | "fleet" | "briefing";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DryRunOut"];
                 };
             };
             /** @description Validation Error */

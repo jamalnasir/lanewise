@@ -35,8 +35,8 @@ function Kpi({ label, value, note }: { label: string; value: string; note: strin
   return (
     <div className="min-w-0 flex-1 border-r border-line pr-6 last:border-0">
       <p className="eyebrow">{label}</p>
-      <p className="num mt-1 text-[32px] tracking-[-0.02em]">{value}</p>
-      <p className="truncate text-[13px] text-muted">{note}</p>
+      <p className="num mt-1 text-[28px] tracking-[-0.02em] font-light">{value}</p>
+      <p className="truncate text-[12px] text-muted">{note}</p>
     </div>
   );
 }
@@ -46,12 +46,12 @@ function Chip({ to, active, label, count }: { to: string; active: boolean; label
     <Link
       href={to}
       className={clsx(
-        "flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13.5px] transition",
+        "flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[12.5px] transition",
         active ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-ink-2 hover:bg-panel",
       )}
     >
       {label}
-      <span className={clsx("num text-[12.5px]", active ? "text-white/70" : "text-muted")}>{count}</span>
+      <span className={clsx("num text-[12px]", active ? "text-white/70" : "text-muted")}>{count}</span>
     </Link>
   );
 }
@@ -77,7 +77,7 @@ function VehicleCard({ v }: { v: Vehicle }) {
       <div className="flex items-center justify-between gap-3">
         <Pill tone={st.tone}>{st.label}</Pill>
         {v.alerts.length > 0 && (
-          <span className="flex min-w-0 items-center gap-1 truncate text-[12.5px] text-warn" title={v.alerts.join("\n")}>
+          <span className="flex min-w-0 items-center gap-1 truncate text-[12px] text-warn" title={v.alerts.join("\n")}>
             <AlertTriangle size={13} className="shrink-0" /> {v.alerts[0]}
             {v.alerts.length > 1 && ` +${v.alerts.length - 1}`}
           </span>
@@ -88,19 +88,19 @@ function VehicleCard({ v }: { v: Vehicle }) {
           <Truck size={22} />
         </span>
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-[19px] font-medium">{v.code}</p>
-          <p className="truncate text-[13px] text-muted">
+          <p className="text-[17px] font-medium">{v.code}</p>
+          <p className="truncate text-[12px] text-muted">
             {[v.year, v.make, v.model].filter(Boolean).join(" ") || "—"} · {v.kind || "—"}
           </p>
         </div>
         {v.driver && (
-          <span className="flex items-center gap-2 text-[13px] text-ink-2" title={v.driver.name}>
+          <span className="flex items-center gap-2 text-[12px] text-ink-2" title={v.driver.name}>
             <Avatar name={v.driver.name} size={30} />
             <span className="hidden max-w-[110px] truncate 2xl:inline">{v.driver.name}</span>
           </span>
         )}
       </div>
-      <div className="mt-4 grid grid-cols-3 gap-3 text-[13px]">
+      <div className="mt-4 grid grid-cols-3 gap-3 text-[12px]">
         <div>
           <Eyebrow>Fuel</Eyebrow>
           <p className="num mt-1 font-medium">{v.fuel_pct !== null ? `${v.fuel_pct}%` : "—"}</p>
@@ -117,7 +117,7 @@ function VehicleCard({ v }: { v: Vehicle }) {
           </p>
         </div>
       </div>
-      <p className="mt-4 flex items-center gap-1.5 truncate text-[13px] text-muted">
+      <p className="mt-4 flex items-center gap-1.5 truncate text-[12px] text-muted">
         <MapPin size={13} className="shrink-0" />
         {v.current_shipment
           ? `${v.current_shipment.number} · ${v.current_shipment.origin_city} → ${v.current_shipment.destination_city}`
@@ -131,9 +131,9 @@ function VehicleCard({ v }: { v: Vehicle }) {
 function VehicleTable({ items }: { items: Vehicle[] }) {
   return (
     <div className="overflow-x-auto rounded-3xl bg-panel p-2">
-      <table className="w-full text-[14px]">
+      <table className="w-full text-[13px]">
         <thead>
-          <tr className="text-left text-[12.5px] text-muted">
+          <tr className="text-left text-[12px] text-muted">
             {["Vehicle", "Status", "Driver", "Fuel", "Odometer", "Service", "Fuel economy · 30 d", "Utilization · 30 d", "Alerts"].map((h) => (
               <th key={h} className="px-3 py-2.5 font-medium">
                 {h}
@@ -150,7 +150,7 @@ function VehicleTable({ items }: { items: Vehicle[] }) {
                 <td className="px-3 py-3">
                   <Link href={`/vehicles/${v.id}`} className="block leading-tight hover:text-brand">
                     <span className="block font-medium">{v.code}</span>
-                    <span className="text-[12.5px] text-muted">{[v.year, v.make, v.model].filter(Boolean).join(" ") || v.kind || "—"}</span>
+                    <span className="text-[12px] text-muted">{[v.year, v.make, v.model].filter(Boolean).join(" ") || v.kind || "—"}</span>
                   </Link>
                 </td>
                 <td className="px-3 py-3">
@@ -165,7 +165,7 @@ function VehicleTable({ items }: { items: Vehicle[] }) {
                 <td className={clsx("px-3 py-3", URGENCY_CLASS[due.tone])}>{due.text}</td>
                 <td className="num px-3 py-3">{v.mpg_30d !== null ? `${v.mpg_30d.toFixed(1)} mpg` : "—"}</td>
                 <td className="num px-3 py-3">{pctText(v.utilization_30d)}</td>
-                <td className="max-w-[260px] truncate px-3 py-3 text-[13px] text-warn" title={v.alerts.join("\n")}>
+                <td className="max-w-[260px] truncate px-3 py-3 text-[12px] text-warn" title={v.alerts.join("\n")}>
                   {v.alerts.join(" · ")}
                 </td>
               </tr>
@@ -274,7 +274,7 @@ export default async function VehiclesPage({ searchParams }: { searchParams: Pro
       </div>
 
       <div className="mb-5 flex items-center justify-between">
-        <p className="text-[13px] text-muted">
+        <p className="text-[12px] text-muted">
           Sorted by attention: alerts first, then vehicles in the shop
           {items.length !== c.all ? ` · showing ${items.length} of ${c.all}` : ""}
         </p>
@@ -290,7 +290,7 @@ export default async function VehiclesPage({ searchParams }: { searchParams: Pro
               href={href(sp, { view: key })}
               aria-current={view === key ? "page" : undefined}
               className={clsx(
-                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px]",
+                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px]",
                 view === key ? "bg-ink text-white" : "text-ink-2 hover:bg-panel",
               )}
             >

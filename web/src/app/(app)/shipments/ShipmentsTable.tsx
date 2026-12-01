@@ -79,15 +79,15 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
               const late = s.delay_minutes > 0 || s.status === "failed";
               const risky = s.risk_level !== "low" && s.status !== "delivered";
               return (
-                <tr key={s.id} className={clsx("group text-[14.5px] transition-colors", isSel ? "bg-brand-50" : "hover:bg-[#fafafb]")}>
+                <tr key={s.id} className={clsx("group text-[13px] transition-colors", isSel ? "bg-brand-50" : "hover:bg-[#fafafb]")}>
                   <td className="border-b border-line py-4 pl-5">
                     <Checkbox checked={isSel} label={`Select ${s.number}`} onChange={() => toggle(s.id)} />
                   </td>
                   <td className="border-b border-line py-4 pr-4">
-                    <Link href={`/shipments/${s.id}`} className="font-mono text-[14px] font-medium hover:text-brand hover:underline">
+                    <Link href={`/shipments/${s.id}`} className="font-mono text-[13px] font-medium hover:text-brand hover:underline">
                       {s.number}
                     </Link>
-                    <p className="num text-[13px] text-muted">
+                    <p className="num text-[12px] text-muted">
                       {s.pallets} pallets · {fmtInt(s.weight_lb)} lb
                     </p>
                   </td>
@@ -101,7 +101,7 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
                     <p>
                       {s.origin_city}, {s.origin_region} <span className="px-1 text-faint">→</span> {s.destination_city}, {s.destination_region}
                     </p>
-                    <p className="text-[13px] text-muted">
+                    <p className="text-[12px] text-muted">
                       {s.route_label} · {s.distance_mi} mi
                     </p>
                   </td>
@@ -118,16 +118,16 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
                             <p className="font-medium">{s.driver_name}</p>
                           )}
                           {s.vehicle_id ? (
-                            <Link href={`/vehicles/${s.vehicle_id}`} className="block text-[13px] text-muted hover:text-brand hover:underline">
+                            <Link href={`/vehicles/${s.vehicle_id}`} className="block text-[12px] text-muted hover:text-brand hover:underline">
                               {s.vehicle_label}
                             </Link>
                           ) : (
-                            <p className="text-[13px] text-muted">{s.vehicle_label}</p>
+                            <p className="text-[12px] text-muted">{s.vehicle_label}</p>
                           )}
                         </div>
                       </div>
                     ) : (
-                      <span className="text-[13.5px] text-muted">Unassigned</span>
+                      <span className="text-[12.5px] text-muted">Unassigned</span>
                     )}
                   </td>
                   <td className="border-b border-line py-4 pr-4">
@@ -135,7 +135,7 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
                   </td>
                   <td className="border-b border-line py-4 pr-4">
                     <p className={clsx("num font-medium", late ? "text-bad" : risky ? "text-warn" : "")}>{fmtTime(s.eta, tz)}</p>
-                    <p className="num text-[13px] text-muted">
+                    <p className="num text-[12px] text-muted">
                       {s.status === "delivered" ? "Delivered" : `Window ${fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}`}
                     </p>
                   </td>
@@ -157,7 +157,7 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
       </div>
 
       {selected.size > 0 && (
-        <div className="sticky bottom-6 z-20 mx-auto mt-4 flex w-fit items-center gap-1.5 rounded-2xl bg-ink p-2 text-[14px] text-white shadow-pop">
+        <div className="sticky bottom-6 z-20 mx-auto mt-4 flex w-fit items-center gap-1.5 rounded-2xl bg-ink p-2 text-[13px] text-white shadow-pop">
           <span className="px-3 font-medium">{selected.size} selected</span>
           <span className="h-5 w-px bg-white/15" />
           <button onClick={exportCsv} className="flex items-center gap-2 rounded-xl px-3.5 py-2 hover:bg-white/10">

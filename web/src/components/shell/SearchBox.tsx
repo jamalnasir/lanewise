@@ -17,11 +17,11 @@ export function SearchBox({ placeholder = "Search shipments, drivers…" }: { pl
       onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))}
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+K Meta+K"
-      className="group relative hidden h-11 w-[340px] items-center rounded-full bg-panel pr-16 pl-11 text-left text-[14.5px] text-faint outline-none hover:bg-panel-2 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-brand-200 xl:flex"
+      className="group relative hidden h-11 w-[340px] items-center rounded-full bg-panel pr-16 pl-11 text-left text-[13px] text-faint outline-none hover:bg-panel-2 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-brand-200 xl:flex"
     >
       <Search size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
       <span className="truncate">{placeholder}</span>
-      <kbd className="absolute top-1/2 right-4 -translate-y-1/2 font-sans text-[12px] text-faint">{mac ? "⌘K" : "Ctrl K"}</kbd>
+      <kbd className="absolute top-1/2 right-4 -translate-y-1/2 font-sans text-[11.5px] text-faint">{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
   );
 }

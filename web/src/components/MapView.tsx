@@ -175,9 +175,9 @@ export function MapView({
       )}
       {controls && panel && (
         <div className="absolute top-4 right-16 z-10 w-[250px] rounded-2xl bg-white p-4 shadow-pop">
-          <p className="text-[15px] font-medium">Map layers</p>
+          <p className="text-[14px] font-medium">Map layers</p>
           <p className="eyebrow mt-3">Map style</p>
-          <div className="mt-1.5 flex rounded-full bg-panel p-1 text-[13.5px]">
+          <div className="mt-1.5 flex rounded-full bg-panel p-1 text-[12.5px]">
             {(["muted", "standard"] as const).map((k) => (
               <button
                 key={k}
@@ -194,10 +194,10 @@ export function MapView({
               {layers.map((l) => {
                 const on = !off.has(l.key);
                 return (
-                  <li key={l.key} className="flex items-center justify-between gap-3 text-[14px]" title={l.unavailable}>
+                  <li key={l.key} className="flex items-center justify-between gap-3 text-[13px]" title={l.unavailable}>
                     <span className={clsx(l.unavailable && "text-faint")}>
                       {l.label}
-                      {l.unavailable && <span className="block text-[11.5px] leading-tight">{l.unavailable}</span>}
+                      {l.unavailable && <span className="block text-[11px] leading-tight">{l.unavailable}</span>}
                     </span>
                     <button
                       role="switch"

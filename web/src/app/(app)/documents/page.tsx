@@ -45,14 +45,14 @@ export default async function DocumentsRoute({ searchParams }: { searchParams: P
             href={sp.kind === k ? "/documents" : `/documents?kind=${k}`}
             className={clsx("rounded-2xl p-4 transition hover:-translate-y-px", sp.kind === k ? "bg-ink text-white" : "bg-panel hover:shadow-card")}
           >
-            <p className={clsx("text-[13px]", sp.kind === k ? "text-white/70" : "text-muted")}>{DOC_KINDS[k]}</p>
-            <p className="num mt-1 text-[26px] tracking-[-0.02em]">{counts[k] ?? 0}</p>
+            <p className={clsx("text-[12px]", sp.kind === k ? "text-white/70" : "text-muted")}>{DOC_KINDS[k]}</p>
+            <p className="num mt-1 text-[22px] tracking-[-0.02em]">{counts[k] ?? 0}</p>
           </Link>
         ))}
       </div>
 
       {(all.needs_review > 0 || all.expiring > 0) && (
-        <p className="mb-5 rounded-2xl bg-warn-bg px-5 py-3 text-[14px] text-warn">
+        <p className="mb-5 rounded-2xl bg-warn-bg px-5 py-3 text-[13px] text-warn">
           {all.needs_review > 0 && `${all.needs_review} uploaded document${all.needs_review === 1 ? "" : "s"} to review`}
           {all.needs_review > 0 && all.expiring > 0 && " · "}
           {all.expiring > 0 && `${all.expiring} expiring within 30 days`}
@@ -60,12 +60,12 @@ export default async function DocumentsRoute({ searchParams }: { searchParams: P
       )}
 
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-[15px] text-muted">
+        <p className="text-[14px] text-muted">
           {sp.kind ? `${DOC_KINDS[sp.kind] ?? sp.kind} · ` : ""}
           {data.items.length} document{data.items.length === 1 ? "" : "s"}
         </p>
         {sp.kind && (
-          <Link href="/documents" className="text-[14px] font-medium text-brand hover:underline">
+          <Link href="/documents" className="text-[13px] font-medium text-brand hover:underline">
             Show all
           </Link>
         )}

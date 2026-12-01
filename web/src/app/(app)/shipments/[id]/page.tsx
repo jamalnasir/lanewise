@@ -45,13 +45,13 @@ async function Stop({
       <p className="eyebrow flex items-center gap-2">
         <Icon size={14} /> {kind}
       </p>
-      <p className="mt-2 text-[15.5px] font-medium">{name}</p>
+      <p className="mt-2 text-[14px] font-medium">{name}</p>
       {lines.filter(Boolean).map((l) => (
-        <p key={l} className="text-[14px] text-ink-2">
+        <p key={l} className="text-[13px] text-ink-2">
           {l}
         </p>
       ))}
-      <p className="num mt-2 text-[13px] text-muted">
+      <p className="num mt-2 text-[12px] text-muted">
         {fmtDay(windowStart, tz)} · {fmtWindow(windowStart, windowEnd, tz)}
       </p>
     </div>
@@ -103,8 +103,8 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
             <div className="mb-4 flex items-center gap-3">
               <CompanyMark name={s.customer_name} size={36} />
               <div className="flex-1 leading-tight">
-                <p className="text-[16px] font-medium">{s.customer_name}</p>
-                <p className="text-[13px] text-muted">
+                <p className="text-[15px] font-medium">{s.customer_name}</p>
+                <p className="text-[12px] text-muted">
                   {s.customer_reference ? `Ref ${s.customer_reference} · ` : ""}
                   {s.distance_mi ? `${s.distance_mi} mi` : ""}
                   {s.route_label ? ` · ${s.route_label}` : ""}
@@ -113,7 +113,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
               {s.eta && (
                 <div className="text-right leading-tight">
                   <p className="eyebrow">ETA</p>
-                  <p className="num text-[20px]">{fmtTime(s.eta, tz)}</p>
+                  <p className="num text-[18px]">{fmtTime(s.eta, tz)}</p>
                 </div>
               )}
             </div>
@@ -148,7 +148,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
               ].map((t) => (
                 <div key={t.k} className="rounded-2xl bg-white px-4 py-3 shadow-card">
                   <Eyebrow>{t.k}</Eyebrow>
-                  <p className="mt-1 truncate text-[14.5px] font-medium">{t.v}</p>
+                  <p className="mt-1 truncate text-[13px] font-medium">{t.v}</p>
                 </div>
               ))}
             </div>
@@ -167,7 +167,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
           )}
 
           <Panel className="p-6">
-            <p className="text-[17px] font-medium">Tracking timeline</p>
+            <p className="text-[16px] font-medium">Tracking timeline</p>
             <ol className="relative mt-4 space-y-4 pl-7">
               <span className="absolute top-2 bottom-2 left-[7px] w-px bg-line-strong" aria-hidden />
               {events.map((e, i) => (
@@ -179,21 +179,21 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
                     )}
                     aria-hidden
                   />
-                  <p className="text-[14.5px] font-medium">{e.description}</p>
-                  <p className="num text-[13px] text-muted">
+                  <p className="text-[13px] font-medium">{e.description}</p>
+                  <p className="num text-[12px] text-muted">
                     {fmtDay(e.occurred_at, tz)} · {fmtTime(e.occurred_at, tz)}
                     {e.location ? ` · ${e.location}` : ""}
                   </p>
                 </li>
               ))}
-              {events.length === 0 && <li className="text-[14px] text-muted">No events yet.</li>}
+              {events.length === 0 && <li className="text-[13px] text-muted">No events yet.</li>}
             </ol>
           </Panel>
         </div>
 
         <aside className="space-y-5">
           <Panel className="p-6">
-            <p className="flex items-center gap-2 text-[15px] font-medium">
+            <p className="flex items-center gap-2 text-[14px] font-medium">
               <Truck size={16} /> Driver and vehicle
             </p>
             {canOperate(me.role) && !["delivered", "cancelled"].includes(s.status) ? (
@@ -208,7 +208,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
                 />
               </div>
             ) : (
-              <p className="mt-2 text-[14px]">
+              <p className="mt-2 text-[13px]">
                 {s.driver_id ? (
                   <Link href={`/drivers/${s.driver_id}`} className="font-medium hover:text-brand">
                     {s.driver_name}
@@ -227,11 +227,11 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
           />
           <ReturnsPanel shipmentId={s.id} data={returns} canManage={canOperate(me.role)} />
           <Panel className="p-6">
-            <p className="flex items-center gap-2 text-[15px] font-medium">
+            <p className="flex items-center gap-2 text-[14px] font-medium">
               <Package size={16} /> Handling
             </p>
-            <p className="mt-2 text-[14px] text-ink-2">{s.special_instructions || "No special instructions."}</p>
-            <p className="mt-3 text-[13px] text-muted">
+            <p className="mt-2 text-[13px] text-ink-2">{s.special_instructions || "No special instructions."}</p>
+            <p className="mt-3 text-[12px] text-muted">
               Equipment: {s.equipment || "—"}
               {s.driver_name ? ` · Driver ${s.driver_name}` : ""}
             </p>

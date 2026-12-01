@@ -49,12 +49,12 @@ const tomorrow = () => {
 /* ---------- small form primitives ---------- */
 
 const inputCls =
-  "h-12 w-full rounded-xl border border-line bg-white px-3.5 text-[15px] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand-100";
+  "h-12 w-full rounded-xl border border-line bg-white px-3.5 text-[14px] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand-100";
 
 function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
     <label className={clsx("block", className)}>
-      <span className="mb-1.5 block text-[13.5px] text-muted">{label}</span>
+      <span className="mb-1.5 block text-[12.5px] text-muted">{label}</span>
       {children}
     </label>
   );
@@ -78,10 +78,10 @@ function Section({ n, title, hint, children, aside }: { n: string; title: string
   return (
     <section className="rounded-3xl bg-panel p-6">
       <div className="mb-5 flex items-start gap-3.5">
-        <span className="num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-[13px] font-semibold text-white">{n}</span>
+        <span className="num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-[12px] font-semibold text-white">{n}</span>
         <div className="flex-1">
-          <h2 className="text-[18px] font-medium tracking-[-0.01em]">{title}</h2>
-          <p className="text-[13.5px] text-muted">{hint}</p>
+          <h2 className="text-[16px] font-medium tracking-[-0.01em]">{title}</h2>
+          <p className="text-[12.5px] text-muted">{hint}</p>
         </div>
         {aside}
       </div>
@@ -293,7 +293,7 @@ export function NewShipmentForm({
         </Field>
       </div>
       {kind === "Delivery" && lateWindow && (
-        <p className="mt-3 flex items-start gap-2 text-[13.5px] text-warn">
+        <p className="mt-3 flex items-start gap-2 text-[12.5px] text-warn">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" /> Receiving at many stores closes at 2:30 PM. Ask for a window ending by 2:30?
         </p>
       )}
@@ -302,7 +302,7 @@ export function NewShipmentForm({
 
   return (
     <>
-      <header className="flex items-center gap-5 pb-7">
+      <header className="flex items-center gap-5 pb-5">
         <Link href="/shipments" aria-label="Back" className="flex h-12 w-12 items-center justify-center rounded-full border border-line-strong text-ink-2 hover:bg-panel">
           <ArrowLeft size={20} />
         </Link>
@@ -323,7 +323,7 @@ export function NewShipmentForm({
       <div className="grid grid-cols-12 gap-5">
         <div className="col-span-12 space-y-5 xl:col-span-8">
           {error && (
-            <div role="alert" className="flex items-center gap-2 rounded-2xl bg-bad-bg px-5 py-3.5 text-[14.5px] text-bad">
+            <div role="alert" className="flex items-center gap-2 rounded-2xl bg-bad-bg px-5 py-3.5 text-[13px] text-bad">
               <AlertTriangle size={17} /> {error}
             </div>
           )}
@@ -409,7 +409,7 @@ export function NewShipmentForm({
         <aside className="col-span-12 space-y-5 xl:col-span-4">
           <section className="rounded-3xl bg-panel p-6">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[14px] text-muted">New shipment</span>
+              <span className="font-mono text-[13px] text-muted">New shipment</span>
               <Pill tone="neutral">Draft</Pill>
             </div>
             <ol className="relative mt-5 space-y-5 pl-7">
@@ -420,8 +420,8 @@ export function NewShipmentForm({
               ].map(({ s, label, filled }) => (
                 <li key={label} className="relative">
                   <span className={clsx("absolute top-1.5 -left-7 h-[15px] w-[15px] rounded-full border-[3px]", filled ? "border-ink bg-ink" : "border-brand bg-white")} />
-                  <p className="text-[15.5px] font-medium">{s.name || `${customer?.name ?? ""} · ${s.city}`}</p>
-                  <p className="num text-[13.5px] text-muted">
+                  <p className="text-[14px] font-medium">{s.name || `${customer?.name ?? ""} · ${s.city}`}</p>
+                  <p className="num text-[12.5px] text-muted">
                     {label} {new Date(`${s.date}T00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · {s.from} to {s.to}
                   </p>
                 </li>
@@ -429,7 +429,7 @@ export function NewShipmentForm({
             </ol>
             <div className="mt-5 flex flex-wrap gap-2">
               {[`${dist} mi`, `${minutes} min`, `${pallets} pallets`, equipment].map((t) => (
-                <span key={t} className="num rounded-full bg-white px-3 py-1.5 text-[13px] shadow-card">
+                <span key={t} className="num rounded-full bg-white px-3 py-1.5 text-[12px] shadow-card">
                   {t}
                 </span>
               ))}
@@ -439,8 +439,8 @@ export function NewShipmentForm({
           <section className="rounded-3xl bg-panel p-6">
             <div className="rounded-2xl bg-white p-5">
               <p className="eyebrow">Rough price</p>
-              <p className="num mt-1 text-[34px] tracking-[-0.02em]">${rate.toLocaleString()}</p>
-              <p className="mt-1 text-[13px] text-muted">
+              <p className="num mt-1 text-[30px] tracking-[-0.02em] font-light">${rate.toLocaleString()}</p>
+              <p className="mt-1 text-[12px] text-muted">
                 A rule of thumb from distance and pallets, not a quote. For parcel loads, use Get rates on the shipment.
               </p>
             </div>
@@ -473,10 +473,10 @@ export function NewShipmentForm({
                   ))}
                 </select>
               </div>
-              <p className="mt-2 text-[12.5px] text-muted">Assigned when you create the shipment. Leave empty to assign later.</p>
+              <p className="mt-2 text-[12px] text-muted">Assigned when you create the shipment. Leave empty to assign later.</p>
             </div>
             {lateWindow && (
-              <p className="mt-4 flex gap-2 text-[13.5px] text-ink-2">
+              <p className="mt-4 flex gap-2 text-[12.5px] text-ink-2">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#f59e0b]" />
                 Deliveries after 2:30 PM are often tight. An earlier window leaves more room.
               </p>

@@ -16,7 +16,7 @@ type Form = { id: string | null; name: string; channel: "email" | "sms"; subject
 const blank: Form = { id: null, name: "", channel: "sms", subject: "", body: "", auto_send: false };
 const toForm = (t: MessageTemplate): Form => ({ id: t.id, name: t.name, channel: t.channel, subject: t.subject, body: t.body, auto_send: t.auto_send });
 
-const fieldClass = "w-full rounded-2xl border border-line bg-panel px-5 text-[16px] outline-none focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand-100 disabled:opacity-70";
+const fieldClass = "w-full rounded-2xl border border-line bg-panel px-5 text-[15px] outline-none focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand-100 disabled:opacity-70";
 
 /** The message text with {tokens} in brand colour. Drawn behind a transparent textarea so the
  * tokens are highlighted while you type; both share the same font, padding and wrapping. */
@@ -141,11 +141,11 @@ export function TemplatesDialog({ templates, canWrite, onClose }: { templates: M
         <div className="shrink-0 px-9 pt-8 pb-6">
           <div className="flex items-start justify-between gap-6">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 py-1 pr-3.5 pl-1.5 text-[14.5px] font-medium text-brand">
+              <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 py-1 pr-3.5 pl-1.5 text-[13px] font-medium text-brand">
                 <AgentOrb size={20} /> Customer Agent
               </span>
-              <h2 className="mt-3 text-[34px] leading-tight font-normal tracking-[-0.02em]">Message templates</h2>
-              <p className="mt-2 max-w-[760px] text-[16px] leading-relaxed text-muted">
+              <h2 className="mt-3 text-[30px] leading-tight font-normal tracking-[-0.02em]">Message templates</h2>
+              <p className="mt-2 max-w-[760px] text-[15px] leading-relaxed text-muted">
                 Reusable messages for customers and drivers. The Customer Agent fills in the details from the real shipment, and a person approves every send.
               </p>
             </div>
@@ -167,19 +167,19 @@ export function TemplatesDialog({ templates, canWrite, onClose }: { templates: M
                   className={clsx("flex w-full items-center gap-3 rounded-2xl px-5 py-4 text-left transition", active ? "bg-white shadow-card" : "hover:bg-white/60")}
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[16px] font-medium">{t.name}</span>
-                    <span className="block truncate text-[14px] text-muted">
+                    <span className="block truncate text-[15px] font-medium">{t.name}</span>
+                    <span className="block truncate text-[13px] text-muted">
                       {t.channel === "sms" ? "SMS" : "Email"} · sent {t.use_count} {t.use_count === 1 ? "time" : "times"}
                       {!t.auto_send && " · asks first"}
                     </span>
                   </span>
-                  {t.auto_send && <span className="rounded-full bg-[#e7f6ec] px-3 py-1 text-[13.5px] font-medium text-ok">Auto</span>}
+                  {t.auto_send && <span className="rounded-full bg-[#e7f6ec] px-3 py-1 text-[12.5px] font-medium text-ok">Auto</span>}
                 </button>
               );
             })}
-            {list.length === 0 && <p className="px-5 py-4 text-[14px] text-muted">No templates yet.</p>}
+            {list.length === 0 && <p className="px-5 py-4 text-[13px] text-muted">No templates yet.</p>}
             {canWrite && (
-              <button onClick={() => pick({ ...blank })} className={clsx("mt-1 flex items-center gap-2 rounded-2xl px-5 py-4 text-[16px] font-medium text-brand hover:bg-white/60", form.id === null && "bg-white shadow-card")}>
+              <button onClick={() => pick({ ...blank })} className={clsx("mt-1 flex items-center gap-2 rounded-2xl px-5 py-4 text-[15px] font-medium text-brand hover:bg-white/60", form.id === null && "bg-white shadow-card")}>
                 <Plus size={18} /> New template
               </button>
             )}
@@ -188,12 +188,12 @@ export function TemplatesDialog({ templates, canWrite, onClose }: { templates: M
           <div className="min-h-0 overflow-y-auto pr-1">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-6">
               <label className="block">
-                <span className="mb-2 block text-[15px] font-medium text-ink-2">Name</span>
+                <span className="mb-2 block text-[14px] font-medium text-ink-2">Name</span>
                 <input value={form.name} onChange={(e) => change({ name: e.target.value })} maxLength={120} disabled={!canWrite} placeholder="e.g. ETA update" className={clsx(fieldClass, "h-[58px]")} />
               </label>
               <div>
-                <span className="mb-2 block text-[15px] font-medium text-ink-2">Channel</span>
-                <div className="flex h-[58px] items-center rounded-full bg-panel p-1.5 text-[16px]">
+                <span className="mb-2 block text-[14px] font-medium text-ink-2">Channel</span>
+                <div className="flex h-[58px] items-center rounded-full bg-panel p-1.5 text-[15px]">
                   {(["sms", "email"] as const).map((ch) => (
                     <button
                       key={ch}
@@ -211,14 +211,14 @@ export function TemplatesDialog({ templates, canWrite, onClose }: { templates: M
 
             {form.channel === "email" && (
               <label className="mt-5 block">
-                <span className="mb-2 block text-[15px] font-medium text-ink-2">Subject</span>
+                <span className="mb-2 block text-[14px] font-medium text-ink-2">Subject</span>
                 <input value={form.subject} onChange={(e) => change({ subject: e.target.value })} maxLength={200} disabled={!canWrite} className={clsx(fieldClass, "h-[52px]")} />
               </label>
             )}
 
-            <span className="mt-5 mb-2 block text-[15px] font-medium text-ink-2">Message</span>
+            <span className="mt-5 mb-2 block text-[14px] font-medium text-ink-2">Message</span>
             <div className="relative rounded-2xl border border-line bg-white focus-within:border-brand focus-within:ring-4 focus-within:ring-brand-100">
-              <div aria-hidden className="min-h-[96px] px-5 py-4 text-[16px] leading-[1.65] break-words whitespace-pre-wrap text-ink">
+              <div aria-hidden className="min-h-[96px] px-5 py-4 text-[15px] leading-[1.65] break-words whitespace-pre-wrap text-ink">
                 <Highlighted text={form.body} />
               </div>
               <textarea
@@ -229,10 +229,10 @@ export function TemplatesDialog({ templates, canWrite, onClose }: { templates: M
                 disabled={!canWrite}
                 placeholder="Hi {first name}, {shipment} is on the way…"
                 spellCheck
-                className="absolute inset-0 h-full w-full resize-none overflow-hidden bg-transparent px-5 py-4 text-[16px] leading-[1.65] break-words whitespace-pre-wrap text-transparent caret-ink outline-none placeholder:text-faint"
+                className="absolute inset-0 h-full w-full resize-none overflow-hidden bg-transparent px-5 py-4 text-[15px] leading-[1.65] break-words whitespace-pre-wrap text-transparent caret-ink outline-none placeholder:text-faint"
               />
             </div>
-            <p className={clsx("num mt-2.5 text-[14.5px]", form.channel === "sms" && chars > SMS_SEGMENT ? "text-warn" : "text-muted")}>
+            <p className={clsx("num mt-2.5 text-[13px]", form.channel === "sms" && chars > SMS_SEGMENT ? "text-warn" : "text-muted")}>
               {form.channel === "sms"
                 ? `${chars} of ${SMS_SEGMENT} characters · ${segments} SMS${segments > 1 ? " messages" : ""}`
                 : `${chars} characters`}
@@ -241,7 +241,7 @@ export function TemplatesDialog({ templates, canWrite, onClose }: { templates: M
             {canWrite && (
               <div className="mt-4 flex flex-wrap gap-2.5">
                 {TEMPLATE_TOKENS.map((t) => (
-                  <button key={t} type="button" onClick={() => insertToken(t)} className="rounded-xl bg-brand-50 px-3.5 py-1.5 text-[15px] text-brand hover:bg-brand-100">
+                  <button key={t} type="button" onClick={() => insertToken(t)} className="rounded-xl bg-brand-50 px-3.5 py-1.5 text-[14px] text-brand hover:bg-brand-100">
                     {`{${t}}`}
                   </button>
                 ))}
@@ -252,7 +252,7 @@ export function TemplatesDialog({ templates, canWrite, onClose }: { templates: M
               <p className="eyebrow mb-3 truncate">
                 Preview{preview?.recipient ? ` · ${preview.recipient}` : preview?.shipment_number ? ` · ${preview.shipment_number}` : ""}
               </p>
-              <div className="min-h-[72px] rounded-2xl bg-white px-6 py-4 text-[16px] leading-relaxed">
+              <div className="min-h-[72px] rounded-2xl bg-white px-6 py-4 text-[15px] leading-relaxed">
                 {preview ? (
                   <>
                     {form.channel === "email" && preview.subject && <p className="mb-1.5 font-medium">{preview.subject}</p>}
@@ -263,14 +263,14 @@ export function TemplatesDialog({ templates, canWrite, onClose }: { templates: M
                 )}
               </div>
               {preview && preview.missing.length > 0 && (
-                <p className="mt-3 text-[13.5px] text-warn">Not known for this shipment, left as written: {preview.missing.map((m) => `{${m}}`).join(", ")}</p>
+                <p className="mt-3 text-[12.5px] text-warn">Not known for this shipment, left as written: {preview.missing.map((m) => `{${m}}`).join(", ")}</p>
               )}
             </div>
 
             <div className="mt-6 flex items-center gap-6">
               <div className="flex-1">
-                <p className="text-[16px] font-medium">Customer Agent may send this on its own</p>
-                <p className="text-[14.5px] text-muted">Saved as a preference. For now a person still approves every send.</p>
+                <p className="text-[15px] font-medium">Customer Agent may send this on its own</p>
+                <p className="text-[13px] text-muted">Saved as a preference. For now a person still approves every send.</p>
               </div>
               <Toggle on={form.auto_send} onChange={(v) => change({ auto_send: v })} disabled={!canWrite} label="Customer Agent may send this on its own" />
             </div>
@@ -278,7 +278,7 @@ export function TemplatesDialog({ templates, canWrite, onClose }: { templates: M
         </div>
 
         <div className="flex shrink-0 items-center gap-3 border-t border-line px-9 py-5">
-          <span className="flex flex-1 items-center gap-2 text-[14.5px] text-muted">
+          <span className="flex flex-1 items-center gap-2 text-[13px] text-muted">
             <ShieldCheck size={17} /> Edits apply to future messages only
           </span>
           {canWrite && form.id && (

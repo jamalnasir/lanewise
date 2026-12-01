@@ -29,8 +29,8 @@ function Kpi({ label, value, note }: { label: string; value: string; note: strin
   return (
     <div className="flex-1 border-r border-line pr-6 last:border-0">
       <p className="eyebrow">{label}</p>
-      <p className="num mt-1 text-[32px] tracking-[-0.02em]">{value}</p>
-      <p className="text-[13px] text-muted">{note}</p>
+      <p className="num mt-1 text-[28px] tracking-[-0.02em] font-light">{value}</p>
+      <p className="text-[12px] text-muted">{note}</p>
     </div>
   );
 }
@@ -74,7 +74,7 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
       </nav>
 
       <div className="overflow-hidden rounded-3xl bg-panel p-1.5">
-        <table className="w-full border-separate border-spacing-0 text-left text-[14.5px]">
+        <table className="w-full border-separate border-spacing-0 text-left text-[13px]">
           <thead>
             <tr className="eyebrow">
               <th className="py-4 pl-5 font-medium">Severity</th>
@@ -94,26 +94,26 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
                   <td className={clsx(td, "pl-5")}>
                     <Pill tone={TONE[e.severity]!}>{e.severity.toUpperCase()}</Pill>
                   </td>
-                  <td className={clsx(td, "num text-[13.5px] text-muted")}>{e.occurred_at ? fmtTime(e.occurred_at, tz) : "—"}</td>
-                  <td className={clsx(td, "font-mono text-[13.5px]")}>{e.ref}</td>
+                  <td className={clsx(td, "num text-[12.5px] text-muted")}>{e.occurred_at ? fmtTime(e.occurred_at, tz) : "—"}</td>
+                  <td className={clsx(td, "font-mono text-[12.5px]")}>{e.ref}</td>
                   <td className={td}>
                     <p className="font-medium">{e.title}</p>
-                    <p className="max-w-[420px] truncate text-[13px] text-muted" title={e.detail}>
+                    <p className="max-w-[420px] truncate text-[12px] text-muted" title={e.detail}>
                       {KIND[e.kind]} · {e.detail}
                     </p>
                   </td>
-                  <td className={clsx(td, "text-[13.5px]", e.severity === "critical" || e.severity === "high" ? "text-bad" : "text-ink-2")}>{e.impact}</td>
+                  <td className={clsx(td, "text-[12.5px]", e.severity === "critical" || e.severity === "high" ? "text-bad" : "text-ink-2")}>{e.impact}</td>
                   <td className={td}>
                     {e.owner ? (
-                      <span className="flex items-center gap-2 text-[13.5px]">
+                      <span className="flex items-center gap-2 text-[12.5px]">
                         <Avatar name={e.owner} size={26} /> {e.owner.split(" ")[0]}
                       </span>
                     ) : (
-                      <span className="text-[13px] text-muted">—</span>
+                      <span className="text-[12px] text-muted">—</span>
                     )}
                   </td>
                   <td className={clsx(td, "pr-5 text-right")}>
-                    <Link href={e.href} className="inline-flex items-center gap-1 text-[13.5px] font-medium text-brand hover:underline">
+                    <Link href={e.href} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-brand hover:underline">
                       Open <ArrowRight size={14} />
                     </Link>
                   </td>

@@ -56,7 +56,7 @@ export function OnTimeChart({ series, target = 95, start }: { series: number[]; 
         </defs>
         {[min, Math.round((min + max) / 2), max].map((v) => (
           <g key={v}>
-            <text x={pad.l - 14} y={y(v) + 4} textAnchor="end" className="fill-muted text-[13px]">
+            <text x={pad.l - 14} y={y(v) + 4} textAnchor="end" className="fill-muted text-[12px]">
               {v}%
             </text>
             <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#efeff2" />
@@ -64,14 +64,14 @@ export function OnTimeChart({ series, target = 95, start }: { series: number[]; 
         ))}
         <path d={area} fill="url(#ot-fill)" />
         <line x1={pad.l} x2={W - pad.r} y1={y(target)} y2={y(target)} stroke="#16a34a" strokeDasharray="5 5" strokeWidth="1.4" />
-        <text x={pad.l + 8} y={y(target) + 18} className="fill-ok text-[13px] font-medium">
+        <text x={pad.l + 8} y={y(target) + 18} className="fill-ok text-[12px] font-medium">
           Target {target}%
         </text>
         <path d={d} fill="none" stroke="#0e0e12" strokeWidth="2" />
         <line x1={pad.l} x2={pad.l} y1={pad.t} y2={H - pad.b} stroke="#0e0e12" strokeWidth="1.2" />
         <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} stroke="#0e0e12" strokeWidth="1.2" />
         {[...new Set([0, Math.round((series.length - 1) / 4), Math.round((series.length - 1) / 2), Math.round(((series.length - 1) * 3) / 4), series.length - 1])].map((i) => (
-          <text key={i} x={x(i)} y={H - 8} textAnchor="middle" className="fill-muted text-[13px]">
+          <text key={i} x={x(i)} y={H - 8} textAnchor="middle" className="fill-muted text-[12px]">
             {fmt(day(i))}
           </text>
         ))}
@@ -91,8 +91,8 @@ export function OnTimeChart({ series, target = 95, start }: { series: number[]; 
             transform: hover > series.length * 0.6 ? "translate(calc(-100% - 14px), -50%)" : "translate(14px, -50%)",
           }}
         >
-          <p className="text-[12.5px] text-white/65">{fmtLong(day(hover))}</p>
-          <p className="num mt-0.5 flex items-center gap-6 text-[13.5px]">
+          <p className="text-[12px] text-white/65">{fmtLong(day(hover))}</p>
+          <p className="num mt-0.5 flex items-center gap-6 text-[12.5px]">
             <span className="flex items-center gap-1.5 text-white/75">
               <span className="h-2 w-2 rounded-full bg-white" /> On time
             </span>

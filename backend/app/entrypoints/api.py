@@ -6,6 +6,7 @@ from app.core import platform
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.modules.ai.api import agents_router
+from app.modules.ai.api import policy_router as ai_policy_router
 from app.modules.ai.api import settings_router as ai_settings_router
 from app.modules.carriers.api import router as carriers_router
 from app.modules.crm.api import router as crm_router
@@ -80,6 +81,7 @@ def create_app() -> FastAPI:
         documents_router,
         tracking_router,
         ai_settings_router,
+        ai_policy_router,
         agents_router,
         company_router,
         notifications_router,

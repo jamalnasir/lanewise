@@ -25,7 +25,7 @@ export function OrgNameForm({ name, canEdit }: { name: string; canEdit: boolean 
         });
       }}
     >
-      <label className="mb-1.5 block text-[13.5px] font-medium text-ink-2" htmlFor="org-name">
+      <label className="mb-1.5 block text-[12.5px] font-medium text-ink-2" htmlFor="org-name">
         Company name
       </label>
       <div className="flex gap-2">
@@ -46,8 +46,8 @@ export function OrgNameForm({ name, canEdit }: { name: string; canEdit: boolean 
           </Button>
         )}
       </div>
-      {!canEdit && <p className="mt-1.5 text-[12.5px] text-muted">Only owners and admins can rename the workspace.</p>}
-      {error && <p className="mt-1.5 text-[13px] text-bad">{error}</p>}
+      {!canEdit && <p className="mt-1.5 text-[12px] text-muted">Only owners and admins can rename the workspace.</p>}
+      {error && <p className="mt-1.5 text-[12px] text-bad">{error}</p>}
     </form>
   );
 }

@@ -297,10 +297,10 @@ export function CommandPalette() {
             aria-label="Search"
             spellCheck={false}
             autoComplete="off"
-            className="h-16 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-faint"
+            className="h-16 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint"
           />
           {loading && <Loader2 size={17} className="shrink-0 animate-spin text-faint" aria-label="Searching" />}
-          <kbd className="shrink-0 rounded-md border border-line px-1.5 py-0.5 font-sans text-[11.5px] text-faint">esc</kbd>
+          <kbd className="shrink-0 rounded-md border border-line px-1.5 py-0.5 font-sans text-[11px] text-faint">esc</kbd>
         </div>
 
         {q && (
@@ -315,7 +315,7 @@ export function CommandPalette() {
                   setActive(0);
                 }}
                 className={clsx(
-                  "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] transition-colors",
+                  "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] transition-colors",
                   filter === c.kind ? "bg-ink text-white" : "bg-panel text-ink-2 hover:bg-panel-2",
                   filter !== c.kind && c.kind !== "all" && current && c.count === 0 && "opacity-50",
                 )}
@@ -361,14 +361,14 @@ export function CommandPalette() {
                           <Icon size={17} />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[14.5px] font-medium">{row.title}</span>
+                          <span className="block truncate text-[13px] font-medium">{row.title}</span>
                           {row.subtitle && (
-                            <span className={clsx("block truncate text-[12.5px]", selected ? "text-white/75" : "text-muted")}>{row.subtitle}</span>
+                            <span className={clsx("block truncate text-[12px]", selected ? "text-white/75" : "text-muted")}>{row.subtitle}</span>
                           )}
                         </span>
                         {row.badge &&
                           (selected ? (
-                            <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[12.5px] font-medium">{badgeLabel(row.badge)}</span>
+                            <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-medium">{badgeLabel(row.badge)}</span>
                           ) : (
                             <Pill tone={badgeTone(row.badge)} className="shrink-0">
                               {badgeLabel(row.badge)}
@@ -382,18 +382,18 @@ export function CommandPalette() {
             ))}
           </ul>
           {q && !rows.length && (
-            <p className="px-3 py-10 text-center text-[14px] text-muted" role="status">
+            <p className="px-3 py-10 text-center text-[13px] text-muted" role="status">
               {failed ?? (loading ? "Searching…" : `No matches for “${q}”.`)}
             </p>
           )}
           {failed && rows.length > 0 && (
-            <p className="px-3 py-3 text-[13px] text-bad" role="status">
+            <p className="px-3 py-3 text-[12px] text-bad" role="status">
               {failed}
             </p>
           )}
         </div>
 
-        <div className="flex items-center gap-4 border-t border-line px-5 py-3 text-[12.5px] text-muted">
+        <div className="flex items-center gap-4 border-t border-line px-5 py-3 text-[12px] text-muted">
           <span>
             <kbd className="font-sans">↑↓</kbd> navigate
           </span>
