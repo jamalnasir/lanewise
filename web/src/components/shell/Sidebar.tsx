@@ -14,6 +14,7 @@ import {
   Route,
   Send,
   Settings,
+  ShoppingBag,
   ShieldAlert,
   Sparkles,
   TriangleAlert,
@@ -33,6 +34,7 @@ const groups: Item[][] = [
   [
     { href: "/", label: "Overview", icon: LayoutGrid },
     { href: "/shipments", label: "Shipments", icon: Box },
+    { href: "/orders", label: "Orders", icon: ShoppingBag },
     { href: "/dispatch", label: "Dispatch", icon: Send },
     { href: "/planning", label: "Planning", icon: CalendarClock, planned: true },
     { href: "/routes", label: "Route optimization", icon: Route },

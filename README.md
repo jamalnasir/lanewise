@@ -130,6 +130,29 @@ in production. Void works until the carrier scans the package.
 - **Tracking:** the worker checks labelled shipments every `TRACKING_POLL_MINUTES` (default 30);
   **Refresh tracking** on the shipment page checks immediately.
 
+## Shopify orders
+
+An owner or admin connects a store in **Settings → Integrations**:
+
+1. In the [Shopify Dev Dashboard](https://dev.shopify.com/dashboard) of the organization that
+   owns the store, create an app with the scopes `read_orders`,
+   `read_merchant_managed_fulfillment_orders` and `write_merchant_managed_fulfillment_orders`,
+   and install it on the store. (Shopify no longer lets merchants create the older "custom apps"
+   in the store admin.)
+2. Enter the store's `myshopify.com` address, the app's client ID and secret, the customer the
+   store's shipments are booked for, and the ship-from address. Lanewise checks the keys with
+   Shopify, stores them encrypted, and gets a 24-hour access token from them as needed (client
+   credentials grant, which works only when the app and the store are in the same Shopify
+   organization).
+
+Unfulfilled orders then appear under **Orders**; the worker checks for new ones every
+`SHOPIFY_SYNC_MINUTES` (default 10), and **Sync now** checks right away. **Create shipment** makes
+a draft shipment from the order (international orders get a customs declaration from the
+products' HS codes and countries of origin). Buying its label marks the Shopify order fulfilled
+with the tracking number (Shopify emails the buyer if that option is on); voiding the label
+cancels that fulfillment. If Shopify refuses the update, the order shows why, and the worker and
+**Try again** retry it. Orders fulfilled or cancelled in Shopify itself move to *Closed in store*.
+
 ## Everyday commands
 
 | Task | Command |

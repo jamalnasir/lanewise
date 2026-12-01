@@ -21,7 +21,7 @@ const items: { href: string; label: string; icon: LucideIcon; planned?: boolean 
   { href: "/settings/team", label: "Team & roles", icon: Users },
   { href: "/settings/carriers", label: "Carriers", icon: Truck },
   { href: "/settings/notifications", label: "Notifications", icon: Bell, planned: true },
-  { href: "/settings/integrations", label: "Integrations", icon: Plug, planned: true },
+  { href: "/settings/integrations", label: "Integrations", icon: Plug },
   { href: "/settings/ai", label: "AI & automation", icon: Sparkles, planned: true },
   { href: "/settings/billing", label: "Billing", icon: CreditCard, planned: true },
   { href: "/settings/security", label: "Security", icon: ShieldCheck },

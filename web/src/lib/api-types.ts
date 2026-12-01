@@ -629,6 +629,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Orders */
+        get: operations["list_orders_v1_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{order_id}/shipment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Shipment
+         * @description A draft shipment from the order (ship-from: the store's address). International orders
+         *     get a customs declaration from the order's lines when Shopify has what it needs.
+         */
+        post: operations["create_shipment_v1_orders__order_id__shipment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{order_id}/fulfillment/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Fulfillment */
+        post: operations["retry_fulfillment_v1_orders__order_id__fulfillment_retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shopify-stores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Stores */
+        get: operations["list_stores_v1_shopify_stores_get"];
+        put?: never;
+        /**
+         * Connect Store
+         * @description Connect a Shopify store. The keys are checked with Shopify first and saved (encrypted)
+         *     only if they work; the store's open orders are imported right away.
+         */
+        post: operations["connect_store_v1_shopify_stores_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shopify-stores/{store_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync Store */
+        post: operations["sync_store_v1_shopify_stores__store_id__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shopify-stores/{store_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect Store */
+        delete: operations["disconnect_store_v1_shopify_stores__store_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/customers": {
         parameters: {
             query?: never;
@@ -1028,6 +1139,29 @@ export interface components {
              */
             id: string;
         };
+        /** CreateShipmentIn */
+        CreateShipmentIn: {
+            /**
+             * Weight Lb
+             * @description Defaults to the weight from Shopify
+             */
+            weight_lb?: number | null;
+            /** Length In */
+            length_in?: number | string | null;
+            /** Width In */
+            width_in?: number | string | null;
+            /** Height In */
+            height_in?: number | string | null;
+        };
+        /** CreateShipmentOut */
+        CreateShipmentOut: {
+            /**
+             * Shipment Id
+             * Format: uuid
+             */
+            shipment_id: string;
+            order: components["schemas"]["OrderOut"];
+        };
         /** CustomerIn */
         CustomerIn: {
             /** Name */
@@ -1406,6 +1540,117 @@ export interface components {
              */
             methods: ("totp" | "recovery_code")[];
         };
+        /** OrderCounts */
+        OrderCounts: {
+            /**
+             * Open
+             * @default 0
+             */
+            open: number;
+            /**
+             * Shipped
+             * @default 0
+             */
+            shipped: number;
+            /**
+             * Closed
+             * @default 0
+             */
+            closed: number;
+        };
+        /** OrderItemOut */
+        OrderItemOut: {
+            /** Title */
+            title: string;
+            /** Sku */
+            sku: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Price */
+            unit_price: string;
+            /** Weight Lb */
+            weight_lb: string;
+            /** Hs Code */
+            hs_code: string;
+            /** Origin Country */
+            origin_country: string;
+        };
+        /** OrderOut */
+        OrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Store Id
+             * Format: uuid
+             */
+            store_id: string;
+            /** Store Name */
+            store_name: string;
+            /** Number */
+            number: string;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /** Email */
+            email: string;
+            /** Ship Name */
+            ship_name: string;
+            /** Ship Company */
+            ship_company: string;
+            /** Ship Line1 */
+            ship_line1: string;
+            /** Ship Line2 */
+            ship_line2: string;
+            /** Ship City */
+            ship_city: string;
+            /** Ship Region */
+            ship_region: string;
+            /** Ship Postal Code */
+            ship_postal_code: string;
+            /** Ship Country */
+            ship_country: string;
+            /** Ship Phone */
+            ship_phone: string;
+            /** Total Amount */
+            total_amount: string;
+            /** Currency */
+            currency: string;
+            /** Weight Lb */
+            weight_lb: string;
+            /** Items */
+            items: components["schemas"]["OrderItemOut"][];
+            status: components["schemas"]["OrderStatus"];
+            /** Shipment Id */
+            shipment_id: string | null;
+            /** Shipment Number */
+            shipment_number: string;
+            /** Tracking Number */
+            tracking_number: string;
+            /** Fulfillment Status */
+            fulfillment_status: string;
+            /** Fulfillment Error */
+            fulfillment_error: string;
+            /** Fulfilled At */
+            fulfilled_at: string | null;
+        };
+        /** OrderPage */
+        OrderPage: {
+            /** Items */
+            items: components["schemas"]["OrderOut"][];
+            /** Total */
+            total: number;
+            counts: components["schemas"]["OrderCounts"];
+        };
+        /**
+         * OrderStatus
+         * @enum {string}
+         */
+        OrderStatus: "open" | "shipped" | "closed";
         /** OrgDetailOut */
         OrgDetailOut: {
             /**
@@ -1576,6 +1821,32 @@ export interface components {
             last_used_at: string;
             /** Current */
             current: boolean;
+        };
+        /** ShipFromIn */
+        ShipFromIn: {
+            /** Name */
+            name: string;
+            /** Line1 */
+            line1: string;
+            /** City */
+            city: string;
+            /**
+             * Region
+             * @default
+             */
+            region: string;
+            /** Postal Code */
+            postal_code: string;
+            /**
+             * Country
+             * @default US
+             */
+            country: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
         };
         /** ShipmentCounts */
         ShipmentCounts: {
@@ -1886,6 +2157,74 @@ export interface components {
          * @enum {string}
          */
         ShipmentView: "all" | "in_transit" | "at_risk" | "delayed" | "delivered" | "exceptions";
+        /** ShopifyStoreIn */
+        ShopifyStoreIn: {
+            /**
+             * Shop Domain
+             * @description my-store.myshopify.com
+             */
+            shop_domain: string;
+            /** Client Id */
+            client_id: string;
+            /** Client Secret */
+            client_secret: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             * @description The customer this store's shipments belong to
+             */
+            customer_id: string;
+            ship_from: components["schemas"]["ShipFromIn"];
+            /**
+             * Notify Customer
+             * @description Shopify emails the buyer the tracking number
+             * @default true
+             */
+            notify_customer: boolean;
+        };
+        /**
+         * ShopifyStoreOut
+         * @description Credentials are never returned.
+         */
+        ShopifyStoreOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Shop Domain */
+            shop_domain: string;
+            /** Name */
+            name: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            ship_from: components["schemas"]["ShipFromIn"];
+            /** Notify Customer */
+            notify_customer: boolean;
+            /** Last Synced At */
+            last_synced_at: string | null;
+            /** Last Error */
+            last_error: string;
+            /** Open Orders */
+            open_orders: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ShopifyStoresOut */
+        ShopifyStoresOut: {
+            /** Stores */
+            stores: components["schemas"]["ShopifyStoreOut"][];
+            /** Required Scopes */
+            required_scopes: string[];
+        };
         /** SignupIn */
         SignupIn: {
             /** Name */
@@ -1951,6 +2290,16 @@ export interface components {
              * Format: uuid
              */
             tenant_id: string;
+        };
+        /** SyncOut */
+        SyncOut: {
+            /** Imported */
+            imported: number;
+            /** Updated */
+            updated: number;
+            /** Closed */
+            closed: number;
+            store: components["schemas"]["ShopifyStoreOut"];
         };
         /** TokenOut */
         TokenOut: {
@@ -3219,6 +3568,219 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ShipmentOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_orders_v1_orders_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["OrderStatus"] | null;
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_shipment_v1_orders__order_id__shipment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateShipmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateShipmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_fulfillment_v1_orders__order_id__fulfillment_retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_stores_v1_shopify_stores_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopifyStoresOut"];
+                };
+            };
+        };
+    };
+    connect_store_v1_shopify_stores_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopifyStoreIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopifyStoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_store_v1_shopify_stores__store_id__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_store_v1_shopify_stores__store_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -1,3 +1,4 @@
+import logging
 import uuid
 
 from fastapi import APIRouter, Depends, Header, Query, Response, status
@@ -9,6 +10,7 @@ from app.core import idempotency
 from app.core.db import get_control_session
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.identity.models import OPERATOR_ROLES
+from app.modules.orders import service as orders
 from app.modules.shipments import labels, service
 from app.modules.shipments.schemas import (
     BuyLabelIn,
@@ -21,6 +23,7 @@ from app.modules.shipments.schemas import (
 from app.modules.shipments.service import ShipmentView
 
 operators_only = require_role(OPERATOR_ROLES)
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/shipments", tags=["shipments"])
 
 
@@ -127,6 +130,12 @@ async def buy_label(
             )
     shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
     shipment = await labels.buy_label(session, control, tenant.tenant_id, shipment, body)
+    try:  # a store order gets the tracking number; failures stay on the order
+        await orders.label_bought(session, tenant.tenant_id, shipment)
+    except Exception:
+        log.exception("order update after label failed for %s", shipment.number)
+        await session.rollback()
+        shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
     out = (await service.to_out(session, tenant.tenant_id, [shipment]))[0]
     if key:
         idempotency.store_response(session, tenant.tenant_id, key, 200, jsonable_encoder(out))
@@ -160,6 +169,12 @@ async def void_label(
 ) -> ShipmentOut:
     shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
     shipment = await labels.void_label(session, tenant.tenant_id, shipment)
+    try:
+        await orders.label_voided(session, tenant.tenant_id, shipment)
+    except Exception:
+        log.exception("order update after void failed for %s", shipment.number)
+        await session.rollback()
+        shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
     return (await service.to_out(session, tenant.tenant_id, [shipment]))[0]
 
 

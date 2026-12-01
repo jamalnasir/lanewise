@@ -21,6 +21,7 @@ from app.modules.identity.models import (
     TenantDatabase,
     User,
 )
+from app.modules.orders.models import ChannelOrder, ShopifyStore
 from app.modules.shipments.models import Shipment, ShipmentEvent
 from app.modules.tracking.models import TrackingIndex
 
@@ -38,6 +39,7 @@ CONTROL_MODELS = [
 ]
 TENANT_MODELS = [
     CarrierAccount,
+    ChannelOrder,
     Contact,
     Customer,
     CustomsDeclaration,
@@ -46,6 +48,7 @@ TENANT_MODELS = [
     OutboxEvent,
     Shipment,
     ShipmentEvent,
+    ShopifyStore,
 ]
 
 __all__ = ["CONTROL_MODELS", "TENANT_MODELS", "ControlBase", "TenantBase"]

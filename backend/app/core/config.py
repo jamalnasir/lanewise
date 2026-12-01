@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     s3_endpoint_url: str = ""  # e.g. http://localhost:4566 for LocalStack
     # How often the worker refreshes tracking for shipments with a carrier label.
     tracking_poll_minutes: int = 30
+    # How often the worker imports new orders from connected Shopify stores.
+    shopify_sync_minutes: int = 10
 
     # Auth
     jwt_secret: str = _DEV_SECRET

@@ -10,6 +10,7 @@ from app.modules.crm.api import router as crm_router
 from app.modules.customs.api import router as customs_router
 from app.modules.dashboard.api import router as dashboard_router
 from app.modules.identity.api import include_routers as include_identity_routers
+from app.modules.orders.api import orders_router, stores_router
 from app.modules.rating.api import router as rating_router
 from app.modules.shipments.api import router as shipments_router
 from app.modules.tracking.api import router as tracking_router
@@ -39,6 +40,8 @@ def create_app() -> FastAPI:
     for router in (
         dashboard_router,
         shipments_router,
+        orders_router,
+        stores_router,
         crm_router,
         carriers_router,
         customs_router,

@@ -1686,6 +1686,367 @@
         }
       }
     },
+    "/v1/orders": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "List Orders",
+        "operationId": "list_orders_v1_orders_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/OrderStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orders/{order_id}/shipment": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Create Shipment",
+        "description": "A draft shipment from the order (ship-from: the store's address). International orders\nget a customs declaration from the order's lines when Shopify has what it needs.",
+        "operationId": "create_shipment_v1_orders__order_id__shipment_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShipmentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateShipmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orders/{order_id}/fulfillment/retry": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Retry Fulfillment",
+        "operationId": "retry_fulfillment_v1_orders__order_id__fulfillment_retry_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shopify-stores": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "List Stores",
+        "operationId": "list_stores_v1_shopify_stores_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopifyStoresOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Connect Store",
+        "description": "Connect a Shopify store. The keys are checked with Shopify first and saved (encrypted)\nonly if they work; the store's open orders are imported right away.",
+        "operationId": "connect_store_v1_shopify_stores_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopifyStoreIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopifyStoreOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/shopify-stores/{store_id}/sync": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Sync Store",
+        "operationId": "sync_store_v1_shopify_stores__store_id__sync_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "store_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Store Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shopify-stores/{store_id}": {
+      "delete": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Disconnect Store",
+        "operationId": "disconnect_store_v1_shopify_stores__store_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "store_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Store Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/customers": {
       "get": {
         "tags": [
@@ -2721,6 +3082,92 @@
         ],
         "title": "ContactOut"
       },
+      "CreateShipmentIn": {
+        "properties": {
+          "weight_lb": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Lb",
+            "description": "Defaults to the weight from Shopify"
+          },
+          "length_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length In"
+          },
+          "width_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width In"
+          },
+          "height_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height In"
+          }
+        },
+        "type": "object",
+        "title": "CreateShipmentIn"
+      },
+      "CreateShipmentOut": {
+        "properties": {
+          "shipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Shipment Id"
+          },
+          "order": {
+            "$ref": "#/components/schemas/OrderOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shipment_id",
+          "order"
+        ],
+        "title": "CreateShipmentOut"
+      },
       "CustomerIn": {
         "properties": {
           "name": {
@@ -3548,6 +3995,263 @@
         "title": "MfaChallengeOut",
         "description": "Password accepted; a second factor is needed. Send the token and a code to\n/v1/auth/login/verify within 5 minutes."
       },
+      "OrderCounts": {
+        "properties": {
+          "open": {
+            "type": "integer",
+            "title": "Open",
+            "default": 0
+          },
+          "shipped": {
+            "type": "integer",
+            "title": "Shipped",
+            "default": 0
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "OrderCounts"
+      },
+      "OrderItemOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "type": "string",
+            "title": "Unit Price"
+          },
+          "weight_lb": {
+            "type": "string",
+            "title": "Weight Lb"
+          },
+          "hs_code": {
+            "type": "string",
+            "title": "Hs Code"
+          },
+          "origin_country": {
+            "type": "string",
+            "title": "Origin Country"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "sku",
+          "quantity",
+          "unit_price",
+          "weight_lb",
+          "hs_code",
+          "origin_country"
+        ],
+        "title": "OrderItemOut"
+      },
+      "OrderOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "store_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Store Id"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "ship_name": {
+            "type": "string",
+            "title": "Ship Name"
+          },
+          "ship_company": {
+            "type": "string",
+            "title": "Ship Company"
+          },
+          "ship_line1": {
+            "type": "string",
+            "title": "Ship Line1"
+          },
+          "ship_line2": {
+            "type": "string",
+            "title": "Ship Line2"
+          },
+          "ship_city": {
+            "type": "string",
+            "title": "Ship City"
+          },
+          "ship_region": {
+            "type": "string",
+            "title": "Ship Region"
+          },
+          "ship_postal_code": {
+            "type": "string",
+            "title": "Ship Postal Code"
+          },
+          "ship_country": {
+            "type": "string",
+            "title": "Ship Country"
+          },
+          "ship_phone": {
+            "type": "string",
+            "title": "Ship Phone"
+          },
+          "total_amount": {
+            "type": "string",
+            "title": "Total Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "weight_lb": {
+            "type": "string",
+            "title": "Weight Lb"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          },
+          "shipment_number": {
+            "type": "string",
+            "title": "Shipment Number"
+          },
+          "tracking_number": {
+            "type": "string",
+            "title": "Tracking Number"
+          },
+          "fulfillment_status": {
+            "type": "string",
+            "title": "Fulfillment Status"
+          },
+          "fulfillment_error": {
+            "type": "string",
+            "title": "Fulfillment Error"
+          },
+          "fulfilled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilled At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "store_id",
+          "store_name",
+          "number",
+          "placed_at",
+          "email",
+          "ship_name",
+          "ship_company",
+          "ship_line1",
+          "ship_line2",
+          "ship_city",
+          "ship_region",
+          "ship_postal_code",
+          "ship_country",
+          "ship_phone",
+          "total_amount",
+          "currency",
+          "weight_lb",
+          "items",
+          "status",
+          "shipment_id",
+          "shipment_number",
+          "tracking_number",
+          "fulfillment_status",
+          "fulfillment_error",
+          "fulfilled_at"
+        ],
+        "title": "OrderOut"
+      },
+      "OrderPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/OrderCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "counts"
+        ],
+        "title": "OrderPage"
+      },
+      "OrderStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "shipped",
+          "closed"
+        ],
+        "title": "OrderStatus"
+      },
       "OrgDetailOut": {
         "properties": {
           "id": {
@@ -3929,6 +4633,61 @@
           "current"
         ],
         "title": "SessionOut"
+      },
+      "ShipFromIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "line1": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Line1"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "City"
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Region",
+            "default": ""
+          },
+          "postal_code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Postal Code"
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country",
+            "default": "US"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Phone",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "line1",
+          "city",
+          "postal_code"
+        ],
+        "title": "ShipFromIn"
       },
       "ShipmentCounts": {
         "properties": {
@@ -4649,6 +5408,151 @@
         ],
         "title": "ShipmentView"
       },
+      "ShopifyStoreIn": {
+        "properties": {
+          "shop_domain": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Shop Domain",
+            "description": "my-store.myshopify.com"
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Client Secret"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id",
+            "description": "The customer this store's shipments belong to"
+          },
+          "ship_from": {
+            "$ref": "#/components/schemas/ShipFromIn"
+          },
+          "notify_customer": {
+            "type": "boolean",
+            "title": "Notify Customer",
+            "description": "Shopify emails the buyer the tracking number",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "shop_domain",
+          "client_id",
+          "client_secret",
+          "customer_id",
+          "ship_from"
+        ],
+        "title": "ShopifyStoreIn"
+      },
+      "ShopifyStoreOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "shop_domain": {
+            "type": "string",
+            "title": "Shop Domain"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "ship_from": {
+            "$ref": "#/components/schemas/ShipFromIn"
+          },
+          "notify_customer": {
+            "type": "boolean",
+            "title": "Notify Customer"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "last_error": {
+            "type": "string",
+            "title": "Last Error"
+          },
+          "open_orders": {
+            "type": "integer",
+            "title": "Open Orders"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "shop_domain",
+          "name",
+          "customer_id",
+          "customer_name",
+          "ship_from",
+          "notify_customer",
+          "last_synced_at",
+          "last_error",
+          "open_orders",
+          "created_at"
+        ],
+        "title": "ShopifyStoreOut",
+        "description": "Credentials are never returned."
+      },
+      "ShopifyStoresOut": {
+        "properties": {
+          "stores": {
+            "items": {
+              "$ref": "#/components/schemas/ShopifyStoreOut"
+            },
+            "type": "array",
+            "title": "Stores"
+          },
+          "required_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required Scopes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stores",
+          "required_scopes"
+        ],
+        "title": "ShopifyStoresOut"
+      },
       "SignupIn": {
         "properties": {
           "name": {
@@ -4763,6 +5667,33 @@
           "tenant_id"
         ],
         "title": "SwitchIn"
+      },
+      "SyncOut": {
+        "properties": {
+          "imported": {
+            "type": "integer",
+            "title": "Imported"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed"
+          },
+          "store": {
+            "$ref": "#/components/schemas/ShopifyStoreOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "imported",
+          "updated",
+          "closed",
+          "store"
+        ],
+        "title": "SyncOut"
       },
       "TokenOut": {
         "properties": {

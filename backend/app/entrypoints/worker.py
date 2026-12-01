@@ -74,6 +74,21 @@ async def poll_tracking_once() -> int:
     return total
 
 
+async def sync_shopify_once() -> int:
+    """Import new Shopify orders (and retry failed tracking updates) in every company."""
+    from app.core.config import get_settings
+    from app.modules.orders.service import sync_due_stores
+
+    total = 0
+    for db_name in await active_tenant_databases():
+        try:
+            async with open_tenant_session(db_name) as session:
+                total += await sync_due_stores(session, get_settings().shopify_sync_minutes)
+        except Exception:  # one company's failure must not stop the others
+            log.exception("shopify sync failed for %s", db_name)
+    return total
+
+
 TRACKING_CHECK_SECONDS = 300  # how often to look for shipments due a tracking refresh
 
 
@@ -88,6 +103,9 @@ async def main() -> None:
             refreshed = await poll_tracking_once()
             if refreshed:
                 log.info("tracking refreshed for %d shipments", refreshed)
+            imported = await sync_shopify_once()
+            if imported:
+                log.info("imported %d Shopify orders", imported)
         if await relay_once() == 0:
             await asyncio.sleep(1)
 

@@ -34,6 +34,14 @@ export type CarrierAccounts = S["CarrierAccountsOut"];
 export type CarrierAccountIn = S["CarrierAccountIn"];
 export type ShipmentCustoms = S["ShipmentCustomsOut"];
 export type CustomsIn = S["CustomsIn"];
+export type ShopifyStore = S["ShopifyStoreOut"];
+export type ShopifyStores = S["ShopifyStoresOut"];
+export type ShopifyStoreIn = S["ShopifyStoreIn"];
+export type ShopifySync = S["SyncOut"];
+export type Order = S["OrderOut"];
+export type OrderPage = S["OrderPage"];
+export type OrderStatus = Order["status"];
+export type CreateShipmentFromOrder = S["CreateShipmentIn"];
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
@@ -136,6 +144,19 @@ export const api = {
   connectCarrier: (body: CarrierAccountIn) => request<CarrierAccount>("/v1/carrier-accounts", json("POST", body)),
   testCarrier: (id: string) => request<CarrierAccount>(`/v1/carrier-accounts/${id}/test`, json("POST")),
   disconnectCarrier: (id: string) => request<void>(`/v1/carrier-accounts/${id}`, json("DELETE")),
+  // Shopify stores and their orders
+  shopifyStores: () => request<ShopifyStores>("/v1/shopify-stores"),
+  connectShopify: (body: ShopifyStoreIn) => request<ShopifyStore>("/v1/shopify-stores", json("POST", body)),
+  syncShopify: (id: string) => request<ShopifySync>(`/v1/shopify-stores/${id}/sync`, json("POST")),
+  disconnectShopify: (id: string) => request<void>(`/v1/shopify-stores/${id}`, json("DELETE")),
+  orders: (params: { status?: string; q?: string; limit?: number; offset?: number } = {}) => {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") qs.set(k, String(v));
+    return request<OrderPage>(`/v1/orders?${qs}`);
+  },
+  shipOrder: (id: string, body: CreateShipmentFromOrder) =>
+    request<{ shipment_id: string; order: Order }>(`/v1/orders/${id}/shipment`, json("POST", body)),
+  retryOrderFulfillment: (id: string) => request<Order>(`/v1/orders/${id}/fulfillment/retry`, json("POST")),
   createShipment: (body: ShipmentCreate, idempotencyKey: string) =>
     request<Shipment>("/v1/shipments", json("POST", body, { headers: { "Idempotency-Key": idempotencyKey } })),
   customers: (limit = 50, offset = 0) => request<CustomerPage>(`/v1/customers?limit=${limit}&offset=${offset}`),

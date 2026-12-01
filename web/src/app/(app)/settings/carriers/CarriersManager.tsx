@@ -67,7 +67,7 @@ const CARRIERS: Record<
     keyLabel: "API key",
     secretLabel: "API secret",
     note:
-      "Labels need no customs paperwork yet, so they work within one country or within the EU. DHL has no void: " +
+      "International labels carry the customs declaration. DHL has no void: " +
       "an unused label is simply never scanned or billed.",
   },
 };
