@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     tracking_poll_minutes: int = 30
     # How often the worker imports new orders from connected Shopify stores.
     shopify_sync_minutes: int = 10
+    # Buyers can request a return on the public return page this many days after delivery.
+    return_window_days: int = 30
 
     # Auth
     jwt_secret: str = _DEV_SECRET

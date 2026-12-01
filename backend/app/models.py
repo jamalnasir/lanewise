@@ -22,6 +22,7 @@ from app.modules.identity.models import (
     User,
 )
 from app.modules.orders.models import ChannelOrder, ShopifyStore
+from app.modules.returns.models import ReturnRequest
 from app.modules.shipments.models import Shipment, ShipmentEvent
 from app.modules.tracking.models import TrackingIndex
 
@@ -46,6 +47,7 @@ TENANT_MODELS = [
     CustomsItemRow,
     IdempotencyRecord,
     OutboxEvent,
+    ReturnRequest,
     Shipment,
     ShipmentEvent,
     ShopifyStore,

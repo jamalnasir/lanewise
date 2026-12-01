@@ -153,6 +153,21 @@ with the tracking number (Shopify emails the buyer if that option is on); voidin
 cancels that fulfillment. If Shopify refuses the update, the order shows why, and the worker and
 **Try again** retry it. Orders fulfilled or cancelled in Shopify itself move to *Closed in store*.
 
+## Returns
+
+- **Buyers** open the public return page at `/return` (no sign-in), enter the tracking number
+  and the postal code the parcel was delivered to, pick the items and a reason, and leave their
+  email. Requests are accepted for delivered parcels, up to `RETURN_WINDOW_DAYS` (default 30)
+  after delivery. The page answers the same way for a wrong number or a wrong postal code, and is
+  rate limited, so it can't be used to look up other people's parcels.
+- **Your team** reviews requests under **Returns**. Approving one (or choosing **Start a return**
+  on a delivered or failed shipment) creates a *return shipment*: the original route reversed,
+  as a draft. Buy its label like any other; the label PDF is emailed to the buyer (store orders
+  use the Shopify buyer's email). International returns get a "returned goods" customs
+  declaration copied from the original. Rejecting a request emails the buyer your note. Mark a
+  return **Received** when it's back.
+- Refunds aren't issued from Lanewise yet: refund the buyer in Shopify (or your billing system).
+
 ## Everyday commands
 
 | Task | Command |

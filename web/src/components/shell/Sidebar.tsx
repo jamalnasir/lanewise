@@ -19,6 +19,7 @@ import {
   Sparkles,
   TriangleAlert,
   Truck,
+  Undo2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -35,6 +36,7 @@ const groups: Item[][] = [
     { href: "/", label: "Overview", icon: LayoutGrid },
     { href: "/shipments", label: "Shipments", icon: Box },
     { href: "/orders", label: "Orders", icon: ShoppingBag },
+    { href: "/returns", label: "Returns", icon: Undo2 },
     { href: "/dispatch", label: "Dispatch", icon: Send },
     { href: "/planning", label: "Planning", icon: CalendarClock, planned: true },
     { href: "/routes", label: "Route optimization", icon: Route },

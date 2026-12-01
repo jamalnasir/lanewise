@@ -1887,6 +1887,473 @@
         }
       }
     },
+    "/v1/returns": {
+      "get": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "List Returns",
+        "operationId": "list_returns_v1_returns_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ReturnStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shipments/{shipment_id}/returns": {
+      "get": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Shipment Returns",
+        "operationId": "shipment_returns_v1_shipments__shipment_id__returns_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentReturnsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Create Return",
+        "description": "Start a return from the team: approved right away, with a return shipment to label.",
+        "operationId": "create_return_v1_shipments__shipment_id__returns_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffReturnIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/returns/{return_id}/approve": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Approve Return",
+        "operationId": "approve_return_v1_returns__return_id__approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/returns/{return_id}/reject": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Reject Return",
+        "operationId": "reject_return_v1_returns__return_id__reject_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/returns/{return_id}/received": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Mark Received",
+        "operationId": "mark_received_v1_returns__return_id__received_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/returns/{return_id}/email-label": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Email Label",
+        "operationId": "email_label_v1_returns__return_id__email_label_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/returns/lookup": {
+      "post": {
+        "tags": [
+          "returns (public)"
+        ],
+        "summary": "Lookup",
+        "description": "No sign-in: a buyer identifies the parcel by tracking number and delivery postal code.",
+        "operationId": "lookup_v1_public_returns_lookup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/returns": {
+      "post": {
+        "tags": [
+          "returns (public)"
+        ],
+        "summary": "Request Return",
+        "operationId": "request_return_v1_public_returns_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicReturnIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/shopify-stores": {
       "get": {
         "tags": [
@@ -3865,6 +4332,109 @@
         ],
         "title": "LoginVerifyIn"
       },
+      "LookupIn": {
+        "properties": {
+          "tracking_number": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 4,
+            "title": "Tracking Number"
+          },
+          "postal_code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 2,
+            "title": "Postal Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tracking_number",
+          "postal_code"
+        ],
+        "title": "LookupIn"
+      },
+      "LookupOut": {
+        "properties": {
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "tracking_number": {
+            "type": "string",
+            "title": "Tracking Number"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "returnable": {
+            "type": "boolean",
+            "title": "Returnable"
+          },
+          "not_returnable_reason": {
+            "type": "string",
+            "title": "Not Returnable Reason"
+          },
+          "window_ends": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Ends"
+          },
+          "open_return": {
+            "type": "string",
+            "title": "Open Return",
+            "description": "Number of a return already open for this parcel"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonOut"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "tracking_number",
+          "delivered_at",
+          "city",
+          "items",
+          "returnable",
+          "not_returnable_reason",
+          "window_ends",
+          "open_return",
+          "reasons"
+        ],
+        "title": "LookupOut"
+      },
       "MeOut": {
         "properties": {
           "user": {
@@ -4396,6 +4966,71 @@
         ],
         "title": "ParcelIn"
       },
+      "PublicReturnIn": {
+        "properties": {
+          "tracking_number": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 4,
+            "title": "Tracking Number"
+          },
+          "postal_code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 2,
+            "title": "Postal Code"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReturnReason"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnItem"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tracking_number",
+          "postal_code",
+          "reason",
+          "items",
+          "email"
+        ],
+        "title": "PublicReturnIn"
+      },
+      "PublicReturnOut": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReturnStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "status"
+        ],
+        "title": "PublicReturnOut"
+      },
       "QuoteOut": {
         "properties": {
           "carrier": {
@@ -4507,6 +5142,23 @@
         ],
         "title": "RatesOut"
       },
+      "ReasonOut": {
+        "properties": {
+          "value": {
+            "$ref": "#/components/schemas/ReturnReason"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "ReasonOut"
+      },
       "RecoveryCodesOut": {
         "properties": {
           "recovery_codes": {
@@ -4538,6 +5190,18 @@
         ],
         "title": "RefreshIn"
       },
+      "RejectIn": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "RejectIn"
+      },
       "ResetIn": {
         "properties": {
           "token": {
@@ -4559,6 +5223,253 @@
           "password"
         ],
         "title": "ResetIn"
+      },
+      "ReturnCounts": {
+        "properties": {
+          "requested": {
+            "type": "integer",
+            "title": "Requested",
+            "default": 0
+          },
+          "approved": {
+            "type": "integer",
+            "title": "Approved",
+            "default": 0
+          },
+          "label_created": {
+            "type": "integer",
+            "title": "Label Created",
+            "default": 0
+          },
+          "received": {
+            "type": "integer",
+            "title": "Received",
+            "default": 0
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "ReturnCounts"
+      },
+      "ReturnItem": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "quantity"
+        ],
+        "title": "ReturnItem"
+      },
+      "ReturnOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReturnStatus"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReturnReason"
+          },
+          "reason_label": {
+            "type": "string",
+            "title": "Reason Label"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "requested_by": {
+            "type": "string",
+            "title": "Requested By"
+          },
+          "contact_email": {
+            "type": "string",
+            "title": "Contact Email"
+          },
+          "decision_note": {
+            "type": "string",
+            "title": "Decision Note"
+          },
+          "label_emailed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Emailed At"
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "shipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Shipment Id"
+          },
+          "shipment_number": {
+            "type": "string",
+            "title": "Shipment Number"
+          },
+          "tracking_number": {
+            "type": "string",
+            "title": "Tracking Number"
+          },
+          "buyer_name": {
+            "type": "string",
+            "title": "Buyer Name"
+          },
+          "buyer_city": {
+            "type": "string",
+            "title": "Buyer City"
+          },
+          "return_shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Shipment Id"
+          },
+          "return_shipment_number": {
+            "type": "string",
+            "title": "Return Shipment Number"
+          },
+          "return_tracking_number": {
+            "type": "string",
+            "title": "Return Tracking Number"
+          },
+          "return_shipment_status": {
+            "type": "string",
+            "title": "Return Shipment Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "reason",
+          "reason_label",
+          "notes",
+          "items",
+          "requested_by",
+          "contact_email",
+          "decision_note",
+          "label_emailed_at",
+          "received_at",
+          "created_at",
+          "shipment_id",
+          "shipment_number",
+          "tracking_number",
+          "buyer_name",
+          "buyer_city",
+          "return_shipment_id",
+          "return_shipment_number",
+          "return_tracking_number",
+          "return_shipment_status"
+        ],
+        "title": "ReturnOut"
+      },
+      "ReturnPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ReturnCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "counts"
+        ],
+        "title": "ReturnPage"
+      },
+      "ReturnReason": {
+        "type": "string",
+        "enum": [
+          "damaged",
+          "wrong_item",
+          "not_as_described",
+          "doesnt_fit",
+          "no_longer_needed",
+          "other"
+        ],
+        "title": "ReturnReason"
+      },
+      "ReturnStatus": {
+        "type": "string",
+        "enum": [
+          "requested",
+          "approved",
+          "label_created",
+          "received",
+          "rejected"
+        ],
+        "title": "ReturnStatus"
       },
       "RiskLevel": {
         "type": "string",
@@ -5381,6 +6292,47 @@
         ],
         "title": "ShipmentQuoteOut"
       },
+      "ShipmentReturnsOut": {
+        "properties": {
+          "returns": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnOut"
+            },
+            "type": "array",
+            "title": "Returns"
+          },
+          "return_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReturnOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when this shipment is a return"
+          },
+          "can_return": {
+            "type": "boolean",
+            "title": "Can Return"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "returns",
+          "return_of",
+          "can_return",
+          "items"
+        ],
+        "title": "ShipmentReturnsOut"
+      },
       "ShipmentStatus": {
         "type": "string",
         "enum": [
@@ -5587,6 +6539,51 @@
           "company_name"
         ],
         "title": "SignupIn"
+      },
+      "StaffReturnIn": {
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/ReturnReason"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          },
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReturnItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items"
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email",
+            "description": "Where to email the label; defaults to the store order's buyer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "StaffReturnIn"
       },
       "StopIn": {
         "properties": {

@@ -5,12 +5,13 @@ import { notFound } from "next/navigation";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { Topbar } from "@/components/shell/Topbar";
 import { CompanyMark, Eyebrow, Panel, StatusPill } from "@/components/ui";
-import { api, ApiError, getMe, type Me, type Shipment, type ShipmentCustoms } from "@/lib/api";
+import { api, ApiError, getMe, type Me, type Shipment, type ShipmentCustoms, type ShipmentReturns } from "@/lib/api";
 import { fmtDay, fmtInt, fmtTime, fmtWindow } from "@/lib/format";
 import { canOperate } from "@/lib/roles";
 
 import { CustomsPanel } from "./CustomsPanel";
 import { LabelPanel } from "./LabelPanel";
+import { ReturnsPanel } from "./ReturnsPanel";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -58,8 +59,14 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
   let s: Shipment;
   let me: Me;
   let customs: ShipmentCustoms;
+  let returns: ShipmentReturns;
   try {
-    [s, me, customs] = await Promise.all([api.shipment(id), getMe(), api.shipmentCustoms(id)]);
+    [s, me, customs, returns] = await Promise.all([
+      api.shipment(id),
+      getMe(),
+      api.shipmentCustoms(id),
+      api.shipmentReturns(id),
+    ]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 422)) notFound();
     return (
@@ -181,6 +188,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
             canBuy={canOperate(me.role)}
             customs={{ required: customs.required, declared: !!customs.declaration }}
           />
+          <ReturnsPanel shipmentId={s.id} data={returns} canManage={canOperate(me.role)} />
           <Panel className="p-6">
             <p className="flex items-center gap-2 text-[15px] font-medium">
               <Package size={16} /> Handling

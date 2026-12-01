@@ -9,8 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import idempotency
 from app.core.db import get_control_session
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
-from app.modules.identity.models import OPERATOR_ROLES
+from app.modules.identity.models import OPERATOR_ROLES, Organization
 from app.modules.orders import service as orders
+from app.modules.returns import service as returns
 from app.modules.shipments import labels, service
 from app.modules.shipments.schemas import (
     BuyLabelIn,
@@ -132,6 +133,11 @@ async def buy_label(
     shipment = await labels.buy_label(session, control, tenant.tenant_id, shipment, body)
     try:  # a store order gets the tracking number; failures stay on the order
         await orders.label_bought(session, tenant.tenant_id, shipment)
+        org = await control.get(Organization, tenant.tenant_id)
+        # A return shipment: its label is emailed to the buyer.
+        await returns.label_bought(
+            session, tenant.tenant_id, shipment, company=org.name if org else "The store"
+        )
     except Exception:
         log.exception("order update after label failed for %s", shipment.number)
         await session.rollback()
@@ -171,6 +177,7 @@ async def void_label(
     shipment = await labels.void_label(session, tenant.tenant_id, shipment)
     try:
         await orders.label_voided(session, tenant.tenant_id, shipment)
+        await returns.label_voided(session, tenant.tenant_id, shipment)
     except Exception:
         log.exception("order update after void failed for %s", shipment.number)
         await session.rollback()

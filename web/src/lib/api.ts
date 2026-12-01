@@ -42,6 +42,14 @@ export type Order = S["OrderOut"];
 export type OrderPage = S["OrderPage"];
 export type OrderStatus = Order["status"];
 export type CreateShipmentFromOrder = S["CreateShipmentIn"];
+export type ReturnRequest = S["ReturnOut"];
+export type ReturnPage = S["ReturnPage"];
+export type ReturnStatus = ReturnRequest["status"];
+export type ReturnReason = ReturnRequest["reason"];
+export type ShipmentReturns = S["ShipmentReturnsOut"];
+export type StaffReturnIn = S["StaffReturnIn"];
+export type ReturnLookup = S["LookupOut"];
+export type PublicReturnIn = S["PublicReturnIn"];
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
@@ -157,6 +165,24 @@ export const api = {
   shipOrder: (id: string, body: CreateShipmentFromOrder) =>
     request<{ shipment_id: string; order: Order }>(`/v1/orders/${id}/shipment`, json("POST", body)),
   retryOrderFulfillment: (id: string) => request<Order>(`/v1/orders/${id}/fulfillment/retry`, json("POST")),
+  // Returns
+  returns: (params: { status?: string; limit?: number } = {}) => {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") qs.set(k, String(v));
+    return request<ReturnPage>(`/v1/returns?${qs}`);
+  },
+  shipmentReturns: (id: string) => request<ShipmentReturns>(`/v1/shipments/${id}/returns`),
+  createReturn: (id: string, body: StaffReturnIn) =>
+    request<ReturnRequest>(`/v1/shipments/${id}/returns`, json("POST", body)),
+  approveReturn: (id: string) => request<ReturnRequest>(`/v1/returns/${id}/approve`, json("POST")),
+  rejectReturn: (id: string, note: string) => request<ReturnRequest>(`/v1/returns/${id}/reject`, json("POST", { note })),
+  receiveReturn: (id: string) => request<ReturnRequest>(`/v1/returns/${id}/received`, json("POST")),
+  emailReturnLabel: (id: string) => request<ReturnRequest>(`/v1/returns/${id}/email-label`, json("POST")),
+  // Public return page (no sign-in)
+  lookupReturn: (body: { tracking_number: string; postal_code: string }) =>
+    request<ReturnLookup>("/v1/public/returns/lookup", json("POST", body, { auth: false })),
+  requestReturn: (body: PublicReturnIn) =>
+    request<{ number: string; status: ReturnStatus }>("/v1/public/returns", json("POST", body, { auth: false })),
   createShipment: (body: ShipmentCreate, idempotencyKey: string) =>
     request<Shipment>("/v1/shipments", json("POST", body, { headers: { "Idempotency-Key": idempotencyKey } })),
   customers: (limit = 50, offset = 0) => request<CustomerPage>(`/v1/customers?limit=${limit}&offset=${offset}`),

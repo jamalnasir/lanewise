@@ -31,6 +31,8 @@ class EmailMessage:
     text: str
     link: str | None = None
     action_label: str = "Open Lanewise"
+    # (filename, content, MIME type), e.g. a return label PDF
+    attachments: tuple[tuple[str, bytes, str], ...] = ()
     sent_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -125,6 +127,11 @@ class SmtpSender:
         mime["Message-ID"] = make_msgid(domain="lanewise.app")
         mime.set_content(message.text)
         mime.add_alternative(render_html(message), subtype="html")
+        for filename, content, content_type in message.attachments:
+            maintype, _, subtype = content_type.partition("/")
+            mime.add_attachment(
+                content, maintype=maintype, subtype=subtype or "octet-stream", filename=filename
+            )
         if self._mailbox is not None:
             await self._mailbox.send(message)
         try:
