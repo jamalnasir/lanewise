@@ -6,11 +6,13 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import idempotency
-from app.core.tenancy import TenantContext, get_tenant, get_tenant_session
+from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
+from app.modules.identity.models import OPERATOR_ROLES
 from app.modules.shipments import service
 from app.modules.shipments.schemas import ShipmentCreate, ShipmentOut, ShipmentPage, TransitionIn
 from app.modules.shipments.service import ShipmentView
 
+operators_only = require_role(OPERATOR_ROLES)
 router = APIRouter(prefix="/v1/shipments", tags=["shipments"])
 
 
@@ -46,7 +48,7 @@ async def create_shipment(
     body: ShipmentCreate,
     response: Response,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=255),
-    tenant: TenantContext = Depends(get_tenant),
+    tenant: TenantContext = Depends(operators_only),
     session: AsyncSession = Depends(get_tenant_session),
 ):
     if idempotency_key:
@@ -72,7 +74,7 @@ async def create_shipment(
 async def transition_shipment(
     shipment_id: uuid.UUID,
     body: TransitionIn,
-    tenant: TenantContext = Depends(get_tenant),
+    tenant: TenantContext = Depends(operators_only),
     session: AsyncSession = Depends(get_tenant_session),
 ) -> ShipmentOut:
     shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)

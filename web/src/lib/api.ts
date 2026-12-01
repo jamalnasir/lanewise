@@ -1,20 +1,32 @@
 import "server-only";
 
-import type { components } from "./api-types";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
 
-export type Shipment = components["schemas"]["ShipmentOut"];
-export type ShipmentPage = components["schemas"]["ShipmentPage"];
-export type ShipmentCounts = components["schemas"]["ShipmentCounts"];
+import type { components } from "./api-types";
+import { getAccessToken, type Tokens } from "./session";
+
+type S = components["schemas"];
+export type Shipment = S["ShipmentOut"];
+export type ShipmentPage = S["ShipmentPage"];
+export type ShipmentCounts = S["ShipmentCounts"];
 export type ShipmentStatus = Shipment["status"];
 export type RiskLevel = Shipment["risk_level"];
-export type Customer = components["schemas"]["CustomerOut"];
-export type CustomerPage = components["schemas"]["CustomerPage"];
-export type DashboardSummary = components["schemas"]["DashboardSummary"];
-export type ShipmentCreate = components["schemas"]["ShipmentCreate"];
+export type Customer = S["CustomerOut"];
+export type CustomerPage = S["CustomerPage"];
+export type DashboardSummary = S["DashboardSummary"];
+export type ShipmentCreate = S["ShipmentCreate"];
+export type Me = S["MeOut"];
+export type Role = S["MeOut"]["role"];
+export type OrgDetail = S["OrgDetailOut"];
+export type Member = S["MemberOut"];
+export type Invitation = S["InvitationOut"];
+export type SessionInfo = S["SessionOut"];
+export type AuthEvent = S["AuthEventOut"];
+export type InvitePreview = S["InvitePreviewOut"];
 
-const API_URL = process.env.API_URL ?? "http://localhost:8000";
-// Phase 0: demo tenant from the seed script. Phase 1: tenant from the signed-in session.
-const TENANT_ID = process.env.TENANT_ID ?? "00000000-0000-4000-8000-000000000001";
+export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
 export class ApiError extends Error {
   constructor(
@@ -25,31 +37,65 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+type Options = RequestInit & { auth?: boolean };
+
+/** Pass the browser's user agent and address through, so the API's device list and
+ *  sign-in history show the real device rather than this Next.js server. */
+async function forwardedHeaders(): Promise<Record<string, string>> {
+  try {
+    const h = await headers();
+    const out: Record<string, string> = {};
+    const ua = h.get("user-agent");
+    const ip = h.get("x-forwarded-for") ?? h.get("x-real-ip");
+    if (ua) out["User-Agent"] = ua;
+    if (ip) out["X-Forwarded-For"] = ip;
+    return out;
+  } catch {
+    return {}; // outside a request (build time)
+  }
+}
+
+async function request<T>(path: string, { auth = true, ...init }: Options = {}): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json", ...(await forwardedHeaders()) };
+  if (auth) {
+    const token = await getAccessToken();
+    if (!token) redirect("/login");
+    headers.Authorization = `Bearer ${token}`;
+  }
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       ...init,
-      headers: {
-        "Content-Type": "application/json",
-        "X-Tenant-ID": TENANT_ID,
-        ...init?.headers,
-      },
+      headers: { ...headers, ...(init.headers as Record<string, string>) },
       cache: "no-store",
     });
   } catch {
     throw new ApiError(`Cannot reach the API at ${API_URL}. Is the backend running?`, 0);
   }
+  // The session ended (signed out elsewhere, removed from the workspace): back to sign-in.
+  if (auth && res.status === 401) redirect("/login?ended=1");
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     const message =
       body?.error?.message ??
-      (Array.isArray(body?.detail) ? body.detail.map((d: { msg: string }) => d.msg).join("; ") : body?.detail) ??
+      (Array.isArray(body?.detail)
+        ? body.detail.map((d: { msg: string }) => d.msg.replace(/^Value error, /, "")).join("; ")
+        : body?.detail) ??
       res.statusText;
     throw new ApiError(message, res.status);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
+
+const json = (method: string, body?: unknown, extra?: Options): Options => ({
+  method,
+  body: body === undefined ? undefined : JSON.stringify(body),
+  ...extra,
+});
+
+/** Current user, workspace and role. Deduplicated within one render. */
+export const getMe = cache(() => request<Me>("/v1/auth/me"));
 
 export const api = {
   dashboard: () => request<DashboardSummary>("/v1/dashboard/summary"),
@@ -60,11 +106,43 @@ export const api = {
   },
   shipment: (id: string) => request<Shipment>(`/v1/shipments/${id}`),
   createShipment: (body: ShipmentCreate, idempotencyKey: string) =>
-    request<Shipment>("/v1/shipments", {
-      method: "POST",
-      body: JSON.stringify(body),
-      headers: { "Idempotency-Key": idempotencyKey },
-    }),
+    request<Shipment>("/v1/shipments", json("POST", body, { headers: { "Idempotency-Key": idempotencyKey } })),
   customers: (limit = 50, offset = 0) => request<CustomerPage>(`/v1/customers?limit=${limit}&offset=${offset}`),
   customer: (id: string) => request<Customer>(`/v1/customers/${id}`),
+
+  // Organization admin
+  org: () => request<OrgDetail>("/v1/org"),
+  renameOrg: (name: string) => request<unknown>("/v1/org", json("PATCH", { name })),
+  members: () => request<Member[]>("/v1/org/members"),
+  changeRole: (userId: string, role: Role) => request<void>(`/v1/org/members/${userId}`, json("PATCH", { role })),
+  removeMember: (userId: string) => request<void>(`/v1/org/members/${userId}`, json("DELETE")),
+  invitations: () => request<Invitation[]>("/v1/org/invitations"),
+  invite: (email: string, role: Role) => request<Invitation>("/v1/org/invitations", json("POST", { email, role })),
+  revokeInvitation: (id: string) => request<void>(`/v1/org/invitations/${id}`, json("DELETE")),
+  events: () => request<AuthEvent[]>("/v1/org/events"),
+  sessions: () => request<SessionInfo[]>("/v1/auth/sessions"),
+  revokeSession: (id: string) => request<void>(`/v1/auth/sessions/${id}`, json("DELETE")),
+  revokeOtherSessions: () => request<{ revoked: number }>("/v1/auth/sessions/revoke-others", json("POST")),
+  switchWorkspace: (tenantId: string) => request<Tokens>("/v1/auth/switch", json("POST", { tenant_id: tenantId })),
+};
+
+/** Endpoints used before sign-in: no access token is sent. */
+export const authApi = {
+  login: (email: string, password: string) =>
+    request<Tokens>("/v1/auth/login", json("POST", { email, password }, { auth: false })),
+  signup: (body: { name: string; email: string; password: string; company_name: string }) =>
+    request<Tokens>("/v1/auth/signup", json("POST", body, { auth: false })),
+  logout: (refreshToken: string) =>
+    request<void>("/v1/auth/logout", json("POST", { refresh_token: refreshToken }, { auth: false })),
+  forgot: (email: string) => request<unknown>("/v1/auth/password/forgot", json("POST", { email }, { auth: false })),
+  reset: (token: string, password: string) =>
+    request<void>("/v1/auth/password/reset", json("POST", { token, password }, { auth: false })),
+  previewInvite: (token: string) =>
+    request<InvitePreview>(`/v1/auth/invitations/${encodeURIComponent(token)}`, { auth: false }),
+  acceptInvite: (token: string, password: string, name?: string) =>
+    request<Tokens>("/v1/auth/invitations/accept", json("POST", { token, password, name }, { auth: false })),
+  devMailbox: () =>
+    request<{ to: string; subject: string; text: string; link: string | null; sent_at: string }[]>("/v1/dev/mailbox", {
+      auth: false,
+    }),
 };

@@ -1,23 +1,64 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEV_SECRET = "local-dev-only-secret-never-use-in-production"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=(".env", "../.env"), extra="ignore")
 
-    app_env: str = "local"
+    app_env: str = "local"  # local | test | staging | production
     app_name: str = "Lanewise API"
+    # Control database: identity, tenant registry, global indexes.
     database_url: str = "postgresql+asyncpg://logistics:logistics@localhost:5432/logistics"
+    # One database per company. `{db}` is replaced with the company's database name.
+    # Large customers can later get a dedicated cluster via the registry's `cluster` field.
+    tenant_database_url: str = "postgresql+asyncpg://logistics:logistics@localhost:5432/{db}"
     redis_url: str = "redis://localhost:6379/0"
     kafka_bootstrap_servers: str = "localhost:19092"
-    jwt_secret: str = "change-me-local-only"
     cors_origins: str = "http://localhost:3000"
     carrier_timeout_seconds: float = 4.0
+
+    # Auth
+    jwt_secret: str = _DEV_SECRET
+    jwt_issuer: str = "lanewise"
+    jwt_audience: str = "lanewise-api"
+    access_token_ttl_minutes: int = 15
+    refresh_token_ttl_days: int = 30
+    password_reset_ttl_minutes: int = 30
+    invitation_ttl_days: int = 7
+    web_base_url: str = "http://localhost:3000"  # used to build links in emails
+    # Outgoing email over SMTP. Empty MAIL_HOST keeps emails in memory (tests).
+    # Locally: MailCatch on 127.0.0.1:1025; MAIL_USERNAME selects its inbox.
+    mail_host: str = ""
+    mail_port: int = 1025
+    mail_username: str = ""
+    mail_password: str = ""
+    mail_encryption: str = "null"  # null | tls (STARTTLS) | ssl
+    mail_from: str = "Lanewise <no-reply@lanewise.example.com>"
+
+    # Peers allowed to set X-Forwarded-For (web server, load balancer). Comma-separated.
+    trusted_proxies: str = "127.0.0.1,::1"
 
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def trusted_proxy_list(self) -> list[str]:
+        return [p.strip() for p in self.trusted_proxies.split(",") if p.strip()]
+
+    @property
+    def is_local(self) -> bool:
+        return self.app_env in {"local", "test"}
+
+    @model_validator(mode="after")
+    def _require_real_secret_outside_local(self) -> "Settings":
+        if not self.is_local and (self.jwt_secret == _DEV_SECRET or len(self.jwt_secret) < 32):
+            raise ValueError("JWT_SECRET must be set to a random value of 32+ characters")
+        return self
 
 
 @lru_cache

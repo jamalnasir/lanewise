@@ -1,27 +1,37 @@
-"""Imports every module's models so SQLAlchemy metadata (and Alembic) sees all tables."""
+"""Imports every model so each metadata (and its Alembic tree) sees all of its tables.
 
-from app.core.db import Base
+ControlBase.metadata -> migrations/control (one shared database)
+TenantBase.metadata  -> migrations/tenant  (applied to every company database)
+"""
+
+from app.core.db import ControlBase, TenantBase
 from app.core.idempotency import IdempotencyRecord
 from app.core.outbox import OutboxEvent
 from app.modules.crm.models import Contact, Customer
+from app.modules.identity.models import (
+    AuthEvent,
+    AuthSession,
+    Invitation,
+    Membership,
+    Organization,
+    PasswordResetToken,
+    TenantDatabase,
+    User,
+)
 from app.modules.shipments.models import Shipment, ShipmentEvent
+from app.modules.tracking.models import TrackingIndex
 
-__all__ = [
-    "Base",
-    "Contact",
-    "Customer",
-    "IdempotencyRecord",
-    "OutboxEvent",
-    "Shipment",
-    "ShipmentEvent",
+CONTROL_MODELS = [
+    AuthEvent,
+    AuthSession,
+    Invitation,
+    Membership,
+    Organization,
+    PasswordResetToken,
+    TenantDatabase,
+    TrackingIndex,
+    User,
 ]
+TENANT_MODELS = [Contact, Customer, IdempotencyRecord, OutboxEvent, Shipment, ShipmentEvent]
 
-# Tables protected by Postgres Row-Level Security on tenant_id.
-TENANT_TABLES = [
-    "customers",
-    "contacts",
-    "shipments",
-    "shipment_events",
-    "outbox_events",
-    "idempotency_keys",
-]
+__all__ = ["CONTROL_MODELS", "TENANT_MODELS", "ControlBase", "TenantBase"]

@@ -22,8 +22,10 @@ import {
 } from "lucide-react";
 
 import { LanewiseMark } from "@/components/brand/Logo";
-import { AgentOrb, Avatar } from "@/components/ui";
+import { AgentOrb } from "@/components/ui";
 import { BRAND } from "@/lib/config";
+
+import { ProfileMenu, type ProfileMenuProps } from "./ProfileMenu";
 
 type Item = { href: string; label: string; icon: LucideIcon; badge?: number; planned?: boolean };
 
@@ -86,7 +88,7 @@ function RailItem({ item, active }: { item: Item; active: boolean }) {
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ user, role, workspace, workspaces }: ProfileMenuProps) {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="sticky top-0 flex h-dvh w-[84px] shrink-0 flex-col items-center py-5">
@@ -104,13 +106,14 @@ export function Sidebar() {
         ))}
       </div>
       <div className="flex flex-col items-center gap-3 pt-3">
-        <span className="flex h-11 w-11 items-center justify-center rounded-[14px] text-[#8b8b95] opacity-45" title="Settings · planned">
-          <Settings size={21} strokeWidth={1.9} />
-        </span>
+        <RailItem
+          item={{ href: "/settings/organization", label: "Settings", icon: Settings }}
+          active={pathname.startsWith("/settings")}
+        />
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-card" title="Agents are monitoring your network">
           <AgentOrb size={32} />
         </span>
-        <Avatar name="Sarah Lin" size={40} className="ring-2 ring-white" />
+        <ProfileMenu user={user} role={role} workspace={workspace} workspaces={workspaces} />
       </div>
     </nav>
   );

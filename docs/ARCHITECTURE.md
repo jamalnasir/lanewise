@@ -36,7 +36,7 @@ flowchart LR
     WHK[webhooks-dispatcher]
   end
   subgraph Data
-    PG[(Aurora PostgreSQL<br/>RLS per tenant)]
+    PG[(Aurora PostgreSQL<br/>control DB + one DB per company)]
     RDS[(ElastiCache Redis)]
     KAFKA[[MSK Kafka]]
     OS[(OpenSearch)]
@@ -94,7 +94,7 @@ flowchart LR
 - Testing: pytest, pytest-asyncio, Testcontainers, Schemathesis (API fuzzing from OpenAPI), Postman collections for API smoke tests
 
 **Data**
-- **PostgreSQL (Aurora)** — system of record; multi-tenant with `tenant_id` on every table + Row-Level Security
+- **PostgreSQL (Aurora)** — system of record; a shared control database (identity, tenant registry) plus **one database per company** for all business data ([ADR 0005](adr/0005-database-per-company.md))
 - **Redis (ElastiCache)** — cache (rates, sessions), rate limiting, job queue
 - **Kafka (Amazon MSK)** — domain events: `shipment.created`, `label.purchased`, `tracking.updated`, etc.
 - **OpenSearch** — search across orders/shipments/tracking numbers
@@ -116,7 +116,7 @@ flowchart LR
 **Infrastructure (AWS)**
 - EKS (Kubernetes) for api/workers; Karpenter autoscaling
 - API Gateway or ALB + **AWS WAF**, CloudFront for web/tracking pages
-- Cognito or self-hosted Keycloak for auth (OIDC; JWT for apps, API keys for partners)
+- Built-in identity module: email + password, JWT access tokens + rotating refresh tokens, invitations and roles ([ADR 0006](adr/0006-identity-and-sessions.md)); SSO (OIDC/SAML) added later; API keys for partners
 - Secrets Manager + KMS (carrier credentials encrypted per tenant)
 - Terraform for IaC; GitHub Actions CI/CD; Argo CD for GitOps deploys
 - Observability: OpenTelemetry → CloudWatch/Grafana (Prometheus, Loki, Tempo), Sentry for app + mobile crashes
@@ -128,7 +128,7 @@ flowchart LR
 3. **Order sync:** channel webhooks/polling → `integrations` → `orders` → automation rules auto-select carrier/service → bulk label batches (thousands per run, processed by workers with progress via WebSocket/SSE).
 
 ## 5. Cross-cutting concerns
-- **Multi-tenancy:** tenant resolved from JWT/API key; RLS enforced in Postgres; per-tenant rate limits and quotas
+- **Multi-tenancy:** company resolved from the verified access token (or API key) and routed to that company's own database; per-company rate limits and quotas
 - **Idempotency keys** on all mutating endpoints (label buys must never double-charge)
 - **Outbox pattern** for reliable event publishing; consumers idempotent
 - **Security:** OWASP ASVS, PCI scope minimized (Stripe handles cards), encrypted carrier creds, audit log of every label/void/refund, SOC 2 readiness

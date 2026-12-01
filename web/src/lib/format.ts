@@ -45,3 +45,22 @@ export function greeting(d = new Date()) {
   const h = d.getHours();
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
+
+/** "Now", "12 min ago", "3 h ago", "Yesterday", "Nov 28". */
+export function timeAgo(iso?: string | null) {
+  if (!iso) return "Never";
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (diff < 90) return "Now";
+  if (diff < 3600) return `${Math.round(diff / 60)} min ago`;
+  if (diff < 86400) return `${Math.round(diff / 3600)} h ago`;
+  if (diff < 172800) return "Yesterday";
+  return dateFmt.format(new Date(iso));
+}
+
+/** "in 6 days" / "in 3 h" / "expired". */
+export function timeUntil(iso: string) {
+  const diff = (new Date(iso).getTime() - Date.now()) / 1000;
+  if (diff <= 0) return "expired";
+  if (diff < 86400) return `in ${Math.max(1, Math.round(diff / 3600))} h`;
+  return `in ${Math.round(diff / 86400)} days`;
+}

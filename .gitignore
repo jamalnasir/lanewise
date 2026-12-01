@@ -247,3 +247,6 @@ web/public/maplibre/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local SQLite databases (control + one per company)
+backend/data/

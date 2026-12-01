@@ -1,0 +1,20 @@
+import type { ReactNode } from "react";
+
+import { Sidebar } from "@/components/shell/Sidebar";
+import { getMe } from "@/lib/api";
+
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  // Redirects to /login when the session has ended (see lib/api.ts).
+  const me = await getMe();
+  return (
+    <div className="flex min-h-dvh bg-rail">
+      <Sidebar
+        user={{ name: me.user.name, email: me.user.email }}
+        role={me.role}
+        workspace={{ id: me.organization.id, name: me.organization.name }}
+        workspaces={me.workspaces.map((w) => ({ id: w.tenant_id, name: w.name, role: w.role }))}
+      />
+      <main className="my-3 mr-3 min-w-0 flex-1 rounded-[30px] bg-white px-10 pt-9 pb-10 shadow-card">{children}</main>
+    </div>
+  );
+}

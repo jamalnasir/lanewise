@@ -6,6 +6,7 @@ from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.modules.crm.api import router as crm_router
 from app.modules.dashboard.api import router as dashboard_router
+from app.modules.identity.api import include_routers as include_identity_routers
 from app.modules.rating.api import router as rating_router
 from app.modules.shipments.api import router as shipments_router
 from app.modules.tracking.api import router as tracking_router
@@ -30,6 +31,7 @@ def create_app() -> FastAPI:
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    include_identity_routers(app)
     for router in (
         dashboard_router,
         shipments_router,

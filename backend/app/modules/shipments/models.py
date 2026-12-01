@@ -4,7 +4,6 @@ from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import (
-    DateTime,
     ForeignKey,
     Integer,
     Numeric,
@@ -15,7 +14,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.db import Base, TenantMixin, TimestampMixin, utcnow
+from app.core.db import TenantBase, TenantMixin, TimestampMixin, UtcDateTime, utcnow
 
 
 class ShipmentStatus(StrEnum):
@@ -36,7 +35,7 @@ class RiskLevel(StrEnum):
     HIGH = "high"
 
 
-class Shipment(TenantMixin, TimestampMixin, Base):
+class Shipment(TenantMixin, TimestampMixin, TenantBase):
     __tablename__ = "shipments"
     __table_args__ = (UniqueConstraint("tenant_id", "number", name="uq_shipment_tenant_number"),)
 
@@ -54,11 +53,11 @@ class Shipment(TenantMixin, TimestampMixin, Base):
     route_label: Mapped[str] = mapped_column(String(80), default="")
     distance_mi: Mapped[int] = mapped_column(Integer, default=0)
 
-    pickup_window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    pickup_window_end: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    delivery_window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    delivery_window_end: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    eta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    pickup_window_start: Mapped[datetime] = mapped_column(UtcDateTime())
+    pickup_window_end: Mapped[datetime] = mapped_column(UtcDateTime())
+    delivery_window_start: Mapped[datetime] = mapped_column(UtcDateTime())
+    delivery_window_end: Mapped[datetime] = mapped_column(UtcDateTime())
+    eta: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
 
     pallets: Mapped[int] = mapped_column(Integer, default=0)
     weight_lb: Mapped[int] = mapped_column(Integer, default=0)
@@ -88,7 +87,7 @@ class Shipment(TenantMixin, TimestampMixin, Base):
     )
 
 
-class ShipmentEvent(TenantMixin, Base):
+class ShipmentEvent(TenantMixin, TenantBase):
     __tablename__ = "shipment_events"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -98,6 +97,6 @@ class ShipmentEvent(TenantMixin, Base):
     status: Mapped[ShipmentStatus] = mapped_column(String(24))
     description: Mapped[str] = mapped_column(String(300), default="")
     location: Mapped[str] = mapped_column(String(160), default="")
-    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    occurred_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
 
     shipment: Mapped[Shipment] = relationship(back_populates="events")

@@ -1,40 +1,104 @@
-"""Tenant resolution.
+"""Who is calling, for which company, and which database serves them.
 
-Phase 0: the tenant comes from the `X-Tenant-ID` header so the web app and tests can run
-without an identity provider. Phase 1 replaces this with the tenant claim from a verified
-JWT (apps) or a hashed API-key lookup (partners); the dependency signature stays the same.
-On Postgres the tenant is also set as `app.tenant_id`, which the RLS policies read.
+Every API call carries `Authorization: Bearer <access token>`. The token is a short-lived JWT
+naming the user, company (tenant) and session. On top of verifying it, each request checks the
+control database that the session is still live and the membership still exists, so signing
+out a device or removing a member takes effect immediately rather than when the token expires.
+The role comes from the membership row, so role changes also apply at once.
+
+Business endpoints then get a session on that company's own database (get_tenant_session).
 """
 
 import uuid
+from collections.abc import AsyncIterator, Iterable
 from dataclasses import dataclass
 
-from fastapi import Depends, Header, HTTPException
-from sqlalchemy import text
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db import get_session
+from app.core.db import get_control_session, open_tenant_session, utcnow
+from app.core.security import InvalidToken, decode_access_token
+
+_bearer = HTTPBearer(auto_error=False, description="Access token from /v1/auth/login")
 
 
 @dataclass(frozen=True)
 class TenantContext:
     tenant_id: uuid.UUID
+    user_id: uuid.UUID
+    role: str
+    session_id: uuid.UUID
 
 
-async def get_tenant(x_tenant_id: str = Header(..., alias="X-Tenant-ID")) -> TenantContext:
+def _unauthorized(detail: str = "Not signed in") -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail=detail,
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+async def get_tenant(
+    creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    control: AsyncSession = Depends(get_control_session),
+) -> TenantContext:
+    # Imported here so core stays free of module imports at load time.
+    from app.modules.identity.models import AuthSession, Membership, User
+
+    if creds is None or creds.scheme.lower() != "bearer":
+        raise _unauthorized()
     try:
-        return TenantContext(tenant_id=uuid.UUID(x_tenant_id))
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail="X-Tenant-ID must be a UUID") from exc
+        claims = decode_access_token(creds.credentials)
+    except InvalidToken as exc:
+        raise _unauthorized("Session expired or invalid") from exc
+
+    row = (
+        await control.execute(
+            select(Membership.role)
+            .join(AuthSession, AuthSession.user_id == Membership.user_id)
+            .join(User, User.id == Membership.user_id)
+            .where(
+                AuthSession.id == claims.session_id,
+                AuthSession.user_id == claims.user_id,
+                AuthSession.tenant_id == claims.tenant_id,
+                AuthSession.revoked_at.is_(None),
+                AuthSession.expires_at > utcnow(),
+                Membership.tenant_id == claims.tenant_id,
+                User.is_active.is_(True),
+            )
+        )
+    ).first()
+    if row is None:
+        raise _unauthorized("Session ended")
+    return TenantContext(
+        tenant_id=claims.tenant_id,
+        user_id=claims.user_id,
+        role=str(row.role),
+        session_id=claims.session_id,
+    )
 
 
 async def get_tenant_session(
     tenant: TenantContext = Depends(get_tenant),
-    session: AsyncSession = Depends(get_session),
-) -> AsyncSession:
-    if session.bind.dialect.name == "postgresql":
-        await session.execute(
-            text("SELECT set_config('app.tenant_id', :tid, false)"),
-            {"tid": str(tenant.tenant_id)},
-        )
-    return session
+    control: AsyncSession = Depends(get_control_session),
+) -> AsyncIterator[AsyncSession]:
+    """A session on the calling company's own database."""
+    from app.modules.identity.provisioning import tenant_db_for
+
+    db_name = await tenant_db_for(control, tenant.tenant_id)
+    async with open_tenant_session(db_name) as session:
+        yield session
+
+
+def require_role(roles: Iterable[str]):
+    """Dependency factory: 403 unless the caller's role is in `roles`."""
+    allowed = frozenset(str(r) for r in roles)
+
+    async def _check(tenant: TenantContext = Depends(get_tenant)) -> TenantContext:
+        if tenant.role not in allowed:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Your role does not allow this action")
+        return tenant
+
+    return _check

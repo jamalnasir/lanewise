@@ -4,14 +4,14 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Integer, String, UniqueConstraint, Uuid, select
+from sqlalchemy import JSON, Integer, String, UniqueConstraint, Uuid, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.db import Base, TenantMixin, utcnow
+from app.core.db import TenantBase, TenantMixin, UtcDateTime, utcnow
 
 
-class IdempotencyRecord(TenantMixin, Base):
+class IdempotencyRecord(TenantMixin, TenantBase):
     __tablename__ = "idempotency_keys"
     __table_args__ = (UniqueConstraint("tenant_id", "key", name="uq_idempotency_tenant_key"),)
 
@@ -19,7 +19,7 @@ class IdempotencyRecord(TenantMixin, Base):
     key: Mapped[str] = mapped_column(String(255))
     status_code: Mapped[int] = mapped_column(Integer)
     response: Mapped[dict[str, Any]] = mapped_column(JSON)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
 
 
 async def find_response(

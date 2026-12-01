@@ -1,12 +1,15 @@
+import uuid
 from decimal import Decimal
 
 from httpx import AsyncClient
 from sqlalchemy import update
 
+from app.core.db import control_sessionmaker, open_tenant_session, tenant_db_name
 from app.modules.carrier_gateway.adapters.mock import MockCarrier
 from app.modules.carrier_gateway.base import Address, CarrierError, Parcel, RateRequest
 from app.modules.rating.service import shop_rates
 from app.modules.shipments.models import Shipment
+from app.modules.tracking.api import register_tracking_number
 from app.modules.tracking.normalize import TrackingStatus, normalize_status
 from tests.conftest import shipment_payload
 
@@ -51,15 +54,27 @@ def test_normalize_status():
     assert normalize_status("anything", "??") == TrackingStatus.UNKNOWN
 
 
-async def test_tracking_webhook_moves_shipment(client: AsyncClient, customer_id: str, maker):
+async def test_tracking_webhook_routes_to_company_database(
+    client: AsyncClient, anon: AsyncClient, customer_id: str
+):
     created = await client.post(
         "/v1/shipments", json=shipment_payload(customer_id, driver_name="Pat")
     )
     sid = created.json()["id"]
-    # Simulate label purchase assigning a tracking number.
-    async with maker() as session:
+    tenant_id = uuid.UUID((await client.get("/v1/auth/me")).json()["organization"]["id"])
+
+    # Simulate a label purchase: tracking number on the shipment + entry in the control index.
+    async with open_tenant_session(tenant_db_name(tenant_id)) as session:
         await session.execute(update(Shipment).values(tracking_number="TRK123"))
         await session.commit()
+    async with control_sessionmaker()() as control:
+        await register_tracking_number(control, tenant_id, "TRK123", "swiftline")
+        await control.commit()
+
+    unknown = await anon.post(
+        "/v1/tracking/webhooks/swiftline", json={"tracking_number": "NOPE", "code": "PU"}
+    )
+    assert unknown.json()["detail"] == "unknown tracking"
 
     ack = await client.post(
         "/v1/tracking/webhooks/swiftline", json={"tracking_number": "TRK123", "code": "PU"}

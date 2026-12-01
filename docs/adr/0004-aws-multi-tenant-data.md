@@ -1,6 +1,6 @@
 # ADR 0004: AWS hosting and multi-tenant data model
 
-- Status: Accepted
+- Status: Partly superseded: the data model is replaced by ADR 0005 (one database per company); AWS hosting choices still apply
 - Date: 2026-12-01
 
 ## Decision

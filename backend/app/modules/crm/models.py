@@ -5,7 +5,7 @@ from enum import StrEnum
 from sqlalchemy import Boolean, Date, ForeignKey, Integer, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.db import Base, TenantMixin, TimestampMixin
+from app.core.db import TenantBase, TenantMixin, TimestampMixin
 
 
 class CustomerTier(StrEnum):
@@ -22,7 +22,7 @@ class CustomerStatus(StrEnum):
     CHURNED = "churned"
 
 
-class Customer(TenantMixin, TimestampMixin, Base):
+class Customer(TenantMixin, TimestampMixin, TenantBase):
     __tablename__ = "customers"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -41,7 +41,7 @@ class Customer(TenantMixin, TimestampMixin, Base):
     )
 
 
-class Contact(TenantMixin, TimestampMixin, Base):
+class Contact(TenantMixin, TimestampMixin, TenantBase):
     __tablename__ = "contacts"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)

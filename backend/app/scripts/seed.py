@@ -1,6 +1,14 @@
-"""Seed a demo tenant with customers and shipments: python -m app.scripts.seed
+"""Seed a demo company: python -m app.scripts.seed
 
-Idempotent: wipes and re-creates the demo tenant's rows only.
+Creates the company in the control database, provisions its own database, fills it with
+customers and shipments, and adds demo sign-in accounts. Idempotent: re-running replaces
+only the demo company's data.
+
+Local demo sign-in (development only, never use outside a local machine):
+  owner       demo@bayline.example.com
+  dispatcher  dispatch@bayline.example.com
+  viewer      viewer@bayline.example.com
+  password    DEMO_PASSWORD below
 """
 
 import asyncio
@@ -12,11 +20,37 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.models  # noqa: F401
-from app.core.db import get_sessionmaker, utcnow
+from app.core.db import (
+    control_sessionmaker,
+    open_tenant_session,
+    reset_engines,
+    tenant_db_name,
+    utcnow,
+)
+from app.core.security import hash_password
 from app.modules.crm.models import Contact, Customer, CustomerStatus, CustomerTier
+from app.modules.identity.models import (
+    AuthSession,
+    Invitation,
+    Membership,
+    Organization,
+    Role,
+    TenantDatabase,
+    User,
+)
+from app.modules.identity.provisioning import create_tenant_database, registry_row
 from app.modules.shipments.models import RiskLevel, Shipment, ShipmentEvent, ShipmentStatus
+from app.modules.tracking.api import register_tracking_number
+from app.modules.tracking.models import TrackingIndex
 
 DEMO_TENANT_ID = uuid.UUID("00000000-0000-4000-8000-000000000001")
+DEMO_COMPANY = "Bayline Freight Co."
+DEMO_PASSWORD = "lanewise-demo-2026"
+DEMO_USERS = [
+    ("demo@bayline.example.com", "Sarah Lin", Role.OWNER),
+    ("dispatch@bayline.example.com", "Omar Siddiqui", Role.DISPATCHER),
+    ("viewer@bayline.example.com", "Hana Kim", Role.VIEWER),
+]
 
 CUSTOMERS = [
     # name, tier, status, locations, health, owner, preference, contact, title
@@ -214,7 +248,8 @@ def _shipment(
     return s
 
 
-async def seed(session: AsyncSession) -> None:
+async def seed_business(session: AsyncSession) -> list[Shipment]:
+    """Customers and shipments, written into the demo company's own database."""
     rng = random.Random(42)
     for model in (ShipmentEvent, Shipment, Contact, Customer):
         await session.execute(delete(model).where(model.tenant_id == DEMO_TENANT_ID))
@@ -267,14 +302,44 @@ async def seed(session: AsyncSession) -> None:
         shipments.append(_shipment(rng, n, rng.choice(customers), now, status, risk, delay, note))
     session.add_all(shipments)
     await session.commit()
-    print(
-        f"seeded {len(customers)} customers, {len(shipments)} shipments for tenant {DEMO_TENANT_ID}"
-    )
+    print(f"seeded {len(customers)} customers, {len(shipments)} shipments")
+    return shipments
+
+
+async def seed_control(control: AsyncSession, db_name: str) -> None:
+    """Demo company, its registry entry, and sign-in accounts in the control database."""
+    for model in (AuthSession, Membership, Invitation, TrackingIndex, TenantDatabase):
+        await control.execute(delete(model).where(model.tenant_id == DEMO_TENANT_ID))
+    emails = [u[0] for u in DEMO_USERS]
+    await control.execute(delete(User).where(User.email.in_(emails)))
+    await control.execute(delete(Organization).where(Organization.id == DEMO_TENANT_ID))
+    await control.flush()
+
+    control.add(Organization(id=DEMO_TENANT_ID, name=DEMO_COMPANY, slug="bayline-demo"))
+    await control.flush()
+    control.add(registry_row(DEMO_TENANT_ID, db_name))
+    password_hash = hash_password(DEMO_PASSWORD)
+    for email, name, role in DEMO_USERS:
+        user = User(email=email, name=name, password_hash=password_hash)
+        control.add(user)
+        await control.flush()
+        control.add(Membership(user_id=user.id, tenant_id=DEMO_TENANT_ID, role=role))
+    await control.commit()
+    print(f"demo company {DEMO_COMPANY!r} with {len(DEMO_USERS)} accounts")
 
 
 async def main() -> None:
-    async with get_sessionmaker()() as session:
-        await seed(session)
+    db_name = tenant_db_name(DEMO_TENANT_ID)
+    await create_tenant_database(DEMO_TENANT_ID)  # idempotent: creates if missing, migrates
+    async with control_sessionmaker()() as control:
+        await seed_control(control, db_name)
+    async with open_tenant_session(db_name) as session:
+        shipments = await seed_business(session)
+    async with control_sessionmaker()() as control:
+        for s in shipments:
+            await register_tracking_number(control, DEMO_TENANT_ID, s.tracking_number, s.carrier)
+        await control.commit()
+    await reset_engines()
 
 
 if __name__ == "__main__":

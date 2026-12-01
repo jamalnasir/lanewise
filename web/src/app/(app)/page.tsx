@@ -6,7 +6,7 @@ import { DriverTimeline } from "@/components/DriverTimeline";
 import { MapView, type MapLine, type MapPoint } from "@/components/MapView";
 import { SearchBox, Topbar } from "@/components/shell/Topbar";
 import { AgentLabel, AgentOrb, ButtonLink, Card, Eyebrow, Panel, Pill, StatusPill } from "@/components/ui";
-import { api, type DashboardSummary, type Shipment } from "@/lib/api";
+import { api, getMe, type DashboardSummary, type Shipment } from "@/lib/api";
 import { operationsBrief } from "@/lib/demo";
 import { fmtInt, fmtTime, fmtWindow, greeting } from "@/lib/format";
 import { along, coord } from "@/lib/geo";
@@ -184,13 +184,15 @@ function networkMap(items: Shipment[]): { points: MapPoint[]; lines: MapLine[] }
 }
 
 export default async function OverviewPage() {
+  const me = await getMe();
+  const firstName = me.user.name.split(" ")[0];
   let data: DashboardSummary;
   try {
     data = await api.dashboard();
   } catch (e) {
     return (
       <>
-        <Topbar title={`${greeting()}, Sarah`} />
+        <Topbar title={`${greeting()}, ${firstName}`} />
         <ApiErrorState error={e} />
       </>
     );
@@ -210,7 +212,7 @@ export default async function OverviewPage() {
     <>
       <Topbar
         breadcrumb={dateLine}
-        title={`${greeting()}, Sarah`}
+        title={`${greeting()}, ${firstName}`}
         subtitle="Here's what needs your attention across today's operation."
         actions={
           <>

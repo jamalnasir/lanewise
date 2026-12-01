@@ -1,16 +1,17 @@
 from httpx import AsyncClient
 
-from tests.conftest import OTHER_TENANT, shipment_payload
+from tests.conftest import shipment_payload
 
 
-async def test_health(client: AsyncClient):
-    resp = await client.get("/health")
+async def test_health(anon: AsyncClient):
+    resp = await anon.get("/health")
     assert resp.json() == {"status": "ok"}
 
 
-async def test_tenant_header_required(client: AsyncClient):
-    resp = await client.get("/v1/shipments", headers={"X-Tenant-ID": "not-a-uuid"})
-    assert resp.status_code == 400
+async def test_sign_in_required(anon: AsyncClient):
+    assert (await anon.get("/v1/shipments")).status_code == 401
+    bad = await anon.get("/v1/shipments", headers={"Authorization": "Bearer not-a-token"})
+    assert bad.status_code == 401
 
 
 async def test_create_and_list_shipment(client: AsyncClient, customer_id: str):
@@ -42,14 +43,14 @@ async def test_idempotency_key_replays_response(client: AsyncClient, customer_id
     assert (await client.get("/v1/shipments")).json()["total"] == 1
 
 
-async def test_tenant_isolation(client: AsyncClient, customer_id: str):
+async def test_companies_have_separate_databases(
+    client: AsyncClient, other_client: AsyncClient, customer_id: str, tmp_path
+):
     await client.post("/v1/shipments", json=shipment_payload(customer_id))
-    other = await client.get("/v1/shipments", headers={"X-Tenant-ID": str(OTHER_TENANT)})
-    assert other.json()["total"] == 0
-    missing = await client.get(
-        f"/v1/customers/{customer_id}", headers={"X-Tenant-ID": str(OTHER_TENANT)}
-    )
-    assert missing.status_code == 404
+    assert (await other_client.get("/v1/shipments")).json()["total"] == 0
+    assert (await other_client.get(f"/v1/customers/{customer_id}")).status_code == 404
+    # One database file per company.
+    assert len(list((tmp_path / "tenants").glob("lw_*.db"))) == 2
 
 
 async def test_invalid_transition_rejected(client: AsyncClient, customer_id: str):

@@ -3,12 +3,14 @@ import uuid
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.tenancy import TenantContext, get_tenant, get_tenant_session
+from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.crm import service
 from app.modules.crm.models import Customer
 from app.modules.crm.schemas import CustomerIn, CustomerOut, CustomerPage, CustomerStats
+from app.modules.identity.models import OPERATOR_ROLES
 from app.modules.shipments.queries import stats_by_customer
 
+operators_only = require_role(OPERATOR_ROLES)
 router = APIRouter(prefix="/v1/customers", tags=["crm"])
 
 
@@ -57,7 +59,7 @@ async def get_customer(
 @router.post("", response_model=CustomerOut, status_code=status.HTTP_201_CREATED)
 async def create_customer(
     body: CustomerIn,
-    tenant: TenantContext = Depends(get_tenant),
+    tenant: TenantContext = Depends(operators_only),
     session: AsyncSession = Depends(get_tenant_session),
 ) -> CustomerOut:
     customer = await service.create_customer(session, tenant.tenant_id, body)
