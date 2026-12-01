@@ -1,5 +1,38 @@
-# Local development stack. Start with: docker compose up -d
+# Lanewise, fully in Docker:   docker compose up -d --build
+#   web  http://localhost:3000    api  http://localhost:8000
+# Only the databases (for running the API and web app on your machine):
+#   docker compose up -d postgres redis
+# Demo data (resets the demo company):   docker compose run --rm seed
+# Optional infrastructure not used by the app yet (Kafka, OpenSearch, LocalStack):
+#   docker compose --profile extras up -d
 name: lanewise
+
+x-backend: &backend
+  build: ./backend
+  image: lanewise-backend
+  env_file:
+    # Your local settings (MailCatch inbox, carrier test switches, ...). The values below
+    # replace the ones that point at localhost.
+    - path: backend/.env
+      required: false
+    - path: .env
+      required: false
+  environment: &backend-env
+    DATABASE_URL: postgresql+asyncpg://logistics:logistics@postgres:5432/logistics
+    TENANT_DATABASE_URL: postgresql+asyncpg://logistics:logistics@postgres:5432/{db}
+    REDIS_URL: redis://redis:6379/0
+    KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+    MAIL_HOST: host.docker.internal  # MailCatch running on your machine
+    CORS_ORIGINS: http://localhost:3000
+    WEB_BASE_URL: http://localhost:3000
+    FILES_LOCAL_DIR: /srv/data/files
+    # The web container forwards the browser's address; trust it for rate limits.
+    TRUSTED_PROXIES: 127.0.0.1,::1,10.231.0.10
+  volumes:
+    # Labels and invoices, shared with an API run on your machine.
+    - ./backend/data/files:/srv/data/files
+  extra_hosts:
+    - host.docker.internal:host-gateway
 
 services:
   postgres:
@@ -19,9 +52,58 @@ services:
     image: redis:7-alpine
     ports: ["6379:6379"]
 
-  # Kafka-compatible broker for local dev (MSK in AWS)
+  # Control database first, then every company database.
+  migrate:
+    <<: *backend
+    command: ["sh", "-c", "alembic -n control upgrade head && alembic -n tenant upgrade head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      retries: 6
+    restart: unless-stopped
+
+  # Outbox relay and carrier tracking checks.
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.entrypoints.worker"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    image: lanewise-web
+    environment:
+      API_URL: http://api:8000
+    ports: ["3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    networks:
+      default:
+        ipv4_address: 10.231.0.10
+    restart: unless-stopped
+
+  # One-off: docker compose run --rm seed
+  seed:
+    <<: *backend
+    command: ["python", "-m", "app.scripts.seed"]
+    profiles: ["seed"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Kafka-compatible broker (MSK in AWS)
   redpanda:
     image: redpandadata/redpanda:v24.2.7
+    profiles: ["extras"]
     command:
       - redpanda start
       - --overprovisioned
@@ -33,6 +115,7 @@ services:
 
   opensearch:
     image: opensearchproject/opensearch:2.17.1
+    profiles: ["extras"]
     environment:
       discovery.type: single-node
       DISABLE_SECURITY_PLUGIN: "true"
@@ -42,25 +125,16 @@ services:
   # Local S3 / SQS / Secrets Manager
   localstack:
     image: localstack/localstack:3.8
+    profiles: ["extras"]
     environment:
       SERVICES: s3,secretsmanager,sqs
     ports: ["4566:4566"]
 
-  api:
-    build: ./backend
-    profiles: ["app"]
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      DATABASE_URL: postgresql+asyncpg://logistics:logistics@postgres:5432/logistics
-      TENANT_DATABASE_URL: postgresql+asyncpg://logistics:logistics@postgres:5432/{db}
-      MAIL_HOST: host.docker.internal
-      REDIS_URL: redis://redis:6379/0
-      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
-    ports: ["8000:8000"]
-    depends_on:
-      postgres: { condition: service_healthy }
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.231.0.0/24
 
 volumes:
   pgdata:

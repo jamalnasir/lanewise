@@ -166,7 +166,7 @@ shipping_logistics/
 
 ## Verification
 For the Phase 0 scaffold once implementation starts:
-- `docker compose up` brings up Postgres, Redis, Redpanda, OpenSearch, LocalStack; `alembic upgrade head` succeeds
+- `docker compose up -d --build` brings up Postgres, Redis, migrations, API, worker and web (Redpanda, OpenSearch, LocalStack via `--profile extras`)
 - `pytest` passes (unit + Testcontainers integration); `/health` and `/docs` respond
 - OpenAPI spec generated in CI and Swift/Kotlin/TS clients build from it
 - Postman CLI runs a smoke collection against local API (`postman collection run`)

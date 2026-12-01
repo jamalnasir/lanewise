@@ -17,7 +17,31 @@ the company's database. See [ADR 0005](docs/adr/0005-database-per-company.md).
 
 ## Run locally
 
-**Option A: Postgres + Redis (recommended; needs Docker Desktop)**
+**Everything in Docker (simplest; needs Docker Desktop)**
+
+```powershell
+docker compose up -d --build
+```
+
+This starts Postgres, Redis, a one-off `migrate` step (control database, then every company
+database), the API on http://localhost:8000, the worker, and the web app on
+http://localhost:3000 (a production build). The containers read `backend/.env` when it exists,
+with the database, Redis and mail hosts pointed at the containers and at MailCatch on your
+machine. Labels and invoices are kept in `backend/data/files/`, shared with an API run outside
+Docker.
+
+| Task | Command |
+|---|---|
+| Load the demo company (resets its data) | `docker compose run --rm seed` |
+| Rebuild after code changes | `docker compose up -d --build` |
+| Logs | `docker compose logs -f api worker web` |
+| Stop (data is kept) | `docker compose down` |
+| Kafka, OpenSearch, LocalStack (not used by the app yet) | `docker compose --profile extras up -d` |
+
+Stop the Docker `api` and `web` services before running them on your machine (ports 8000 and
+3000): `docker compose stop api worker web`.
+
+**Option A: databases in Docker, API and web on your machine (for development with reload)**
 
 ```powershell
 docker compose up -d postgres redis
