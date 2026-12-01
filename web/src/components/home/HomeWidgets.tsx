@@ -1,13 +1,17 @@
 import clsx from "clsx";
 import {
+  BarChart3,
+  CalendarClock,
   Check,
   ChevronRight,
   FileText,
   Mail,
   Newspaper,
+  Siren,
   Sparkles,
   Truck,
   UserPlus,
+  Waypoints,
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
@@ -496,6 +500,10 @@ const KIND_ICON: Record<
   vehicle_in_shop: Wrench,
   driver_document: FileText,
   briefing: Newspaper,
+  daily_report: BarChart3,
+  resequence_route: Waypoints,
+  rebook_delivery: CalendarClock,
+  escalate_exception: Siren,
 };
 
 export function OperationsBrief({

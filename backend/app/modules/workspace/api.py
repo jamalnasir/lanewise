@@ -651,6 +651,7 @@ async def put_billing_details(
 AUDIT: dict[str, tuple[str, str]] = {
     "shipment.created": ("shipments", "Created a shipment"),
     "shipment.status_changed": ("shipments", "Changed a shipment's status"),
+    "shipment.rebooked": ("shipments", "Rebooked a failed delivery"),
     "shipment.assigned": ("dispatch", "Assigned a load"),
     "label.purchased": ("shipments", "Bought a label"),
     "label.voided": ("shipments", "Voided a label"),

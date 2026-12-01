@@ -15,11 +15,14 @@ import { LEVEL_LABELS, LEVELS, levelRank, type Level } from "@/lib/agents";
 import { saveAgentAction, testRunAgentAction } from "../actions";
 
 type Guard = { enabled: boolean; value: string };
+type Engine = "default" | "rules" | "llm";
 type Editor = {
   detail: AgentDetail;
   canManage: boolean;
   enabled: boolean;
   setEnabled: (v: boolean) => void;
+  engine: Engine;
+  setEngine: (v: Engine) => void;
   overrides: Record<string, Level>;
   setLevel: (kind: string, level: Level) => void;
   resetLevels: () => void;
@@ -40,17 +43,19 @@ export function AgentEditor({ detail, canManage, children }: { detail: AgentDeta
   const initialOverrides = Object.fromEntries(detail.capabilities.filter((c) => c.overridden).map((c) => [c.kind, c.agent_level as Level]));
   const initialGuards = Object.fromEntries(detail.guardrails.map((g) => [g.key, { enabled: g.enabled, value: g.value }]));
   const [enabled, setEnabled] = useState(detail.enabled);
+  const [engine, setEngine] = useState<Engine>(detail.engine_setting as Engine);
   const [overrides, setOverrides] = useState<Record<string, Level>>(initialOverrides);
   const [guards, setGuards] = useState<Record<string, Guard>>(initialGuards);
   const [saving, start] = useTransition();
   const dirty =
     enabled !== detail.enabled ||
+    engine !== detail.engine_setting ||
     JSON.stringify(overrides) !== JSON.stringify(initialOverrides) ||
     JSON.stringify(guards) !== JSON.stringify(initialGuards);
 
   const save = () =>
     start(async () => {
-      const r = await saveAgentAction(detail.id, { enabled, levels: overrides, guardrails: guards });
+      const r = await saveAgentAction(detail.id, { enabled, engine, levels: overrides, guardrails: guards });
       toast(r.ok ? r.message : "Couldn't save", r.ok ? undefined : r.error);
     });
 
@@ -59,6 +64,8 @@ export function AgentEditor({ detail, canManage, children }: { detail: AgentDeta
     canManage,
     enabled,
     setEnabled,
+    engine,
+    setEngine,
     overrides,
     setLevel: (kind, level) => setOverrides((o) => ({ ...o, [kind]: level })),
     resetLevels: () => setOverrides({}),
@@ -134,6 +141,20 @@ export function HeaderControls({ canTest }: { canTest: boolean }) {
   const [result, setResult] = useState<AgentDryRun | null>(null);
   return (
     <>
+      <label className="flex h-9 items-center gap-1.5 rounded-full bg-panel pr-1 pl-3 text-[12px]" title="Rules are fixed and free; an LLM writes the suggestions. Default follows Settings › AI.">
+        <span className="text-muted">Engine</span>
+        <select
+          value={e.engine}
+          disabled={!e.canManage}
+          onChange={(ev) => e.setEngine(ev.target.value as Engine)}
+          aria-label="Engine for this agent"
+          className="h-7 cursor-pointer rounded-full bg-white px-2 font-medium outline-none focus:ring-2 focus:ring-brand-200 disabled:cursor-default"
+        >
+          <option value="default">Default ({e.detail.workspace_engine === "llm" ? "LLM" : "Rules"})</option>
+          <option value="rules">Rules</option>
+          <option value="llm">LLM</option>
+        </select>
+      </label>
       <label className={clsx("flex h-9 items-center gap-2 rounded-full px-3 text-[12px] font-medium", e.enabled ? "bg-[#e7f6ec] text-ok" : "bg-panel text-muted")}>
         <Switch checked={e.enabled} onChange={e.setEnabled} disabled={!e.canManage} label="Agent active" />
         {e.enabled ? "Agent active" : "Agent off"}
@@ -291,8 +312,12 @@ export function Guardrails() {
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-medium">{g.label}</p>
                 <p className="mt-0.5 text-[12px] leading-relaxed text-muted" title={g.help}>
-                  <GuardValue g={g} value={cur.value} disabled={!e.canManage || !cur.enabled} onChange={(v) => e.setGuard(g.key, { ...cur, value: v })} />
-                  {" · "}
+                  {g.kind !== "switch" && (
+                    <>
+                      <GuardValue g={g} value={cur.value} disabled={!e.canManage || !cur.enabled} onChange={(v) => e.setGuard(g.key, { ...cur, value: v })} />
+                      {" · "}
+                    </>
+                  )}
                   {cur.enabled ? firstSentence(g.help) : "Off"}
                 </p>
               </div>

@@ -4,7 +4,9 @@ export const AGENT_LABELS: Record<string, string> = {
   dispatch: "Dispatch agent",
   customer: "Customer agent",
   fleet: "Fleet agent",
-  briefing: "Ops briefing",
+  route: "Route agent",
+  exception: "Exception agent",
+  briefing: "Operations analyst",
 };
 
 export const APPROVE_LABEL: Record<string, string> = {
@@ -12,7 +14,12 @@ export const APPROVE_LABEL: Record<string, string> = {
   email_customer: "Send email",
   vehicle_in_shop: "Mark in shop",
   driver_document: "Got it",
+  low_fuel: "Got it",
   briefing: "Got it",
+  daily_report: "Got it",
+  resequence_route: "Apply new order",
+  rebook_delivery: "Rebook delivery",
+  escalate_exception: "Got it",
 };
 
 export const PROVIDER_LABELS: Record<string, string> = {

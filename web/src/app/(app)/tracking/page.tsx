@@ -1,13 +1,16 @@
 import clsx from "clsx";
-import { ArrowRight, Fuel, Truck } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import Link from "next/link";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { MapView, type MapLine, type MapPoint } from "@/components/MapView";
 import { Topbar } from "@/components/shell/Topbar";
-import { Avatar, ButtonLink, Eyebrow, Panel, StatusPill } from "@/components/ui";
-import { api, type Shipment, type VehiclePage } from "@/lib/api";
-import { fmtDay, fmtTime, fmtWindow } from "@/lib/format";
+import { LoadCard } from "@/components/tracking/LoadCard";
+import { loadTone, scheduleProgress, TONE_COLOR } from "@/components/tracking/progress";
+import { SelectedLoad } from "@/components/tracking/SelectedLoad";
+import { AgentOrb, Avatar, StatusPill } from "@/components/ui";
+import { api, type Driver, type Shipment, type Suggestion, type VehiclePage } from "@/lib/api";
+import { fmtDay, fmtInt, fmtTime, fmtWindow } from "@/lib/format";
 import { alongPath, coord } from "@/lib/geo";
 import { roadPaths } from "@/lib/routing";
 import { getTimeZone } from "@/lib/timezone";
@@ -19,22 +22,23 @@ const FILTERS = [
   { key: "late", label: "Delayed" },
   { key: "risk", label: "At risk" },
 ] as const;
+type FilterKey = (typeof FILTERS)[number]["key"];
+
+const MAP_ROUTES = 40;
+const SELECTED = "#5b3cf2";
 
 /** The time this request is rendered (server component: rendered once per request). */
 const requestTime = () => Date.now();
 
-/** Progress by schedule: share of the time between pickup and ETA that has passed. */
-function progress(s: Shipment, now: number) {
-  const start = new Date(s.pickup_window_start).getTime();
-  const end = new Date(s.eta ?? s.delivery_window_end).getTime();
-  if (end <= start) return 0.5;
-  return Math.min(0.97, Math.max(0.03, (now - start) / (end - start)));
-}
+const chip = (on: boolean) =>
+  clsx("flex h-[30px] shrink-0 items-center gap-2 rounded-full px-3 text-[12px] font-medium whitespace-nowrap", on ? "bg-ink text-white" : "border border-line bg-white text-ink-2 hover:border-line-strong hover:text-ink");
+const chipCount = (on: boolean) => clsx("num rounded-full px-1 leading-4", on ? "bg-[#1e1e22] text-[#a1a1a8]" : "bg-panel-2 text-muted");
 
-export default async function TrackingPage({ searchParams }: { searchParams: Promise<{ filter?: string; selected?: string; q?: string }> }) {
+export default async function TrackingPage({ searchParams }: { searchParams: Promise<{ filter?: string; selected?: string; q?: string; view?: string }> }) {
   const sp = await searchParams;
   const tz = await getTimeZone();
-  const filter = FILTERS.find((f) => f.key === sp.filter)?.key ?? "all";
+  const filter: FilterKey = FILTERS.find((f) => f.key === sp.filter)?.key ?? "all";
+  const view = sp.view === "list" ? "list" : "map";
   let moving: Shipment[];
   let vehicles: VehiclePage;
   try {
@@ -49,187 +53,292 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
       </>
     );
   }
+  const [driversRes, openRes] = await Promise.allSettled([api.drivers(), api.suggestions({ status: "open", limit: 100 })]);
+  const drivers: Driver[] = driversRes.status === "fulfilled" ? driversRes.value.items : [];
+  const open: Suggestion[] = openRes.status === "fulfilled" ? openRes.value.items : [];
+  const movingNumbers = new Set(moving.map((s) => s.number));
+  const approvals = open.filter((x) => x.ref && movingNumbers.has(x.ref));
+
   const q = (sp.q ?? "").toLowerCase();
+  const matches = (s: Shipment, f: FilterKey) => f === "all" || (f === "late" ? s.delay_minutes > 0 : s.risk_level !== "low");
   const list = moving.filter(
     (s) =>
-      (filter === "all" || (filter === "late" ? s.delay_minutes > 0 : s.risk_level !== "low")) &&
-      (!q || [s.number, s.driver_name, s.vehicle_label, s.origin_city, s.destination_city, s.customer_name].some((x) => x.toLowerCase().includes(q))),
+      matches(s, filter) &&
+      (!q || [s.number, s.driver_name, s.vehicle_label, s.origin_city, s.destination_city, s.customer_name, s.tracking_number].some((x) => x.toLowerCase().includes(q))),
   );
-  const selected = list.find((s) => s.id === sp.selected) ?? list[0];
-  const shown = list.slice(0, 40);
-  const roads = await roadPaths(shown.map((s) => [coord(s.origin_city), coord(s.destination_city)]));
+  const selected = sp.selected === "none" ? undefined : (list.find((s) => s.id === sp.selected) ?? (view === "map" ? list[0] : undefined));
   const now = requestTime();
+  const counts: Record<FilterKey, number> = Object.fromEntries(FILTERS.map((f) => [f.key, moving.filter((s) => matches(s, f.key)).length])) as Record<FilterKey, number>;
+
+  const href = (p: Record<string, string | undefined>) => {
+    const qs = new URLSearchParams(Object.entries({ filter, q: sp.q, view, ...p }).filter(([k, v]) => v && !(k === "filter" && v === "all") && !(k === "view" && v === "map")) as [string, string][]);
+    return `/tracking${qs.size ? `?${qs}` : ""}`;
+  };
+
+  // Map: each shown load's road route, and a marker at its estimated position along it.
+  const shown = list.slice(0, MAP_ROUTES);
+  if (selected && !shown.includes(selected)) shown.push(selected);
+  const roads = view === "map" ? await roadPaths(shown.map((s) => [coord(s.origin_city), coord(s.destination_city)])) : [];
   const points: MapPoint[] = [];
   const lines: MapLine[] = [];
   let selectedLine: MapLine | null = null;
-  shown.forEach((s, i) => {
-    const road = roads[i]!;
-    const late = s.delay_minutes > 0;
+  let selectedPoint: MapPoint | null = null;
+  roads.forEach((road, i) => {
+    const s = shown[i]!;
+    const tone = loadTone(s);
     const isSel = s.id === selected?.id;
-    const line: MapLine = { coords: road, color: isSel ? "#5b3cf2" : late ? "#f2a19b" : "#a9a9b4", width: isSel ? 6 : 3, layer: "routes" };
-    if (isSel) selectedLine = line;
-    else lines.push(line);
-    const [lng, lat] = alongPath(road, progress(s, now));
-    points.push({ lng, lat, kind: isSel || late ? "alert" : "vehicle", layer: late ? "alerts" : "vehicles" });
+    const [lng, lat] = alongPath(road, scheduleProgress(s, now));
+    if (isSel) {
+      selectedLine = { coords: road, color: SELECTED, width: 6, layer: "routes" };
+      selectedPoint = {
+        lng,
+        lat,
+        kind: "vehicle",
+        tone: "brand",
+        callout: { title: s.number, note: s.delay_minutes > 0 ? `+${s.delay_minutes} min · est. position` : "Estimated position", tone: s.delay_minutes > 0 ? "bad" : "muted" },
+      };
+    } else {
+      lines.push({ coords: road, color: TONE_COLOR[tone], width: tone === "ok" ? 2 : 3, layer: "routes" });
+      points.push({ lng, lat, kind: "vehicle", tone: tone === "late" ? "bad" : tone === "risk" ? "warn" : "dark", layer: tone === "ok" ? "vehicles" : "alerts" });
+    }
   });
   if (selectedLine) lines.push(selectedLine);
+  if (selectedPoint) points.push(selectedPoint);
+
   const vehicle = selected?.vehicle_id ? vehicles.items.find((v) => v.id === selected.vehicle_id) : undefined;
-  const href = (p: Record<string, string | undefined>) => {
-    const qs = new URLSearchParams(Object.entries({ filter, q: sp.q, ...p }).filter(([, v]) => v && v !== "all") as [string, string][]);
-    return `/tracking${qs.size ? `?${qs}` : ""}`;
-  };
-  const counts = { all: moving.length, late: moving.filter((s) => s.delay_minutes > 0).length, risk: moving.filter((s) => s.risk_level !== "low").length };
+  const driver = selected?.driver_id ? drivers.find((d) => d.id === selected.driver_id) : undefined;
+  const suggestion = selected ? open.find((x) => x.ref === selected.number) : undefined;
 
   return (
     <>
       <Topbar
         breadcrumb="Operations / Live tracking"
         title="Live tracking"
-        subtitle="Positions are estimated along each road route from the schedule until vehicle GPS is connected."
         actions={
-          <form action="/tracking" className="hidden xl:block">
-            {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
-            <input
-              name="q"
-              defaultValue={sp.q}
-              placeholder="Search loads, drivers, trucks…"
-              aria-label="Search loads"
-              className="h-11 w-[300px] rounded-full bg-panel px-5 text-[13px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
-            />
-          </form>
+          <>
+            <form action="/tracking" className="relative hidden xl:block" role="search">
+              {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
+              {view !== "map" && <input type="hidden" name="view" value={view} />}
+              <Search size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
+              <input
+                name="q"
+                defaultValue={sp.q}
+                placeholder="Search loads, drivers, trucks…"
+                aria-label="Search moving loads"
+                className="h-10 w-[280px] rounded-full bg-panel pr-4 pl-10 text-[13px] outline-none placeholder:text-faint hover:bg-panel-2 focus:bg-white focus:ring-2 focus:ring-brand-200"
+              />
+            </form>
+            <nav aria-label="View" className="flex h-10 items-center rounded-full bg-panel p-1 text-[12px] font-medium">
+              {(["map", "list"] as const).map((v) => (
+                <Link
+                  key={v}
+                  href={href({ view: v, selected: v === "list" ? undefined : sp.selected })}
+                  scroll={false}
+                  aria-current={view === v ? "page" : undefined}
+                  className={clsx("flex h-8 items-center rounded-full px-3 capitalize", view === v ? "bg-white shadow-card" : "text-muted hover:text-ink")}
+                >
+                  {v}
+                </Link>
+              ))}
+            </nav>
+            <Link
+              href="/agents"
+              className="flex h-10 items-center gap-2 rounded-full bg-brand-50 pr-4 pl-2 text-[12px] font-medium hover:bg-brand-100"
+              title="Open suggestions from the AI agents for loads on the road"
+            >
+              <AgentOrb size={26} />
+              <span className="num">Watching {fmtInt(moving.length)} loads</span>
+              <span aria-hidden className="h-3 w-px bg-brand-200" />
+              <span className="num text-brand-600">
+                {approvals.length} approval{approvals.length === 1 ? "" : "s"}
+              </span>
+            </Link>
+          </>
         }
       />
-      <div className="grid grid-cols-[340px_1fr_340px] gap-5">
-        <section className="flex max-h-[calc(100dvh-230px)] flex-col">
-          <p className="text-[16px] font-medium">On the road</p>
-          <p className="text-[12px] text-muted">{moving.length} loads moving</p>
-          <nav className="mt-3 flex gap-2 text-[12.5px]" aria-label="Filter">
-            {FILTERS.map((f) => (
-              <Link key={f.key} href={href({ filter: f.key, selected: undefined })} scroll={false} className={clsx("rounded-full px-3.5 py-1.5", filter === f.key ? "bg-ink text-white" : "bg-panel hover:bg-panel-2")}>
-                {f.label} <span className={filter === f.key ? "text-white/60" : "text-muted"}>{counts[f.key]}</span>
-              </Link>
-            ))}
-          </nav>
-          <div className="mt-3 -mr-2 space-y-2.5 overflow-y-auto pr-2 pb-2">
+
+      {view === "list" ? (
+        <LoadTable list={list} now={now} tz={tz} href={href} filter={filter} counts={counts} />
+      ) : (
+        <div className="flex flex-col gap-5 xl:h-[calc(100dvh-152px)] xl:min-h-[640px] xl:flex-row">
+          {/* On the road */}
+          <section className="flex min-h-0 shrink-0 flex-col gap-3 max-xl:max-h-[640px] xl:w-[312px]">
+            <header className="flex flex-col gap-1">
+              <h2 className="text-[15px] leading-5 font-medium">On the road</h2>
+              <p className="truncate text-[12px] leading-4 text-muted" title="Positions are estimated along each road route from pickup time and ETA until vehicle GPS is connected.">
+                {fmtInt(moving.length)} loads moving · positions estimated
+              </p>
+            </header>
+            <FilterChips filter={filter} counts={counts} href={href} />
+            <ul className="-mx-1 flex min-h-0 flex-col gap-3 overflow-y-auto px-1 pb-4 [scrollbar-width:none]">
+              {list.map((s) => (
+                <li key={s.id}>
+                  <LoadCard s={s} href={href({ selected: s.id })} selected={s.id === selected?.id} progress={scheduleProgress(s, now)} tz={tz} />
+                </li>
+              ))}
+              {list.length === 0 && <li className="rounded-[20px] bg-panel p-6 text-center text-[13px] text-muted">No loads match.</li>}
+            </ul>
+          </section>
+
+          {/* Map with the selected load docked on the right */}
+          <div className="relative isolate min-h-[560px] min-w-0 flex-1 overflow-hidden rounded-3xl bg-panel">
+            <MapView
+              className="absolute inset-0"
+              points={points}
+              lines={lines}
+              padding={{ top: 70, bottom: 60, left: 50, right: selected ? 400 : 80 }}
+              controlsVariant="square"
+              controlsRight={selected ? 372 : 16}
+              layers={[
+                { key: "routes", label: "Routes" },
+                { key: "vehicles", label: "On plan loads" },
+                { key: "alerts", label: "Delayed and at-risk loads" },
+                { key: "traffic", label: "Traffic", unavailable: "No live traffic source connected" },
+              ]}
+            />
+            <div className="pointer-events-none absolute top-4 left-4 flex flex-wrap gap-2" style={{ right: selected ? 420 : 64 }}>
+              <span className={chip(true)} title="Routes drawn on the map">
+                <Check size={12} /> On the map <span className={chipCount(true)}>{shown.length}</span>
+              </span>
+              <span className={clsx(chip(false), "shadow-card")}>
+                On plan <span className={chipCount(false)}>{shown.filter((s) => loadTone(s) === "ok").length}</span>
+              </span>
+              <span className={clsx(chip(false), "shadow-card")}>
+                At risk <span className={chipCount(false)}>{shown.filter((s) => loadTone(s) === "risk").length}</span>
+              </span>
+              <span className={clsx(chip(false), "shadow-card")}>
+                Delayed <span className={chipCount(false)}>{shown.filter((s) => loadTone(s) === "late").length}</span>
+              </span>
+            </div>
+            <ul className="absolute bottom-4 left-4 flex max-w-[calc(100%-32px)] items-center gap-4 overflow-x-auto rounded-[10px] bg-white px-3 py-2 text-[12px] font-medium text-ink-2 shadow-[0_4px_12px_-2px_rgba(10,15,31,0.06),0_1px_3px_rgba(10,15,31,0.04)] [scrollbar-width:none]" style={{ maxWidth: selected ? "calc(100% - 404px)" : undefined }}>
+              <li className="flex shrink-0 items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: TONE_COLOR.ok }} /> On plan</li>
+              <li className="flex shrink-0 items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: TONE_COLOR.risk }} /> At risk</li>
+              <li className="flex shrink-0 items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: TONE_COLOR.late }} /> Delayed</li>
+              {selected && <li className="flex shrink-0 items-center gap-2 text-brand"><span className="h-1 w-4 rounded-full bg-brand" /> Selected route</li>}
+              <li className="shrink-0 font-normal text-muted">Positions estimated from schedule</li>
+            </ul>
+            {selected && (
+              <div className="absolute top-4 right-4 bottom-4 z-[2] w-[340px] overflow-y-auto rounded-3xl [scrollbar-width:none]">
+                <SelectedLoad s={selected} progress={scheduleProgress(selected, now)} vehicle={vehicle} driver={driver} suggestion={suggestion} closeHref={href({ selected: "none" })} tz={tz} />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function FilterChips({ filter, counts, href }: { filter: FilterKey; counts: Record<FilterKey, number>; href: (p: Record<string, string | undefined>) => string }) {
+  return (
+    <nav className="flex flex-wrap gap-2" aria-label="Filter">
+      {FILTERS.map((f) => {
+        const on = filter === f.key;
+        return (
+          <Link key={f.key} href={href({ filter: f.key, selected: undefined })} scroll={false} aria-current={on ? "page" : undefined} className={chip(on)}>
+            {on && <Check size={12} />}
+            {f.label}
+            <span className={chipCount(on)}>{counts[f.key]}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** List view: every moving load in one table. */
+function LoadTable({
+  list,
+  now,
+  tz,
+  href,
+  filter,
+  counts,
+}: {
+  list: Shipment[];
+  now: number;
+  tz: string;
+  href: (p: Record<string, string | undefined>) => string;
+  filter: FilterKey;
+  counts: Record<FilterKey, number>;
+}) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <header className="flex flex-col gap-1">
+          <h2 className="text-[15px] leading-5 font-medium">On the road</h2>
+          <p className="text-[12px] leading-4 text-muted">{list.length} loads · progress estimated from pickup time and ETA</p>
+        </header>
+        <FilterChips filter={filter} counts={counts} href={href} />
+      </div>
+      <div className="overflow-x-auto rounded-3xl bg-white shadow-card">
+        <table className="w-full min-w-[900px] text-[13px]">
+          <thead>
+            <tr className="bg-panel text-left">
+              {["Load", "Driver · vehicle", "Route", "Status", "Progress", "ETA", "Delivery window"].map((h) => (
+                <th key={h} className="eyebrow px-4 py-3 font-normal">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
             {list.map((s) => {
-              const pc = Math.round(progress(s, now) * 100);
+              const pc = Math.round(scheduleProgress(s, now) * 100);
+              const late = s.delay_minutes > 0;
               return (
-                <Link
-                  key={s.id}
-                  href={href({ selected: s.id })}
-                  scroll={false}
-                  className={clsx("block rounded-2xl bg-white p-3.5 shadow-card transition hover:shadow-pop", s.id === selected?.id && "ring-2 ring-brand")}
-                >
-                  <div className="flex items-center gap-3">
-                    <Avatar name={s.driver_name || s.number} size={34} />
-                    <div className="min-w-0 flex-1 leading-tight">
-                      <p className="truncate font-medium">{s.driver_name || "No driver"}</p>
-                      <p className="truncate text-[12px] text-muted">
-                        {s.vehicle_label || "—"} · {s.number}
-                      </p>
-                    </div>
-                    <span className={clsx("num text-[12px]", s.delay_minutes > 0 ? "text-bad" : "text-ok")}>{s.delay_minutes > 0 ? `+${s.delay_minutes} min` : "On plan"}</span>
-                  </div>
-                  <div className="mt-2.5 flex items-center justify-between text-[12px] text-muted">
-                    <StatusPill {...s} />
-                    <span className="truncate">
-                      {s.origin_city} → {s.destination_city}
+                <tr key={s.id} className="border-t border-line align-top hover:bg-panel/60">
+                  <td className="px-4 py-3">
+                    <Link href={href({ view: "map", selected: s.id })} className="num font-medium hover:text-brand">
+                      {s.number}
+                    </Link>
+                    <p className="truncate text-[12px] text-muted">{s.customer_name}</p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="flex items-center gap-2">
+                      <Avatar name={s.driver_name || s.number} size={28} />
+                      <span className="min-w-0 leading-tight">
+                        <span className="block truncate font-medium">{s.driver_name || "No driver"}</span>
+                        <span className="block truncate text-[12px] text-muted">{s.vehicle_label || "—"}</span>
+                      </span>
                     </span>
-                  </div>
-                  <div className="mt-2 h-1.5 rounded-full bg-panel-2">
-                    <div className={clsx("h-full rounded-full", s.delay_minutes > 0 ? "bg-bad" : "bg-brand")} style={{ width: `${pc}%` }} />
-                  </div>
-                </Link>
+                  </td>
+                  <td className="px-4 py-3">
+                    {s.origin_city} → {s.destination_city}
+                    {s.distance_mi ? <p className="num text-[12px] text-muted">{fmtInt(s.distance_mi)} mi</p> : null}
+                  </td>
+                  <td className="px-4 py-3">
+                    <StatusPill {...s} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="flex items-center gap-2">
+                      <span className="h-1.5 w-24 overflow-hidden rounded-full bg-panel-2">
+                        <span className={clsx("block h-full rounded-full", late ? "bg-bad" : "bg-brand")} style={{ width: `${pc}%` }} />
+                      </span>
+                      <span className="num text-[12px] text-ink-2">{pc}%</span>
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="num font-medium">{fmtTime(s.eta, tz)}</span>
+                    <p className={clsx("num text-[12px]", late ? "text-bad" : "text-ok")}>{late ? `+${s.delay_minutes} min` : "On plan"}</p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="num">{fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}</span>
+                    <p className="text-[12px] text-muted">{fmtDay(s.delivery_window_start, tz)}</p>
+                  </td>
+                </tr>
               );
             })}
-            {list.length === 0 && <p className="rounded-2xl bg-panel p-6 text-center text-[13px] text-muted">No loads match.</p>}
-          </div>
-        </section>
-
-        <Panel className="relative min-h-[640px] overflow-hidden">
-          <MapView
-            className="absolute inset-0"
-            points={points}
-            lines={lines}
-            padding={60}
-            layers={[
-              { key: "routes", label: "Routes" },
-              { key: "vehicles", label: "Vehicles" },
-              { key: "alerts", label: "Delayed loads" },
-              { key: "traffic", label: "Traffic", unavailable: "No live traffic source connected" },
-            ]}
-          />
-          <div className="absolute bottom-4 left-4 flex gap-4 rounded-full bg-white px-4 py-2 text-[12px] shadow-card">
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-ink" /> On plan</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#f59e0b]" /> Delayed or selected</span>
-            <span className="flex items-center gap-1.5 text-muted">First {shown.length} shown</span>
-          </div>
-        </Panel>
-
-        <aside>
-          {selected ? (
-            <Panel className="p-5">
-              <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white shadow-card">
-                  <Truck size={20} />
-                </span>
-                <div className="min-w-0 leading-tight">
-                  <p className="text-[16px] font-medium">{selected.vehicle_label || "No vehicle"}</p>
-                  <p className="font-mono text-[12px] text-muted">{selected.number}</p>
-                </div>
-              </div>
-              {selected.driver_id && (
-                <Link href={`/drivers/${selected.driver_id}`} className="mt-4 flex items-center gap-3 rounded-2xl bg-white p-3 shadow-card hover:text-brand">
-                  <Avatar name={selected.driver_name} size={32} />
-                  <span className="font-medium">{selected.driver_name}</span>
-                </Link>
-              )}
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <div className="rounded-xl bg-white p-3 shadow-card">
-                  <Eyebrow>ETA</Eyebrow>
-                  <p className={clsx("num mt-1 text-[16px] font-medium", selected.delay_minutes > 0 && "text-bad")}>{fmtTime(selected.eta, tz)}</p>
-                  <p className="text-[11.5px] text-muted">{selected.delay_minutes > 0 ? `+${selected.delay_minutes} min vs plan` : "on plan"}</p>
-                </div>
-                <div className="rounded-xl bg-white p-3 shadow-card">
-                  <Eyebrow>Progress</Eyebrow>
-                  <p className="num mt-1 text-[16px] font-medium">{Math.round(progress(selected, now) * 100)}%</p>
-                  <p className="text-[11.5px] text-muted">by schedule</p>
-                </div>
-                <div className="rounded-xl bg-white p-3 shadow-card">
-                  <Eyebrow>Fuel</Eyebrow>
-                  <p className="num mt-1 flex items-center gap-1.5 text-[16px] font-medium">
-                    <Fuel size={15} className="text-muted" /> {vehicle?.fuel_pct != null ? `${vehicle.fuel_pct}%` : "—"}
-                  </p>
-                  <p className="text-[11.5px] text-muted">last reported</p>
-                </div>
-                <div className="rounded-xl bg-white p-3 shadow-card">
-                  <Eyebrow>Window</Eyebrow>
-                  <p className="num mt-1 text-[13px] font-medium">{fmtWindow(selected.delivery_window_start, selected.delivery_window_end, tz)}</p>
-                  <p className="text-[11.5px] text-muted">{fmtDay(selected.delivery_window_start, tz)}</p>
-                </div>
-              </div>
-              <p className="mt-4 text-[13px]">
-                {selected.origin_name} <ArrowRight size={13} className="inline" /> {selected.destination_name}
-              </p>
-              <p className="text-[12px] text-muted">
-                {selected.customer_name}
-                {selected.route_label ? ` · ${selected.route_label}` : ""}
-                {selected.distance_mi ? ` · ${selected.distance_mi} mi` : ""}
-              </p>
-              {selected.events.length > 0 && (
-                <p className="mt-3 rounded-xl bg-white px-3 py-2 text-[12px] text-ink-2">
-                  Last update: {selected.events[selected.events.length - 1]!.description} · {fmtTime(selected.events[selected.events.length - 1]!.occurred_at, tz)}
-                </p>
-              )}
-              <ButtonLink href={`/shipments/${selected.id}`} variant="primary" size="sm" className="mt-4 w-full justify-center">
-                Open shipment <ArrowRight size={15} />
-              </ButtonLink>
-            </Panel>
-          ) : (
-            <Panel className="p-6 text-center text-[13px] text-muted">Nothing on the road.</Panel>
-          )}
-        </aside>
+            {list.length === 0 && (
+              <tr>
+                <td colSpan={7} className="p-6 text-center text-muted">
+                  No loads match.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
-    </>
+    </section>
   );
 }

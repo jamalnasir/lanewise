@@ -2901,6 +2901,16 @@ export interface components {
              * @enum {string}
              */
             engine: "rules" | "llm";
+            /**
+             * Engine Setting
+             * @enum {string}
+             */
+            engine_setting: "default" | "rules" | "llm";
+            /**
+             * Workspace Engine
+             * @enum {string}
+             */
+            workspace_engine: "rules" | "llm";
             /** Model */
             model: string;
             /** Live Since */
@@ -2999,6 +3009,11 @@ export interface components {
              * @default true
              */
             enabled: boolean;
+            /**
+             * Engine
+             * @description default follows the workspace engine; omit to keep
+             */
+            engine?: ("default" | "rules" | "llm") | null;
             /** Levels */
             levels?: {
                 [key: string]: "observe" | "recommend" | "draft" | "approve_first" | "autonomous";
@@ -5481,7 +5496,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "number" | "time_range";
+            kind: "number" | "time_range" | "switch";
             /** Unit */
             unit: string;
             /** Enabled */
@@ -13605,7 +13620,7 @@ export interface operations {
     list_suggestions_v1_agents_suggestions_get: {
         parameters: {
             query?: {
-                agent?: ("dispatch" | "customer" | "fleet" | "briefing") | null;
+                agent?: ("dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing") | null;
                 status?: "open" | "resolved" | "all";
                 /** @description Only ones with an action to approve */
                 actionable?: boolean;
@@ -13640,7 +13655,7 @@ export interface operations {
     run_agents_v1_agents_run_post: {
         parameters: {
             query?: {
-                agent?: ("dispatch" | "customer" | "fleet" | "briefing") | null;
+                agent?: ("dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing") | null;
             };
             header?: never;
             path?: never;
@@ -13840,7 +13855,7 @@ export interface operations {
             query?: {
                 /** @description 1 = today in `tz` */
                 days?: number;
-                agent?: ("dispatch" | "customer" | "fleet" | "briefing") | null;
+                agent?: ("dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing") | null;
                 decision?: ("automatic" | "approved" | "dismissed" | "waiting" | "expired" | "failed") | null;
                 /** @description Searches the title and reference */
                 q?: string;
@@ -13878,7 +13893,7 @@ export interface operations {
         parameters: {
             query?: {
                 days?: number;
-                agent?: ("dispatch" | "customer" | "fleet" | "briefing") | null;
+                agent?: ("dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing") | null;
                 decision?: ("automatic" | "approved" | "dismissed" | "waiting" | "expired" | "failed") | null;
                 q?: string;
                 tz?: string;
@@ -13916,7 +13931,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                agent: "dispatch" | "customer" | "fleet" | "briefing";
+                agent: "dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing";
             };
             cookie?: never;
         };
@@ -13949,7 +13964,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                agent: "dispatch" | "customer" | "fleet" | "briefing";
+                agent: "dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing";
             };
             cookie?: never;
         };
@@ -13984,7 +13999,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                agent: "dispatch" | "customer" | "fleet" | "briefing";
+                agent: "dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing";
             };
             cookie?: never;
         };

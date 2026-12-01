@@ -304,19 +304,41 @@ async def replace_stops(
     return plan
 
 
-async def optimize(session: AsyncSession, tenant_id: uuid.UUID, plan: RoutePlan) -> RoutePlan:
+@dataclass(frozen=True)
+class Proposal:
+    """The plan's current order and the best order the optimizer finds, without saving."""
+
+    stops: list[RouteStop]  # in the current order
+    current: optimizer.Evaluation
+    best: optimizer.Evaluation
+    roads: bool
+
+    @property
+    def changed(self) -> bool:
+        return list(self.best.order) != list(range(len(self.stops)))
+
+    @property
+    def order(self) -> list[str]:
+        """Stop ids in the best order (what `suggested_order` holds)."""
+        return [str(self.stops[i].id) for i in self.best.order]
+
+
+async def best_order(plan: RoutePlan) -> Proposal:
     stops = list(plan.stops)
     if len(stops) < 2:
         raise DomainError("A route needs at least two stops to optimize")
     points = [(plan.depot_lng, plan.depot_lat)] + [(s.lng, s.lat) for s in stops]
     m = await travel_matrix(points)
-    best = optimizer.optimize(
-        list(range(len(stops))), _specs(stops), m.durations, m.distances, minutes(plan.depart_time)
-    )
-    if list(best.order) == list(range(len(stops))):
-        plan.suggested_order = None  # the current order is already the best found
-    else:
-        plan.suggested_order = [str(stops[i].id) for i in best.order]
+    specs, depart = _specs(stops), minutes(plan.depart_time)
+    current = optimizer.evaluate(list(range(len(stops))), specs, m.durations, m.distances, depart)
+    best = optimizer.optimize(list(range(len(stops))), specs, m.durations, m.distances, depart)
+    return Proposal(stops, current, best, m.roads)
+
+
+async def optimize(session: AsyncSession, tenant_id: uuid.UUID, plan: RoutePlan) -> RoutePlan:
+    p = await best_order(plan)
+    # None: the current order is already the best found.
+    plan.suggested_order = p.order if p.changed else None
     plan.suggested_at = utcnow()
     await session.commit()
     return plan

@@ -88,3 +88,11 @@ export function timeUntil(iso: string) {
   if (diff < 86400) return `in ${Math.max(1, Math.round(diff / 3600))} h`;
   return `in ${Math.round(diff / 86400)} days`;
 }
+
+/** "Status: in_transit" / "out_for_delivery" → "In transit" / "Out for delivery"; other text unchanged. */
+export function readableStatus(text: string): string {
+  const raw = text.replace(/^Status:\s*/i, "");
+  if (!/^[a-z]+(_[a-z]+)*$/.test(raw)) return text;
+  const words = raw.replaceAll("_", " ");
+  return words[0]!.toUpperCase() + words.slice(1);
+}

@@ -5,6 +5,10 @@ export const SUGGESTION_KINDS: Record<string, { label: (n: number) => string; hr
   vehicle_in_shop: { label: (n) => `Book ${n} truck${n === 1 ? "" : "s"} into the shop`, href: "/vehicles" },
   driver_document: { label: (n) => `Chase ${n} driver document${n === 1 ? "" : "s"}`, href: "/drivers" },
   briefing: { label: () => "Read the shift briefing", href: "/agents" },
+  daily_report: { label: () => "Read yesterday's on-time report", href: "/agents/briefing" },
+  resequence_route: { label: (n) => `Re-order ${n} route${n === 1 ? "" : "s"}`, href: "/agents/route" },
+  rebook_delivery: { label: (n) => `Rebook ${n} failed deliver${n === 1 ? "y" : "ies"}`, href: "/agents/exception" },
+  escalate_exception: { label: (n) => `Check ${n} critical exception${n === 1 ? "" : "s"}`, href: "/exceptions" },
 };
 
 export const suggestionKind = (kind: string) =>

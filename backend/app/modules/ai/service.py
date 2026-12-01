@@ -3,6 +3,7 @@
 import time
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -20,7 +21,10 @@ from app.modules.crm.models import Contact
 from app.modules.fleet import service as fleet
 from app.modules.fleet.models import VehicleStatus
 from app.modules.inbox import service as inbox
+from app.modules.routeplans import service as routeplans
+from app.modules.routeplans.models import PlanStatus
 from app.modules.shipments import service as shipments
+from app.modules.shipments.models import ShipmentStatus
 from app.modules.workspace.service import customer_identity
 
 
@@ -143,6 +147,7 @@ async def approve(
     if s.status != SuggestionStatus.OPEN:
         raise DomainError(f"This suggestion is already {s.status}")
     action = s.action or {}
+    sid = s.id  # the rollback below expires `s`; reading its id then would hit the database
     if action.get("type") == "email_customer":
         held = await agents.quiet_hours_note(session, t, await agents.get_settings_row(session, t))
         if held:
@@ -211,11 +216,27 @@ async def approve(
                         "that load is delivered"
                     )
                 await fleet.update_vehicle(session, t, v, {"status": VehicleStatus.IN_SHOP})
+            case "resequence_route":
+                await _resequence_route(session, t, action)
+            case "rebook_delivery":
+                shipment = await shipments.get_shipment(
+                    session, t, uuid.UUID(action["shipment_id"])
+                )
+                if shipment.status != ShipmentStatus.FAILED:
+                    raise DomainError(f"{shipment.number} is {shipment.status} now")
+                await shipments.rebook(
+                    session,
+                    t,
+                    shipment,
+                    datetime.fromisoformat(action["window_start"]),
+                    datetime.fromisoformat(action["window_end"]),
+                    action.get("when") or action["window_start"],
+                )
             case _:
                 pass  # information only: approving acknowledges it
     except (DomainError, NotFound) as exc:
         await session.rollback()
-        s = await get_suggestion(session, t, s.id)
+        s = await get_suggestion(session, t, sid)
         _resolve(s, SuggestionStatus.FAILED, by, str(exc))
         await session.commit()
         raise
@@ -236,6 +257,21 @@ async def approve(
     )
     await session.commit()
     return s
+
+
+async def _resequence_route(session: AsyncSession, t: uuid.UUID, action: dict[str, Any]) -> None:
+    """Applies the proposed stop order the way the planner's Apply does, if the plan is still
+    as it was when the agent looked at it."""
+    plan = await routeplans.get_plan(session, t, uuid.UUID(action["plan_id"]))
+    if plan.status not in (PlanStatus.DRAFT, PlanStatus.SCHEDULED):
+        raise DomainError(f"{plan.code} is {plan.status}; its stops can't be re-ordered now")
+    depart = routeplans.clock(routeplans.minutes(plan.depart_time))
+    if [str(s.id) for s in plan.stops] != action["from_order"] or depart != action["depart"]:
+        raise DomainError(
+            f"{plan.code} has changed since this was proposed; the next run looks at it again"
+        )
+    plan.suggested_order = list(action["order"])
+    await routeplans.apply_suggestion(session, t, plan)
 
 
 class ReasonRequired(DomainError):
@@ -354,9 +390,12 @@ async def update_agent(
     levels: dict[str, str],
     guardrails: dict[str, dict[str, Any]],
     by: str,
+    engine: str | None = None,
 ) -> AISettings:
-    """An agent's on/off switch, capability levels (never above the workspace maximum) and
-    guardrails."""
+    """An agent's on/off switch, engine (default / rules / llm; None keeps it), capability
+    levels (never above the workspace maximum) and guardrails."""
+    if engine is not None and engine not in ("default", "rules", "llm"):
+        raise DomainError(f"Unknown engine: {engine}")
     row = await agents.get_settings_row(session, t)
     kinds = policy.kinds_for(agent)
     clean_levels: dict[str, str] = {}
@@ -382,6 +421,7 @@ async def update_agent(
         agent: {
             **conf,
             "enabled": enabled,
+            **({"engine": engine} if engine is not None else {}),
             "levels": clean_levels,
             "guardrails": {**(conf.get("guardrails") or {}), **clean_guardrails},
         },
@@ -395,6 +435,7 @@ async def update_agent(
             "agent": agent,
             "name": agents.AGENTS[agent]["label"],
             "enabled": enabled,
+            "engine": engine,
             "levels": clean_levels,
             "guardrails": clean_guardrails,
             "by": by,

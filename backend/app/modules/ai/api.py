@@ -32,7 +32,7 @@ agents_router = APIRouter(prefix="/v1/agents", tags=["ai"])
 
 EngineName = Literal["rules", "llm"]
 AgentEngine = Literal["default", "rules", "llm"]
-AgentName = Literal["dispatch", "customer", "fleet", "briefing"]
+AgentName = Literal["dispatch", "customer", "fleet", "route", "exception", "briefing"]
 Level = Literal["observe", "recommend", "draft", "approve_first", "autonomous"]
 Area = Literal["dispatch", "customer", "fleet"]
 Decision = Literal["automatic", "approved", "dismissed", "waiting", "expired", "failed"]
@@ -804,10 +804,33 @@ async def _agent_stats(
         ]
     from app.modules.insights.api import collect_exceptions
 
+    if agent == "route":
+        from app.modules.routeplans.models import PlanStatus, RoutePlan
+
+        local_today = (await agents.company_now(session, t)).date()
+        plans = await session.scalar(
+            select(func.count())
+            .select_from(RoutePlan)
+            .where(
+                RoutePlan.tenant_id == t,
+                RoutePlan.plan_date >= local_today,
+                RoutePlan.plan_date <= local_today + timedelta(days=1),
+                RoutePlan.status.in_((PlanStatus.DRAFT, PlanStatus.SCHEDULED)),
+            )
+        )
+        return [
+            StatOut(label="Routes today and tomorrow", value=str(plans or 0)),
+            StatOut(label="Suggestions today", value=str(created_today)),
+        ]
     week = now - timedelta(days=7)
     ex = await collect_exceptions(session, t)
+    if agent == "exception":
+        return [
+            StatOut(label="Failed deliveries", value=str(ex.by_kind.get("failed_delivery", 0))),
+            StatOut(label="Critical exceptions", value=str(ex.counts.critical)),
+        ]
     return [
-        StatOut(label="Briefings · 7 d", value=str(sum(1 for s in mine if s.created_at >= week))),
+        StatOut(label="Posts · 7 d", value=str(sum(1 for s in mine if s.created_at >= week))),
         StatOut(label="Open exceptions", value=str(ex.counts.all)),
     ]
 
@@ -1102,7 +1125,7 @@ class GuardrailOut(BaseModel):
     key: str
     label: str
     help: str
-    kind: Literal["number", "time_range"]
+    kind: Literal["number", "time_range", "switch"]
     unit: str
     enabled: bool
     value: str
@@ -1133,7 +1156,9 @@ class AgentDetailOut(BaseModel):
     mission: str
     enabled: bool
     paused: bool
-    engine: EngineName
+    engine: EngineName  # what it uses on the next run
+    engine_setting: AgentEngine  # default (follows the workspace) / rules / llm
+    workspace_engine: EngineName
     model: str
     live_since: datetime | None
     default_level: Level
@@ -1152,6 +1177,9 @@ class GuardrailIn(BaseModel):
 
 class AgentSettingsIn(BaseModel):
     enabled: bool = True
+    engine: AgentEngine | None = Field(
+        default=None, description="default follows the workspace engine; omit to keep"
+    )
     levels: dict[str, Level] = Field(default_factory=dict)
     guardrails: dict[str, GuardrailIn] = Field(default_factory=dict)
 
@@ -1212,6 +1240,8 @@ async def _agent_detail(
         enabled=bool(agents.agent_config(row, agent).get("enabled", True)),
         paused=row.paused,
         engine=engine,
+        engine_setting=agents.agent_config(row, agent).get("engine") or "default",
+        workspace_engine=row.engine if row.engine in ("rules", "llm") else "rules",
         model=row.model if engine == "llm" else "",
         live_since=live_since,
         default_level=row.default_level if row.default_level in policy.LEVELS else "approve_first",
@@ -1264,6 +1294,7 @@ async def put_agent(
         levels=dict(body.levels),
         guardrails={k: v.model_dump() for k, v in body.guardrails.items()},
         by=await _person(control, tenant.user_id),
+        engine=body.engine,
     )
     return await _agent_detail(session, control, tenant, agent, tz)
 

@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Bot, Building2, ChevronDown, Info, Send, Sparkles, Wrench } from "lucide-react";
+import { AlertTriangle, Bot, Building2, ChevronDown, Info, Route, Send, Sparkles, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -21,6 +21,8 @@ const AGENT_ICON = {
   dispatch: { icon: Send, cls: "bg-ink text-white" },
   customer: { icon: Building2, cls: "bg-[#16a34a] text-white" },
   fleet: { icon: Wrench, cls: "bg-[#f59e0b] text-white" },
+  route: { icon: Route, cls: "bg-[#0ea5e9] text-white" },
+  exception: { icon: AlertTriangle, cls: "bg-[#dc2626] text-white" },
   briefing: { icon: Sparkles, cls: "bg-brand text-white" },
 } as const;
 

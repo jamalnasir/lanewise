@@ -5,7 +5,6 @@ import { CheckCircle2, ListChecks, PlugZap, Sparkles, XCircle } from "lucide-rea
 import Link from "next/link";
 import { useState, useTransition, type ReactNode } from "react";
 
-import { AgentIcon } from "@/components/agents/SuggestionCard";
 import { Field, inputClass, Notice, PasswordInput } from "@/components/forms";
 import { toast } from "@/components/shell/Toaster";
 import { Button, Panel } from "@/components/ui";
@@ -15,7 +14,6 @@ import { fmtInt } from "@/lib/format";
 import { saveAiSettingsAction, testAiSettingsAction } from "./actions";
 
 type Provider = { id: string; label: string; models: { id: string; label: string; note: string }[]; needs_key: boolean; needs_base_url: boolean; help: string };
-type AgentEngine = "default" | "rules" | "llm";
 
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
@@ -57,9 +55,6 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
   const [baseUrl, setBaseUrl] = useState(settings.base_url);
   const [apiKey, setApiKey] = useState("");
   const [clearKey, setClearKey] = useState(false);
-  const [agents, setAgents] = useState(() =>
-    Object.fromEntries(settings.agents.map((a) => [a.id, { enabled: a.enabled, engine: a.engine as AgentEngine }])),
-  );
   const [autoRun, setAutoRun] = useState(settings.auto_run);
   const [limit, setLimit] = useState(String(settings.monthly_call_limit));
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +78,7 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
       provider: provider as AISettingsIn["provider"],
       api_key: apiKey.trim() || null,
       clear_key: clearKey,
-      agents: agents as AISettingsIn["agents"],
+      agents: {},
       auto_run: autoRun,
       monthly_call_limit: Math.max(0, Number(limit) || 0),
     };
@@ -95,7 +90,7 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
       }
       setApiKey("");
       setClearKey(false);
-      toast("AI settings saved", engine === "llm" || Object.values(agents).some((a) => a.engine === "llm") ? `Using ${model}` : "Using the rules engine");
+      toast("AI settings saved", engine === "llm" || settings.agents.some((a) => a.engine === "llm") ? `Using ${model}` : "Using the rules engine");
     });
   };
 
@@ -108,7 +103,7 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
     <div className="space-y-5">
       {!canManage && <Notice>Only owners and admins can change these settings.</Notice>}
 
-      <Section title="Engine" subtitle="How the AI agents work out what to suggest. You can also choose per agent below.">
+      <Section title="Engine" subtitle="How the AI agents work out what to suggest. Each agent can also use its own engine, on its page under AI agents.">
         <div className="flex gap-3">
           <Choice active={engine === "rules"} onClick={() => setEngine("rules")} disabled={disabled} icon={<ListChecks size={18} />} title="Rules">
             Fixed rules and templates. Free, instant and predictable; no data leaves Lanewise.
@@ -210,44 +205,6 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
             )}
           </div>
         </div>
-      </Section>
-
-      <Section title="Agents" subtitle="Turn agents on or off, and choose rules or LLM for each. “Default” follows the engine above.">
-        <ul className="divide-y divide-line rounded-2xl bg-white">
-          {settings.agents.map((a) => {
-            const cur = agents[a.id]!;
-            return (
-              <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5">
-                <AgentIcon agent={a.id} size={34} />
-                <div className="min-w-[220px] flex-1">
-                  <p className="text-[13px] font-medium">{a.label}</p>
-                  <p className="text-[12px] leading-snug text-muted">{a.description}</p>
-                </div>
-                <select
-                  value={cur.engine}
-                  disabled={disabled || !cur.enabled}
-                  onChange={(e) => setAgents((s) => ({ ...s, [a.id]: { ...cur, engine: e.target.value as AgentEngine } }))}
-                  className={clsx(inputClass, "h-10 w-[170px] text-[13px]")}
-                  aria-label={`${a.label} engine`}
-                >
-                  <option value="default">Default ({engine === "llm" ? "LLM" : "Rules"})</option>
-                  <option value="rules">Rules</option>
-                  <option value="llm">LLM</option>
-                </select>
-                <label className="flex items-center gap-2 text-[13px]">
-                  <input
-                    type="checkbox"
-                    checked={cur.enabled}
-                    disabled={disabled}
-                    onChange={(e) => setAgents((s) => ({ ...s, [a.id]: { ...cur, enabled: e.target.checked } }))}
-                    className="h-4 w-4 accent-[#5b3cf2]"
-                  />
-                  On
-                </label>
-              </li>
-            );
-          })}
-        </ul>
       </Section>
 
       <Section title="Automation and limits">

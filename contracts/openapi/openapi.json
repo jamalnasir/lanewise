@@ -7689,6 +7689,8 @@
                     "dispatch",
                     "customer",
                     "fleet",
+                    "route",
+                    "exception",
                     "briefing"
                   ],
                   "type": "string"
@@ -7789,6 +7791,8 @@
                     "dispatch",
                     "customer",
                     "fleet",
+                    "route",
+                    "exception",
                     "briefing"
                   ],
                   "type": "string"
@@ -8140,6 +8144,8 @@
                     "dispatch",
                     "customer",
                     "fleet",
+                    "route",
+                    "exception",
                     "briefing"
                   ],
                   "type": "string"
@@ -8283,6 +8289,8 @@
                     "dispatch",
                     "customer",
                     "fleet",
+                    "route",
+                    "exception",
                     "briefing"
                   ],
                   "type": "string"
@@ -8386,6 +8394,8 @@
                 "dispatch",
                 "customer",
                 "fleet",
+                "route",
+                "exception",
                 "briefing"
               ],
               "type": "string",
@@ -8449,6 +8459,8 @@
                 "dispatch",
                 "customer",
                 "fleet",
+                "route",
+                "exception",
                 "briefing"
               ],
               "type": "string",
@@ -8524,6 +8536,8 @@
                 "dispatch",
                 "customer",
                 "fleet",
+                "route",
+                "exception",
                 "briefing"
               ],
               "type": "string",
@@ -9486,6 +9500,8 @@
                 "dispatch",
                 "customer",
                 "fleet",
+                "route",
+                "exception",
                 "briefing"
               ]
             },
@@ -9977,6 +9993,23 @@
             ],
             "title": "Engine"
           },
+          "engine_setting": {
+            "type": "string",
+            "enum": [
+              "default",
+              "rules",
+              "llm"
+            ],
+            "title": "Engine Setting"
+          },
+          "workspace_engine": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "llm"
+            ],
+            "title": "Workspace Engine"
+          },
           "model": {
             "type": "string",
             "title": "Model"
@@ -10049,6 +10082,8 @@
           "enabled",
           "paused",
           "engine",
+          "engine_setting",
+          "workspace_engine",
           "model",
           "live_since",
           "default_level",
@@ -10215,6 +10250,23 @@
             "type": "boolean",
             "title": "Enabled",
             "default": true
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "default",
+                  "rules",
+                  "llm"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine",
+            "description": "default follows the workspace engine; omit to keep"
           },
           "levels": {
             "additionalProperties": {
@@ -16562,7 +16614,8 @@
             "type": "string",
             "enum": [
               "number",
-              "time_range"
+              "time_range",
+              "switch"
             ],
             "title": "Kind"
           },

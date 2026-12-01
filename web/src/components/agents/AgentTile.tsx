@@ -1,7 +1,7 @@
 import clsx from "clsx";
-import { BarChart3, Bot, FileText, Fuel, Mail, MessageSquareText, Send, Truck, Wrench, type LucideIcon } from "lucide-react";
+import { AlertTriangle, BarChart3, Bot, CalendarClock, FileText, Fuel, Mail, MessageSquareText, Route, Send, Siren, Truck, Waypoints, Wrench, type LucideIcon } from "lucide-react";
 
-const AGENT_GLYPH: Record<string, LucideIcon> = { dispatch: Send, customer: MessageSquareText, fleet: Truck, briefing: BarChart3 };
+const AGENT_GLYPH: Record<string, LucideIcon> = { dispatch: Send, customer: MessageSquareText, fleet: Truck, route: Route, exception: AlertTriangle, briefing: BarChart3 };
 const KIND_GLYPH: Record<string, LucideIcon> = {
   assign_driver: Send,
   email_customer: Mail,
@@ -9,6 +9,10 @@ const KIND_GLYPH: Record<string, LucideIcon> = {
   driver_document: FileText,
   low_fuel: Fuel,
   briefing: BarChart3,
+  daily_report: BarChart3,
+  resequence_route: Waypoints,
+  rebook_delivery: CalendarClock,
+  escalate_exception: Siren,
 };
 
 /** The agent's glyph on a rounded tile: black on the cards, brand on the detail hero. */

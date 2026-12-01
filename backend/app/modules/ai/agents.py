@@ -16,10 +16,11 @@ import json
 import logging
 import uuid
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -34,7 +35,7 @@ from app.modules.crm.models import Customer
 from app.modules.fleet import service as fleet
 from app.modules.fleet.models import Driver, VehicleStatus
 from app.modules.insights.api import collect_exceptions
-from app.modules.shipments.models import Shipment
+from app.modules.shipments.models import Shipment, ShipmentEvent
 from app.modules.shipments.models import ShipmentStatus as S
 from app.modules.workspace.models import CompanyProfile
 
@@ -66,11 +67,29 @@ AGENTS: dict[str, dict[str, str]] = {
         "description": "Watches service dates, mileage and driver documents; suggests taking a "
         "truck into the shop before service is overdue.",
     },
+    "route": {
+        "label": "Route agent",
+        "role": "Finds faster stop orders for planned routes",
+        "mission": "Keep routes short and inside customer windows.",
+        "description": "Checks today's and tomorrow's route plans that haven't left and proposes "
+        "a faster stop order when it saves real drive time or gets a late stop into its window.",
+    },
+    "exception": {
+        "label": "Exception agent",
+        "role": "Works through failed deliveries and other exceptions",
+        "mission": "Get failed deliveries rebooked and make sure no critical exception sits "
+        "open unnoticed.",
+        "description": "Proposes rebooking a failed delivery for the next operating day, and "
+        "flags critical exceptions that stay open too long.",
+    },
+    # The id stays "briefing" so existing suggestions, settings and links keep working.
     "briefing": {
-        "label": "Ops briefing",
-        "role": "Summarises what needs attention",
-        "mission": "Give the team a short, current picture of what needs attention first.",
-        "description": "Writes a short briefing of what needs attention, from the exceptions list.",
+        "label": "Operations analyst",
+        "role": "Explains how the operation is doing, in plain words",
+        "mission": "Give the team a short, current picture of what needs attention and how "
+        "yesterday went.",
+        "description": "Writes a short briefing from the open exceptions, and once a day an "
+        "on-time report on yesterday's deliveries.",
     },
 }
 
@@ -516,6 +535,14 @@ def driver_document_alerts(d: Driver, today: date, within_days: int | None) -> l
 async def find_briefing(
     session: AsyncSession, t: uuid.UUID, now: datetime, row: AISettings | None = None
 ) -> list[Candidate]:
+    return await _exceptions_briefing(session, t, now, row) + await find_daily_report(
+        session, t, now
+    )
+
+
+async def _exceptions_briefing(
+    session: AsyncSession, t: uuid.UUID, now: datetime, row: AISettings | None = None
+) -> list[Candidate]:
     ex = await collect_exceptions(session, t)
     if not ex.items:
         return []
@@ -568,6 +595,381 @@ async def find_briefing(
     ]
 
 
+async def _profile(session: AsyncSession, t: uuid.UUID) -> CompanyProfile | None:
+    return await session.scalar(select(CompanyProfile).where(CompanyProfile.tenant_id == t))
+
+
+def _zone(profile: CompanyProfile | None) -> ZoneInfo:
+    from app.modules.workspace.notify import company_zone
+
+    return company_zone(profile)
+
+
+def _day(d: date) -> str:
+    return f"{d:%a} {d.day} {d:%b}"  # "Thu 3 Dec"
+
+
+def _hhmm(dt: datetime) -> str:
+    return f"{dt:%H:%M}"
+
+
+def _duration(minutes: float) -> str:
+    m = int(minutes)
+    return f"{m // 60} h {m % 60:02d} min" if m >= 60 else f"{m} min"
+
+
+WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+FALLBACK_OPERATING_DAYS = WEEKDAYS[:5]  # without a company profile: Monday to Friday
+
+
+def operating_days(profile: CompanyProfile | None) -> set[int]:
+    """The company's operating weekdays (0 = Monday)."""
+    days = (profile.operating_days if profile else None) or FALLBACK_OPERATING_DAYS
+    out = {WEEKDAYS.index(d) for d in days if d in WEEKDAYS}
+    return out or set(range(5))
+
+
+def business_day(start: date, ahead: int, days: set[int]) -> date:
+    """The `ahead`-th operating day after `start`."""
+    d, n = start, 0
+    for _ in range(400):
+        d += timedelta(days=1)
+        if d.weekday() in days:
+            n += 1
+            if n >= ahead:
+                return d
+    return start + timedelta(days=ahead)
+
+
+async def find_route(
+    session: AsyncSession, t: uuid.UUID, now: datetime, row: AISettings | None = None
+) -> list[Candidate]:
+    """Today's and tomorrow's route plans that haven't left, where the planner's optimizer finds
+    an order that saves at least the guardrail's minutes or gets a late stop into its window."""
+    from app.modules.routeplans import service as routeplans
+    from app.modules.routeplans.models import PlanStatus, RoutePlan
+
+    local = now.astimezone(_zone(await _profile(session, t)))
+    today = local.date()
+    plans = await session.scalars(
+        select(RoutePlan)
+        .where(
+            RoutePlan.tenant_id == t,
+            RoutePlan.plan_date >= today,
+            RoutePlan.plan_date <= today + timedelta(days=1),
+            RoutePlan.status.in_((PlanStatus.DRAFT, PlanStatus.SCHEDULED)),
+        )
+        .order_by(RoutePlan.plan_date, RoutePlan.depart_time, RoutePlan.code)
+    )
+    min_on, min_saving = policy.guardrail(row, "route", "min_saving_minutes")
+    keep_windows, _ = policy.guardrail(row, "route", "keep_windows")
+    threshold = int(min_saving) if min_on else 1
+    out = []
+    for plan in plans:
+        if plan.plan_date == today and plan.depart_time <= local.time().replace(tzinfo=None):
+            continue  # already left (or leaving now): the driver has the order
+        if len(plan.stops) < 2:
+            continue
+        p = await routeplans.best_order(plan)
+        if not p.changed:
+            continue
+        cur, best = p.current, p.best
+        late_before = {i for i, v in zip(cur.order, cur.visits, strict=True) if not v.in_window}
+        late_after = {i for i, v in zip(best.order, best.visits, strict=True) if not v.in_window}
+        if keep_windows and late_after - late_before:
+            continue  # it would make a stop late that is on time now
+        saved = round((cur.drive_seconds - best.drive_seconds) / 60)
+        fixed = len(late_before - late_after)
+        fewer_late = len(late_after) < len(late_before)
+        if saved < threshold and not fewer_late:
+            continue
+        miles_before = cur.distance_m / routeplans.MILES
+        miles_after = best.distance_m / routeplans.MILES
+        moved = [p.stops[i].name for n, i in enumerate(best.order) if i != n]  # new position
+        more = " and others" if len(moved) > 4 else ""
+        when = "today" if plan.plan_date == today else "tomorrow"
+        depart = routeplans.clock(routeplans.minutes(plan.depart_time))
+        gains = []
+        if saved >= 1:
+            gains.append(f"saves {saved} min")
+        if fewer_late:
+            gains.append(f"{fixed} late stop{'s' if fixed != 1 else ''} back in window")
+        body = (
+            f"{plan.code} {plan.name} ({when}, departs {depart}, {len(p.stops)} stops). "
+            f"A new stop order takes the drive from {round(cur.drive_seconds / 60)} to "
+            f"{round(best.drive_seconds / 60)} min and from {miles_before:.1f} to "
+            f"{miles_after:.1f} mi. Late stops: {len(late_before)} now, {len(late_after)} "
+            "with the new order."
+            + (f" Moves {', '.join(moved[:4])}{more}." if moved else "")
+            + (
+                ""
+                if p.roads
+                else " Drive times are estimates; the road routing engine wasn't available."
+            )
+        )
+        signature = ",".join(p.order) + "|" + ",".join(str(s.id) for s in p.stops) + "|" + depart
+        out.append(
+            Candidate(
+                agent="route",
+                kind="resequence_route",
+                dedupe_key=f"route:{plan.id}:{uuid.uuid5(uuid.NAMESPACE_URL, signature)}",
+                href=f"/routes?plan={plan.id}",
+                ref=plan.code,
+                title=f"Re-order {plan.code} · {' · '.join(gains)}",
+                body=body,
+                impact=f"−{saved} min" if saved >= 1 else gains[-1],
+                action={
+                    "type": "resequence_route",
+                    "plan_id": str(plan.id),
+                    "order": p.order,
+                    "from_order": [str(s.id) for s in p.stops],
+                    "depart": depart,
+                },
+                facts={
+                    "route": f"{plan.code} {plan.name}",
+                    "day": when,
+                    "departs": depart,
+                    "stops": len(p.stops),
+                    "drive_minutes_now": round(cur.drive_seconds / 60),
+                    "drive_minutes_new": round(best.drive_seconds / 60),
+                    "minutes_saved": saved,
+                    "miles_now": round(miles_before, 1),
+                    "miles_new": round(miles_after, 1),
+                    "late_stops_now": len(late_before),
+                    "late_stops_new": len(late_after),
+                    "stops_moved": moved,
+                    "road_times": p.roads,
+                },
+            )
+        )
+    return out
+
+
+async def _failed_at(
+    session: AsyncSession, t: uuid.UUID, ids: list[uuid.UUID]
+) -> dict[uuid.UUID, datetime]:
+    """When each shipment last became a failed delivery, from its timeline."""
+    if not ids:
+        return {}
+    rows = await session.execute(
+        select(ShipmentEvent.shipment_id, func.max(ShipmentEvent.occurred_at))
+        .where(
+            ShipmentEvent.tenant_id == t,
+            ShipmentEvent.shipment_id.in_(ids),
+            ShipmentEvent.status == S.FAILED,
+        )
+        .group_by(ShipmentEvent.shipment_id)
+    )
+    return {sid: at for sid, at in rows if at is not None}
+
+
+async def find_exception(
+    session: AsyncSession, t: uuid.UUID, now: datetime, row: AISettings | None = None
+) -> list[Candidate]:
+    profile = await _profile(session, t)
+    z = _zone(profile)
+    failed = list(
+        await session.scalars(
+            select(Shipment)
+            .where(Shipment.tenant_id == t, Shipment.status == S.FAILED)
+            .order_by(Shipment.updated_at)
+        )
+    )
+    failed_at = await _failed_at(session, t, [s.id for s in failed])
+    customers = await _customer_names(session, t, {s.customer_id for s in failed})
+    days_on, days = policy.guardrail(row, "exception", "rebook_days")
+    ahead = int(days) if days_on else 1
+    new_date = business_day(now.astimezone(z).date(), ahead, operating_days(profile))
+    out = []
+    for s in failed:
+        old_start = s.delivery_window_start.astimezone(z)
+        start = datetime.combine(new_date, old_start.time().replace(tzinfo=None), z)
+        end = start + (s.delivery_window_end - s.delivery_window_start)
+        when = f"{_day(new_date)}, {_hhmm(start)}–{_hhmm(end.astimezone(z))}"
+        since = failed_at.get(s.id) or s.updated_at
+        who = customers.get(s.customer_id, "the customer")
+        assigned = s.driver_id is not None or bool(s.driver_name)
+        minutes_ago = (now - since).total_seconds() / 60
+        ago = f"{_duration(minutes_ago)} ago" if minutes_ago >= 1 else "just now"
+        out.append(
+            Candidate(
+                agent="exception",
+                kind="rebook_delivery",
+                dedupe_key=f"rebook:{s.id}:{since:%Y%m%d%H%M}:{new_date.isoformat()}",
+                href=f"/shipments/{s.id}",
+                ref=s.number,
+                title=f"Rebook {s.number} for {_day(new_date)}",
+                body=(
+                    f"{s.number} for {who} failed at {s.destination_name}, "
+                    f"{s.destination_city}"
+                    + (f" ({s.status_note.lower()})" if s.status_note else "")
+                    + f", {ago}. Rebook it for {when}: "
+                    + ("the next operating day" if ahead == 1 else f"{ahead} operating days ahead")
+                    + ", same time of day as the original window. It goes back to "
+                    + (
+                        "assigned" + (f", with {s.driver_name}." if s.driver_name else ".")
+                        if assigned
+                        else "booked, waiting for a driver."
+                    )
+                ),
+                impact="Redelivery booked",
+                action={
+                    "type": "rebook_delivery",
+                    "shipment_id": str(s.id),
+                    "window_start": start.astimezone(UTC).isoformat(),
+                    "window_end": end.astimezone(UTC).isoformat(),
+                    "when": when,
+                },
+                facts={
+                    "shipment": s.number,
+                    "customer": who,
+                    "destination": f"{s.destination_name}, {s.destination_city}",
+                    "reason": s.status_note,
+                    "failed": ago,
+                    "new_delivery_window": when,
+                    "operating_days_ahead": ahead,
+                    "driver": s.driver_name or None,
+                },
+            )
+        )
+
+    on, minutes = policy.guardrail(row, "exception", "escalate_minutes")
+    limit = int(minutes) if on else 0
+    ex = await collect_exceptions(session, t)
+    for e in ex.items:
+        if e.severity != "critical":
+            continue
+        since = e.occurred_at
+        if e.kind == "failed_delivery":
+            sid = uuid.UUID(e.id.split(":", 1)[1])
+            since = failed_at.get(sid) or since
+        if since is None:
+            continue  # no way to tell how long it has been open
+        age = (now - since).total_seconds() / 60
+        if age < limit:
+            continue
+        out.append(
+            Candidate(
+                agent="exception",
+                kind="escalate_exception",
+                # One post per exception while it stays open; it opening again posts again.
+                dedupe_key=f"escalate:{e.id}:{since:%Y%m%d%H%M}",
+                href=e.href,
+                ref=e.ref,
+                title=f"{e.ref}: {e.title[0].lower() + e.title[1:]}, open {_duration(age)}",
+                body=(
+                    f"{e.title} ({e.detail}) has been open for {_duration(age)}"
+                    + (f", past the {limit} min escalation point" if limit else "")
+                    + f". {e.impact}."
+                    + (f" Driver: {e.owner}." if e.owner else "")
+                ),
+                impact=f"Critical · {_duration(age)}",
+                facts={
+                    "exception": e.title,
+                    "kind": e.kind,
+                    "severity": e.severity,
+                    "ref": e.ref,
+                    "detail": e.detail,
+                    "impact": e.impact,
+                    "open_minutes": int(age),
+                    "escalate_after_minutes": limit,
+                    "owner": e.owner,
+                },
+            )
+        )
+    return out
+
+
+DEFAULT_REPORT_TIME = time(7, 0)  # company time, when the company's opening time isn't known
+
+
+async def find_daily_report(session: AsyncSession, t: uuid.UUID, now: datetime) -> list[Candidate]:
+    """Yesterday's deliveries and on-time rate against the 7 days before, once a day after the
+    company opens. On time means delivered with no delay, as in analytics."""
+    profile = await _profile(session, t)
+    z = _zone(profile)
+    local = now.astimezone(z)
+    opens = DEFAULT_REPORT_TIME
+    if profile is not None and profile.opens_at:
+        opens = policy._hm(profile.opens_at)
+    if local.time().replace(tzinfo=None) < opens:
+        return []
+    today = local.date()
+    yesterday = today - timedelta(days=1)
+    start = datetime.combine(today - timedelta(days=8), time(0), z)
+    end = datetime.combine(today, time(0), z)
+    rows = list(
+        await session.scalars(
+            select(Shipment).where(
+                Shipment.tenant_id == t,
+                Shipment.status == S.DELIVERED,
+                Shipment.delivery_window_start >= start.astimezone(UTC),
+                Shipment.delivery_window_start < end.astimezone(UTC),
+            )
+        )
+    )
+    day_of = {s.id: s.delivery_window_start.astimezone(z).date() for s in rows}
+    yday = [s for s in rows if day_of[s.id] == yesterday]
+    if not yday:
+        return []  # nothing was delivered yesterday: nothing to report
+    week = [s for s in rows if day_of[s.id] < yesterday]
+    on_time = sum(1 for s in yday if s.delay_minutes == 0)
+    rate = round(on_time / len(yday) * 100)
+    week_rate = (
+        round(sum(1 for s in week if s.delay_minutes == 0) / len(week) * 100) if week else None
+    )
+    lanes: dict[str, list[int]] = {}
+    for s in yday:
+        if s.delay_minutes > 0:
+            lanes.setdefault(f"{s.origin_city} → {s.destination_city}", []).append(s.delay_minutes)
+    top = sorted(lanes.items(), key=lambda x: (-len(x[1]), -sum(x[1]), x[0]))[:3]
+    if week_rate is None:
+        change = "There were no deliveries in the 7 days before to compare with."
+    else:
+        diff = rate - week_rate
+        direction = (
+            "the same as"
+            if diff == 0
+            else f"{abs(diff)} point{'s' if abs(diff) != 1 else ''} "
+            + ("above" if diff > 0 else "below")
+        )
+        change = (
+            f"That's {direction} the previous 7 days ({week_rate}% across {len(week)} deliveries)."
+        )
+    late_lines = [
+        f"- {lane}: {len(d)} late, {round(sum(d) / len(d))} min on average" for lane, d in top
+    ]
+    body = (
+        f"Yesterday ({_day(yesterday)}): {len(yday)} deliver{'ies' if len(yday) != 1 else 'y'}, "
+        f"{on_time} on time ({rate}%). {change}\n\n"
+        + ("Lanes that ran late:\n" + "\n".join(late_lines) if top else "No deliveries ran late.")
+    )
+    return [
+        Candidate(
+            agent="briefing",
+            kind="daily_report",
+            dedupe_key=f"daily:{yesterday.isoformat()}",  # at most one a day
+            href="/analytics",
+            ref=_day(yesterday),
+            title=f"Daily on-time report · {_day(yesterday)}: {rate}% on time",
+            body=body,
+            impact=f"{rate}% on time",
+            facts={
+                "day": _day(yesterday),
+                "delivered": len(yday),
+                "on_time": on_time,
+                "on_time_pct": rate,
+                "previous_7_days_on_time_pct": week_rate,
+                "previous_7_days_delivered": len(week),
+                "late_lanes": [
+                    {"lane": lane, "late": len(d), "avg_delay_minutes": round(sum(d) / len(d))}
+                    for lane, d in top
+                ],
+            },
+        )
+    ]
+
+
 # ---------------------------------------------------------------- LLM writing
 
 SYSTEM = (
@@ -601,6 +1003,35 @@ def _prompt(c: Candidate) -> str:
             f"Write the shift briefing from these open exceptions:\n{facts}\n\n3 to 5 "
             "sentences: the overall picture first, then the two or three things to handle "
             'first and why. Reply as {"body": "<the briefing>"}'
+        )
+    if c.kind == "daily_report":
+        return (
+            f"Write yesterday's on-time report for the operations team from these figures:\n"
+            f"{facts}\n\n3 to 5 sentences: deliveries and the on-time rate, the change "
+            "against the previous 7 days, then the lanes that ran late. Use the numbers exactly "
+            'as given. Reply as {"body": "<the report>"}'
+        )
+    if c.kind == "resequence_route":
+        return (
+            f"A planned route can be driven in a better stop order.\nFacts:\n{facts}\n\n"
+            "Tell the dispatcher what the new order changes: drive time and miles saved and "
+            "any late stops it fixes, with the numbers exactly as given. Reply as "
+            f'{{"title": "<= 80 chars, must include {c.ref}, e.g. Re-order {c.ref} · saves '
+            '18 min>", "body": "<1-2 sentences>"}'
+        )
+    if c.kind == "rebook_delivery":
+        return (
+            f"A delivery failed and can be rebooked.\nFacts:\n{facts}\n\nTell the "
+            "dispatcher what happened and the proposed new delivery time, exactly as given. "
+            f'Reply as {{"title": "<= 80 chars, must include {c.ref}", "body": "<1-2 '
+            'sentences>"}'
+        )
+    if c.kind == "escalate_exception":
+        return (
+            "A critical exception has been open longer than the team's escalation limit.\n"
+            f"Facts:\n{facts}\n\nSay what it is, how long it has been open and what is at "
+            "stake, so someone picks it up now. Reply as "
+            '{"title": "<= 80 chars", "body": "<1-2 sentences>"}'
         )
     return (
         f"Rewrite this fleet suggestion so a dispatcher understands it at a glance.\n"
@@ -636,8 +1067,13 @@ def _apply_llm(c: Candidate, data: dict[str, Any]) -> None:
     elif c.kind == "email_customer":
         c.action = {**c.action, "subject": text("subject", 150)}
         c.body = text("body", 4000) or c.body
-    elif c.kind == "briefing":
+    elif c.kind in ("briefing", "daily_report"):
         c.body = text("body", 1500) or c.body
+    elif c.kind in ("resequence_route", "rebook_delivery"):
+        title = text("title", 120) or c.title
+        if c.ref in title:  # otherwise keep the rules title, which names the route or load
+            c.title = title
+        c.body = text("body", 600) or c.body
     else:
         c.title = text("title", 120) or c.title
         c.body = text("body", 600) or c.body
@@ -648,13 +1084,15 @@ def _apply_llm(c: Candidate, data: dict[str, Any]) -> None:
 EXPLAIN = (
     " Always include one short sentence saying which of the given facts led to the suggestion."
 )
+
+
 def signoff(name: str) -> str:
     """Sign as "<sender> dispatch", unless the sender name already says it ("Bayline Dispatch")."""
     name = name.strip()
     return name if name.lower().endswith("dispatch") else f"{name} dispatch"
 
 
-FINDERS = ("dispatch", "customer", "fleet", "briefing")
+FINDERS = ("dispatch", "customer", "fleet", "route", "exception", "briefing")
 
 
 async def _find(
@@ -671,6 +1109,10 @@ async def _find(
         return await find_customer(session, t, now, company, row)
     if agent == "fleet":
         return await find_fleet(session, t, now, row)
+    if agent == "route":
+        return await find_route(session, t, now, row)
+    if agent == "exception":
+        return await find_exception(session, t, now, row)
     return await find_briefing(session, t, now, row)
 
 

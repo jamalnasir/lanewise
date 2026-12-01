@@ -374,6 +374,10 @@ ROUTE_PLANS = [
 
 
 async def seed_route_plans(session: AsyncSession) -> None:
+    from zoneinfo import ZoneInfo
+
+    # Plan dates are the company's days (Oakland time), as the planner and Route agent read them.
+    today = datetime.now(ZoneInfo("America/Los_Angeles")).date()
     customers = {c.name.split()[0]: c.id for c in await session.scalars(select(Customer))}
     drivers = {d.name: d.id for d in await session.scalars(select(Driver))}
     vehicles = {v.code: v.id for v in await session.scalars(select(Vehicle))}
@@ -383,7 +387,7 @@ async def seed_route_plans(session: AsyncSession) -> None:
             tenant_id=DEMO_TENANT_ID,
             code=f"R-{1042 + n}",
             name=name,
-            plan_date=date.today() + timedelta(days=day),
+            plan_date=today + timedelta(days=day),
             depart_time=hhmm(depart),
             depot_name="Oakland DC" if n == 0 else "Stockton DC",
             depot_lat=37.8044 if n == 0 else 37.9577,

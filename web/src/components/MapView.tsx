@@ -18,6 +18,8 @@ export type MapPoint = {
   tone?: "dark" | "brand" | "warn" | "bad";
   /** A key from `layers`: hidden while that layer is switched off. */
   layer?: string;
+  /** Optional label card beside the marker (e.g. the selected load). */
+  callout?: { title: string; note?: string; tone?: "bad" | "warn" | "muted" };
 };
 
 export type MapLine = {
@@ -41,13 +43,30 @@ type StyleKey = keyof typeof STYLES;
 
 const toneColor = { dark: "#0e0e12", brand: "#5b3cf2", warn: "#f59e0b", bad: "#d92d20" };
 
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const calloutTone = { bad: "#d92d20", warn: "#b45309", muted: "#6c6c76" };
+
 function markerEl(p: MapPoint) {
+  const el = markerBody(p);
+  if (!p.callout) return el;
+  const c = p.callout;
+  const wrap = document.createElement("div");
+  wrap.appendChild(el);
+  const card = document.createElement("div");
+  card.style.cssText =
+    "position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap;background:#fff;border-radius:10px;padding:6px 10px;box-shadow:0 4px 12px -2px rgba(10,15,31,.12),0 1px 3px rgba(10,15,31,.06);font:500 12px/16px var(--font-geist-sans),sans-serif;color:#0e0e12;pointer-events:none";
+  card.innerHTML = `<div>${esc(c.title)}</div>${c.note ? `<div style="font-weight:400;color:${calloutTone[c.tone ?? "muted"]}">${esc(c.note)}</div>` : ""}`;
+  wrap.appendChild(card);
+  return wrap;
+}
+
+function markerBody(p: MapPoint) {
   const el = document.createElement("div");
   const color = toneColor[p.tone ?? "dark"];
   if (p.kind === "depot") {
     el.innerHTML = `<div style="width:40px;height:40px;border-radius:12px;background:#0e0e12;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff,0 6px 16px rgba(0,0,0,.25)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg></div>`;
   } else if (p.kind === "vehicle") {
-    el.innerHTML = `<div style="width:26px;height:26px;border-radius:999px;background:#0e0e12;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="2" y="7" width="12" height="10" rx="1"/><path d="M14 10h4l3 3v4h-7"/></svg></div>`;
+    el.innerHTML = `<div style="width:26px;height:26px;border-radius:999px;background:${color};display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="2" y="7" width="12" height="10" rx="1"/><path d="M14 10h4l3 3v4h-7"/></svg></div>`;
   } else if (p.kind === "alert") {
     el.innerHTML = `<div style="width:34px;height:34px;border-radius:999px;background:rgba(245,158,11,.22);display:flex;align-items:center;justify-content:center"><div style="width:20px;height:20px;border-radius:999px;background:#f59e0b;box-shadow:0 0 0 3px #fff"></div></div>`;
   } else if (p.kind === "dot") {
@@ -65,6 +84,8 @@ export function MapView({
   padding = 60,
   controls = true,
   layers = [],
+  controlsRight = 16,
+  controlsVariant = "round",
 }: {
   points?: MapPoint[];
   lines?: MapLine[];
@@ -72,6 +93,10 @@ export function MapView({
   padding?: number | { top: number; bottom: number; left: number; right: number };
   controls?: boolean;
   layers?: MapLayer[];
+  /** Distance of the map controls from the right edge, in px (to clear an overlay panel). */
+  controlsRight?: number;
+  /** "square": compact 34px buttons in white cards, zoom grouped (the Tracking page). */
+  controlsVariant?: "round" | "square";
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
@@ -148,33 +173,65 @@ export function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(points), JSON.stringify(lines), styleKey, [...off].sort().join(",")]);
 
-  const btn = "flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink shadow-card hover:bg-panel";
+  const square = controlsVariant === "square";
+  const btn = square
+    ? "flex h-[34px] w-[34px] items-center justify-center bg-white text-ink hover:bg-panel"
+    : "flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink shadow-card hover:bg-panel";
+  const card = "flex flex-col overflow-hidden rounded-[10px] bg-white shadow-[0_4px_12px_-2px_rgba(10,15,31,0.06),0_1px_3px_rgba(10,15,31,0.04)]";
+  const iconSize = square ? 15 : 17;
+  const zoomIn = (
+    <button className={btn} aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}>
+      <Plus size={square ? 16 : 18} />
+    </button>
+  );
+  const zoomOut = (
+    <button className={btn} aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}>
+      <Minus size={square ? 16 : 18} />
+    </button>
+  );
+  const fitBtn = (
+    <button className={btn} aria-label="Fit to view" title="Fit to view" onClick={() => fitRef.current()}>
+      <Locate size={iconSize} />
+    </button>
+  );
+  const layersBtn = (
+    <button className={clsx(btn, panel && (square ? "bg-panel" : "ring-2 ring-brand"))} aria-label="Map layers" aria-expanded={panel} onClick={() => setPanel((p) => !p)}>
+      <Layers size={iconSize} />
+    </button>
+  );
+  const fullBtn = (
+    <button className={btn} aria-label="Full screen" onClick={() => ref.current?.parentElement?.requestFullscreen()}>
+      <Maximize2 size={square ? 15 : 16} />
+    </button>
+  );
   return (
     <div className={clsx("overflow-hidden", className ?? "relative")}>
       {/* Inline style: maplibre's own CSS sets .maplibregl-map { position: relative }. */}
       <div ref={ref} style={{ position: "absolute", inset: 0 }} />
-      {controls && (
-        <div className="absolute top-4 right-4 flex flex-col gap-2">
-          <button className={btn} aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}>
-            <Plus size={18} />
-          </button>
-          <button className={btn} aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}>
-            <Minus size={18} />
-          </button>
-          <span className="h-1" />
-          <button className={btn} aria-label="Fit to view" title="Fit to view" onClick={() => fitRef.current()}>
-            <Locate size={17} />
-          </button>
-          <button className={clsx(btn, panel && "ring-2 ring-brand")} aria-label="Map layers" aria-expanded={panel} onClick={() => setPanel((p) => !p)}>
-            <Layers size={17} />
-          </button>
-          <button className={btn} aria-label="Full screen" onClick={() => ref.current?.parentElement?.requestFullscreen()}>
-            <Maximize2 size={16} />
-          </button>
-        </div>
-      )}
+      {controls &&
+        (square ? (
+          <div className="absolute top-4 flex flex-col gap-2" style={{ right: controlsRight }}>
+            <div className={card}>
+              {zoomIn}
+              <span className="h-px bg-line" />
+              {zoomOut}
+            </div>
+            <div className={card}>{fitBtn}</div>
+            <div className={card}>{layersBtn}</div>
+            <div className={card}>{fullBtn}</div>
+          </div>
+        ) : (
+          <div className="absolute top-4 flex flex-col gap-2" style={{ right: controlsRight }}>
+            {zoomIn}
+            {zoomOut}
+            <span className="h-1" />
+            {fitBtn}
+            {layersBtn}
+            {fullBtn}
+          </div>
+        ))}
       {controls && panel && (
-        <div className="absolute top-4 right-16 z-10 w-[250px] rounded-2xl bg-white p-4 shadow-pop">
+        <div className="absolute top-4 z-10 w-[250px] rounded-2xl bg-white p-4 shadow-pop" style={{ right: controlsRight + (square ? 42 : 48) }}>
           <p className="text-[14px] font-medium">Map layers</p>
           <p className="eyebrow mt-3">Map style</p>
           <div className="mt-1.5 flex rounded-full bg-panel p-1 text-[12.5px]">

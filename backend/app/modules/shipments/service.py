@@ -1,11 +1,12 @@
 import uuid
+from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import Select, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import utcnow
-from app.core.errors import NotFound
+from app.core.errors import DomainError, NotFound
 from app.core.outbox import record_event
 from app.modules.crm.queries import customer_exists, customer_names
 from app.modules.shipments.models import RiskLevel, Shipment, ShipmentEvent, ShipmentStatus
@@ -241,6 +242,75 @@ async def transition(
         "shipment.status_changed",
         str(shipment.id),
         {"number": shipment.number, "from": previous, "to": target},
+    )
+    await session.commit()
+    await session.refresh(shipment, ["events"])
+    return shipment
+
+
+async def rebook(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    shipment: Shipment,
+    window_start: datetime,
+    window_end: datetime,
+    when: str,
+) -> Shipment:
+    """Books a failed delivery again for a new delivery window. The shipment goes back to
+    assigned when it still has a driver, otherwise to booked; the pickup window moves by the
+    same amount as the delivery window. `when` is the new time as people read it
+    ("Thu 3 Dec, 09:00–11:00"), for the timeline."""
+    if shipment.status != ShipmentStatus.FAILED:
+        raise DomainError(f"{shipment.number} is {shipment.status}, not a failed delivery")
+    if window_end <= window_start:
+        raise DomainError("The new delivery window must end after it starts")
+    if window_start <= utcnow():
+        raise DomainError("The new delivery window has to be in the future")
+    target = (
+        ShipmentStatus.ASSIGNED
+        if shipment.driver_id is not None or shipment.driver_name
+        else ShipmentStatus.BOOKED
+    )
+    assert_transition(ShipmentStatus.FAILED, ShipmentStatus.BOOKED)
+    if target == ShipmentStatus.ASSIGNED:
+        assert_transition(ShipmentStatus.BOOKED, ShipmentStatus.ASSIGNED)
+    previous = {
+        "delivery_window_start": shipment.delivery_window_start.isoformat(),
+        "delivery_window_end": shipment.delivery_window_end.isoformat(),
+    }
+    shift = window_start - shipment.delivery_window_start
+    shipment.pickup_window_start += shift
+    shipment.pickup_window_end += shift
+    shipment.delivery_window_start = window_start
+    shipment.delivery_window_end = window_end
+    shipment.eta = window_end
+    shipment.status = target
+    shipment.delay_minutes = 0
+    shipment.risk_level = RiskLevel.LOW
+    shipment.status_note = ""
+    session.add(
+        ShipmentEvent(
+            tenant_id=tenant_id,
+            shipment_id=shipment.id,
+            status=target,
+            description=f"Rebooked for {when}"[:300],
+            location=shipment.destination_city,
+        )
+    )
+    record_event(
+        session,
+        tenant_id,
+        "shipment.rebooked",
+        str(shipment.id),
+        {
+            "number": shipment.number,
+            "from": ShipmentStatus.FAILED,
+            "to": target,
+            "when": when,
+            "delivery_window_start": window_start.isoformat(),
+            "delivery_window_end": window_end.isoformat(),
+            "previous": previous,
+        },
     )
     await session.commit()
     await session.refresh(shipment, ["events"])

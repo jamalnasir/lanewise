@@ -1,15 +1,19 @@
 import clsx from "clsx";
-import { ArrowRight, Check, MapPin, Package, Plus, Truck } from "lucide-react";
+import { ArrowRight, Check, Plus, Truck, X } from "lucide-react";
 import Link from "next/link";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
+import { AssignDriver, type DriverOption } from "@/components/dispatch/AssignDriver";
+import { AutoAssignButton } from "@/components/dispatch/AutoAssignButton";
 import { DriverTimeline } from "@/components/DriverTimeline";
 import { MapView, type MapLine, type MapPoint } from "@/components/MapView";
 import { SearchBox, Topbar } from "@/components/shell/Topbar";
-import { Avatar, ButtonLink, CompanyMark, Eyebrow, Panel, RiskMeter, StatusPill } from "@/components/ui";
-import { api, type Shipment } from "@/lib/api";
+import { AgentOrb, Avatar, ButtonLink, CompanyMark, RiskMeter, StatusPill } from "@/components/ui";
+import { api, getMe, type Shipment, type Suggestion } from "@/lib/api";
 import { fmtDay, fmtInt, fmtTime, fmtWindow } from "@/lib/format";
+import { DRIVER_STATUS } from "@/lib/fleet";
 import { alongPath, coord } from "@/lib/geo";
+import { canOperate } from "@/lib/roles";
 import { roadPaths } from "@/lib/routing";
 import { getTimeZone } from "@/lib/timezone";
 
@@ -18,56 +22,65 @@ import { AgentPanel } from "./AgentPanel";
 export const metadata = { title: "Dispatch" };
 
 const QUEUES = [
-  { key: "priority", label: "Needs a decision" },
-  { key: "at_risk", label: "At risk" },
-  { key: "all", label: "All" },
+  { key: "priority", label: "Priority", title: "Needs a decision: at risk, unassigned or failed" },
+  { key: "at_risk", label: "At risk", title: "Medium or high risk of missing the window" },
+  { key: "all", label: "All", title: "Every active load" },
 ] as const;
 type QueueKey = (typeof QUEUES)[number]["key"];
 
+const MAP_ROUTES = 8;
+const LATE = "#e5484d";
+const ON_TIME = "#0e0e12";
+
 const dispatchHref = (queue: QueueKey, selected?: string) => `/dispatch?queue=${queue}${selected ? `&selected=${selected}` : ""}`;
 
-async function QueueCard({ s, queue, selected }: { s: Shipment; queue: QueueKey; selected: boolean }) {
+async function QueueCard({ s, queue, selected, aiMatch }: { s: Shipment; queue: QueueKey; selected: boolean; aiMatch: boolean }) {
   const tz = await getTimeZone();
+  const late = s.delay_minutes > 0 || s.risk_level !== "low";
   return (
     <Link
       href={dispatchHref(queue, s.id)}
       scroll={false}
       aria-current={selected ? "true" : undefined}
       className={clsx(
-        "block rounded-2xl bg-white p-4 shadow-card transition hover:-translate-y-px hover:shadow-pop",
-        selected && "ring-2 ring-brand",
+        "flex flex-col gap-3 rounded-[20px] border-[1.5px] p-4 transition",
+        selected ? "border-brand bg-white shadow-[0_10px_24px_-12px_rgba(91,60,242,0.35)]" : "border-transparent bg-panel hover:bg-panel-2",
       )}
     >
-      <div className="flex items-center justify-between">
-        <span className="font-mono text-[13px] font-medium">{s.number}</span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="num text-[12px] font-medium">{s.number}</span>
         <StatusPill {...s} />
       </div>
-      <div className="mt-3 flex items-center gap-2.5">
-        <CompanyMark name={s.customer_name} size={30} />
-        <span className="font-medium">{s.customer_name}</span>
-        <span className="text-[12.5px] text-muted">· {s.pallets} pallets</span>
+      <div className="flex min-w-0 items-center gap-2">
+        <CompanyMark name={s.customer_name} size={28} />
+        <span className="truncate text-[13px] font-semibold">{s.customer_name}</span>
+        <span className="shrink-0 text-[12px] text-muted">· {s.pallets} pallets</span>
       </div>
-      <div className="relative mt-3 space-y-2 rounded-xl bg-panel p-3 pl-8 text-[13px]">
-        <span className="absolute top-[18px] bottom-[18px] left-[15px] w-px bg-line-strong" />
-        <p className="relative flex justify-between">
-          <span className="absolute top-1.5 -left-[21px] h-2.5 w-2.5 rounded-full bg-ink" />
-          {s.origin_city}, {s.origin_region}
-          <span className="num text-muted">{fmtTime(s.pickup_window_start, tz)}</span>
-        </p>
-        <p className="relative flex justify-between">
-          <span className="absolute top-1.5 -left-[21px] h-2.5 w-2.5 rounded-full border-2 border-brand bg-white" />
-          {s.destination_city}, {s.destination_region}
-          <span className={clsx("num", s.delay_minutes > 0 || s.risk_level !== "low" ? "text-warn" : "text-muted")}>{fmtTime(s.eta, tz)}</span>
-        </p>
-      </div>
-      <div className="mt-3 flex items-center justify-between">
+      <ol className={clsx("relative flex flex-col gap-2.5 rounded-[10px] p-3 pl-8 text-[13px] leading-4 font-medium", selected ? "bg-panel" : "bg-white")}>
+        <span aria-hidden className="absolute top-[18px] bottom-[18px] left-[15px] w-px bg-line-strong" />
+        <li className="relative flex justify-between gap-2">
+          <span aria-hidden className="absolute top-1 -left-[20px] h-2 w-2 rounded-full bg-ink" />
+          <span className="truncate">
+            {s.origin_city}, {s.origin_region}
+          </span>
+          <time className="num shrink-0 text-[12px] text-muted">{fmtTime(s.pickup_window_start, tz)}</time>
+        </li>
+        <li className="relative flex justify-between gap-2">
+          <span aria-hidden className="absolute top-1 -left-[20px] h-2 w-2 rounded-full border-[1.5px] border-brand bg-white" />
+          <span className="truncate">
+            {s.destination_city}, {s.destination_region}
+          </span>
+          <time className={clsx("num shrink-0 text-[12px]", late ? "text-warn" : "text-muted")}>{fmtTime(s.eta, tz)}</time>
+        </li>
+      </ol>
+      <div className="flex items-center justify-between gap-2">
         {s.driver_name ? (
-          <span className="flex items-center gap-2 text-[13px] text-ink-2">
-            <Avatar name={s.driver_name} size={26} />
-            {s.driver_name}
+          <span className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-ink-2">
+            <Avatar name={s.driver_name} size={24} />
+            <span className="truncate">{s.driver_name}</span>
           </span>
         ) : (
-          <span className="text-[12.5px] text-muted">Unassigned</span>
+          <span className="text-[12px] font-medium text-brand">Unassigned{aiMatch ? " · AI match ready" : ""}</span>
         )}
         <RiskMeter level={s.risk_level} />
       </div>
@@ -77,7 +90,7 @@ async function QueueCard({ s, queue, selected }: { s: Shipment; queue: QueueKey;
 
 /** Queue routes on the map; the selected shipment's route is drawn on top, in brand colour. */
 async function mapData(items: Shipment[], selected: Shipment | undefined): Promise<{ points: MapPoint[]; lines: MapLine[] }> {
-  const shown = items.slice(0, 8);
+  const shown = items.slice(0, MAP_ROUTES);
   if (selected && !shown.some((s) => s.id === selected.id)) shown.push(selected);
   const roads = await roadPaths(shown.map((s) => [coord(s.origin_city), coord(s.destination_city)]));
   const points: MapPoint[] = [{ lng: -122.2711, lat: 37.8044, kind: "depot" }];
@@ -88,7 +101,7 @@ async function mapData(items: Shipment[], selected: Shipment | undefined): Promi
     const late = s.delay_minutes > 0 || s.status === "failed";
     const isSelected = s.id === selected?.id;
     if (isSelected) selectedLine = { coords: road, color: "#5b3cf2", width: 6 };
-    else lines.push({ coords: road, color: late ? "#f2a19b" : "#a9a9b4", width: 3 });
+    else lines.push({ coords: road, color: late ? LATE : ON_TIME, width: 3 });
     const [lng, lat] = alongPath(road, 0.4 + (i % 3) * 0.15);
     points.push({ lng, lat, kind: isSelected ? "alert" : "vehicle" });
   });
@@ -96,7 +109,8 @@ async function mapData(items: Shipment[], selected: Shipment | undefined): Promi
   return { points, lines };
 }
 
-async function SelectedShipment({ id }: { id: string }) {
+/** The selected load, floating over the bottom-right of the map like the reference's route card. */
+async function SelectedShipment({ id, queue, canAct }: { id: string; queue: QueueKey; canAct: boolean }) {
   const tz = await getTimeZone();
   let s: Shipment;
   try {
@@ -104,98 +118,82 @@ async function SelectedShipment({ id }: { id: string }) {
   } catch {
     return null;
   }
-  const events = [...s.events].reverse().slice(0, 4);
   const delay = s.delay_minutes || 0;
+  let drivers: DriverOption[] = [];
+  if (!s.driver_name && canAct && !["delivered", "cancelled"].includes(s.status)) {
+    const page = await api.drivers().catch(() => null);
+    drivers = (page?.items ?? [])
+      .filter((d) => !d.onboarding && d.status !== "onboarding")
+      .sort((a, b) => Number(b.status === "available") - Number(a.status === "available"))
+      .map((d) => ({ id: d.id, name: d.name, note: [DRIVER_STATUS[d.status]?.label ?? d.status, d.vehicle?.code].filter(Boolean).join(" · ") }));
+  }
   return (
-    <Panel className="p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-mono text-[14px] font-medium">{s.number}</p>
-          <p className="mt-0.5 flex items-center gap-2 truncate text-[13px] text-muted">
-            <CompanyMark name={s.customer_name} size={22} /> {s.customer_name}
-          </p>
-        </div>
+    <section aria-label={`Selected shipment ${s.number}`} className="absolute right-4 bottom-4 z-10 flex w-[300px] flex-col gap-3 rounded-3xl bg-white p-4 shadow-pop">
+      <div className="flex items-center gap-2">
+        <p className="num min-w-0 flex-1 truncate text-[13px] font-semibold">{s.number}</p>
         <StatusPill {...s} />
+        <Link href={dispatchHref(queue, "none")} scroll={false} aria-label="Close" className="-mr-1 flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-panel hover:text-ink">
+          <X size={15} />
+        </Link>
       </div>
+      <p className="-mt-1 flex min-w-0 items-center gap-2 text-[12px] text-muted">
+        <CompanyMark name={s.customer_name} size={20} />
+        <span className="truncate">
+          {s.customer_name} · {s.origin_city} → {s.destination_city}
+        </span>
+      </p>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <div className="rounded-xl bg-white p-3 shadow-card">
-          <Eyebrow>Delivery window</Eyebrow>
-          <p className="num mt-1 text-[14px] font-medium">{fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}</p>
-          <p className="text-[12px] text-muted">{fmtDay(s.delivery_window_start, tz)}</p>
+      <dl className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-panel px-3 py-2.5">
+          <div className="leading-4">
+            <dt className="text-[12px] font-medium">Delivery window</dt>
+            <dd className="text-[12px] text-muted">{fmtDay(s.delivery_window_start, tz)}</dd>
+          </div>
+          <dd className="num text-[15px] font-light tracking-[-0.01em]">{fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}</dd>
         </div>
-        <div className="rounded-xl bg-white p-3 shadow-card">
-          <Eyebrow>ETA</Eyebrow>
-          <p className={clsx("num mt-1 text-[14px] font-medium", delay > 0 && "text-bad")}>{fmtTime(s.eta, tz)}</p>
-          <p className={clsx("text-[12px]", delay > 0 ? "text-bad" : "text-muted")}>{delay > 0 ? `+${delay} min vs plan` : "On plan"}</p>
+        <div className={clsx("flex items-center justify-between gap-3 rounded-xl px-3 py-2.5", delay > 0 ? "bg-bad-bg" : "bg-brand-50")}>
+          <div className="leading-4">
+            <dt className="text-[12px] font-medium">ETA</dt>
+            <dd className={clsx("text-[12px]", delay > 0 ? "text-bad" : "text-muted")}>{delay > 0 ? `+${delay} min vs plan` : s.eta ? "On plan" : "Not tracked yet"}</dd>
+          </div>
+          <dd className={clsx("num text-[24px] leading-7 font-light tracking-[-0.02em]", delay > 0 ? "text-bad" : "text-brand")}>{s.eta ? fmtTime(s.eta, tz) : "—"}</dd>
         </div>
-      </div>
+      </dl>
 
-      <ul className="mt-4 space-y-2.5 text-[13px]">
-        <li className="flex gap-2.5">
-          <MapPin size={16} className="mt-0.5 shrink-0 text-muted" />
-          <span>
-            {s.origin_name} · {s.origin_city}, {s.origin_region}
-            <span className="block text-[12px] text-muted">
-              Pickup {fmtDay(s.pickup_window_start, tz)} · {fmtWindow(s.pickup_window_start, s.pickup_window_end, tz)}
+      {s.driver_name ? (
+        <p className="flex items-center gap-2 text-[12px]">
+          <Truck size={14} className="shrink-0 text-muted" />
+          <span className="min-w-0 truncate">
+            <span className="font-medium">{s.driver_name}</span>
+            {s.vehicle_label && <span className="text-muted"> · {s.vehicle_label}</span>}
+            <span className="text-muted">
+              {" "}
+              · {s.pallets} pallets · {fmtInt(s.weight_lb)} lb
             </span>
           </span>
-        </li>
-        <li className="flex gap-2.5">
-          <MapPin size={16} className="mt-0.5 shrink-0 text-brand" />
-          <span>
-            {s.destination_name} · {s.destination_city}, {s.destination_region}
-            {s.destination_contact && <span className="block text-[12px] text-muted">Contact {s.destination_contact}</span>}
-          </span>
-        </li>
-        <li className="flex gap-2.5">
-          <Truck size={16} className="mt-0.5 shrink-0 text-muted" />
-          <span>
-            {s.driver_name || "No driver assigned"}
-            {s.vehicle_label && <span className="text-muted"> · {s.vehicle_label}</span>}
-            {s.route_label && <span className="block text-[12px] text-muted">{s.route_label}{s.distance_mi ? ` · ${s.distance_mi} mi` : ""}</span>}
-          </span>
-        </li>
-        <li className="flex gap-2.5">
-          <Package size={16} className="mt-0.5 shrink-0 text-muted" />
-          <span>
-            {s.pallets} pallets · {fmtInt(s.weight_lb)} lb{s.commodity ? ` · ${s.commodity}` : ""}
-            {s.tracking_number && (
-              <span className="block font-mono text-[12px] text-muted">
-                {s.carrier.toUpperCase()} {s.tracking_number}
-              </span>
-            )}
-          </span>
-        </li>
-      </ul>
-
-      {s.status_note && <p className="mt-3 rounded-xl bg-warn-bg px-3 py-2 text-[12px] text-warn">{s.status_note}</p>}
-
-      {events.length > 0 && (
-        <>
-          <Eyebrow className="mt-4">Latest updates</Eyebrow>
-          <ol className="mt-2 space-y-1.5">
-            {events.map((e) => (
-              <li key={e.id} className="flex justify-between gap-3 text-[12px]">
-                <span className="truncate">{e.description}</span>
-                <span className="num shrink-0 text-muted">
-                  {fmtDay(e.occurred_at, tz)} {fmtTime(e.occurred_at, tz)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </>
+        </p>
+      ) : canAct && drivers.length > 0 ? (
+        <AssignDriver shipmentId={s.id} drivers={drivers} />
+      ) : (
+        <p className="text-[12px] text-muted">No driver assigned yet.</p>
       )}
+      {s.status_note && <p className="line-clamp-2 rounded-xl bg-warn-bg px-3 py-2 text-[12px] text-warn">{s.status_note}</p>}
 
-      <ButtonLink href={`/shipments/${s.id}`} variant="primary" size="sm" className="mt-4 w-full justify-center">
-        Open shipment <ArrowRight size={15} />
-      </ButtonLink>
-    </Panel>
+      <div className="flex items-center gap-2">
+        <Link href={`/shipments/${s.id}`} className="flex h-[30px] items-center gap-1 rounded-full bg-ink px-3 text-[12px] font-medium text-white hover:bg-ink-2">
+          Open shipment <ArrowRight size={13} />
+        </Link>
+        <Link href={`/tracking?selected=${s.id}`} className="flex h-[30px] items-center rounded-full border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel">
+          Track
+        </Link>
+      </div>
+    </section>
   );
 }
 
 export default async function DispatchPage({ searchParams }: { searchParams: Promise<{ queue?: string; selected?: string }> }) {
   const sp = await searchParams;
+  const tz = await getTimeZone();
   let queue: Shipment[];
   let counts;
   try {
@@ -210,6 +208,14 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
       </>
     );
   }
+  const me = await getMe();
+  const canAct = canOperate(me.role);
+  const [timelineRes, openRes] = await Promise.allSettled([api.dispatchTimeline(tz), api.suggestions({ agent: "dispatch", status: "open", limit: 6 })]);
+  const timeline = timelineRes.status === "fulfilled" ? timelineRes.value : null;
+  const open: Suggestion[] | null = openRes.status === "fulfilled" ? openRes.value.items : null;
+  const assignIds = (open ?? []).filter((s) => s.kind === "assign_driver").map((s) => s.id);
+  const aiRefs = new Set((open ?? []).map((s) => s.ref).filter(Boolean));
+
   // Loads still on the road come first: those are the ones a reroute or reassignment can save.
   const moving = (s: Shipment) => ["picked_up", "in_transit", "out_for_delivery"].includes(s.status);
   const needDecision = queue
@@ -219,10 +225,11 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
   const lists = { priority: needDecision, at_risk: atRisk, all: queue };
   const queueKey: QueueKey = QUEUES.find((q) => q.key === sp.queue)?.key ?? (needDecision.length ? "priority" : "all");
   const shownQueue = lists[queueKey];
-  // The selected shipment (?selected=), else the first in this queue.
-  const selected = shownQueue.find((s) => s.id === sp.selected) ?? queue.find((s) => s.id === sp.selected) ?? shownQueue[0];
+  // The selected shipment (?selected=), else the first in this queue; "none" closes the card.
+  const selected =
+    sp.selected === "none" ? undefined : (shownQueue.find((s) => s.id === sp.selected) ?? queue.find((s) => s.id === sp.selected) ?? shownQueue[0]);
   const map = await mapData(shownQueue, selected);
-  const timeline = await api.dispatchTimeline(await getTimeZone()).catch(() => null);
+  const onMap = Math.min(shownQueue.length, MAP_ROUTES);
 
   return (
     <>
@@ -232,6 +239,19 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
         actions={
           <>
             <SearchBox />
+            <Link
+              href="/agents/dispatch"
+              className="flex h-10 items-center gap-2 rounded-full bg-brand-50 pr-4 pl-2 text-[12px] font-medium hover:bg-brand-100"
+              title="Open the Dispatch agent"
+            >
+              <AgentOrb size={26} />
+              <span className="num">Watching {fmtInt(queue.length)} loads</span>
+              <span aria-hidden className="h-3 w-px bg-brand-200" />
+              <span className="num text-brand-600">
+                {open?.length ?? 0} approval{open?.length === 1 ? "" : "s"}
+              </span>
+            </Link>
+            {canAct && assignIds.length > 0 && <AutoAssignButton ids={assignIds} />}
             <ButtonLink href="/shipments/new" variant="primary">
               <Plus size={18} /> New shipment
             </ButtonLink>
@@ -239,70 +259,112 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
         }
       />
 
-      <div className="grid grid-cols-[360px_1fr_400px] gap-5">
-        <section className="flex max-h-[calc(100dvh-220px)] flex-col">
-          <div>
-            <p className="text-[17px] font-medium">Dispatch queue</p>
-            <p className="text-[12.5px] text-muted">
+      <div className="grid gap-5 xl:h-[calc(100dvh-152px)] xl:min-h-[680px] xl:grid-cols-[320px_minmax(0,1fr)_344px]">
+        {/* Queue */}
+        <section className="flex min-h-0 flex-col gap-3 max-xl:max-h-[720px]">
+          <header className="flex flex-col gap-1">
+            <h2 className="text-[15px] leading-5 font-medium">Dispatch queue</h2>
+            <p className="text-[12px] leading-4 text-muted">
               {queue.length} loads · {needDecision.length} need a decision today
             </p>
-          </div>
-          <nav className="mt-4 flex flex-wrap gap-2 text-[13px]" aria-label="Queue">
-            {QUEUES.map((q) => (
-              <Link
-                key={q.key}
-                href={dispatchHref(q.key)}
-                scroll={false}
-                aria-current={queueKey === q.key ? "page" : undefined}
-                className={clsx("flex items-center gap-2 rounded-full px-4 py-2", queueKey === q.key ? "bg-ink text-white" : "bg-panel hover:bg-panel-2")}
-              >
-                {queueKey === q.key && <Check size={15} />} {q.label}{" "}
-                <span className={clsx("num", queueKey === q.key ? "text-white/60" : "text-muted")}>{lists[q.key].length}</span>
-              </Link>
-            ))}
+          </header>
+          <nav className="flex flex-wrap gap-2" aria-label="Queue">
+            {QUEUES.map((q) => {
+              const on = queueKey === q.key;
+              return (
+                <Link
+                  key={q.key}
+                  href={dispatchHref(q.key)}
+                  scroll={false}
+                  aria-current={on ? "page" : undefined}
+                  title={q.title}
+                  className={clsx(
+                    "flex h-[30px] items-center gap-2 rounded-full px-3 text-[12px] font-medium",
+                    on ? "bg-ink text-white" : "border border-line bg-white hover:bg-panel",
+                  )}
+                >
+                  {on && <Check size={12} />}
+                  {q.label}
+                  <span className={clsx("num rounded-full px-1 leading-4", on ? "bg-[#1e1e22] text-[#a1a1a8]" : "bg-panel-2 text-muted")}>{lists[q.key].length}</span>
+                </Link>
+              );
+            })}
           </nav>
-          <div className="mt-4 -mr-2 space-y-3 overflow-y-auto pr-2 pb-2">
-            {shownQueue.map((s) => (
-              <QueueCard key={s.id} s={s} queue={queueKey} selected={s.id === selected?.id} />
-            ))}
-            {shownQueue.length === 0 && <p className="rounded-2xl bg-panel p-6 text-center text-[13px] text-muted">Nothing here.</p>}
+          <div className="-mx-1 flex min-h-0 flex-col gap-3 overflow-y-auto px-1 pb-6 [scrollbar-width:none]">
+            <ul className="flex flex-col gap-3">
+              {shownQueue.map((s) => (
+                <li key={s.id}>
+                  <QueueCard s={s} queue={queueKey} selected={s.id === selected?.id} aiMatch={!s.driver_name && aiRefs.has(s.number)} />
+                </li>
+              ))}
+            </ul>
+            {shownQueue.length === 0 && <p className="rounded-[20px] bg-panel p-6 text-center text-[13px] text-muted">Nothing here.</p>}
+            <Link href="/shipments" className="flex items-center justify-center gap-1 py-1 text-[12px] font-medium text-brand hover:underline">
+              View all {fmtInt(counts.all)} in Shipments <ArrowRight size={13} />
+            </Link>
           </div>
         </section>
 
-        <section className="flex min-w-0 flex-col gap-5">
-          <Panel className="relative h-[470px] overflow-hidden">
-            <MapView className="absolute inset-0" points={map.points} lines={map.lines} padding={{ top: 80, bottom: 70, left: 60, right: 60 }} />
-            <p className="absolute top-4 left-4 rounded-full bg-white px-3.5 py-2 text-[12.5px] shadow-card">
-              First {Math.min(shownQueue.length, 8)} of this queue · <span className="num">{counts.in_transit}</span> on the road ·{" "}
-              <span className="num">{counts.delayed}</span> delayed
-            </p>
-            <div className="absolute bottom-4 left-4 flex gap-4 rounded-full bg-white px-4 py-2 text-[12px] shadow-card">
+        {/* Map and timeline */}
+        <div className="flex min-h-0 min-w-0 flex-col gap-5">
+          <div className="relative min-h-[420px] flex-1 overflow-hidden rounded-3xl bg-panel">
+            <MapView className="absolute inset-0" points={map.points} lines={map.lines} padding={{ top: 80, bottom: 60, left: 60, right: selected ? 360 : 80 }} />
+            <div className="pointer-events-none absolute top-4 left-4 flex flex-wrap gap-2 pr-20 text-[12px] font-medium">
+              <span className="flex h-[30px] items-center gap-2 rounded-full bg-ink px-3 text-white" title="Routes drawn: the first loads of this queue">
+                <Check size={12} /> Routes
+                <span className="num rounded-full bg-[#1e1e22] px-1 leading-4 text-[#a1a1a8]">{onMap}</span>
+              </span>
+              <span className="flex h-[30px] items-center gap-2 rounded-full bg-white px-3 shadow-card">
+                On the road <span className="num rounded-full bg-panel-2 px-1 leading-4 text-muted">{fmtInt(counts.in_transit)}</span>
+              </span>
+              <span className="flex h-[30px] items-center gap-2 rounded-full bg-white px-3 shadow-card">
+                Delayed <span className="num rounded-full bg-panel-2 px-1 leading-4 text-muted">{fmtInt(counts.delayed)}</span>
+              </span>
+              <span className="flex h-[30px] items-center gap-2 rounded-full bg-white px-3 shadow-card">
+                At risk <span className="num rounded-full bg-panel-2 px-1 leading-4 text-muted">{fmtInt(counts.at_risk)}</span>
+              </span>
+            </div>
+            <div className="absolute bottom-4 left-4 flex h-[30px] items-center gap-4 rounded-full bg-white px-3 text-[12px] shadow-card">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-ink" /> On time
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full" style={{ background: LATE }} /> Delayed
+              </span>
               {selected && (
                 <span className="flex items-center gap-1.5 font-medium text-brand">
                   <span className="h-1 w-4 rounded-full bg-brand" /> {selected.number}
                 </span>
               )}
-              <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded-full bg-[#a9a9b4]" /> On time</span>
-              <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded-full bg-[#f2a19b]" /> Delayed</span>
             </div>
-          </Panel>
-          <Panel className="p-6">
-            <p className="text-[16px] font-medium">Driver timeline</p>
-            <p className="mb-4 text-[12.5px] text-muted">
-              Today&apos;s loads per driver, from pickup to delivery · hover a bar for details
-            </p>
-            {timeline ? <DriverTimeline data={timeline} /> : <p className="text-[13px] text-muted">The timeline couldn&apos;t load. Refresh to try again.</p>}
-          </Panel>
-        </section>
+            {selected && <SelectedShipment key={selected.id} id={selected.id} queue={queueKey} canAct={canAct} />}
+          </div>
 
-        <aside className="flex min-w-0 flex-col gap-5">
-          {selected ? (
-            <SelectedShipment key={selected.id} id={selected.id} />
-          ) : (
-            <Panel className="p-6 text-center text-[13px] text-muted">Pick a load in the queue to see it here.</Panel>
-          )}
-          <AgentPanel />
-        </aside>
+          <section className="flex h-[256px] shrink-0 flex-col gap-3 overflow-hidden rounded-3xl bg-panel py-4">
+            <header className="flex items-start justify-between gap-4 px-5">
+              <div className="min-w-0 leading-tight">
+                <h2 className="text-[15px] leading-5 font-medium">Driver timeline</h2>
+                <p className="truncate text-[12px] leading-4 text-muted">
+                  Today{timeline ? ` · ${String(timeline.start_hour).padStart(2, "0")}:00 to ${String(timeline.end_hour % 24).padStart(2, "0")}:00` : ""} · {timeline ? `${timeline.rows.length} drivers · ` : ""}AI suggestions are dashed
+                </p>
+              </div>
+              <Link href="/drivers?status=available" className="flex shrink-0 items-center gap-1 text-[12px] font-medium text-brand hover:underline">
+                Available drivers <ArrowRight size={13} />
+              </Link>
+            </header>
+            {timeline ? (
+              <div className="min-h-0 flex-1 overflow-auto px-3">
+                <div className="min-w-[640px]">
+                  <DriverTimeline data={timeline} focus="today" legend={false} headerClassName="sticky top-0 z-30 bg-panel" />
+                </div>
+              </div>
+            ) : (
+              <p className="mx-5 rounded-2xl bg-white p-6 text-center text-[13px] text-muted">The timeline couldn&apos;t load. Refresh to try again.</p>
+            )}
+          </section>
+        </div>
+
+        <AgentPanel open={open} canAct={canAct} />
       </div>
     </>
   );

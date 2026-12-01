@@ -69,6 +69,7 @@ export function DriverTimeline({
   showUnassigned = true,
   focus = "all",
   legend = true,
+  headerClassName,
 }: {
   data: DispatchTimeline;
   maxRows?: number;
@@ -76,6 +77,8 @@ export function DriverTimeline({
   /** "today": per driver, only loads not yet delivered plus the latest delivered one; drivers with loads in progress first. */
   focus?: "all" | "today";
   legend?: boolean;
+  /** Extra classes for the hour header, e.g. to make it sticky inside a scrolling box. */
+  headerClassName?: string;
 }) {
   const { start_hour: START, end_hour: END } = data;
   const span = END - START;
@@ -116,13 +119,18 @@ export function DriverTimeline({
 
   return (
     <div>
-      <div className="grid items-end pb-1.5" style={{ gridTemplateColumns: `${COL}px 1fr` }}>
+      <div className={clsx("grid items-end pb-1.5", headerClassName)} style={{ gridTemplateColumns: `${COL}px 1fr` }}>
         <span className="eyebrow pl-2">Driver</span>
         <div className="relative h-6">
           {ticks.map((h, i) => (
             <span
               key={h}
-              className={clsx("num absolute top-1 text-[12px] font-medium text-muted", i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
+              className={clsx(
+                "num absolute top-1 text-[12px] font-medium text-muted",
+                i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2",
+                // Hide an hour label the "now" badge would sit on top of.
+                now !== null && Math.abs(h - now) < span * 0.06 && "invisible",
+              )}
               style={{ left: left(h) }}
             >
               {clock(h)}

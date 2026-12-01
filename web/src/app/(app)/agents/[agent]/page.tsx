@@ -63,7 +63,7 @@ export default async function AgentPage({ params }: { params: Promise<{ agent: s
   ];
   const barTotal = segments.reduce((n, s) => n + s.n, 0);
   const decided = t.approved + t.dismissed;
-  const editorKey = JSON.stringify([d.enabled, d.capabilities.map((c) => [c.kind, c.overridden, c.agent_level]), d.guardrails.map((g) => [g.enabled, g.value])]);
+  const editorKey = JSON.stringify([d.enabled, d.engine_setting, d.capabilities.map((c) => [c.kind, c.overridden, c.agent_level]), d.guardrails.map((g) => [g.enabled, g.value])]);
   const kpis = [
     { label: "Suggestions today", value: t.suggestions, tone: "", note: d.role },
     { label: "Approved", value: t.approved, tone: "text-ok", note: decided ? `${Math.round((t.approved / decided) * 100)}% of decided today` : "None decided yet" },

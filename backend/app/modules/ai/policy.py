@@ -9,8 +9,8 @@ which is in turn capped by what Lanewise allows for it at all:
 - autonomous: the agent approves its own suggestion right away (service.approve, with the
   agent as the actor). Only for reversible, low-risk kinds; see CAPABILITIES[...]["hard_max"].
 
-Guardrails are the thresholds the finders in agents.py use. Each has a switch and a value;
-`help` says what the switch does when off.
+Guardrails are the thresholds the finders in agents.py use. Each has a switch and a value
+("switch" guardrails only have the switch); `help` says what the switch does when off.
 """
 
 import re
@@ -102,15 +102,55 @@ CAPABILITIES: dict[str, dict[str, Any]] = {
         "recommended_max": "autonomous",
         "info_only": True,
     },
+    "daily_report": {
+        "agent": "briefing",
+        "label": "Daily on-time report",
+        "description": "Once a day: yesterday's deliveries, on-time rate against the 7-day "
+        "average, and the lanes that ran late.",
+        "hard_max": "autonomous",  # information only
+        "recommended_max": "autonomous",
+        "info_only": True,
+    },
+    "resequence_route": {
+        "agent": "route",
+        "label": "Re-order route stops",
+        "description": "Applies a faster stop order to a planned route that hasn't left yet.",
+        "hard_max": "autonomous",  # reversible: the plan can be re-edited before it leaves
+        "recommended_max": "approve_first",
+        "info_only": False,
+    },
+    "rebook_delivery": {
+        "agent": "exception",
+        "label": "Rebook failed deliveries",
+        "description": "Moves a failed delivery to the next operating day, same time of day.",
+        "hard_max": "approve_first",  # affects a customer's day; always a person's call
+        "recommended_max": "approve_first",
+        "info_only": False,
+    },
+    "escalate_exception": {
+        "agent": "exception",
+        "label": "Escalate critical exceptions",
+        "description": "Posts a critical exception that has stayed open too long.",
+        "hard_max": "autonomous",  # information only
+        "recommended_max": "autonomous",
+        "info_only": True,
+    },
 }
 
 # Who approves: one approver (and an optional backup) per area.
+# Route re-orders and rebooked deliveries are dispatch's work, so they share its approver.
 AREAS: dict[str, str] = {
-    "dispatch": "Dispatch",
+    "dispatch": "Dispatch, routes and rebookings",
     "customer": "Customer messages",
     "fleet": "Fleet",
 }
-AREA_BY_AGENT = {"dispatch": "dispatch", "customer": "customer", "fleet": "fleet"}
+AREA_BY_AGENT = {
+    "dispatch": "dispatch",
+    "customer": "customer",
+    "fleet": "fleet",
+    "route": "dispatch",
+    "exception": "dispatch",
+}
 
 TIME_RANGE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$")
 
@@ -214,6 +254,58 @@ GUARDRAILS: dict[str, list[dict[str, Any]]] = {
             "max": 60,
         },
     ],
+    "route": [
+        {
+            "key": "min_saving_minutes",
+            "label": "Minimum time saved",
+            "help": "Only propose a new order that saves at least this much drive time (or "
+            "gets a late stop into its window). Off: any saving of a minute or more.",
+            "kind": "number",
+            "unit": "min",
+            "enabled": True,
+            "value": 10,
+            "min": 1,
+            "max": 240,
+        },
+        {
+            "key": "keep_windows",
+            "label": "Never move a stop outside its window",
+            "help": "Skip a new order that would make a stop late that is on time now. Off: "
+            "a faster order may make some stops late.",
+            "kind": "switch",
+            "unit": "",
+            "enabled": True,
+            "value": 1,
+            "min": 0,
+            "max": 1,
+        },
+    ],
+    "exception": [
+        {
+            "key": "escalate_minutes",
+            "label": "Escalate critical exceptions after",
+            "help": "Post a critical exception once it has been open this long. Off: post "
+            "critical exceptions as soon as they appear.",
+            "kind": "number",
+            "unit": "min",
+            "enabled": True,
+            "value": 30,
+            "min": 5,
+            "max": 1440,
+        },
+        {
+            "key": "rebook_days",
+            "label": "Rebook to",
+            "help": "Propose the new delivery this many operating days ahead, same time of "
+            "day. Off: the next operating day.",
+            "kind": "number",
+            "unit": "business days",
+            "enabled": True,
+            "value": 1,
+            "min": 1,
+            "max": 10,
+        },
+    ],
     "briefing": [
         {
             "key": "min_exceptions",
@@ -293,6 +385,8 @@ def validate_guardrail(agent: str, key: str, value: Any) -> Any:
     spec = next((g for g in GUARDRAILS.get(agent, []) if g["key"] == key), None)
     if spec is None:
         raise ValueError(f"Unknown guardrail {key}")
+    if spec["kind"] == "switch":
+        return 1  # only the on/off switch matters
     if spec["kind"] == "time_range":
         text = str(value).replace(" ", "").replace("–", "-")
         if not TIME_RANGE.match(text):
