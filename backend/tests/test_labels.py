@@ -229,3 +229,40 @@ async def test_only_admins_manage_carrier_accounts(client: AsyncClient, anon: As
         headers={"Authorization": f"Bearer {d['access_token']}"},
     )
     assert resp.status_code == 403
+
+
+async def test_connect_fedex_with_separate_track_keys(client: AsyncClient, monkeypatch):
+    from app.core.crypto import unseal_json
+    from app.modules.carrier_gateway.adapters.fedex import FedexAdapter
+    from app.modules.carriers.service import PURPOSE, adapter_for
+
+    async def ok(self):
+        assert self._keys["track"] == ("track-id", "track-secret")
+
+    monkeypatch.setattr(FedexAdapter, "verify", ok)
+    created = await client.post(
+        "/v1/carrier-accounts",
+        json={
+            "carrier": "fedex",
+            "name": "FedEx sandbox",
+            "account_number": "740561073",
+            "environment": "sandbox",
+            "client_id": "fedex-client",
+            "client_secret": "fedex-secret",
+            "track_client_id": "track-id",
+            "track_client_secret": "track-secret",
+            "label_format": "ZPL",
+        },
+    )
+    assert created.status_code == 201, created.text
+    account = created.json()
+    assert account["carrier"] == "fedex" and account["account_number_masked"].endswith("073")
+    assert "track-secret" not in created.text
+
+    tenant_id = (await client.get("/v1/auth/me")).json()["organization"]["id"]
+    async with open_tenant_session(tenant_db_name(__import__("uuid").UUID(tenant_id))) as session:
+        row = await session.scalar(select(CarrierAccount))
+        assert "track-secret" not in row.credentials_enc
+        creds = unseal_json(row.credentials_enc, PURPOSE)
+        assert creds["track_client_id"] == "track-id"
+        assert isinstance(adapter_for(row), FedexAdapter)

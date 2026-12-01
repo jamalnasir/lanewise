@@ -27,6 +27,20 @@ CARRIER_CODE_MAPS: dict[str, dict[str, TrackingStatus]] = {
         "X": TrackingStatus.EXCEPTION,
         "RS": TrackingStatus.RETURNED,
     },
+    # FedEx scanEvents[].eventType. Delays and holds stay "in transit"; only real
+    # delivery problems count as exceptions.
+    "fedex": {
+        **dict.fromkeys(["OC", "OX", "EP", "MD"], TrackingStatus.LABEL_CREATED),
+        **dict.fromkeys(["PU", "PX", "OF", "AP"], TrackingStatus.PICKED_UP),
+        **dict.fromkeys(
+            "IT IX AA AC AF AR AX DP EA EO FD LO PF PL PM SF TR DY DD PY CD HA HL HP".split(),
+            TrackingStatus.IN_TRANSIT,
+        ),
+        **dict.fromkeys(["OD", "AD", "ED"], TrackingStatus.OUT_FOR_DELIVERY),
+        "DL": TrackingStatus.DELIVERED,
+        **dict.fromkeys(["DE", "SE", "CA"], TrackingStatus.EXCEPTION),
+        **dict.fromkeys(["RS", "RT"], TrackingStatus.RETURNED),
+    },
     "_default": {
         "LC": TrackingStatus.LABEL_CREATED,
         "PU": TrackingStatus.PICKED_UP,

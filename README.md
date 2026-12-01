@@ -81,6 +81,9 @@ in production. Void works until the carrier scans the package.
   with a shipper number and an app from [developer.ups.com](https://developer.ups.com) that has the
   Rating, Shipping and Tracking APIs. Choose *Sandbox* for testing. Lanewise checks the credentials
   with UPS before saving and stores them encrypted (`ENCRYPTION_KEY`) in the company's database.
+- **FedEx:** the same, with a FedEx account number and a project from
+  [developer.fedex.com](https://developer.fedex.com) that has the Rates and Transit Times, Ship and
+  Track APIs. If Track is in a separate project, add its keys under *Separate Track API keys*.
 - **Tracking:** the worker checks labelled shipments every `TRACKING_POLL_MINUTES` (default 30);
   **Refresh tracking** on the shipment page checks immediately.
 
@@ -103,7 +106,7 @@ in production. Void works until the carrier scans the package.
 
 Real (backend): sign-up, sign-in, two-step verification (authenticator apps, recovery codes,
 workspace-wide requirement), password reset, invitations, roles, devices and security events;
-shipments, customers, counts, the create-shipment flow, rate shopping, carrier accounts (UPS),
+shipments, customers, counts, the create-shipment flow, rate shopping, carrier accounts (UPS, FedEx),
 label purchase/void/download, carrier tracking and tracking webhooks.
 
 Sample content in `web/src/lib/demo.ts`, each labelled with the backend module that will own it:

@@ -820,7 +820,7 @@ export interface components {
             name: string;
             /**
              * Account Number
-             * @description UPS shipper number
+             * @description UPS shipper number or FedEx account number
              */
             account_number: string;
             /** @default sandbox */
@@ -835,6 +835,16 @@ export interface components {
              * @enum {string}
              */
             label_format: "PDF" | "ZPL";
+            /**
+             * Track Client Id
+             * @default
+             */
+            track_client_id: string;
+            /**
+             * Track Client Secret
+             * @default
+             */
+            track_client_secret: string;
         };
         /**
          * CarrierAccountOut
@@ -877,7 +887,7 @@ export interface components {
          * CarrierCode
          * @enum {string}
          */
-        CarrierCode: "ups";
+        CarrierCode: "ups" | "fedex";
         /**
          * CarrierEnvironment
          * @enum {string}

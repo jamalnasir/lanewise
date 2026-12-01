@@ -95,7 +95,8 @@ export function Sidebar({ user, role, workspace, workspaces }: ProfileMenuProps)
       <Link href="/" aria-label={BRAND.name} title={BRAND.name} className="mb-5 block rounded-[15px]">
         <LanewiseMark size={48} title={BRAND.name} />
       </Link>
-      <div className="flex flex-1 flex-col items-center gap-1 overflow-y-auto">
+      {/* Padding keeps the corner badges inside the scroll area, which clips overflow. */}
+      <div className="-mx-2 flex min-h-0 flex-1 flex-col items-center gap-1 overflow-x-hidden overflow-y-auto px-2 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {groups.map((group, gi) => (
           <div key={gi} className="flex flex-col items-center gap-1.5">
             {gi > 0 && <span className="my-3 h-px w-7 bg-line-strong" />}

@@ -18,11 +18,16 @@ admin_only = require_role(ADMIN_ROLES)
 class CarrierAccountIn(BaseModel):
     carrier: CarrierCode = CarrierCode.UPS
     name: str = Field(min_length=1, max_length=80)
-    account_number: str = Field(min_length=6, max_length=40, description="UPS shipper number")
+    account_number: str = Field(
+        min_length=6, max_length=40, description="UPS shipper number or FedEx account number"
+    )
     environment: CarrierEnvironment = CarrierEnvironment.SANDBOX
     client_id: str = Field(min_length=1, max_length=200)
     client_secret: str = Field(min_length=1, max_length=200)
     label_format: Literal["PDF", "ZPL"] = "PDF"
+    # FedEx only: a separate API key pair for the Track API project, if it has its own.
+    track_client_id: str = Field(default="", max_length=200)
+    track_client_secret: str = Field(default="", max_length=200)
 
 
 class CarrierAccountOut(BaseModel):
@@ -91,6 +96,8 @@ async def connect_account(
         client_id=body.client_id,
         client_secret=body.client_secret,
         label_format=body.label_format,
+        track_client_id=body.track_client_id,
+        track_client_secret=body.track_client_secret,
     )
     return _out(account)
 

@@ -238,6 +238,10 @@ def _service_name(carrier: str, code: str) -> str:
         from app.modules.carrier_gateway.adapters.ups import SERVICES
 
         return SERVICES.get(code, f"UPS service {code}")
+    if carrier == "fedex":
+        from app.modules.carrier_gateway.adapters.fedex import service_name
+
+        return service_name(code)
     return code  # built-in test carriers use the service name as its code
 
 

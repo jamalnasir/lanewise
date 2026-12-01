@@ -5,6 +5,7 @@ import { Ban, Check, Copy, Download, ExternalLink, Printer, RefreshCw, Tag, Tria
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
+import { CarrierMark, carrierTrackingLink } from "@/components/carriers";
 import { toast } from "@/components/shell/Toaster";
 import { Button, Pill } from "@/components/ui";
 import type { Quote, Rates, Shipment } from "@/lib/api";
@@ -16,18 +17,7 @@ const money = (amount: string | number, currency = "USD") =>
   new Intl.NumberFormat("en-US", { style: "currency", currency }).format(Number(amount));
 
 function CarrierBadge({ carrier }: { carrier: string }) {
-  const ups = carrier === "ups";
-  return (
-    <span
-      className={clsx(
-        "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold tracking-tight",
-        ups ? "bg-[#351c15] text-[#ffb500]" : "bg-panel-2 text-ink-2",
-      )}
-      aria-hidden
-    >
-      {ups ? "UPS" : carrier.slice(0, 3).toUpperCase()}
-    </span>
-  );
+  return <CarrierMark carrier={carrier} size={36} />;
 }
 
 function RatesPicker({ shipmentId, canBuy }: { shipmentId: string; canBuy: boolean }) {
@@ -143,6 +133,7 @@ function RatesPicker({ shipmentId, canBuy }: { shipmentId: string; canBuy: boole
 export function LabelPanel({ shipment, canBuy }: { shipment: Shipment; canBuy: boolean }) {
   const [pending, start] = useTransition();
   const active = !!shipment.label_created_at && !shipment.label_voided_at;
+  const trackingLink = shipment.carrier && shipment.tracking_number ? carrierTrackingLink(shipment.carrier, shipment.tracking_number) : null;
   const voidable = active && ["draft", "booked", "assigned"].includes(shipment.status);
   const isZpl = shipment.label_format === "ZPL";
   const href = `/api/labels/${shipment.id}`;
@@ -213,14 +204,14 @@ export function LabelPanel({ shipment, canBuy }: { shipment: Shipment; canBuy: b
             <Button size="sm" disabled={pending} onClick={() => run(() => refreshTrackingAction(shipment.id), "Tracking updated")}>
               <RefreshCw size={14} /> Refresh tracking
             </Button>
-            {shipment.carrier === "ups" && (
+            {trackingLink && (
               <a
                 className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] text-muted hover:text-ink"
-                href={`https://www.ups.com/track?tracknum=${encodeURIComponent(shipment.tracking_number)}`}
+                href={trackingLink.href}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                ups.com <ExternalLink size={13} />
+                {trackingLink.label} <ExternalLink size={13} />
               </a>
             )}
             {voidable && canBuy && (

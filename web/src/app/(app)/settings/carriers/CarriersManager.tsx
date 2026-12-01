@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { CheckCircle2, FlaskConical, Lock, Plug, Plus, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 
+import { CarrierMark } from "@/components/carriers";
 import { inputClass, Notice, PasswordInput } from "@/components/forms";
 import { toast } from "@/components/shell/Toaster";
 import { Button, Pill } from "@/components/ui";
@@ -12,19 +13,44 @@ import { timeAgo } from "@/lib/format";
 
 import { connectCarrierAction, disconnectCarrierAction, testCarrierAction } from "./actions";
 
-function UpsMark({ size = 44 }: { size?: number }) {
-  return (
-    <span
-      className="flex shrink-0 items-center justify-center rounded-2xl bg-[#351c15] font-bold text-[#ffb500]"
-      style={{ width: size, height: size, fontSize: size * 0.3 }}
-      aria-hidden
-    >
-      UPS
-    </span>
-  );
-}
+type CarrierCode = "ups" | "fedex";
 
-function ConnectUpsDialog({ onClose }: { onClose: () => void }) {
+const CARRIERS: Record<
+  CarrierCode,
+  {
+    name: string;
+    portal: string;
+    apis: string;
+    accountLabel: string;
+    accountHint: string;
+    keyLabel: string;
+    secretLabel: string;
+  }
+> = {
+  ups: {
+    name: "UPS",
+    portal: "developer.ups.com",
+    apis: "the Rating, Shipping and Tracking APIs",
+    accountLabel: "UPS shipper number",
+    accountHint: "6 characters, on your UPS invoices",
+    keyLabel: "Client ID",
+    secretLabel: "Client secret",
+  },
+  fedex: {
+    name: "FedEx",
+    portal: "developer.fedex.com",
+    apis: "the Rates and Transit Times, Ship and Track APIs",
+    accountLabel: "FedEx account number",
+    accountHint: "9 digits, on your FedEx invoices",
+    keyLabel: "API key",
+    secretLabel: "Secret key",
+  },
+};
+
+const CODES = Object.keys(CARRIERS) as CarrierCode[];
+
+function ConnectDialog({ carrier, onClose }: { carrier: CarrierCode; onClose: () => void }) {
+  const c = CARRIERS[carrier];
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -41,13 +67,15 @@ function ConnectUpsDialog({ onClose }: { onClose: () => void }) {
     setError(null);
     start(async () => {
       const r = await connectCarrierAction({
-        carrier: "ups",
+        carrier,
         name: get("name"),
         account_number: get("account_number"),
         environment: get("environment") as "sandbox" | "production",
         client_id: get("client_id"),
         client_secret: get("client_secret"),
         label_format: get("label_format") as "PDF" | "ZPL",
+        track_client_id: get("track_client_id"),
+        track_client_secret: get("track_client_secret"),
       });
       if (r.ok) {
         toast(r.message, "Its rates now appear when you buy labels.");
@@ -65,21 +93,29 @@ function ConnectUpsDialog({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-labelledby="ups-title">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-labelledby="connect-title">
       <button className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
-      <form onSubmit={submit} className="relative w-full max-w-[560px] space-y-4 rounded-[28px] bg-white p-7 shadow-pop">
+      <form
+        onSubmit={submit}
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[560px] space-y-4 overflow-y-auto rounded-[28px] bg-white p-7 shadow-pop"
+      >
         <div className="flex items-start gap-4">
-          <UpsMark />
+          <CarrierMark carrier={carrier} />
           <div className="flex-1">
-            <h2 id="ups-title" className="text-[22px] font-medium tracking-[-0.02em]">
-              Connect UPS
+            <h2 id="connect-title" className="text-[22px] font-medium tracking-[-0.02em]">
+              Connect {c.name}
             </h2>
             <p className="text-[14px] text-muted">
-              Use your UPS shipper number and an app from{" "}
-              <a href="https://developer.ups.com" target="_blank" rel="noopener noreferrer" className="font-medium text-brand hover:underline">
-                developer.ups.com
+              Use your {c.name} account number and an app from{" "}
+              <a
+                href={`https://${c.portal}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-brand hover:underline"
+              >
+                {c.portal}
               </a>{" "}
-              (needs the Rating, Shipping and Tracking APIs).
+              (needs {c.apis}).
             </p>
           </div>
           <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-panel" aria-label="Close">
@@ -90,14 +126,21 @@ function ConnectUpsDialog({ onClose }: { onClose: () => void }) {
         {error && <Notice tone="bad">{error}</Notice>}
 
         <div className="grid grid-cols-2 gap-4">
-          {field("Name", <input name="name" required maxLength={80} defaultValue="UPS" className={inputClass} />, "Shown to your team, e.g. UPS – Oakland DC")}
           {field(
-            "UPS shipper number",
-            <input name="account_number" required minLength={6} maxLength={40} className={`${inputClass} font-mono uppercase`} />,
-            "6 characters, on your UPS invoices",
+            "Name",
+            <input name="name" required maxLength={80} defaultValue={c.name} className={inputClass} />,
+            `Shown to your team, e.g. ${c.name} – Oakland DC`,
           )}
-          {field("Client ID", <input name="client_id" required autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} />)}
-          {field("Client secret", <PasswordInput name="client_secret" required autoComplete="off" className="font-mono" />)}
+          {field(
+            c.accountLabel,
+            <input name="account_number" required minLength={6} maxLength={40} className={`${inputClass} font-mono uppercase`} />,
+            c.accountHint,
+          )}
+          {field(
+            c.keyLabel,
+            <input name="client_id" required autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} />,
+          )}
+          {field(c.secretLabel, <PasswordInput name="client_secret" required autoComplete="off" className="font-mono" />)}
           {field(
             "Environment",
             <select name="environment" defaultValue="sandbox" className={inputClass}>
@@ -114,9 +157,26 @@ function ConnectUpsDialog({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
+        {carrier === "fedex" && (
+          <details className="rounded-xl bg-panel px-3.5 py-2.5 text-[13.5px]">
+            <summary className="cursor-pointer font-medium text-ink-2">Separate Track API keys (optional)</summary>
+            <p className="mt-1.5 text-[12.5px] text-muted">
+              FedEx sometimes puts the Track API in its own project with its own keys. Leave these empty if one project
+              has all three APIs.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-4">
+              {field(
+                "Track API key",
+                <input name="track_client_id" autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} />,
+              )}
+              {field("Track secret key", <PasswordInput name="track_client_secret" autoComplete="off" className="font-mono" />)}
+            </div>
+          </details>
+        )}
+
         <p className="flex items-start gap-2 rounded-xl bg-panel px-3.5 py-2.5 text-[13px] text-ink-2">
           <Lock size={15} className="mt-0.5 shrink-0 text-ok" />
-          Lanewise checks these credentials with UPS before saving, stores them encrypted in your company&apos;s
+          Lanewise checks these credentials with {c.name} before saving, stores them encrypted in your company&apos;s
           database, and never shows the secret again.
         </p>
 
@@ -125,7 +185,7 @@ function ConnectUpsDialog({ onClose }: { onClose: () => void }) {
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={pending}>
-            <Plug size={16} /> {pending ? "Checking with UPS…" : "Connect"}
+            <Plug size={16} /> {pending ? `Checking with ${c.name}…` : "Connect"}
           </Button>
         </div>
       </form>
@@ -142,14 +202,15 @@ function AccountRow({ a, canManage }: { a: CarrierAccount; canManage: boolean })
     });
   return (
     <li className={clsx("flex items-center gap-4 rounded-2xl bg-white p-4 shadow-card", pending && "opacity-60")}>
-      <UpsMark size={44} />
+      <CarrierMark carrier={a.carrier} size={44} />
       <div className="min-w-0 flex-1 leading-tight">
         <p className="flex items-center gap-2 text-[15.5px] font-medium">
           {a.name}
           <Pill tone={a.environment === "production" ? "ok" : "warn"}>{a.environment === "production" ? "Production" : "Sandbox"}</Pill>
         </p>
         <p className="mt-1 text-[13px] text-muted">
-          Shipper <span className="font-mono">{a.account_number_masked}</span> · {a.label_format} labels
+          {a.carrier === "ups" ? "Shipper" : "Account"} <span className="font-mono">{a.account_number_masked}</span> ·{" "}
+          {a.label_format} labels
         </p>
         {a.last_error ? (
           <p className="mt-1 flex items-center gap-1.5 text-[13px] text-bad">
@@ -186,7 +247,16 @@ function AccountRow({ a, canManage }: { a: CarrierAccount; canManage: boolean })
 }
 
 export function CarriersManager({ data, canManage }: { data: CarrierAccounts; canManage: boolean }) {
-  const [connecting, setConnecting] = useState(false);
+  const [connecting, setConnecting] = useState<CarrierCode | null>(null);
+  const connectButtons = (className?: string) => (
+    <div className={clsx("flex gap-2", className)}>
+      {CODES.map((code) => (
+        <Button key={code} variant="primary" onClick={() => setConnecting(code)}>
+          <Plus size={17} /> Connect {CARRIERS[code].name}
+        </Button>
+      ))}
+    </div>
+  );
   return (
     <>
       <div className="mb-5 flex items-start justify-between gap-6">
@@ -196,11 +266,7 @@ export function CarriersManager({ data, canManage }: { data: CarrierAccounts; ca
             Your own carrier accounts. Their live rates appear on every shipment, and labels are billed to them.
           </p>
         </div>
-        {canManage && (
-          <Button variant="primary" onClick={() => setConnecting(true)}>
-            <Plus size={17} /> Connect UPS
-          </Button>
-        )}
+        {canManage && data.accounts.length > 0 && connectButtons("shrink-0")}
       </div>
 
       <ul className="space-y-3">
@@ -210,15 +276,17 @@ export function CarriersManager({ data, canManage }: { data: CarrierAccounts; ca
       </ul>
       {data.accounts.length === 0 && (
         <div className="flex flex-col items-center rounded-3xl bg-panel px-8 py-14 text-center">
-          <UpsMark size={52} />
+          <div className="flex gap-3">
+            {CODES.map((code) => (
+              <CarrierMark key={code} carrier={code} size={52} />
+            ))}
+          </div>
           <p className="mt-4 text-[17px] font-medium">No carrier accounts yet</p>
           <p className="mt-1 max-w-md text-[14px] text-muted">
-            Connect UPS to compare its live prices and print real labels. FedEx, DHL and USPS are next.
+            Connect UPS or FedEx to compare live prices and print real labels. DHL and USPS are next.
           </p>
           {canManage ? (
-            <Button variant="primary" className="mt-5" onClick={() => setConnecting(true)}>
-              <Plug size={16} /> Connect UPS
-            </Button>
+            connectButtons("mt-5")
           ) : (
             <p className="mt-4 text-[13px] text-muted">Ask an owner or admin to connect one.</p>
           )}
@@ -236,7 +304,7 @@ export function CarriersManager({ data, canManage }: { data: CarrierAccounts; ca
         </p>
       )}
 
-      {connecting && <ConnectUpsDialog onClose={() => setConnecting(false)} />}
+      {connecting && <ConnectDialog carrier={connecting} onClose={() => setConnecting(null)} />}
     </>
   );
 }

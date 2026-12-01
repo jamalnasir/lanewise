@@ -12,7 +12,6 @@ UPS labels come back as GIF or ZPL (no PDF): GIF is converted to a 4x6 PDF here.
 """
 
 import base64
-import ssl
 import time
 import uuid
 from datetime import UTC, datetime
@@ -30,6 +29,7 @@ from app.modules.carrier_gateway.base import (
     RateRequest,
     TrackingEvent,
 )
+from app.modules.carrier_gateway.http import system_ssl_context
 from app.modules.carrier_gateway.labels import image_to_4x6_pdf
 
 HOSTS = {"sandbox": "https://wwwcie.ups.com", "production": "https://onlinetools.ups.com"}
@@ -51,18 +51,6 @@ SERVICES = {
     "65": "UPS Worldwide Saver",
     "93": "UPS Ground Saver",
 }
-
-# The operating system's trust store (not httpx's bundled one), so corporate networks with
-# TLS-inspecting proxies work. Created once: building an SSL context is relatively slow.
-_ssl_context: ssl.SSLContext | None = None
-
-
-def _system_ssl_context() -> ssl.SSLContext:
-    global _ssl_context
-    if _ssl_context is None:
-        _ssl_context = ssl.create_default_context()
-    return _ssl_context
-
 
 # OAuth tokens per (environment, client id): reused until a minute before they expire.
 _tokens: dict[tuple[str, str], tuple[str, float]] = {}
@@ -147,7 +135,7 @@ class UpsAdapter(CarrierAdapter):
 
     async def _client(self) -> httpx.AsyncClient:
         if self._http is None:
-            self._http = httpx.AsyncClient(timeout=TIMEOUT, verify=_system_ssl_context())
+            self._http = httpx.AsyncClient(timeout=TIMEOUT, verify=system_ssl_context())
         return self._http
 
     @staticmethod

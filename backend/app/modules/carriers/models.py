@@ -17,6 +17,7 @@ from app.core.db import TenantBase, TenantMixin, TimestampMixin, UtcDateTime
 
 class CarrierCode(StrEnum):
     UPS = "ups"
+    FEDEX = "fedex"
 
 
 class CarrierEnvironment(StrEnum):
@@ -30,7 +31,9 @@ class CarrierAccount(TenantMixin, TimestampMixin, TenantBase):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     carrier: Mapped[CarrierCode] = mapped_column(String(20))
     name: Mapped[str] = mapped_column(String(80))  # e.g. "UPS – Oakland DC"
-    account_number: Mapped[str] = mapped_column(String(40))  # UPS shipper number
+    account_number: Mapped[str] = mapped_column(
+        String(40)
+    )  # UPS shipper number / FedEx account number
     environment: Mapped[CarrierEnvironment] = mapped_column(String(20))
     credentials_enc: Mapped[str] = mapped_column(String(2000))
     label_format: Mapped[str] = mapped_column(String(8), default="PDF")  # PDF | ZPL

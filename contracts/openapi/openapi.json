@@ -2279,7 +2279,7 @@
             "maxLength": 40,
             "minLength": 6,
             "title": "Account Number",
-            "description": "UPS shipper number"
+            "description": "UPS shipper number or FedEx account number"
           },
           "environment": {
             "$ref": "#/components/schemas/CarrierEnvironment",
@@ -2305,6 +2305,18 @@
             ],
             "title": "Label Format",
             "default": "PDF"
+          },
+          "track_client_id": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Track Client Id",
+            "default": ""
+          },
+          "track_client_secret": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Track Client Secret",
+            "default": ""
           }
         },
         "type": "object",
@@ -2407,7 +2419,8 @@
       "CarrierCode": {
         "type": "string",
         "enum": [
-          "ups"
+          "ups",
+          "fedex"
         ],
         "title": "CarrierCode"
       },

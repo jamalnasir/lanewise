@@ -11,6 +11,7 @@ from app.core.crypto import seal_json, unseal_json
 from app.core.db import utcnow
 from app.core.errors import DomainError, NotFound
 from app.core.outbox import record_event
+from app.modules.carrier_gateway.adapters.fedex import FedexAdapter
 from app.modules.carrier_gateway.adapters.mock import default_mock_carriers
 from app.modules.carrier_gateway.adapters.ups import UpsAdapter
 from app.modules.carrier_gateway.base import CarrierAdapter, CarrierError
@@ -47,6 +48,15 @@ def adapter_for(account: CarrierAccount) -> CarrierAdapter:
             account_number=account.account_number,
             client_id=creds["client_id"],
             client_secret=creds["client_secret"],
+            environment=account.environment,
+        )
+    if account.carrier == CarrierCode.FEDEX:
+        return FedexAdapter(
+            account_number=account.account_number,
+            client_id=creds["client_id"],
+            client_secret=creds["client_secret"],
+            track_client_id=creds.get("track_client_id", ""),
+            track_client_secret=creds.get("track_client_secret", ""),
             environment=account.environment,
         )
     raise DomainError(f"Unsupported carrier {account.carrier}")
@@ -122,16 +132,22 @@ async def connect_account(
     client_id: str,
     client_secret: str,
     label_format: str,
+    track_client_id: str = "",
+    track_client_secret: str = "",
 ) -> CarrierAccount:
+    creds = {"client_id": client_id.strip(), "client_secret": client_secret.strip()}
+    if track_client_id.strip() and track_client_secret.strip():
+        creds |= {
+            "track_client_id": track_client_id.strip(),
+            "track_client_secret": track_client_secret.strip(),
+        }
     account = CarrierAccount(
         tenant_id=tenant_id,
         carrier=carrier,
         name=name.strip(),
         account_number=account_number.strip(),
         environment=environment,
-        credentials_enc=seal_json(
-            {"client_id": client_id.strip(), "client_secret": client_secret.strip()}, PURPOSE
-        ),
+        credentials_enc=seal_json(creds, PURPOSE),
         label_format=label_format,
     )
     await _verify(account)  # only save credentials that work
