@@ -115,7 +115,12 @@ def _doc_out(d: Document, numbers: dict, drivers: dict, vehicles: dict, today: d
     )
 
 
-async def _labels(session: AsyncSession, tenant_id: uuid.UUID, shipment_id: uuid.UUID | None):
+async def _labels(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    shipment_id: uuid.UUID | None,
+    customer_id: uuid.UUID | None = None,
+):
     stmt = select(Shipment).where(
         Shipment.tenant_id == tenant_id,
         Shipment.label_key != "",
@@ -123,6 +128,8 @@ async def _labels(session: AsyncSession, tenant_id: uuid.UUID, shipment_id: uuid
     )
     if shipment_id:
         stmt = stmt.where(Shipment.id == shipment_id)
+    if customer_id:
+        stmt = stmt.where(Shipment.customer_id == customer_id)
     return list(await session.scalars(stmt.order_by(Shipment.label_created_at.desc()).limit(200)))
 
 
@@ -132,6 +139,7 @@ async def list_documents(
     shipment_id: uuid.UUID | None = None,
     driver_id: uuid.UUID | None = None,
     vehicle_id: uuid.UUID | None = None,
+    customer_id: uuid.UUID | None = None,
     tenant: TenantContext = Depends(get_tenant),
     session: AsyncSession = Depends(get_tenant_session),
 ):
@@ -146,6 +154,11 @@ async def list_documents(
     ):
         if val:
             stmt = stmt.where(col == val)
+    if customer_id:  # documents on this customer's shipments
+        theirs = select(Shipment.id).where(
+            Shipment.tenant_id == t, Shipment.customer_id == customer_id
+        )
+        stmt = stmt.where(Document.shipment_id.in_(theirs))
     docs = list(await session.scalars(stmt.order_by(Document.created_at.desc()).limit(500)))
     ship_ids = {d.shipment_id for d in docs if d.shipment_id}
     numbers = (
@@ -161,7 +174,7 @@ async def list_documents(
 
     items = [_doc_out(d, numbers, drivers, vehicles, today) for d in docs]
     if not driver_id and not vehicle_id:
-        for s in await _labels(session, t, shipment_id):
+        for s in await _labels(session, t, shipment_id, customer_id):
             common = dict(
                 shipment_id=s.id,
                 shipment_number=s.number,

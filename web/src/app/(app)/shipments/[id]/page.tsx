@@ -203,7 +203,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
                   shipmentId={s.id}
                   driverId={s.driver_id ?? null}
                   vehicleId={s.vehicle_id ?? null}
-                  drivers={drivers.items.map((d) => ({ id: d.id, name: d.name, status: d.status, vehicle_id: d.vehicle?.id ?? null }))}
+                  drivers={drivers.items.filter((d) => !d.onboarding).map((d) => ({ id: d.id, name: d.name, status: d.status, vehicle_id: d.vehicle?.id ?? null }))}
                   vehicles={vehicles.items.map((v) => ({ id: v.id, label: v.kind ? `${v.code} · ${v.kind}` : v.code, available: v.status === "in_service" }))}
                 />
               </div>

@@ -19,6 +19,7 @@ from app.modules.ai.providers import LLMConfig, LLMError
 from app.modules.crm.models import Contact
 from app.modules.fleet import service as fleet
 from app.modules.fleet.models import VehicleStatus
+from app.modules.inbox import service as inbox
 from app.modules.shipments import service as shipments
 from app.modules.workspace.service import customer_identity
 
@@ -173,6 +174,20 @@ async def approve(
                 )
                 s.body = text
                 s.action = {**action, "subject": subj, "to": contact.email}
+                await inbox.log_outbound_email(  # shows in the customer's inbox thread
+                    session,
+                    t,
+                    customer_id=contact.customer_id,
+                    contact_id=contact.id,
+                    shipment_id=inbox.shipment_id_from_href(s.href),
+                    to=contact.email,
+                    name=contact.name,
+                    subject=subj,
+                    body=text,
+                    author=agents.AGENTS["customer"]["label"],
+                    author_kind="agent",
+                    approved_by=by,
+                )
                 record_event(
                     session,
                     t,

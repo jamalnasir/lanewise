@@ -45,6 +45,10 @@ function Metric({ label, cur, opt, better, unit }: { label: string; cur: string;
 }
 
 type KeyedStop = RouteStopIn & { key: string };
+// The row being dragged: where it started and where it would land, how far the pointer has
+// moved, and each row's position measured when the drag began.
+type Drag = { key: string; from: number; to: number; startY: number; startScroll: number; dy: number; tops: number[]; heights: number[] };
+const ROW_GAP = 8; // space-y-2 between rows
 
 function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) {
   const [stops, setStops] = useState<KeyedStop[]>(
@@ -52,10 +56,13 @@ function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) 
   );
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  // Drag and drop with pointer events (mouse, touch and pen): grab a row by its handle and
-  // the rows reorder live as it passes another row's middle.
-  const [dragKey, setDragKey] = useState<string | null>(null);
+  // Drag and drop with pointer events (mouse, touch and pen): the grabbed row follows the
+  // pointer and the other rows slide aside to show where it will land. The order is only
+  // changed when the row is dropped.
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const dragKey = drag?.key ?? null;
   const rows = useRef(new Map<string, HTMLLIElement>());
+  const list = useRef<HTMLOListElement>(null);
   const newKeys = useRef(0);
   const cities = Object.keys(CITY_COORDS).sort();
   const moveTo = (from: number, to: number) =>
@@ -74,33 +81,54 @@ function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) 
     } catch {
       // the pointer is already gone; moves over the handle still work
     }
-    setDragKey(key);
+    // Measure every row once; while dragging, transforms move rows but not their layout.
+    const tops: number[] = [];
+    const heights: number[] = [];
+    stops.forEach((s) => {
+      const el = rows.current.get(s.key);
+      tops.push(el?.offsetTop ?? 0);
+      heights.push(el?.offsetHeight ?? 0);
+    });
+    const from = stops.findIndex((s) => s.key === key);
+    setDrag({ key, from, to: from, startY: e.clientY, startScroll: list.current?.scrollTop ?? 0, dy: 0, tops, heights });
   };
   const dragMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    if (dragKey === null) return;
-    setStops((p) => {
-      const from = p.findIndex((s) => s.key === dragKey);
-      let to = from;
-      p.forEach((s, j) => {
-        const r = rows.current.get(s.key)?.getBoundingClientRect();
-        if (!r) return;
-        const middle = r.top + r.height / 2;
-        if (j > from && e.clientY > middle) to = j;
-        if (j < from && e.clientY < middle && to === from) to = j;
-      });
-      if (to === from) return p;
-      const n = [...p];
-      const [x] = n.splice(from, 1);
-      n.splice(to, 0, x!);
-      return n;
-    });
-    // Keep the dragged row visible while scrolling the list.
-    const list = rows.current.get(dragKey)?.parentElement;
-    if (list) {
-      const r = list.getBoundingClientRect();
-      if (e.clientY < r.top + 30) list.scrollTop -= 12;
-      else if (e.clientY > r.bottom - 30) list.scrollTop += 12;
+    if (!drag) return;
+    const el = list.current;
+    // Scroll the list when the pointer nears its top or bottom edge.
+    if (el) {
+      const r = el.getBoundingClientRect();
+      if (e.clientY < r.top + 30) el.scrollTop -= 12;
+      else if (e.clientY > r.bottom - 30) el.scrollTop += 12;
     }
+    const dy = e.clientY - drag.startY + ((el?.scrollTop ?? 0) - drag.startScroll);
+    const { from, tops, heights } = drag;
+    const centre = tops[from]! + heights[from]! / 2 + dy;
+    let to = from;
+    for (let j = from + 1; j < tops.length; j++) if (centre > tops[j]! + heights[j]! / 2) to = j;
+    for (let j = from - 1; j >= 0; j--) if (centre < tops[j]! + heights[j]! / 2) to = j;
+    setDrag({ ...drag, dy, to });
+  };
+  const endDrag = () => {
+    if (drag) moveTo(drag.from, drag.to);
+    setDrag(null);
+  };
+  // How far each row is drawn from its place: the grabbed row follows the pointer, the rows
+  // it has passed shift by one slot to open a gap.
+  const offset = (j: number) => {
+    if (!drag) return 0;
+    if (j === drag.from) return drag.dy;
+    const slot = drag.heights[drag.from]! + ROW_GAP;
+    if (drag.from < drag.to && j > drag.from && j <= drag.to) return -slot;
+    if (drag.to < drag.from && j >= drag.to && j < drag.from) return slot;
+    return 0;
+  };
+  // The number a row would have if dropped now.
+  const position = (j: number) => {
+    if (!drag) return j;
+    if (j === drag.from) return drag.to;
+    const o = offset(j);
+    return o < 0 ? j - 1 : o > 0 ? j + 1 : j;
   };
   const set = (i: number, patch: Partial<RouteStopIn>) => setStops((p) => p.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const add = (e: FormEvent<HTMLFormElement>) => {
@@ -133,7 +161,7 @@ function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) 
     <Dialog title={`Edit stops · ${plan.code}`} onClose={onClose} wide>
       {error && <Notice tone="bad">{error}</Notice>}
       <p className="mb-2 text-[13px] text-muted">Drag a stop by its handle to change the order, or focus the handle and use the arrow keys.</p>
-      <ol className={clsx("max-h-[380px] space-y-2 overflow-y-auto", dragKey && "select-none")} aria-label="Stops in order">
+      <ol ref={list} className={clsx("relative max-h-[380px] space-y-2 overflow-y-auto", dragKey && "select-none")} aria-label="Stops in order">
         {stops.map((s, i) => (
           <li
             key={s.key}
@@ -141,8 +169,11 @@ function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) 
               if (el) rows.current.set(s.key, el);
               else rows.current.delete(s.key);
             }}
+            style={drag ? { transform: `translateY(${offset(i)}px)` } : undefined}
             className={clsx(
-              "flex items-center gap-2 rounded-xl bg-panel px-2 py-2 text-[14px] transition-shadow",
+              "flex items-center gap-2 rounded-xl bg-panel px-2 py-2 text-[14px]",
+              // Only the rows making room animate; the grabbed row tracks the pointer exactly.
+              drag && dragKey !== s.key && "transition-transform duration-150 ease-out",
               dragKey === s.key && "relative z-10 bg-white shadow-pop ring-2 ring-brand",
             )}
           >
@@ -150,8 +181,8 @@ function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) 
               type="button"
               onPointerDown={(e) => startDrag(e, s.key)}
               onPointerMove={dragMove}
-              onPointerUp={() => setDragKey(null)}
-              onPointerCancel={() => setDragKey(null)}
+              onPointerUp={endDrag}
+              onPointerCancel={() => setDrag(null)}
               onKeyDown={(e) => {
                 if (e.key === "ArrowUp" || e.key === "ArrowDown") {
                   e.preventDefault();
@@ -164,7 +195,7 @@ function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) 
             >
               <GripVertical size={16} />
             </button>
-            <span className="num w-6 text-center font-semibold">{i + 1}</span>
+            <span className="num w-6 text-center font-semibold">{position(i) + 1}</span>
             <span className="min-w-0 flex-1 truncate">{s.name}</span>
             <input type="time" aria-label="Window opens" value={s.window_start} onChange={(e) => set(i, { window_start: e.target.value })} className="h-9 rounded-lg border border-line bg-white px-2" />
             <span className="text-muted">–</span>

@@ -35,7 +35,7 @@ export function Topbar({
         </Link>
       )}
       {leading}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[220px] flex-1">
         {breadcrumb && <p className="eyebrow mb-2 truncate">{breadcrumb}</p>}
         <div className="flex items-center gap-4">
           <h1 className="display truncate">{title}</h1>
@@ -43,7 +43,8 @@ export function Topbar({
         </div>
         {subtitle && <p className="mt-2 text-[15px] text-muted">{subtitle}</p>}
       </div>
-      <div className="flex shrink-0 items-center gap-3">
+      {/* Many actions wrap onto a second line rather than squeezing the title away. */}
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
         {actions}
         <span className="mx-1 h-8 w-px bg-line" />
         <NotificationsButton />

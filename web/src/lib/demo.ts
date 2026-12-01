@@ -1,6 +1,6 @@
 /**
  * Demo content for features whose backend modules are not built yet
- * (agents, messaging, route planning, fleet telemetry). Each block names the module
+ * (agents, route planning, fleet telemetry). Each block names the module
  * that will own it. Shipments and customers come from the real API.
  */
 
@@ -61,35 +61,6 @@ export const driverTimeline = [
   { driver: "Marcus Reid", sub: "In transit", blocks: [{ from: 7.5, to: 9.7, label: "48117", tone: "muted" }, { from: 9.8, to: 15.8, label: "48291", tone: "brand" }], late: "+47m", next: { from: 16.2, to: 17.6, label: "48340" } },
   { driver: "Elena Vasquez", sub: "Delayed", blocks: [{ from: 7.2, to: 9.4, label: "49102", tone: "muted" }, { from: 10.1, to: 12.9, label: "49281", tone: "bad" }], suggestion: { from: 13.4, to: 15.2, label: "Reassign" } },
   { driver: "Luis Herrera", sub: "Available", available: true, blocks: [{ from: 8.0, to: 10.4, label: "48874", tone: "muted" }], suggestion: { from: 13.4, to: 15.2, label: "49281" } },
-] as const;
-
-// Owner: messaging module
-export type Thread = {
-  id: string;
-  name: string;
-  company: string;
-  ref: string;
-  preview: string;
-  at: string;
-  aiDraft?: boolean;
-  channel: "Email" | "SMS" | "Portal" | "Call";
-};
-
-export const threads: Thread[] = [
-  { id: "t1", name: "Tom Becker", company: "Cedar Home Goods", ref: "Failed delivery", preview: "AI draft waiting for approval: Hi Tom, our driver reached your Davis store…", at: "11:52 AM", aiDraft: true, channel: "Email" },
-  { id: "t2", name: "Laura Bennett", company: "Harborline Retail", ref: "Sacramento load", preview: "Thanks. If it lands after 3:30 we would need to move it to tomorrow at 8 AM.", at: "11:41 AM", channel: "Email" },
-  { id: "t3", name: "Kevin Walsh", company: "Northgate Supply", ref: "Booking", preview: "Can we add 6 pallets to Thursday's Stockton run?", at: "9:58 AM", channel: "Email" },
-  { id: "t4", name: "Grace Okafor", company: "Bluewater Distribution", ref: "Reschedule", preview: "Please move our Benicia drop to tomorrow morning if possible.", at: "9:44 AM", channel: "Portal" },
-  { id: "t5", name: "Priya Desai", company: "Vantage Commerce", ref: "POD", preview: "POD received, thank you for the quick turnaround!", at: "Yesterday", channel: "Email" },
-  { id: "t6", name: "Chris Morgan", company: "Summit Fresh Foods", ref: "Cold chain", preview: "Could you share live reefer temps for our Walnut Creek loads?", at: "Yesterday", channel: "Call" },
-  { id: "t7", name: "Elena Ruiz", company: "Meridian Health Supply", ref: "Invoice", preview: "Confirming the revised rate card for Q1.", at: "Nov 28", channel: "Email" },
-];
-
-export const conversation = [
-  { from: "them", text: "Can you confirm the new arrival time for the Sacramento store? Our receiving team leaves the dock at 3:30.", at: "11:30 AM" },
-  { from: "us", text: "Hi Laura, the load is tracking 3:49 PM because of I-80 congestion near Vallejo. We are checking a reroute and will confirm within 15 minutes.", at: "11:33 AM", meta: "Customer Agent · approved by Nadia" },
-  { from: "event", text: "Route Agent proposed I-680 detour · new ETA 3:18 PM" },
-  { from: "them", text: "Thanks. If it lands after 3:30 we would need to move it to tomorrow at 8 AM.", at: "11:41 AM" },
 ] as const;
 
 // Owner: route planning module

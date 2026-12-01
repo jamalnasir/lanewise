@@ -1,16 +1,16 @@
 import clsx from "clsx";
-import { AlertTriangle, Mail, Phone } from "lucide-react";
+import { AlertTriangle, MessageSquareText, Pencil, Phone } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { DocumentsTable, UploadButton } from "@/components/fleet/Documents";
-import { DriverFormButton } from "@/components/fleet/DriverForm";
+import { DriverChecks } from "@/components/fleet/DriverChecks";
 import { AssignLoadButton, DutyStatusSelect, RemoveButton } from "@/components/fleet/FleetControls";
 import { Topbar } from "@/components/shell/Topbar";
 import { Avatar, ButtonLink, Eyebrow, Panel, Pill, StatusPill } from "@/components/ui";
-import { api, ApiError, getMe, type DocumentsPage, type DriverDetail, type Me, type ShipmentPage, type VehiclePage } from "@/lib/api";
-import { DRIVER_STATUS, pct } from "@/lib/fleet";
+import { api, ApiError, getMe, type DocumentsPage, type DriverDetail, type Me, type ShipmentPage } from "@/lib/api";
+import { DRIVER_STATUS, DRIVER_TYPES, ENDORSEMENTS, HOS_RULES, pct, PREFERRED_CONTACT } from "@/lib/fleet";
 import { fmtDateWith, fmtDay, fmtTime, fmtWindow } from "@/lib/format";
 import { canOperate } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
@@ -40,14 +40,12 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
   const tz = await getTimeZone();
   let d: DriverDetail;
   let me: Me;
-  let vehicles: VehiclePage;
   let docs: DocumentsPage;
   let open: ShipmentPage;
   try {
-    [d, me, vehicles, docs, open] = await Promise.all([
+    [d, me, docs, open] = await Promise.all([
       api.driver(id),
       getMe(),
-      api.vehicles(),
       api.documents({ driver_id: id }),
       api.shipments({ view: "active", limit: 200 }),
     ]);
@@ -77,18 +75,16 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
         titleAddon={<Pill tone={st.tone}>{st.label}</Pill>}
         actions={
           <>
-            {d.email && (
-              <ButtonLink href={`mailto:${d.email}`}>
-                <Mail size={16} /> Message
-              </ButtonLink>
-            )}
+            <ButtonLink href={`/inbox?compose=1&driver_id=${d.id}`}>
+              <MessageSquareText size={16} /> Message
+            </ButtonLink>
             {d.phone && (
               <ButtonLink href={`tel:${d.phone.replace(/[^\d+]/g, "")}`}>
                 <Phone size={16} /> Call
               </ButtonLink>
             )}
             {manage && <DutyStatusSelect driverId={d.id} value={d.duty_status} />}
-            {manage && <AssignLoadButton driverId={d.id} driverName={d.name} open={unassigned} />}
+            {manage && !d.onboarding && <AssignLoadButton driverId={d.id} driverName={d.name} open={unassigned} />}
           </>
         }
       />
@@ -192,17 +188,34 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
               <p className="mt-2 text-[14px] text-muted">No usual vehicle.</p>
             )}
           </Panel>
+          <DriverChecks driverId={d.id} onboarding={d.onboarding} checks={d.checks} canEdit={manage} />
           <Panel className="p-5">
             <div className="flex items-center justify-between">
               <Eyebrow>Profile</Eyebrow>
-              {manage && <DriverFormButton driver={d} vehicles={vehicles.items.map((v) => ({ id: v.id, code: v.code, kind: v.kind }))} />}
+              {manage && (
+                <ButtonLink href={`/drivers/${d.id}/edit`} size="sm">
+                  <Pencil size={14} /> Edit
+                </ButtonLink>
+              )}
             </div>
             <dl className="mt-3 space-y-2.5 text-[14px]">
               {[
                 ["Phone", d.phone],
                 ["Email", d.email],
-                ["Home base", d.home_base],
+                ["Prefers", PREFERRED_CONTACT[d.preferred_contact] ?? ""],
+                ["Languages", d.languages],
+                ["Born", day(d.date_of_birth)],
+                ["Home terminal", d.home_base],
+                ["Driver type", DRIVER_TYPES[d.driver_type] ?? ""],
+                ["Team", d.team === "team" ? "Team driving" : "Solo"],
+                ["Pay rate", d.pay_rate],
+                ["Hours of service", HOS_RULES[d.hos_rule] ?? ""],
+                ["Fuel card", d.fuel_card],
                 ["Licence", d.license_class ? `${d.license_class} · ${day(d.license_expires_on)}` : ""],
+                ["CDL number", [d.cdl_number, d.cdl_state].filter(Boolean).join(" · ")],
+                ["Endorsements", (d.endorsements ?? []).map((e) => ENDORSEMENTS[e] ?? e).join(", ")],
+                ["Restrictions", d.restrictions],
+                ["Years driving", d.years_driving !== null && d.years_driving !== undefined ? String(d.years_driving) : ""],
                 ["Medical card", day(d.medical_expires_on)],
                 ["Hired", day(d.hired_on)],
               ].map(([k, v]) => (

@@ -112,17 +112,21 @@ export function NewShipmentForm({
   customers,
   drivers,
   vehicles,
+  initialCustomerId,
 }: {
   customers: CustomerOption[];
   drivers: DriverOption[];
   vehicles: VehicleOption[];
+  initialCustomerId?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [idemKey] = useState(() => crypto.randomUUID());
 
-  const [customerId, setCustomerId] = useState(customers[0]?.id ?? "");
+  const [customerId, setCustomerId] = useState(
+    customers.find((c) => c.id === initialCustomerId)?.id ?? customers[0]?.id ?? "",
+  );
   const customer = customers.find((c) => c.id === customerId);
   const [contact, setContact] = useState(customer?.contacts[0] ?? "");
   const [po, setPo] = useState("");

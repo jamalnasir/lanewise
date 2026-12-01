@@ -1926,6 +1926,7 @@
                 {
                   "enum": [
                     "driving",
+                    "onboarding",
                     "assigned",
                     "available",
                     "on_break",
@@ -1987,6 +1988,147 @@
         },
         "responses": {
           "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/drivers/export.csv": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Export Drivers",
+        "description": "The roster as CSV (same filters as the list).",
+        "operationId": "export_drivers_v1_drivers_export_csv_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "driving",
+                    "onboarding",
+                    "assigned",
+                    "available",
+                    "on_break",
+                    "off_duty"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/drivers/{driver_id}/checks/{key}": {
+      "put": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Set Driver Check",
+        "description": "Mark an onboarding check done, pending or needing attention. The driver joins the\nroster once every check they need is done.",
+        "operationId": "set_driver_check_v1_drivers__driver_id__checks__key__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "driver_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Driver Id"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -2158,6 +2300,7 @@
           "fleet"
         ],
         "summary": "List Vehicles",
+        "description": "Vehicles sorted by attention (alerts, then in the shop, then by code). Counts and KPIs\ncover the whole fleet (or the search), before the status/service/fuel/type filters.",
         "operationId": "list_vehicles_v1_vehicles_get",
         "security": [
           {
@@ -2180,6 +2323,63 @@
                 }
               ],
               "title": "Q"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VehicleStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "service_due",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Service due within 7 days",
+              "default": false,
+              "title": "Service Due"
+            },
+            "description": "Service due within 7 days"
+          },
+          {
+            "name": "low_fuel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Fuel under 25%",
+              "default": false,
+              "title": "Low Fuel"
+            },
+            "description": "Fuel under 25%"
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
             }
           }
         ],
@@ -2392,6 +2592,649 @@
             }
           }
         }
+      }
+    },
+    "/v1/vehicles/{vehicle_id}/driver": {
+      "put": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Reassign Vehicle Driver",
+        "description": "Set which driver regularly uses this vehicle (any other driver who had it loses it).",
+        "operationId": "reassign_vehicle_driver_v1_vehicles__vehicle_id__driver_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleDriverIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDriverOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/vehicles/{vehicle_id}/service": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "List Service",
+        "operationId": "list_service_v1_vehicles__vehicle_id__service_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceOut"
+                  },
+                  "title": "Response List Service V1 Vehicles  Vehicle Id  Service Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Schedule Service",
+        "description": "Book a service visit. Optionally email the vehicle's regular driver and put the vehicle\nin the shop now (it goes back in service when the visit is completed or cancelled).",
+        "operationId": "schedule_service_v1_vehicles__vehicle_id__service_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/vehicles/{vehicle_id}/service/{record_id}": {
+      "patch": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Update Service",
+        "operationId": "update_service_v1_vehicles__vehicle_id__service__record_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServicePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Delete Service",
+        "operationId": "delete_service_v1_vehicles__vehicle_id__service__record_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/vehicles/{vehicle_id}/service/{record_id}/complete": {
+      "post": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Complete Service",
+        "operationId": "complete_service_v1_vehicles__vehicle_id__service__record_id__complete_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceCompleteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/vehicles/{vehicle_id}/service/{record_id}/cancel": {
+      "post": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Cancel Service",
+        "operationId": "cancel_service_v1_vehicles__vehicle_id__service__record_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/vehicles/{vehicle_id}/fuel": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "List Fuel",
+        "operationId": "list_fuel_v1_vehicles__vehicle_id__fuel_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FuelOut"
+                  },
+                  "title": "Response List Fuel V1 Vehicles  Vehicle Id  Fuel Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Add Fuel",
+        "description": "Log a fill. A higher odometer reading also moves the vehicle's odometer up.",
+        "operationId": "add_fuel_v1_vehicles__vehicle_id__fuel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FuelIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FuelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/vehicles/{vehicle_id}/fuel/{fuel_id}": {
+      "delete": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Delete Fuel",
+        "operationId": "delete_fuel_v1_vehicles__vehicle_id__fuel__fuel_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "fuel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Fuel Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/vehicles/{vehicle_id}/report.csv": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Vehicle Report",
+        "description": "The vehicle's details, service history and fuel log as one CSV.",
+        "operationId": "vehicle_report_v1_vehicles__vehicle_id__report_csv_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/vehicle-service": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Service Schedule",
+        "description": "Every booked service visit across the fleet, and the vehicles due by date, mileage or\nDOT inspection.",
+        "operationId": "service_schedule_v1_vehicle_service_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceSchedule"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/v1/shipments/{shipment_id}/assignment": {
@@ -3094,6 +3937,63 @@
         ],
         "parameters": [
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CustomerStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "name",
+                "active",
+                "on_time",
+                "health"
+              ],
+              "type": "string",
+              "default": "name",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "default": "asc",
+              "title": "Order"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -3185,6 +4085,163 @@
         }
       }
     },
+    "/v1/customers/export.csv": {
+      "get": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Export Customers",
+        "operationId": "export_customers_v1_customers_export_csv_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CustomerStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/import/preview": {
+      "post": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Preview Import",
+        "description": "Columns with a suggested field each, and how many rows are new, existing or need a fix.",
+        "operationId": "preview_import_v1_customers_import_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerImportPreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerImportPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/customers/import": {
+      "post": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Import Customers",
+        "description": "Creates new customers and fills empty fields of existing ones (matched by name).",
+        "operationId": "import_customers_v1_customers_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerImportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/customers/{customer_id}": {
       "get": {
         "tags": [
@@ -3206,6 +4263,718 @@
               "type": "string",
               "format": "uuid",
               "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Update Customer",
+        "operationId": "update_customer_v1_customers__customer_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer_id}/on-time": {
+      "get": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "On Time",
+        "description": "Delivered and on-time counts per day (30 days) or per week (90 and 365 days).",
+        "operationId": "on_time_v1_customers__customer_id__on_time_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "30, 90 or 365",
+              "default": 30,
+              "title": "Days"
+            },
+            "description": "30, 90 or 365"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOnTimeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer_id}/weekly-report/test": {
+      "post": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Send Test Report",
+        "description": "Sends the weekly on-time report to the primary contact now (doesn't change the schedule).",
+        "operationId": "send_test_report_v1_customers__customer_id__weekly_report_test_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerWeeklyReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer_id}/contacts": {
+      "post": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Add Contact",
+        "operationId": "add_contact_v1_customers__customer_id__contacts_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer_id}/contacts/{contact_id}": {
+      "patch": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Update Contact",
+        "operationId": "update_contact_v1_customers__customer_id__contacts__contact_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contact Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerContactPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Delete Contact",
+        "operationId": "delete_contact_v1_customers__customer_id__contacts__contact_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contact Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer_id}/locations": {
+      "post": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Add Location",
+        "operationId": "add_location_v1_customers__customer_id__locations_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerLocationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer_id}/locations/{location_id}": {
+      "put": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Update Location",
+        "operationId": "update_location_v1_customers__customer_id__locations__location_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "location_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Location Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerLocationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Delete Location",
+        "operationId": "delete_location_v1_customers__customer_id__locations__location_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "location_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Location Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer_id}/contracts": {
+      "post": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Add Contract",
+        "operationId": "add_contract_v1_customers__customer_id__contracts_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerContractIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer_id}/contracts/{contract_id}": {
+      "put": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Update Contract",
+        "operationId": "update_contract_v1_customers__customer_id__contracts__contract_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contract Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerContractIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Delete Contract",
+        "operationId": "delete_contract_v1_customers__customer_id__contracts__contract_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contract Id"
             }
           }
         ],
@@ -3290,6 +5059,821 @@
             }
           }
         }
+      }
+    },
+    "/v1/inbox/conversations": {
+      "get": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "List Conversations",
+        "description": "Threads, most recent first. `counts` are per tab (open threads) for the whole inbox.",
+        "operationId": "list_conversations_v1_inbox_conversations_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "customer",
+                    "driver",
+                    "internal"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "archived",
+                "all"
+              ],
+              "type": "string",
+              "default": "open",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "unread",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unread"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "driver_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Driver Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Create Conversation",
+        "description": "New message. Email is sent now; SMS is refused (not connected); internal is a note.",
+        "operationId": "create_conversation_v1_inbox_conversations_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/inbox/counts": {
+      "get": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Inbox Counts",
+        "operationId": "inbox_counts_v1_inbox_counts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxCounts"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/inbox/conversations/{conversation_id}": {
+      "get": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Get Conversation",
+        "operationId": "get_conversation_v1_inbox_conversations__conversation_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "mark_read",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Opening the thread marks it read",
+              "default": false,
+              "title": "Mark Read"
+            },
+            "description": "Opening the thread marks it read"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Update Conversation",
+        "description": "Mark read or unread; archive or unarchive.",
+        "operationId": "update_conversation_v1_inbox_conversations__conversation_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/inbox/conversations/{conversation_id}/reply": {
+      "post": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Reply",
+        "operationId": "reply_v1_inbox_conversations__conversation_id__reply_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/inbox/conversations/{conversation_id}/notes": {
+      "post": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Add Note",
+        "description": "An internal note on the thread. Only the team sees it; nothing is sent.",
+        "operationId": "add_note_v1_inbox_conversations__conversation_id__notes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/inbox/conversations/{conversation_id}/draft": {
+      "post": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Draft Reply",
+        "description": "A reply to review, from the configured LLM (if AI settings use it) or from rules and the\nshipment's real ETA and status. Never sent automatically.",
+        "operationId": "draft_reply_v1_inbox_conversations__conversation_id__draft_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/inbox/draft": {
+      "post": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Draft New Message",
+        "description": "A first message for New message, like /conversations/{id}/draft. Never sent.",
+        "operationId": "draft_new_message_v1_inbox_draft_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDraftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/inbox/ai-drafts": {
+      "get": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Ai Drafts",
+        "description": "The customer agent's pending emails. Approve (optionally edited) or dismiss them with\nPOST /v1/agents/suggestions/{id}/approve or /dismiss.",
+        "operationId": "ai_drafts_v1_inbox_ai_drafts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIDraftsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/inbox/templates": {
+      "get": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "List Templates",
+        "operationId": "list_templates_v1_inbox_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TemplateOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Templates V1 Inbox Templates Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Create Template",
+        "operationId": "create_template_v1_inbox_templates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/inbox/templates/{template_id}": {
+      "put": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Update Template",
+        "operationId": "update_template_v1_inbox_templates__template_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Delete Template",
+        "operationId": "delete_template_v1_inbox_templates__template_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/inbox/templates/render": {
+      "post": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Render Template",
+        "description": "Fills {first name}, {shipment}, {eta}, {window}, {link} and {driver} from real data.\nA value that isn't known stays visible as its {token} and is listed in `missing`.",
+        "operationId": "render_template_v1_inbox_templates_render_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/v1/carrier-accounts": {
@@ -4393,6 +6977,23 @@
                 }
               ],
               "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
             }
           }
         ],
@@ -5805,6 +8406,136 @@
   },
   "components": {
     "schemas": {
+      "AIDraftOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "to": {
+            "type": "string",
+            "title": "To"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          },
+          "contact_name": {
+            "type": "string",
+            "title": "Contact Name"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          },
+          "shipment_number": {
+            "type": "string",
+            "title": "Shipment Number"
+          },
+          "impact": {
+            "type": "string",
+            "title": "Impact"
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "subject",
+          "body",
+          "to",
+          "customer_id",
+          "customer_name",
+          "contact_id",
+          "contact_name",
+          "shipment_id",
+          "shipment_number",
+          "impact",
+          "engine",
+          "model",
+          "note",
+          "created_at"
+        ],
+        "title": "AIDraftOut"
+      },
+      "AIDraftsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AIDraftOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "AIDraftsOut"
+      },
       "AISettingsIn": {
         "properties": {
           "engine": {
@@ -7032,6 +9763,80 @@
         "type": "object",
         "title": "ChannelSet"
       },
+      "CheckIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "done",
+              "attention"
+            ],
+            "title": "Status"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "CheckIn"
+      },
+      "CheckOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "done",
+              "attention"
+            ],
+            "title": "Status"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "by": {
+            "type": "string",
+            "title": "By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "status",
+          "note",
+          "at",
+          "by"
+        ],
+        "title": "CheckOut"
+      },
       "CompanyOut": {
         "properties": {
           "legal_name": {
@@ -7261,16 +10066,19 @@
           },
           "title": {
             "type": "string",
+            "maxLength": 160,
             "title": "Title",
             "default": ""
           },
           "email": {
             "type": "string",
+            "maxLength": 254,
             "title": "Email",
             "default": ""
           },
           "phone": {
             "type": "string",
+            "maxLength": 40,
             "title": "Phone",
             "default": ""
           },
@@ -7278,6 +10086,17 @@
             "type": "boolean",
             "title": "Is Primary",
             "default": false
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContactRole"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Defaults to primary for the primary contact, else other"
           }
         },
         "type": "object",
@@ -7288,44 +10107,405 @@
       },
       "ContactOut": {
         "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title",
-            "default": ""
-          },
-          "email": {
-            "type": "string",
-            "title": "Email",
-            "default": ""
-          },
-          "phone": {
-            "type": "string",
-            "title": "Phone",
-            "default": ""
-          },
-          "is_primary": {
-            "type": "boolean",
-            "title": "Is Primary",
-            "default": false
-          },
           "id": {
             "type": "string",
             "format": "uuid",
             "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "is_primary": {
+            "type": "boolean",
+            "title": "Is Primary"
+          },
+          "role": {
+            "$ref": "#/components/schemas/ContactRole"
           }
         },
         "type": "object",
         "required": [
+          "id",
           "name",
-          "id"
+          "title",
+          "email",
+          "phone",
+          "is_primary",
+          "role"
         ],
         "title": "ContactOut"
+      },
+      "ContactRole": {
+        "type": "string",
+        "enum": [
+          "primary",
+          "billing",
+          "operations",
+          "other"
+        ],
+        "title": "ContactRole"
+      },
+      "ConversationDetail": {
+        "properties": {
+          "conversation": {
+            "$ref": "#/components/schemas/ConversationOut"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageOut"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "customer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InboxCustomerBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InboxContactBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "driver": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InboxDriverBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shipment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InboxShipmentBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversation",
+          "messages",
+          "customer",
+          "contact",
+          "driver",
+          "shipment"
+        ],
+        "title": "ConversationDetail"
+      },
+      "ConversationIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "driver",
+              "internal"
+            ],
+            "title": "Kind"
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id",
+            "description": "For kind=customer"
+          },
+          "driver_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Id",
+            "description": "For kind=driver"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "sms",
+              "note"
+            ],
+            "title": "Channel",
+            "default": "email"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Subject",
+            "default": ""
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id",
+            "description": "The template used, to count its uses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "body"
+        ],
+        "title": "ConversationIn"
+      },
+      "ConversationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "driver",
+              "internal"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          },
+          "driver_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Id"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          },
+          "shipment_number": {
+            "type": "string",
+            "title": "Shipment Number"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "sms",
+              "note"
+            ],
+            "title": "Channel"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "last_message_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Message At"
+          },
+          "last_preview": {
+            "type": "string",
+            "title": "Last Preview"
+          },
+          "unread": {
+            "type": "boolean",
+            "title": "Unread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "role",
+          "company",
+          "customer_id",
+          "contact_id",
+          "driver_id",
+          "shipment_id",
+          "shipment_number",
+          "subject",
+          "channel",
+          "status",
+          "last_message_at",
+          "last_preview",
+          "unread"
+        ],
+        "title": "ConversationOut"
+      },
+      "ConversationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/InboxCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "counts"
+        ],
+        "title": "ConversationPage"
+      },
+      "ConversationPatch": {
+        "properties": {
+          "unread": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unread"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "archived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "title": "ConversationPatch"
       },
       "CreateShipmentIn": {
         "properties": {
@@ -7413,8 +10593,546 @@
         ],
         "title": "CreateShipmentOut"
       },
+      "CustomerContactPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "is_primary": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Primary"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContactRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "CustomerContactPatch"
+      },
+      "CustomerContractIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "renews_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renews On"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Notes",
+            "default": ""
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CustomerContractIn"
+      },
+      "CustomerContractOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "renews_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renews On"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Notes",
+            "default": ""
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "renews_in_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renews In Days",
+            "description": "Days until renews_on when it is within 60 days (or past)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id"
+        ],
+        "title": "CustomerContractOut"
+      },
+      "CustomerCounts": {
+        "properties": {
+          "all": {
+            "type": "integer",
+            "title": "All",
+            "default": 0
+          },
+          "onboarding": {
+            "type": "integer",
+            "title": "Onboarding",
+            "default": 0
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active",
+            "default": 0
+          },
+          "growing": {
+            "type": "integer",
+            "title": "Growing",
+            "default": 0
+          },
+          "at_risk": {
+            "type": "integer",
+            "title": "At Risk",
+            "default": 0
+          },
+          "churned": {
+            "type": "integer",
+            "title": "Churned",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "CustomerCounts"
+      },
+      "CustomerImportColumn": {
+        "properties": {
+          "column": {
+            "type": "string",
+            "title": "Column"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "name",
+              "legal_name",
+              "website",
+              "industry",
+              "headquarters",
+              "payment_terms",
+              "credit_limit",
+              "primary_contact_name",
+              "primary_contact_email",
+              "primary_contact_phone",
+              "billing_contact_email",
+              "notes",
+              "skip"
+            ],
+            "title": "Target"
+          },
+          "match": {
+            "type": "integer",
+            "title": "Match",
+            "description": "How sure the suggested mapping is, 0-100"
+          },
+          "samples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "column",
+          "target",
+          "match",
+          "samples"
+        ],
+        "title": "CustomerImportColumn"
+      },
+      "CustomerImportIn": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Filename",
+            "default": "customers.csv"
+          },
+          "data_base64": {
+            "type": "string",
+            "title": "Data Base64",
+            "description": "The CSV file, base64-encoded (max 2 MB, 5,000 rows)"
+          },
+          "mapping": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "name",
+                "legal_name",
+                "website",
+                "industry",
+                "headquarters",
+                "payment_terms",
+                "credit_limit",
+                "primary_contact_name",
+                "primary_contact_email",
+                "primary_contact_phone",
+                "billing_contact_email",
+                "notes",
+                "skip"
+              ]
+            },
+            "type": "object",
+            "title": "Mapping",
+            "description": "CSV column \u2192 target field"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_base64",
+          "mapping"
+        ],
+        "title": "CustomerImportIn"
+      },
+      "CustomerImportOut": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "merged": {
+            "type": "integer",
+            "title": "Merged"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerImportSkip"
+            },
+            "type": "array",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "merged",
+          "skipped"
+        ],
+        "title": "CustomerImportOut"
+      },
+      "CustomerImportPreviewIn": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Filename",
+            "default": "customers.csv"
+          },
+          "data_base64": {
+            "type": "string",
+            "title": "Data Base64",
+            "description": "The CSV file, base64-encoded (max 2 MB, 5,000 rows)"
+          },
+          "mapping": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "name",
+                    "legal_name",
+                    "website",
+                    "industry",
+                    "headquarters",
+                    "payment_terms",
+                    "credit_limit",
+                    "primary_contact_name",
+                    "primary_contact_email",
+                    "primary_contact_phone",
+                    "billing_contact_email",
+                    "notes",
+                    "skip"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapping",
+            "description": "Count with this mapping instead of the suggested one"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_base64"
+        ],
+        "title": "CustomerImportPreviewIn"
+      },
+      "CustomerImportPreviewOut": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerImportColumn"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "new": {
+            "type": "integer",
+            "title": "New"
+          },
+          "existing": {
+            "type": "integer",
+            "title": "Existing"
+          },
+          "needs_fix": {
+            "type": "integer",
+            "title": "Needs Fix"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems",
+            "description": "First few rows that need a fix, with the reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "columns",
+          "rows",
+          "new",
+          "existing",
+          "needs_fix",
+          "problems"
+        ],
+        "title": "CustomerImportPreviewOut"
+      },
+      "CustomerImportSkip": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "reason"
+        ],
+        "title": "CustomerImportSkip"
+      },
       "CustomerIn": {
         "properties": {
+          "legal_name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Legal Name",
+            "default": ""
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Website",
+            "default": ""
+          },
+          "industry": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Industry",
+            "default": ""
+          },
+          "headquarters": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Headquarters",
+            "default": ""
+          },
+          "credit_limit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 9999999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit Limit"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Notes",
+            "default": ""
+          },
+          "weekly_report": {
+            "type": "boolean",
+            "title": "Weekly Report",
+            "default": false
+          },
+          "account_owner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Owner Id",
+            "description": "A workspace member; the name is filled in from it"
+          },
           "name": {
             "type": "string",
             "maxLength": 200,
@@ -7468,6 +11186,14 @@
             "type": "array",
             "title": "Contacts",
             "default": []
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerLocationIn"
+            },
+            "type": "array",
+            "title": "Locations",
+            "default": []
           }
         },
         "type": "object",
@@ -7475,6 +11201,217 @@
           "name"
         ],
         "title": "CustomerIn"
+      },
+      "CustomerLastInteraction": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "channel"
+        ],
+        "title": "CustomerLastInteraction"
+      },
+      "CustomerLocationIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "line1": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Line1",
+            "default": ""
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "City",
+            "default": ""
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Region",
+            "default": ""
+          },
+          "postal_code": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Postal Code",
+            "default": ""
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country",
+            "default": "US"
+          },
+          "receiving_hours": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Receiving Hours",
+            "default": "",
+            "examples": [
+              "Mon\u2013Fri 6:00\u201314:00"
+            ]
+          },
+          "dock_notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Dock Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CustomerLocationIn"
+      },
+      "CustomerLocationOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "line1": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Line1",
+            "default": ""
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "City",
+            "default": ""
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Region",
+            "default": ""
+          },
+          "postal_code": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Postal Code",
+            "default": ""
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country",
+            "default": "US"
+          },
+          "receiving_hours": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Receiving Hours",
+            "default": "",
+            "examples": [
+              "Mon\u2013Fri 6:00\u201314:00"
+            ]
+          },
+          "dock_notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Dock Notes",
+            "default": ""
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id"
+        ],
+        "title": "CustomerLocationOut"
+      },
+      "CustomerOnTimeBucket": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered"
+          },
+          "on_time": {
+            "type": "integer",
+            "title": "On Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "delivered",
+          "on_time"
+        ],
+        "title": "CustomerOnTimeBucket"
+      },
+      "CustomerOnTimeOut": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "bucket": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerOnTimeBucket"
+            },
+            "type": "array",
+            "title": "Buckets"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered"
+          },
+          "on_time": {
+            "type": "integer",
+            "title": "On Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "bucket",
+          "buckets",
+          "delivered",
+          "on_time"
+        ],
+        "title": "CustomerOnTimeOut"
       },
       "CustomerOut": {
         "properties": {
@@ -7505,6 +11442,18 @@
             "type": "string",
             "title": "Account Owner"
           },
+          "account_owner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Owner Id"
+          },
           "contact_preference": {
             "type": "string",
             "title": "Contact Preference"
@@ -7525,6 +11474,41 @@
             ],
             "title": "Customer Since"
           },
+          "legal_name": {
+            "type": "string",
+            "title": "Legal Name"
+          },
+          "website": {
+            "type": "string",
+            "title": "Website"
+          },
+          "industry": {
+            "type": "string",
+            "title": "Industry"
+          },
+          "headquarters": {
+            "type": "string",
+            "title": "Headquarters"
+          },
+          "credit_limit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit Limit"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "weekly_report": {
+            "type": "boolean",
+            "title": "Weekly Report"
+          },
           "contacts": {
             "items": {
               "$ref": "#/components/schemas/ContactOut"
@@ -7532,12 +11516,36 @@
             "type": "array",
             "title": "Contacts"
           },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerLocationOut"
+            },
+            "type": "array",
+            "title": "Locations"
+          },
+          "contracts": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerContractOut"
+            },
+            "type": "array",
+            "title": "Contracts"
+          },
           "stats": {
             "$ref": "#/components/schemas/CustomerStats",
             "default": {
               "active_shipments": 0,
               "completed_shipments": 0
             }
+          },
+          "last_interaction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerLastInteraction"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -7549,10 +11557,20 @@
           "locations_summary",
           "health_score",
           "account_owner",
+          "account_owner_id",
           "contact_preference",
           "payment_terms",
           "customer_since",
-          "contacts"
+          "legal_name",
+          "website",
+          "industry",
+          "headquarters",
+          "credit_limit",
+          "notes",
+          "weekly_report",
+          "contacts",
+          "locations",
+          "contracts"
         ],
         "title": "CustomerOut"
       },
@@ -7568,6 +11586,17 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/CustomerCounts",
+            "default": {
+              "all": 0,
+              "onboarding": 0,
+              "active": 0,
+              "growing": 0,
+              "at_risk": 0,
+              "churned": 0
+            }
           }
         },
         "type": "object",
@@ -7576,6 +11605,181 @@
           "total"
         ],
         "title": "CustomerPage"
+      },
+      "CustomerPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerTier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contact_preference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Preference"
+          },
+          "payment_terms": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Terms"
+          },
+          "customer_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Since"
+          },
+          "legal_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Name"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "headquarters": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headquarters"
+          },
+          "credit_limit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 9999999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit Limit"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "weekly_report": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Report"
+          },
+          "account_owner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Owner Id",
+            "description": "Send null to clear the owner"
+          }
+        },
+        "type": "object",
+        "title": "CustomerPatch"
       },
       "CustomerRevenue": {
         "properties": {
@@ -7652,6 +11856,37 @@
           "smb"
         ],
         "title": "CustomerTier"
+      },
+      "CustomerWeeklyReportOut": {
+        "properties": {
+          "to": {
+            "type": "string",
+            "title": "To"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered"
+          },
+          "on_time": {
+            "type": "integer",
+            "title": "On Time"
+          },
+          "late": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Late"
+          }
+        },
+        "type": "object",
+        "required": [
+          "to",
+          "delivered",
+          "on_time",
+          "late"
+        ],
+        "title": "CustomerWeeklyReportOut"
       },
       "CustomsIn": {
         "properties": {
@@ -8345,6 +12580,55 @@
         ],
         "title": "DocumentsOut"
       },
+      "DraftIn": {
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "professional",
+              "concise",
+              "reassuring"
+            ],
+            "title": "Tone",
+            "default": "professional"
+          }
+        },
+        "type": "object",
+        "title": "DraftIn"
+      },
+      "DraftOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "llm",
+              "rules",
+              "rules_fallback"
+            ],
+            "title": "Engine"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "engine",
+          "model",
+          "note"
+        ],
+        "title": "DraftOut"
+      },
       "DriverCounts": {
         "properties": {
           "all": {
@@ -8355,6 +12639,11 @@
           "driving": {
             "type": "integer",
             "title": "Driving",
+            "default": 0
+          },
+          "onboarding": {
+            "type": "integer",
+            "title": "Onboarding",
             "default": 0
           },
           "assigned": {
@@ -8383,6 +12672,121 @@
       },
       "DriverDetail": {
         "properties": {
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
+          },
+          "preferred_contact": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "phone",
+              "email"
+            ],
+            "title": "Preferred Contact",
+            "default": "sms"
+          },
+          "languages": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Languages",
+            "default": ""
+          },
+          "cdl_number": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Cdl Number",
+            "default": ""
+          },
+          "cdl_state": {
+            "type": "string",
+            "maxLength": 2,
+            "title": "Cdl State",
+            "default": ""
+          },
+          "endorsements": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "hazmat",
+                "tanker",
+                "doubles_triples",
+                "passenger",
+                "school_bus"
+              ]
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Endorsements"
+          },
+          "restrictions": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Restrictions",
+            "default": ""
+          },
+          "years_driving": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 70.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Driving"
+          },
+          "driver_type": {
+            "type": "string",
+            "enum": [
+              "company",
+              "owner_operator",
+              "lease_operator"
+            ],
+            "title": "Driver Type",
+            "default": "company"
+          },
+          "pay_rate": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Pay Rate",
+            "default": ""
+          },
+          "hos_rule": {
+            "type": "string",
+            "enum": [
+              "us_70_8",
+              "us_60_7",
+              "ca_80_8"
+            ],
+            "title": "Hos Rule",
+            "default": "us_70_8"
+          },
+          "fuel_card": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Fuel Card",
+            "default": ""
+          },
+          "team": {
+            "type": "string",
+            "enum": [
+              "solo",
+              "team"
+            ],
+            "title": "Team",
+            "default": "solo"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -8455,6 +12859,7 @@
             "type": "string",
             "enum": [
               "driving",
+              "onboarding",
               "assigned",
               "available",
               "on_break",
@@ -8508,6 +12913,17 @@
             "type": "string",
             "title": "Notes"
           },
+          "onboarding": {
+            "type": "boolean",
+            "title": "Onboarding"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
           "recent_shipments": {
             "items": {
               "$ref": "#/components/schemas/ShipmentOut"
@@ -8536,12 +12952,135 @@
           "on_time_30d",
           "alerts",
           "notes",
+          "onboarding",
+          "checks",
           "recent_shipments"
         ],
         "title": "DriverDetail"
       },
       "DriverIn": {
         "properties": {
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
+          },
+          "preferred_contact": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "phone",
+              "email"
+            ],
+            "title": "Preferred Contact",
+            "default": "sms"
+          },
+          "languages": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Languages",
+            "default": ""
+          },
+          "cdl_number": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Cdl Number",
+            "default": ""
+          },
+          "cdl_state": {
+            "type": "string",
+            "maxLength": 2,
+            "title": "Cdl State",
+            "default": ""
+          },
+          "endorsements": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "hazmat",
+                "tanker",
+                "doubles_triples",
+                "passenger",
+                "school_bus"
+              ]
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Endorsements"
+          },
+          "restrictions": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Restrictions",
+            "default": ""
+          },
+          "years_driving": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 70.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Driving"
+          },
+          "driver_type": {
+            "type": "string",
+            "enum": [
+              "company",
+              "owner_operator",
+              "lease_operator"
+            ],
+            "title": "Driver Type",
+            "default": "company"
+          },
+          "pay_rate": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Pay Rate",
+            "default": ""
+          },
+          "hos_rule": {
+            "type": "string",
+            "enum": [
+              "us_70_8",
+              "us_60_7",
+              "ca_80_8"
+            ],
+            "title": "Hos Rule",
+            "default": "us_70_8"
+          },
+          "fuel_card": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Fuel Card",
+            "default": ""
+          },
+          "team": {
+            "type": "string",
+            "enum": [
+              "solo",
+              "team"
+            ],
+            "title": "Team",
+            "default": "solo"
+          },
+          "skip_onboarding": {
+            "type": "boolean",
+            "title": "Skip Onboarding",
+            "description": "Already onboarded: put the driver straight on the roster",
+            "default": false
+          },
           "name": {
             "type": "string",
             "maxLength": 120,
@@ -8647,6 +13186,121 @@
       },
       "DriverOut": {
         "properties": {
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
+          },
+          "preferred_contact": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "phone",
+              "email"
+            ],
+            "title": "Preferred Contact",
+            "default": "sms"
+          },
+          "languages": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Languages",
+            "default": ""
+          },
+          "cdl_number": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Cdl Number",
+            "default": ""
+          },
+          "cdl_state": {
+            "type": "string",
+            "maxLength": 2,
+            "title": "Cdl State",
+            "default": ""
+          },
+          "endorsements": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "hazmat",
+                "tanker",
+                "doubles_triples",
+                "passenger",
+                "school_bus"
+              ]
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Endorsements"
+          },
+          "restrictions": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Restrictions",
+            "default": ""
+          },
+          "years_driving": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 70.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Driving"
+          },
+          "driver_type": {
+            "type": "string",
+            "enum": [
+              "company",
+              "owner_operator",
+              "lease_operator"
+            ],
+            "title": "Driver Type",
+            "default": "company"
+          },
+          "pay_rate": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Pay Rate",
+            "default": ""
+          },
+          "hos_rule": {
+            "type": "string",
+            "enum": [
+              "us_70_8",
+              "us_60_7",
+              "ca_80_8"
+            ],
+            "title": "Hos Rule",
+            "default": "us_70_8"
+          },
+          "fuel_card": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Fuel Card",
+            "default": ""
+          },
+          "team": {
+            "type": "string",
+            "enum": [
+              "solo",
+              "team"
+            ],
+            "title": "Team",
+            "default": "solo"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -8719,6 +13373,7 @@
             "type": "string",
             "enum": [
               "driving",
+              "onboarding",
               "assigned",
               "available",
               "on_break",
@@ -8771,6 +13426,17 @@
           "notes": {
             "type": "string",
             "title": "Notes"
+          },
+          "onboarding": {
+            "type": "boolean",
+            "title": "Onboarding"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "type": "array",
+            "title": "Checks"
           }
         },
         "type": "object",
@@ -8792,7 +13458,9 @@
           "deliveries_30d",
           "on_time_30d",
           "alerts",
-          "notes"
+          "notes",
+          "onboarding",
+          "checks"
         ],
         "title": "DriverOut"
       },
@@ -8969,6 +13637,188 @@
               }
             ],
             "title": "Notes"
+          },
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
+          },
+          "preferred_contact": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sms",
+                  "phone",
+                  "email"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Contact"
+          },
+          "languages": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Languages"
+          },
+          "cdl_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cdl Number"
+          },
+          "cdl_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cdl State"
+          },
+          "endorsements": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "hazmat",
+                    "tanker",
+                    "doubles_triples",
+                    "passenger",
+                    "school_bus"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endorsements"
+          },
+          "restrictions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restrictions"
+          },
+          "years_driving": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 70.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Driving"
+          },
+          "driver_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "company",
+                  "owner_operator",
+                  "lease_operator"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Type"
+          },
+          "pay_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Rate"
+          },
+          "hos_rule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "us_70_8",
+                  "us_60_7",
+                  "ca_80_8"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hos Rule"
+          },
+          "fuel_card": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuel Card"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "solo",
+                  "team"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
           }
         },
         "type": "object",
@@ -9040,6 +13890,92 @@
           "on_time_rate"
         ],
         "title": "DriverStat"
+      },
+      "DueVehicle": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "odometer_mi": {
+            "type": "integer",
+            "title": "Odometer Mi"
+          },
+          "next_service_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Service On"
+          },
+          "next_service_mi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Service Mi"
+          },
+          "inspection_due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Due On"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "booked": {
+            "type": "boolean",
+            "title": "Booked",
+            "description": "A service visit is already scheduled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "status",
+          "odometer_mi",
+          "next_service_on",
+          "next_service_mi",
+          "inspection_due_on",
+          "reasons",
+          "booked"
+        ],
+        "title": "DueVehicle"
       },
       "DutyStatus": {
         "type": "string",
@@ -9286,6 +14222,128 @@
         ],
         "title": "ForgotIn"
       },
+      "FuelIn": {
+        "properties": {
+          "filled_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Filled On"
+          },
+          "gallons": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Gallons"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "odometer_mi": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Mi"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Location",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "filled_on",
+          "gallons"
+        ],
+        "title": "FuelIn"
+      },
+      "FuelOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "filled_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Filled On"
+          },
+          "gallons": {
+            "type": "number",
+            "title": "Gallons"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "odometer_mi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Mi"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_id",
+          "filled_on",
+          "gallons",
+          "cost",
+          "odometer_mi",
+          "location"
+        ],
+        "title": "FuelOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -9298,6 +14356,279 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InboxContactBrief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "title",
+          "email",
+          "phone"
+        ],
+        "title": "InboxContactBrief"
+      },
+      "InboxCounts": {
+        "properties": {
+          "customers": {
+            "type": "integer",
+            "title": "Customers",
+            "default": 0
+          },
+          "drivers": {
+            "type": "integer",
+            "title": "Drivers",
+            "default": 0
+          },
+          "internal": {
+            "type": "integer",
+            "title": "Internal",
+            "default": 0
+          },
+          "ai_drafts": {
+            "type": "integer",
+            "title": "Ai Drafts",
+            "default": 0
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "InboxCounts"
+      },
+      "InboxCustomerBrief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "contact_preference": {
+            "type": "string",
+            "title": "Contact Preference"
+          },
+          "health_score": {
+            "type": "integer",
+            "title": "Health Score"
+          },
+          "open_threads": {
+            "type": "integer",
+            "title": "Open Threads"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "tier",
+          "contact_preference",
+          "health_score",
+          "open_threads"
+        ],
+        "title": "InboxCustomerBrief"
+      },
+      "InboxDriverBrief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "home_base": {
+            "type": "string",
+            "title": "Home Base"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "phone",
+          "email",
+          "home_base"
+        ],
+        "title": "InboxDriverBrief"
+      },
+      "InboxShipmentBrief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "customer_reference": {
+            "type": "string",
+            "title": "Customer Reference"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "risk_level": {
+            "type": "string",
+            "title": "Risk Level"
+          },
+          "origin_city": {
+            "type": "string",
+            "title": "Origin City"
+          },
+          "origin_region": {
+            "type": "string",
+            "title": "Origin Region"
+          },
+          "destination_name": {
+            "type": "string",
+            "title": "Destination Name"
+          },
+          "destination_city": {
+            "type": "string",
+            "title": "Destination City"
+          },
+          "destination_region": {
+            "type": "string",
+            "title": "Destination Region"
+          },
+          "pickup_window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Pickup Window Start"
+          },
+          "delivery_window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Delivery Window Start"
+          },
+          "delivery_window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Delivery Window End"
+          },
+          "eta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta"
+          },
+          "driver_name": {
+            "type": "string",
+            "title": "Driver Name"
+          },
+          "vehicle_label": {
+            "type": "string",
+            "title": "Vehicle Label"
+          },
+          "pallets": {
+            "type": "integer",
+            "title": "Pallets"
+          },
+          "carrier": {
+            "type": "string",
+            "title": "Carrier"
+          },
+          "tracking_number": {
+            "type": "string",
+            "title": "Tracking Number"
+          },
+          "delay_minutes": {
+            "type": "integer",
+            "title": "Delay Minutes"
+          },
+          "status_note": {
+            "type": "string",
+            "title": "Status Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "customer_name",
+          "customer_reference",
+          "status",
+          "risk_level",
+          "origin_city",
+          "origin_region",
+          "destination_name",
+          "destination_city",
+          "destination_region",
+          "pickup_window_start",
+          "delivery_window_start",
+          "delivery_window_end",
+          "eta",
+          "driver_name",
+          "vehicle_label",
+          "pallets",
+          "carrier",
+          "tracking_number",
+          "delay_minutes",
+          "status_note"
+        ],
+        "title": "InboxShipmentBrief"
       },
       "InvitationIn": {
         "properties": {
@@ -9873,6 +15204,99 @@
         ],
         "title": "MemberOut"
       },
+      "MessageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "note",
+              "event"
+            ],
+            "title": "Direction"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "sms",
+              "note"
+            ],
+            "title": "Channel"
+          },
+          "author_name": {
+            "type": "string",
+            "title": "Author Name"
+          },
+          "author_kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "agent",
+              "customer",
+              "driver",
+              "system"
+            ],
+            "title": "Author Kind"
+          },
+          "approved_by": {
+            "type": "string",
+            "title": "Approved By"
+          },
+          "to_address": {
+            "type": "string",
+            "title": "To Address"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sent At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "failed",
+              "draft"
+            ],
+            "title": "Status"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "direction",
+          "channel",
+          "author_name",
+          "author_kind",
+          "approved_by",
+          "to_address",
+          "subject",
+          "body",
+          "sent_at",
+          "status",
+          "error"
+        ],
+        "title": "MessageOut"
+      },
       "MetricsOut": {
         "properties": {
           "distance_mi": {
@@ -9950,6 +15374,73 @@
         ],
         "title": "MfaChallengeOut",
         "description": "Password accepted; a second factor is needed. Send the token and a code to\n/v1/auth/login/verify within 5 minutes."
+      },
+      "NewDraftIn": {
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "professional",
+              "concise",
+              "reassuring"
+            ],
+            "title": "Tone",
+            "default": "professional"
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          },
+          "driver_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Id"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          }
+        },
+        "type": "object",
+        "title": "NewDraftIn"
+      },
+      "NoteIn": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "NoteIn"
       },
       "NotificationEventOut": {
         "properties": {
@@ -11315,6 +16806,155 @@
         "type": "object",
         "title": "RejectIn"
       },
+      "RenderIn": {
+        "properties": {
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id",
+            "description": "Or give subject and body"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Subject",
+            "default": ""
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Body",
+            "default": ""
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          },
+          "driver_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Id"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "description": "No context given: use the most recent active shipment",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "RenderIn"
+      },
+      "RenderOut": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "shipment_number": {
+            "type": "string",
+            "title": "Shipment Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "body",
+          "missing",
+          "shipment_number"
+        ],
+        "title": "RenderOut"
+      },
+      "ReplyIn": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Subject",
+            "default": ""
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "ReplyIn"
+      },
       "ResetIn": {
         "properties": {
           "token": {
@@ -11742,6 +17382,631 @@
           "errors"
         ],
         "title": "RunOut"
+      },
+      "ScheduleItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ServiceKind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ServiceStatus"
+          },
+          "scheduled_for": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled For"
+          },
+          "completed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed On"
+          },
+          "odometer_mi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Mi"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "shop": {
+            "type": "string",
+            "title": "Shop"
+          },
+          "extra_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extra Items"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "marked_in_shop": {
+            "type": "boolean",
+            "title": "Marked In Shop"
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/ScheduleVehicle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_id",
+          "kind",
+          "title",
+          "status",
+          "scheduled_for",
+          "completed_on",
+          "odometer_mi",
+          "cost",
+          "shop",
+          "extra_items",
+          "notes",
+          "marked_in_shop",
+          "vehicle"
+        ],
+        "title": "ScheduleItem"
+      },
+      "ScheduleVehicle": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "odometer_mi": {
+            "type": "integer",
+            "title": "Odometer Mi"
+          },
+          "next_service_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Service On"
+          },
+          "next_service_mi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Service Mi"
+          },
+          "inspection_due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Due On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "status",
+          "odometer_mi",
+          "next_service_on",
+          "next_service_mi",
+          "inspection_due_on"
+        ],
+        "title": "ScheduleVehicle"
+      },
+      "ScheduledOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ServiceKind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ServiceStatus"
+          },
+          "scheduled_for": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled For"
+          },
+          "completed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed On"
+          },
+          "odometer_mi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Mi"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "shop": {
+            "type": "string",
+            "title": "Shop"
+          },
+          "extra_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extra Items"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "marked_in_shop": {
+            "type": "boolean",
+            "title": "Marked In Shop"
+          },
+          "notified_driver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notified Driver",
+            "description": "Email the booking went to, if any"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_id",
+          "kind",
+          "title",
+          "status",
+          "scheduled_for",
+          "completed_on",
+          "odometer_mi",
+          "cost",
+          "shop",
+          "extra_items",
+          "notes",
+          "marked_in_shop",
+          "notified_driver"
+        ],
+        "title": "ScheduledOut"
+      },
+      "ServiceCompleteIn": {
+        "properties": {
+          "completed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed On",
+            "description": "Defaults to today"
+          },
+          "odometer_mi": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Mi"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "ServiceCompleteIn"
+      },
+      "ServiceIn": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ServiceKind",
+            "default": "pm_a"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Title",
+            "description": "Defaults to the kind's name",
+            "default": ""
+          },
+          "scheduled_for": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled For"
+          },
+          "shop": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Shop",
+            "default": ""
+          },
+          "extra_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Extra Items"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          },
+          "notify_driver": {
+            "type": "boolean",
+            "title": "Notify Driver",
+            "default": false
+          },
+          "mark_in_shop": {
+            "type": "boolean",
+            "title": "Mark In Shop",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "scheduled_for"
+        ],
+        "title": "ServiceIn"
+      },
+      "ServiceKind": {
+        "type": "string",
+        "enum": [
+          "pm_a",
+          "pm_b",
+          "brakes",
+          "tires",
+          "dot_inspection",
+          "repair",
+          "other"
+        ],
+        "title": "ServiceKind"
+      },
+      "ServiceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ServiceKind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ServiceStatus"
+          },
+          "scheduled_for": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled For"
+          },
+          "completed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed On"
+          },
+          "odometer_mi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Mi"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "shop": {
+            "type": "string",
+            "title": "Shop"
+          },
+          "extra_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extra Items"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "marked_in_shop": {
+            "type": "boolean",
+            "title": "Marked In Shop"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_id",
+          "kind",
+          "title",
+          "status",
+          "scheduled_for",
+          "completed_on",
+          "odometer_mi",
+          "cost",
+          "shop",
+          "extra_items",
+          "notes",
+          "marked_in_shop"
+        ],
+        "title": "ServiceOut"
+      },
+      "ServicePatch": {
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ServiceKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled For"
+          },
+          "shop": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shop"
+          },
+          "extra_items": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 12
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Items"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "ServicePatch"
+      },
+      "ServiceSchedule": {
+        "properties": {
+          "scheduled": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleItem"
+            },
+            "type": "array",
+            "title": "Scheduled"
+          },
+          "due": {
+            "items": {
+              "$ref": "#/components/schemas/DueVehicle"
+            },
+            "type": "array",
+            "title": "Due"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scheduled",
+          "due"
+        ],
+        "title": "ServiceSchedule"
+      },
+      "ServiceStatus": {
+        "type": "string",
+        "enum": [
+          "scheduled",
+          "done",
+          "cancelled"
+        ],
+        "title": "ServiceStatus"
       },
       "SessionOut": {
         "properties": {
@@ -13255,6 +19520,103 @@
         ],
         "title": "SyncOut"
       },
+      "TemplateIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "sms"
+            ],
+            "title": "Channel",
+            "default": "email"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Subject",
+            "default": ""
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "auto_send": {
+            "type": "boolean",
+            "title": "Auto Send",
+            "description": "Recorded preference: the customer agent may send it on its own. Nothing is sent automatically because of it.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "body"
+        ],
+        "title": "TemplateIn"
+      },
+      "TemplateOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "sms"
+            ],
+            "title": "Channel"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "auto_send": {
+            "type": "boolean",
+            "title": "Auto Send"
+          },
+          "use_count": {
+            "type": "integer",
+            "title": "Use Count"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "channel",
+          "subject",
+          "body",
+          "auto_send",
+          "use_count",
+          "updated_at"
+        ],
+        "title": "TemplateOut"
+      },
       "TestIn": {
         "properties": {
           "provider": {
@@ -13646,6 +20008,24 @@
             "type": "integer",
             "title": "Needs Attention",
             "default": 0
+          },
+          "service_due_7d": {
+            "type": "integer",
+            "title": "Service Due 7D",
+            "default": 0
+          },
+          "low_fuel": {
+            "type": "integer",
+            "title": "Low Fuel",
+            "default": 0
+          },
+          "kinds": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Kinds",
+            "description": "Vehicles per type"
           }
         },
         "type": "object",
@@ -13753,6 +20133,131 @@
             "type": "string",
             "title": "Notes"
           },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "fuel_type": {
+            "type": "string",
+            "enum": [
+              "diesel",
+              "renewable_diesel",
+              "cng",
+              "electric",
+              "gasoline"
+            ],
+            "title": "Fuel Type"
+          },
+          "plate_state": {
+            "type": "string",
+            "title": "Plate State"
+          },
+          "registration_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Expires On"
+          },
+          "gvwr_lb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gvwr Lb"
+          },
+          "axles": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axles"
+          },
+          "ownership": {
+            "type": "string",
+            "enum": [
+              "owned",
+              "leased",
+              "rented"
+            ],
+            "title": "Ownership"
+          },
+          "in_service_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Service On"
+          },
+          "trailer": {
+            "type": "string",
+            "title": "Trailer"
+          },
+          "eld_device": {
+            "type": "string",
+            "title": "Eld Device"
+          },
+          "pm_interval_mi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pm Interval Mi"
+          },
+          "inspection_due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Due On"
+          },
+          "insurance_policy": {
+            "type": "string",
+            "title": "Insurance Policy"
+          },
+          "insurance_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Expires On"
+          },
+          "toll_tag": {
+            "type": "string",
+            "title": "Toll Tag"
+          },
           "driver": {
             "anyOf": [
               {
@@ -13784,12 +20289,87 @@
             "type": "array",
             "title": "Alerts"
           },
+          "mpg_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mpg 30D"
+          },
+          "utilization_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilization 30D"
+          },
+          "next_scheduled_service": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Scheduled Service"
+          },
+          "service_due_7d": {
+            "type": "boolean",
+            "title": "Service Due 7D"
+          },
+          "low_fuel": {
+            "type": "boolean",
+            "title": "Low Fuel"
+          },
           "recent_shipments": {
             "items": {
               "$ref": "#/components/schemas/ShipmentOut"
             },
             "type": "array",
             "title": "Recent Shipments"
+          },
+          "service_records": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceOut"
+            },
+            "type": "array",
+            "title": "Service Records"
+          },
+          "fuel_logs": {
+            "items": {
+              "$ref": "#/components/schemas/FuelOut"
+            },
+            "type": "array",
+            "title": "Fuel Logs"
+          },
+          "cost_per_mile_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Mile 30D"
+          },
+          "fuel_fills_30d": {
+            "type": "integer",
+            "title": "Fuel Fills 30D"
+          },
+          "lifetime_service_cost": {
+            "type": "number",
+            "title": "Lifetime Service Cost"
           }
         },
         "type": "object",
@@ -13810,13 +20390,79 @@
           "next_service_mi",
           "home_base",
           "notes",
+          "engine",
+          "fuel_type",
+          "plate_state",
+          "registration_expires_on",
+          "gvwr_lb",
+          "axles",
+          "ownership",
+          "in_service_on",
+          "trailer",
+          "eld_device",
+          "pm_interval_mi",
+          "inspection_due_on",
+          "insurance_policy",
+          "insurance_expires_on",
+          "toll_tag",
           "driver",
           "current_shipment",
           "deliveries_30d",
           "alerts",
-          "recent_shipments"
+          "mpg_30d",
+          "utilization_30d",
+          "next_scheduled_service",
+          "service_due_7d",
+          "low_fuel",
+          "recent_shipments",
+          "service_records",
+          "fuel_logs",
+          "cost_per_mile_30d",
+          "fuel_fills_30d",
+          "lifetime_service_cost"
         ],
         "title": "VehicleDetail"
+      },
+      "VehicleDriverIn": {
+        "properties": {
+          "driver_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Id",
+            "description": "None: no regular driver"
+          }
+        },
+        "type": "object",
+        "required": [
+          "driver_id"
+        ],
+        "title": "VehicleDriverIn"
+      },
+      "VehicleDriverOut": {
+        "properties": {
+          "driver": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DriverRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "driver"
+        ],
+        "title": "VehicleDriverOut"
       },
       "VehicleIn": {
         "properties": {
@@ -13941,10 +20587,207 @@
             "maxLength": 2000,
             "title": "Notes",
             "default": ""
+          },
+          "engine": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Engine",
+            "default": ""
+          },
+          "fuel_type": {
+            "type": "string",
+            "enum": [
+              "diesel",
+              "renewable_diesel",
+              "cng",
+              "electric",
+              "gasoline"
+            ],
+            "title": "Fuel Type",
+            "default": "diesel"
+          },
+          "plate_state": {
+            "type": "string",
+            "maxLength": 2,
+            "title": "Plate State",
+            "default": ""
+          },
+          "registration_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Expires On"
+          },
+          "gvwr_lb": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gvwr Lb"
+          },
+          "axles": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 12.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axles"
+          },
+          "ownership": {
+            "type": "string",
+            "enum": [
+              "owned",
+              "leased",
+              "rented"
+            ],
+            "title": "Ownership",
+            "default": "owned"
+          },
+          "in_service_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Service On"
+          },
+          "trailer": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Trailer",
+            "default": ""
+          },
+          "eld_device": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Eld Device",
+            "default": ""
+          },
+          "pm_interval_mi": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 500.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pm Interval Mi"
+          },
+          "inspection_due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Due On",
+            "description": "Annual DOT inspection"
+          },
+          "insurance_policy": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Insurance Policy",
+            "default": ""
+          },
+          "insurance_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Expires On"
+          },
+          "toll_tag": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Toll Tag",
+            "default": ""
           }
         },
         "type": "object",
         "title": "VehicleIn"
+      },
+      "VehicleKpis": {
+        "properties": {
+          "mpg_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mpg 30D",
+            "description": "Fleet miles / gallons from the fuel log"
+          },
+          "utilization_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilization 30D",
+            "description": "Average share of days with a load"
+          },
+          "in_shop": {
+            "type": "integer",
+            "title": "In Shop"
+          },
+          "avg_shop_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Shop Days",
+            "description": "Booked visit to completion, last 90 days' completed visits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mpg_30d",
+          "utilization_30d",
+          "in_shop"
+        ],
+        "title": "VehicleKpis"
       },
       "VehicleOut": {
         "properties": {
@@ -14048,6 +20891,131 @@
             "type": "string",
             "title": "Notes"
           },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "fuel_type": {
+            "type": "string",
+            "enum": [
+              "diesel",
+              "renewable_diesel",
+              "cng",
+              "electric",
+              "gasoline"
+            ],
+            "title": "Fuel Type"
+          },
+          "plate_state": {
+            "type": "string",
+            "title": "Plate State"
+          },
+          "registration_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Expires On"
+          },
+          "gvwr_lb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gvwr Lb"
+          },
+          "axles": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axles"
+          },
+          "ownership": {
+            "type": "string",
+            "enum": [
+              "owned",
+              "leased",
+              "rented"
+            ],
+            "title": "Ownership"
+          },
+          "in_service_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Service On"
+          },
+          "trailer": {
+            "type": "string",
+            "title": "Trailer"
+          },
+          "eld_device": {
+            "type": "string",
+            "title": "Eld Device"
+          },
+          "pm_interval_mi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pm Interval Mi"
+          },
+          "inspection_due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Due On"
+          },
+          "insurance_policy": {
+            "type": "string",
+            "title": "Insurance Policy"
+          },
+          "insurance_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Expires On"
+          },
+          "toll_tag": {
+            "type": "string",
+            "title": "Toll Tag"
+          },
           "driver": {
             "anyOf": [
               {
@@ -14078,6 +21046,48 @@
             },
             "type": "array",
             "title": "Alerts"
+          },
+          "mpg_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mpg 30D"
+          },
+          "utilization_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilization 30D"
+          },
+          "next_scheduled_service": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Scheduled Service"
+          },
+          "service_due_7d": {
+            "type": "boolean",
+            "title": "Service Due 7D"
+          },
+          "low_fuel": {
+            "type": "boolean",
+            "title": "Low Fuel"
           }
         },
         "type": "object",
@@ -14098,10 +21108,30 @@
           "next_service_mi",
           "home_base",
           "notes",
+          "engine",
+          "fuel_type",
+          "plate_state",
+          "registration_expires_on",
+          "gvwr_lb",
+          "axles",
+          "ownership",
+          "in_service_on",
+          "trailer",
+          "eld_device",
+          "pm_interval_mi",
+          "inspection_due_on",
+          "insurance_policy",
+          "insurance_expires_on",
+          "toll_tag",
           "driver",
           "current_shipment",
           "deliveries_30d",
-          "alerts"
+          "alerts",
+          "mpg_30d",
+          "utilization_30d",
+          "next_scheduled_service",
+          "service_due_7d",
+          "low_fuel"
         ],
         "title": "VehicleOut"
       },
@@ -14116,12 +21146,16 @@
           },
           "counts": {
             "$ref": "#/components/schemas/VehicleCounts"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/VehicleKpis"
           }
         },
         "type": "object",
         "required": [
           "items",
-          "counts"
+          "counts",
+          "kpis"
         ],
         "title": "VehiclePage"
       },
@@ -14295,6 +21329,199 @@
               }
             ],
             "title": "Notes"
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine"
+          },
+          "fuel_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "diesel",
+                  "renewable_diesel",
+                  "cng",
+                  "electric",
+                  "gasoline"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuel Type"
+          },
+          "plate_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plate State"
+          },
+          "registration_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Expires On"
+          },
+          "gvwr_lb": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gvwr Lb"
+          },
+          "axles": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 12.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axles"
+          },
+          "ownership": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "owned",
+                  "leased",
+                  "rented"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ownership"
+          },
+          "in_service_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Service On"
+          },
+          "trailer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trailer"
+          },
+          "eld_device": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eld Device"
+          },
+          "pm_interval_mi": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 500.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pm Interval Mi"
+          },
+          "inspection_due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Due On"
+          },
+          "insurance_policy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Policy"
+          },
+          "insurance_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Expires On"
+          },
+          "toll_tag": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toll Tag"
           }
         },
         "type": "object",

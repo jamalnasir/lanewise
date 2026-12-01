@@ -10,6 +10,7 @@ import httpx
 import pytest
 from httpx import AsyncClient
 
+from app.core.db import utcnow
 from app.modules.carrier_gateway.adapters import fedex, ups
 from app.modules.carrier_gateway.adapters.dhl import DhlExpressAdapter
 from app.modules.carrier_gateway.adapters.fedex import FedexAdapter
@@ -105,7 +106,7 @@ async def test_declare_print_buy_and_lock(client: AsyncClient, customer_id: str)
     saved = await client.put(f"/v1/shipments/{sid}/customs", json=DECLARATION)
     assert saved.status_code == 200, saved.text
     d = saved.json()["declaration"]
-    assert d["invoice_number"] == s["number"] and d["invoice_date"] == date.today().isoformat()
+    assert d["invoice_number"] == s["number"] and d["invoice_date"] == utcnow().date().isoformat()
     assert Decimal(d["total_value"]) == Decimal("304.00")
     assert Decimal(d["total_weight_lb"]) == Decimal("14.6")
     assert d["items"][0]["origin_country"] == "US" and d["items"][0]["hs_code"] == "61091000"

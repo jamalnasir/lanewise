@@ -599,6 +599,832 @@ async def seed_company(session: AsyncSession) -> None:
     await session.commit()
 
 
+async def seed_driver_profiles(session: AsyncSession) -> None:
+    """Licence, pay and onboarding details for the demo drivers, plus one new hire who is still
+    onboarding. Only fills drivers that have no CDL number yet."""
+    today = date.today()
+    drivers = list(
+        await session.scalars(select(Driver).where(Driver.tenant_id == DEMO_TENANT_ID))
+    )
+    for d in drivers:
+        if d.cdl_number:
+            continue
+        rng = random.Random(d.code)
+        d.cdl_number = f"D{rng.randint(1_000_000, 9_999_999)}"
+        d.cdl_state = "CA"
+        d.date_of_birth = date(rng.randint(1968, 1996), rng.randint(1, 12), rng.randint(1, 28))
+        d.years_driving = rng.randint(3, 24)
+        d.endorsements = rng.choice([[], [], ["tanker"], ["hazmat", "tanker"], ["doubles_triples"]])
+        d.languages = rng.choice(["English", "English, Spanish", "English", "English, Tagalog"])
+        d.preferred_contact = rng.choice(["sms", "sms", "phone", "email"])
+        d.driver_type = rng.choice(["company"] * 5 + ["owner_operator"])
+        d.pay_rate = f"${rng.choice(['0.56', '0.58', '0.61', '0.64'])} per mile"
+        d.hos_rule = "us_70_8"
+        d.fuel_card = f"WEX ···{rng.randint(1000, 9999)}"
+        d.checks = {
+            k: {"status": "done", "note": "", "at": (d.hired_on or today).isoformat(), "by": ""}
+            for k in ("cdl_verified", "medical_card", "mvr", "drug_test", "clearinghouse")
+        }
+    if not any(d.name == "Jordan Ellis" for d in drivers):
+        session.add(
+            Driver(
+                tenant_id=DEMO_TENANT_ID,
+                code="DRV-2900",
+                name="Jordan Ellis",
+                phone="(510) 555-0187",
+                email="jordan.ellis@bayline.example.com",
+                home_base="Oakland DC",
+                license_class="CDL-A",
+                license_expires_on=today + timedelta(days=900),
+                medical_expires_on=today + timedelta(days=700),
+                hired_on=today + timedelta(days=7),
+                cdl_number="D4471902",
+                cdl_state="CA",
+                endorsements=["hazmat"],
+                years_driving=6,
+                pay_rate="$0.58 per mile",
+                onboarding=True,
+                checks={
+                    "cdl_verified": {"status": "done", "at": today.isoformat(), "by": ""},
+                    "medical_card": {"status": "done", "at": today.isoformat(), "by": ""},
+                    "mvr": {"status": "done", "note": "Clean", "at": today.isoformat(), "by": ""},
+                    "tsa": {
+                        "status": "attention",
+                        "note": "Waiting for the TSA letter",
+                        "at": today.isoformat(),
+                        "by": "",
+                    },
+                },
+                notes="Starts next week. Ride along with Elena for the first two loads.",
+            )
+        )
+    await session.commit()
+
+
+INBOX_TEMPLATES = [
+    # name, subject, body, auto_send (recorded preference only)
+    (
+        "ETA update",
+        "{shipment} ETA update",
+        "Hi {first name},\n\n{shipment} is on its way and is now expected at {eta}. We'll let "
+        "you know if anything changes.\n\nThanks,\nBayline Dispatch",
+        True,
+    ),
+    (
+        "Delay notice",
+        "{shipment} is running late",
+        "Hi {first name},\n\n{shipment} is running behind schedule. The delivery window was "
+        "{window}; we now expect it at {eta}. Sorry for the inconvenience, and we'll keep you "
+        "posted.\n\nBayline Dispatch",
+        False,
+    ),
+    (
+        "Delivery confirmation",
+        "{shipment} delivered",
+        "Hi {first name},\n\n{shipment} has been delivered. Thank you for shipping with "
+        "us.\n\nBayline Dispatch",
+        True,
+    ),
+    (
+        "Dock appointment request",
+        "Dock appointment for {shipment}",
+        "Hi {first name},\n\nWe'd like to book a dock appointment for {shipment}. {driver} can "
+        "arrive within {window}. Could you confirm a time that works for your receiving "
+        "team?\n\nThanks,\nBayline Dispatch",
+        False,
+    ),
+    (
+        "Exception apology",
+        "About {shipment}",
+        "Hi {first name},\n\nI'm sorry about the trouble with {shipment}. We're working on it "
+        "now and I'll send you the new delivery time as soon as it's confirmed.\n\nBayline "
+        "Dispatch",
+        False,
+    ),
+]
+
+
+async def seed_inbox(session: AsyncSession) -> None:
+    """Sample conversations linked to the real demo customers, contacts, drivers and shipments
+    (times relative to now), plus five message templates. Re-running replaces the demo threads;
+    templates that already exist are kept as they are."""
+    import uuid
+    from zoneinfo import ZoneInfo
+
+    from app.modules.inbox.models import Conversation, Message, MessageTemplate
+    from app.modules.inbox.service import fmt_eta
+
+    t = DEMO_TENANT_ID
+    tz = ZoneInfo("America/Los_Angeles")
+    await session.execute(delete(Message).where(Message.tenant_id == t))
+    await session.execute(delete(Conversation).where(Conversation.tenant_id == t))
+    now = utcnow().replace(second=0, microsecond=0)
+    customers = {
+        c.name.split()[0]: c
+        for c in await session.scalars(select(Customer).where(Customer.tenant_id == t))
+    }
+    ships = list(await session.scalars(select(Shipment).where(Shipment.tenant_id == t)))
+    drivers = {
+        d.name: d for d in await session.scalars(select(Driver).where(Driver.tenant_id == t))
+    }
+    moving = (ShipmentStatus.PICKED_UP, ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY)
+
+    def pick(customer: Customer | None, statuses, latest: bool = False) -> Shipment | None:
+        mine = [s for s in ships if customer and s.customer_id == customer.id]
+        mine = [s for s in mine if s.status in statuses]
+        if latest:
+            mine.sort(key=lambda s: s.delivery_window_start, reverse=True)
+        else:
+            mine.sort(key=lambda s: (-s.delay_minutes, s.delivery_window_start))
+        return mine[0] if mine else None
+
+    count = 0
+
+    def thread(
+        kind: str,
+        subject: str,
+        msgs: list[tuple],
+        *,
+        customer: Customer | None = None,
+        driver: Driver | None = None,
+        shipment: Shipment | None = None,
+        unread: bool = False,
+        archived: bool = False,
+    ) -> None:
+        """msgs: (minutes ago, direction, author, author kind, body[, approved by])"""
+        nonlocal count
+        contact = next((x for x in customer.contacts if x.is_primary), None) if customer else None
+        to = contact.email if contact else driver.email if driver else ""
+        cid = uuid.uuid4()
+        rows = [
+            Message(
+                tenant_id=t,
+                conversation_id=cid,
+                direction=direction,
+                channel="note" if direction == "note" or kind == "internal" else "email",
+                author_name=author,
+                author_kind=author_kind,
+                approved_by=rest[0] if rest else "",
+                to_address=to if direction == "out" else "",
+                subject=subject if direction in ("in", "out") else "",
+                body=body,
+                sent_at=now - timedelta(minutes=ago),
+            )
+            for ago, direction, author, author_kind, body, *rest in msgs
+        ]
+        last = rows[-1]
+        session.add(
+            Conversation(
+                id=cid,
+                tenant_id=t,
+                kind=kind,
+                customer_id=customer.id if customer else None,
+                contact_id=contact.id if contact else None,
+                driver_id=driver.id if driver else None,
+                shipment_id=shipment.id if shipment else None,
+                name=contact.name if contact else driver.name if driver else "Team",
+                subject=subject,
+                channel="note" if kind == "internal" else "email",
+                status="archived" if archived else "open",
+                last_message_at=last.sent_at,
+                last_preview=(
+                    ("Note: " if last.direction == "note" else "") + " ".join(last.body.split())
+                )[:300],
+                unread=unread,
+                created_at=rows[0].sent_at,
+            )
+        )
+        session.add_all(rows)
+        count += 1
+
+    # Harborline: a customer asking about today's arrival, the agent's reply, their answer.
+    harbor = customers.get("Harborline")
+    s = pick(harbor, moving)
+    if harbor and s and s.eta:
+        eta, cutoff = fmt_eta(s.eta, tz), fmt_eta(s.delivery_window_end, tz)
+        thread(
+            "customer",
+            f"Arrival time for {s.number}",
+            [
+                (
+                    32,
+                    "in",
+                    "Laura Bennett",
+                    "customer",
+                    f"Can you confirm the arrival time for {s.number} to {s.destination_city}? "
+                    f"Our receiving team leaves the dock at {cutoff}.",
+                ),
+                (
+                    28,
+                    "out",
+                    "Customer agent",
+                    "agent",
+                    f"Hi Laura, {s.number} is on its way to {s.destination_name} and is "
+                    f"expected at {eta}. We'll let you know right away if that changes.\n\n"
+                    "Bayline Dispatch",
+                    "Omar Siddiqui",
+                ),
+                (
+                    19,
+                    "in",
+                    "Laura Bennett",
+                    "customer",
+                    f"Thanks. If it lands after {cutoff} we would need to move it to tomorrow "
+                    "at 8 AM.",
+                ),
+            ],
+            customer=harbor,
+            shipment=s,
+            unread=True,
+        )
+        driver = drivers.get(s.driver_name)
+        if driver:
+            thread(
+                "driver",
+                f"{s.number} to {s.destination_city}",
+                [
+                    (
+                        24,
+                        "out",
+                        "Omar Siddiqui",
+                        "person",
+                        f"Hi {driver.name.split()[0]}, Harborline needs {s.number} at "
+                        f"{s.destination_name} before {cutoff}. How's traffic looking?",
+                    ),
+                    (
+                        16,
+                        "in",
+                        driver.name,
+                        "driver",
+                        "Copy that. Moving fine right now, I'll call if anything slows me down.",
+                    ),
+                ],
+                driver=driver,
+                shipment=s,
+                unread=True,
+            )
+
+    northgate = customers.get("Northgate")
+    if northgate:
+        thread(
+            "customer",
+            "Extra pallets on Thursday",
+            [
+                (
+                    125,
+                    "in",
+                    "Kevin Walsh",
+                    "customer",
+                    "Can we add 6 pallets to Thursday's Stockton run?",
+                )
+            ],
+            customer=northgate,
+            unread=True,
+        )
+
+    bluewater = customers.get("Bluewater")
+    s = pick(bluewater, moving + (ShipmentStatus.ASSIGNED, ShipmentStatus.BOOKED))
+    if bluewater and s:
+        thread(
+            "customer",
+            f"Reschedule {s.number}",
+            [
+                (
+                    140,
+                    "in",
+                    "Grace Okafor",
+                    "customer",
+                    f"Please move our {s.destination_city} drop ({s.number}) to tomorrow "
+                    "morning if possible.",
+                ),
+                (
+                    131,
+                    "note",
+                    "Marcus Webb",
+                    "person",
+                    "Checking with dispatch whether we have a driver for a first-thing "
+                    "delivery tomorrow before we confirm.",
+                ),
+            ],
+            customer=bluewater,
+            shipment=s,
+        )
+
+    failed = next((x for x in ships if x.status == ShipmentStatus.FAILED), None)
+    owner = next((c for c in customers.values() if failed and c.id == failed.customer_id), None)
+    if failed and owner:
+        first = owner.contacts[0].name.split()[0] if owner.contacts else "the customer"
+        thread(
+            "customer",
+            f"Failed delivery of {failed.number}",
+            [
+                (
+                    55,
+                    "event",
+                    "Lanewise",
+                    "system",
+                    f"{failed.number} delivery failed"
+                    + (f": {failed.status_note}" if failed.status_note else ""),
+                ),
+                (
+                    48,
+                    "note",
+                    "Omar Siddiqui",
+                    "person",
+                    f"Receiver wasn't on site at {failed.destination_name}. I'll call {first} "
+                    "to book a redelivery.",
+                ),
+            ],
+            customer=owner,
+            shipment=failed,
+            unread=True,
+        )
+
+    vantage = customers.get("Vantage")
+    s = pick(vantage, (ShipmentStatus.DELIVERED,), latest=True)
+    if vantage and s:
+        thread(
+            "customer",
+            f"{s.number} delivered",
+            [
+                (
+                    190,
+                    "out",
+                    "Marcus Webb",
+                    "person",
+                    f"Hi Priya, {s.number} has been delivered to {s.destination_name}. "
+                    "Thanks for shipping with us.\n\nBayline Dispatch",
+                ),
+                (
+                    172,
+                    "in",
+                    "Priya Desai",
+                    "customer",
+                    "POD received, thank you for the quick turnaround!",
+                ),
+            ],
+            customer=vantage,
+            shipment=s,
+        )
+
+    summit = customers.get("Summit")
+    if summit:
+        thread(
+            "customer",
+            "Reefer temperatures",
+            [
+                (
+                    60 * 22,
+                    "in",
+                    "Chris Morgan",
+                    "customer",
+                    "Could you share reefer temperature readings for this week's loads?",
+                ),
+                (
+                    60 * 21,
+                    "note",
+                    "Marcus Webb",
+                    "person",
+                    "Reefer temperatures aren't recorded in Lanewise. Asking the drivers for "
+                    "their unit printouts, then I'll reply.",
+                ),
+            ],
+            customer=summit,
+        )
+
+    meridian = customers.get("Meridian")
+    if meridian:
+        thread(
+            "customer",
+            "Q1 rate card",
+            [
+                (
+                    60 * 72,
+                    "in",
+                    "Elena Ruiz",
+                    "customer",
+                    "Confirming the revised rate card for Q1.",
+                ),
+                (
+                    60 * 70,
+                    "out",
+                    "Sarah Lin",
+                    "person",
+                    "Thanks Elena, received and filed. We'll apply it from January 1.\n\n"
+                    "Bayline Dispatch",
+                ),
+            ],
+            customer=meridian,
+            archived=True,
+        )
+
+    luis = drivers.get("Luis Herrera")
+    if luis:
+        thread(
+            "driver",
+            "Valley run today",
+            [
+                (
+                    60 * 5,
+                    "out",
+                    "Omar Siddiqui",
+                    "person",
+                    "Morning Luis, the Valley run (R-1043) leaves Stockton DC at 6:30. Five "
+                    "stops, Tracy first.",
+                ),
+                (60 * 5 - 9, "in", "Luis Herrera", "driver", "Got it, heading over now."),
+            ],
+            driver=luis,
+        )
+
+    thread(
+        "internal",
+        "Oakland DC dock schedule",
+        [
+            (
+                95,
+                "note",
+                "Marcus Webb",
+                "person",
+                "Dock 4 at Oakland DC is closed for repairs this afternoon. Send inbound drops "
+                "to docks 5 and 6.",
+            ),
+            (88, "note", "Omar Siddiqui", "person", "Noted, I've told the drivers on the loop."),
+        ],
+    )
+
+    existing = set(
+        await session.scalars(select(MessageTemplate.name).where(MessageTemplate.tenant_id == t))
+    )
+    for name, subject, body, auto in INBOX_TEMPLATES:
+        if name not in existing:
+            session.add(
+                MessageTemplate(
+                    tenant_id=t,
+                    name=name,
+                    channel="email",
+                    subject=subject,
+                    body=body,
+                    auto_send=auto,
+                    use_count=0,
+                )
+            )
+    await session.commit()
+    print(f"seeded {count} conversations, {len(INBOX_TEMPLATES)} templates")
+
+
+# name: legal name, website, industry, HQ, terms, credit limit, weekly report, owner, notes,
+#       extra contacts (name, title, role), locations (name, line1, city, postal, hours, dock),
+#       contracts (name, started months ago, renews in days)
+CUSTOMER_PROFILES: dict[str, dict] = {
+    "Harborline Retail": dict(
+        legal_name="Harborline Retail Group, Inc.",
+        website="harborline.example",
+        industry="Retail",
+        headquarters="500 Embarcadero, Oakland, CA 94607",
+        payment_terms="Net 45",
+        credit_limit=250000,
+        weekly_report=True,
+        owner="Elena Ruiz",
+        notes="Store deliveries need a 30-minute call-ahead.",
+        contacts=[("Dana Liu", "Accounts Payable", "billing")],
+        locations=[
+            ("Harborline DC", "1 Harbor Way", "Oakland", "94607", "Mon–Sat 5:00–15:00",
+             "Doors 4–9"),
+            ("Store 12", "865 Market St", "San Francisco", "94103", "Mon–Fri 6:00–10:00", ""),
+            ("Store 31", "1 Stoneridge Mall Rd", "Pleasanton", "94588", "Daily 6:00–11:00", ""),
+        ],
+        contracts=[("Master services agreement", 22, 41), ("2026 rate schedule", 11, 210)],
+    ),
+    "Northgate Supply": dict(
+        legal_name="Northgate Supply Co.",
+        website="northgate.example",
+        industry="Manufacturing",
+        headquarters="3801 Industrial Blvd, Sacramento, CA 95814",
+        payment_terms="Net 30",
+        credit_limit=180000,
+        weekly_report=True,
+        owner="Omar Siddiqui",
+        contacts=[("Luis Ortega", "Shipping Supervisor", "operations")],
+        locations=[
+            ("Sacramento plant", "3801 Industrial Blvd", "Sacramento", "95814",
+             "Mon–Fri 7:00–16:00", "Forklift on site; 2 docks"),
+            ("Tracy DC", "2900 W Grant Line Rd", "Tracy", "95304", "Mon–Fri 6:00–14:00", ""),
+        ],
+        contracts=[("Dedicated lane agreement", 30, 300)],
+    ),
+    "Vantage Commerce": dict(
+        legal_name="Vantage Commerce LLC",
+        website="vantage.example",
+        industry="Retail",
+        headquarters="44700 Industrial Dr, Fremont, CA 94538",
+        payment_terms="Net 30",
+        credit_limit=75000,
+        owner="Marcus Webb",
+        locations=[
+            ("Fremont fulfillment", "44700 Industrial Dr", "Fremont", "94538",
+             "Mon–Fri 8:00–17:00", "Appointment required"),
+        ],
+        contracts=[],
+    ),
+    "Cedar Home Goods": dict(
+        legal_name="Cedar Home Goods, Inc.",
+        website="cedarhome.example",
+        industry="Retail",
+        headquarters="2120 Navy Dr, Stockton, CA 95206",
+        payment_terms="Net 60",
+        credit_limit=60000,
+        owner="Omar Siddiqui",
+        notes="Two late deliveries flagged in October; review on-time weekly.",
+        contacts=[("Mia Torres", "Billing Specialist", "billing")],
+        locations=[
+            ("Stockton DC", "2120 Navy Dr", "Stockton", "95206", "Mon–Fri 6:00–13:00",
+             "Liftgate needed at door 2"),
+            ("Store 4", "5130 Pacific Ave", "Stockton", "95207", "Tue/Thu 7:00–10:00", ""),
+        ],
+        contracts=[("Service agreement", 14, 25)],
+    ),
+    "Bluewater Distribution": dict(
+        legal_name="Bluewater Distribution Partners",
+        website="bluewater.example",
+        industry="Food service",
+        headquarters="4500 Park Rd, Benicia, CA 94510",
+        payment_terms="Net 30",
+        credit_limit=90000,
+        owner="Hana Kim",
+        locations=[
+            ("Benicia DC", "4500 Park Rd", "Benicia", "94510", "Mon–Fri 5:00–13:00", ""),
+            ("Napa cross-dock", "100 Cushing Way", "Napa", "94558", "Mon–Sat 6:00–12:00", ""),
+        ],
+        contracts=[("Pilot agreement", 4, 55)],
+    ),
+    "Meridian Health Supply": dict(
+        legal_name="Meridian Health Supply Corp.",
+        website="meridianhealth.example",
+        industry="Healthcare supply",
+        headquarters="2000 Cesar Chavez, San Francisco, CA 94124",
+        payment_terms="Net 45",
+        credit_limit=300000,
+        weekly_report=True,
+        owner="Hana Kim",
+        contacts=[
+            ("Owen Park", "Receiving Manager", "operations"),
+            ("Ava Brooks", "AP Lead", "billing"),
+        ],
+        locations=[
+            ("SF clinic hub", "2000 Cesar Chavez", "San Francisco", "94124",
+             "Mon–Fri 7:00–15:00", "Temperature log at handoff"),
+            ("Oakland clinic", "300 Frank H Ogawa Plz", "Oakland", "94612",
+             "Mon–Fri 8:00–12:00", ""),
+            ("Fremont clinic", "39100 Argonaut Way", "Fremont", "94538",
+             "Mon–Fri 8:00–12:00", ""),
+        ],
+        contracts=[("Master services agreement", 36, 120), ("Cold-chain addendum", 8, 18)],
+    ),
+    "Summit Fresh Foods": dict(
+        legal_name="Summit Fresh Foods, Inc.",
+        website="summitfresh.example",
+        industry="Grocery · chilled",
+        headquarters="1100 N Tracy Blvd, Tracy, CA 95376",
+        payment_terms="Net 15",
+        credit_limit=40000,
+        owner="Elena Ruiz",
+        notes="Reefer units only; pre-cool to 34°F.",
+        locations=[
+            ("Tracy cold store", "1100 N Tracy Blvd", "Tracy", "95376", "Daily 4:00–12:00",
+             "Reefer plug-in at doors 1–3"),
+        ],
+        contracts=[("Cold-chain service agreement", 10, 33)],
+    ),
+    "Golden Valley Grocers": dict(
+        legal_name="Golden Valley Grocers Cooperative",
+        website="goldenvalley.example",
+        industry="Grocery · chilled",
+        headquarters="500 J St, Sacramento, CA 95814",
+        payment_terms="Prepaid",
+        credit_limit=None,
+        owner="Marcus Webb",
+        locations=[
+            ("Sacramento warehouse", "500 J St", "Sacramento", "95814", "Mon–Fri 6:00–14:00",
+             ""),
+            ("Store 7", "1300 1st St", "Napa", "94559", "Mon–Sat 7:00–10:00", ""),
+        ],
+        contracts=[],
+    ),
+}
+
+
+async def seed_customer_profiles(session: AsyncSession) -> None:
+    """Profile fields, contact roles, locations and contracts for the demo customers."""
+    from app.modules.crm.models import ContactRole, CustomerContract, CustomerLocation
+
+    async with control_sessionmaker()() as control:
+        owners = {
+            u.name: u.id
+            for u in await control.scalars(
+                select(User).where(User.email.in_([e for e, _, _ in DEMO_ACCOUNTS]))
+            )
+        }
+    for model in (CustomerLocation, CustomerContract):
+        await session.execute(delete(model).where(model.tenant_id == DEMO_TENANT_ID))
+    today = utcnow().date()
+    customers = await session.scalars(select(Customer).where(Customer.tenant_id == DEMO_TENANT_ID))
+    for c in customers:
+        p = CUSTOMER_PROFILES.get(c.name)
+        if p is None:
+            continue
+        for f in ("legal_name", "website", "industry", "headquarters", "payment_terms"):
+            setattr(c, f, p[f])
+        c.credit_limit = Decimal(p["credit_limit"]) if p["credit_limit"] else None
+        c.notes = p.get("notes", "")
+        c.weekly_report = p.get("weekly_report", False)
+        c.account_owner = p["owner"]
+        c.account_owner_id = owners.get(p["owner"])
+        domain = c.name.split()[0].lower()
+        for contact in c.contacts:
+            if contact.is_primary:
+                contact.role = ContactRole.PRIMARY
+        have = {x.name for x in c.contacts}
+        for name, title, role in p.get("contacts", []):
+            if name not in have:
+                c.contacts.append(
+                    Contact(
+                        tenant_id=DEMO_TENANT_ID,
+                        name=name,
+                        title=title,
+                        email=f"{name.split()[0].lower()}@{domain}.example",
+                        role=role,
+                        is_primary=False,
+                    )
+                )
+        for name, line1, city, postal, hours, dock in p["locations"]:
+            session.add(
+                CustomerLocation(
+                    tenant_id=DEMO_TENANT_ID,
+                    customer_id=c.id,
+                    name=name,
+                    line1=line1,
+                    city=city,
+                    region="CA",
+                    postal_code=postal,
+                    receiving_hours=hours,
+                    dock_notes=dock,
+                )
+            )
+        for name, months_ago, renews_in in p["contracts"]:
+            session.add(
+                CustomerContract(
+                    tenant_id=DEMO_TENANT_ID,
+                    customer_id=c.id,
+                    name=name,
+                    starts_on=today - timedelta(days=30 * months_ago),
+                    renews_on=today + timedelta(days=renews_in),
+                )
+            )
+    await session.commit()
+    print(f"seeded profiles for {len(CUSTOMER_PROFILES)} customers")
+
+
+# Vehicle specs by make: engine, GVWR (lb), axles, mpg, fuel type, miles a week.
+VEHICLE_SPECS = {
+    "Peterbilt": ("PACCAR MX-13", 80_000, 3, 6.4, "diesel", 1_350),
+    "Kenworth": ("PACCAR MX-13", 80_000, 3, 6.7, "diesel", 1_300),
+    "Freightliner": ("Detroit DD15", 80_000, 3, 6.9, "diesel", 1_200),
+    "Volvo": ("Volvo D13", 80_000, 3, 7.1, "renewable_diesel", 1_100),
+    "International": ("Cummins X15", 80_000, 3, 6.6, "diesel", 1_150),
+    "Isuzu": ("Isuzu 4HK1-TC", 33_000, 2, 9.8, "diesel", 700),
+    "Hino": ("Hino J08E", 26_000, 2, 10.4, "renewable_diesel", 650),
+    "Mercedes-Benz": ("OM654 2.0L", 11_030, 2, 17.5, "diesel", 600),
+}
+FUEL_STOPS = [
+    "Oakland DC fuel island",
+    "Pilot · Tracy",
+    "Love's · Stockton",
+    "Flying J · Lodi",
+    "Chevron · San Leandro",
+    "TA · Livermore",
+]
+
+
+async def seed_vehicle_maintenance(session: AsyncSession) -> None:
+    """Specs, service history (done and booked) and ~9 weeks of fuel fills for the demo
+    vehicles, worked back from each vehicle's odometer so fuel economy and cost per mile
+    compute. Replaces only the demo company's service records and fuel log."""
+    from datetime import UTC
+
+    from app.modules.fleet.maintenance import FuelLog, ServiceRecord, ServiceStatus
+
+    for model in (FuelLog, ServiceRecord):
+        await session.execute(delete(model).where(model.tenant_id == DEMO_TENANT_ID))
+    today = utcnow().date()
+    vehicles = list(
+        await session.scalars(
+            select(Vehicle).where(Vehicle.tenant_id == DEMO_TENANT_ID, Vehicle.is_active.is_(True))
+        )
+    )
+    # 08:00 in California, stored in UTC.
+    at_8 = lambda d: datetime.combine(d, time(16, 0), tzinfo=UTC)  # noqa: E731
+    for i, v in enumerate(sorted(vehicles, key=lambda x: x.code)):
+        rng = random.Random(f"maint-{v.code}")
+        engine, gvwr, axles, mpg, fuel, weekly = VEHICLE_SPECS.get(
+            v.make, ("", None, None, 8.0, "diesel", 800)
+        )
+        tractor = gvwr == 80_000
+        v.engine = v.engine or engine
+        v.fuel_type, v.gvwr_lb, v.axles = fuel, gvwr, axles
+        v.plate_state = "CA"
+        v.ownership = rng.choice(["owned", "owned", "owned", "leased"])
+        v.in_service_on = date(v.year or 2021, rng.randint(1, 12), 1)
+        v.trailer = f"T-{rng.randint(410, 489)}" if tractor else ""
+        v.eld_device = f"Motive Vehicle Gateway ···{rng.randint(1000, 9999)}"
+        v.toll_tag = f"FasTrak ···{rng.randint(1000, 9999)}"
+        v.insurance_policy = f"GW-CA-{rng.randint(100000, 999999)}"
+        v.pm_interval_mi = 15_000
+        # A couple of renewals coming up; the rest are well in date.
+        v.registration_expires_on = today + timedelta(days=18 if i == 1 else rng.randint(60, 330))
+        v.insurance_expires_on = today + timedelta(days=rng.randint(90, 360))
+        v.inspection_due_on = today + timedelta(days=12 if i == 3 else rng.randint(45, 340))
+        per_day = weekly / 7
+
+        # Fuel: every 5-8 days back from a day or two ago, about 9 weeks.
+        price = Decimal("4.89") if fuel == "renewable_diesel" else Decimal("5.09")
+        odo, when = v.odometer_mi - rng.randint(40, 180), today - timedelta(days=rng.randint(1, 2))
+        fills: list[tuple[date, int]] = []
+        while when >= today - timedelta(days=63):
+            fills.append((when, odo))
+            gap = rng.randint(5, 8)
+            when -= timedelta(days=gap)
+            odo -= int(gap * per_day * rng.uniform(0.85, 1.15))
+        for n, (filled_on, reading) in enumerate(fills):
+            previous = fills[n + 1][1] if n + 1 < len(fills) else reading - int(6 * per_day)
+            gallons = Decimal(str(round((reading - previous) / (mpg * rng.uniform(0.95, 1.05)), 1)))
+            unit = price + Decimal(str(round(rng.uniform(-0.15, 0.2), 2)))
+            session.add(
+                FuelLog(
+                    tenant_id=DEMO_TENANT_ID,
+                    vehicle_id=v.id,
+                    filled_on=filled_on,
+                    gallons=gallons,
+                    cost=(gallons * unit).quantize(Decimal("0.01")),
+                    odometer_mi=reading,
+                    location=rng.choice(FUEL_STOPS[:3] if i % 2 else FUEL_STOPS[2:]),
+                )
+            )
+
+        # Service history: the last two PMs, a DOT inspection, and a repair or tires.
+        def done(kind, title, reading, cost, shop, extra=(), v=v, per_day=per_day, rng=rng):
+            back = max(int((v.odometer_mi - reading) / per_day), 1)
+            on = today - timedelta(days=back)
+            session.add(
+                ServiceRecord(
+                    tenant_id=DEMO_TENANT_ID,
+                    vehicle_id=v.id,
+                    kind=kind,
+                    title=title,
+                    status=ServiceStatus.DONE,
+                    scheduled_for=at_8(on - timedelta(days=rng.choice([0, 0, 1]))),
+                    completed_on=on,
+                    odometer_mi=reading,
+                    cost=Decimal(cost),
+                    shop=shop,
+                    extra_items=list(extra),
+                )
+            )
+
+        last_pm = (v.next_service_mi or v.odometer_mi) - 15_000
+        big = 3 if tractor else 1
+        done("pm_a", "PM-A service", last_pm, 380 + 70 * big + rng.randint(0, 60), v.home_base,
+             ["Oil sample"] if tractor else [])  # fmt: skip
+        done("pm_b", "PM-B service", last_pm - 15_000, 720 + 160 * big + rng.randint(0, 120),
+             v.home_base, ["Brake inspection", "Tire rotation"])  # fmt: skip
+        inspected = v.odometer_mi - int((365 - (v.inspection_due_on - today).days) * per_day)
+        done("dot_inspection", "Annual DOT inspection", max(inspected, 1_000), 165,
+             "Rush Truck Center · Oakland" if tractor else v.home_base)  # fmt: skip
+        if i % 3 == 0:
+            done("tires", "Replace steer tires", v.odometer_mi - int(rng.randint(4, 20) * per_day),
+                 1_180 + 320 * (big - 1), "Bay Area Tire · Hayward", ["Alignment"])  # fmt: skip
+        elif i % 3 == 1:
+            done("repair", "Replace air dryer cartridge",
+                 v.odometer_mi - int(rng.randint(30, 80) * per_day), 410 + rng.randint(0, 90),
+                 v.home_base)  # fmt: skip
+
+        # Booked visits for the vehicles whose service date is close.
+        if v.next_service_on is not None and v.next_service_on <= today + timedelta(days=14):
+            session.add(
+                ServiceRecord(
+                    tenant_id=DEMO_TENANT_ID,
+                    vehicle_id=v.id,
+                    kind="pm_a",
+                    title="PM-A service",
+                    status=ServiceStatus.SCHEDULED,
+                    scheduled_for=at_8(max(v.next_service_on, today + timedelta(days=1))),
+                    shop=v.home_base,
+                    extra_items=["Brake inspection"] if i % 2 else [],
+                )
+            )
+    await session.commit()
+
+
 async def main() -> None:
     if "--accounts" in sys.argv:  # add missing demo accounts only; keep all data
         async with control_sessionmaker()() as control:
@@ -611,8 +1437,12 @@ async def main() -> None:
         await seed_control(control, db_name)
     async with open_tenant_session(db_name) as session:
         shipments = await seed_business(session)
+        await seed_customer_profiles(session)
         await seed_fleet(session)
+        await seed_driver_profiles(session)
         await seed_company(session)
+        await seed_vehicle_maintenance(session)
+        await seed_inbox(session)
     async with control_sessionmaker()() as control:
         for s in shipments:
             await register_tracking_number(control, DEMO_TENANT_ID, s.tracking_number, s.carrier)

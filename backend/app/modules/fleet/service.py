@@ -65,10 +65,69 @@ async def _stats(
     return out
 
 
+ONBOARDING_CHECKS: dict[str, str] = {
+    "cdl_verified": "CDL valid on the state record",
+    "medical_card": "Medical card on file",
+    "mvr": "Driving record (MVR) reviewed",
+    "drug_test": "Pre-employment drug test",
+    "clearinghouse": "Clearinghouse query",
+    "tsa": "TSA threat assessment",  # only for hazmat
+}
+CHECK_STATUSES = ("pending", "done", "attention")
+
+
+def required_checks(d: Driver) -> list[str]:
+    hazmat = "hazmat" in (d.endorsements or [])
+    return [k for k in ONBOARDING_CHECKS if k != "tsa" or hazmat]
+
+
+def check_list(d: Driver) -> list[dict]:
+    checks = d.checks or {}
+    return [
+        {
+            "key": k,
+            "label": ONBOARDING_CHECKS[k],
+            "status": checks.get(k, {}).get("status", "pending"),
+            "note": checks.get(k, {}).get("note", ""),
+            "at": checks.get(k, {}).get("at"),
+            "by": checks.get(k, {}).get("by", ""),
+        }
+        for k in required_checks(d)
+    ]
+
+
+async def set_check(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    d: Driver,
+    key: str,
+    status: str,
+    note: str,
+    by: str,
+) -> Driver:
+    if key not in required_checks(d):
+        raise DomainError(f"{key} isn't a check {d.name} needs")
+    if status not in CHECK_STATUSES:
+        raise DomainError(f"Unknown check status {status}")
+    checks = dict(d.checks or {})
+    checks[key] = {"status": status, "note": note, "at": utcnow().isoformat(), "by": by}
+    d.checks = checks  # reassign so the JSON change is saved
+    record_event(
+        session, tenant_id, "driver.check_updated", str(d.id), {"check": key, "status": status}
+    )
+    if d.onboarding and all(c["status"] == "done" for c in check_list(d)):
+        d.onboarding = False
+        record_event(session, tenant_id, "driver.onboarded", str(d.id), {"code": d.code})
+    await session.commit()
+    return d
+
+
 def driver_status(d: Driver, current: Shipment | None) -> str:
-    """driving | assigned | available | on_break | off_duty"""
+    """driving | onboarding | assigned | available | on_break | off_duty"""
     if current is not None and current.status in MOVING:
         return "driving"
+    if d.onboarding:
+        return "onboarding"
     if d.duty_status == DutyStatus.OFF_DUTY:
         return "off_duty"
     if d.duty_status == DutyStatus.ON_BREAK:
@@ -114,6 +173,19 @@ def vehicle_alerts(v: Vehicle, today: date) -> list[str]:
         alerts.append("Service mileage reached" if left <= 0 else f"Service due in {left:,} mi")
     if v.fuel_pct is not None and v.fuel_pct < 20:
         alerts.append(f"Fuel {v.fuel_pct}%")
+    alerts += _expiry_alerts(
+        [
+            ("Registration", v.registration_expires_on),
+            ("Insurance", v.insurance_expires_on),
+        ],
+        today,
+    )
+    if v.inspection_due_on is not None:
+        days = (v.inspection_due_on - today).days
+        if days < 0:
+            alerts.append(f"DOT inspection overdue since {v.inspection_due_on.isoformat()}")
+        elif days <= EXPIRY_WARNING_DAYS:
+            alerts.append(f"DOT inspection due in {days} day{'s' if days != 1 else ''}")
     return alerts
 
 
@@ -158,8 +230,15 @@ async def _check_vehicle(session: AsyncSession, tenant_id: uuid.UUID, vehicle_id
 
 async def create_driver(session: AsyncSession, tenant_id: uuid.UUID, data: dict) -> Driver:
     await _check_vehicle(session, tenant_id, data.get("vehicle_id"))
+    data = dict(data)
+    # New drivers go through onboarding checks unless they're already onboarded elsewhere.
+    onboarding = not data.pop("skip_onboarding", False)
     d = Driver(
-        tenant_id=tenant_id, code=await _next_code(session, Driver, tenant_id, "DRV-", 2000), **data
+        tenant_id=tenant_id,
+        code=await _next_code(session, Driver, tenant_id, "DRV-", 2000),
+        onboarding=onboarding,
+        checks={},
+        **data,
     )
     session.add(d)
     await session.flush()
@@ -304,6 +383,8 @@ async def assign(
     driver = await get_driver(session, tenant_id, driver_id) if driver_id else None
     if driver is not None and not driver.is_active:
         raise DomainError(f"{driver.name} is no longer a driver here")
+    if driver is not None and driver.onboarding:
+        raise DomainError(f"{driver.name} is still onboarding. Finish their checks first.")
     vehicle = await get_vehicle(session, tenant_id, vehicle_id) if vehicle_id else None
     if vehicle is not None and vehicle.status != VehicleStatus.IN_SERVICE:
         raise DomainError(f"{vehicle.code} is {vehicle.status.replace('_', ' ')}")

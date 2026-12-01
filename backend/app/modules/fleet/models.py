@@ -7,8 +7,9 @@ Shipments point at their driver and vehicle (driver_id, vehicle_id) and keep dis
 import uuid
 from datetime import date
 from enum import StrEnum
+from typing import Any
 
-from sqlalchemy import Date, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import JSON, Date, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import TenantBase, TenantMixin, TimestampMixin
@@ -47,6 +48,27 @@ class Vehicle(TenantMixin, TimestampMixin, TenantBase):
     home_base: Mapped[str] = mapped_column(String(120), default="")
     notes: Mapped[str] = mapped_column(Text, default="")
     is_active: Mapped[bool] = mapped_column(default=True)
+    # Registration and specs
+    engine: Mapped[str] = mapped_column(String(80), default="")
+    fuel_type: Mapped[str] = mapped_column(String(20), default="diesel")  # see FUEL_TYPES
+    plate_state: Mapped[str] = mapped_column(String(2), default="")
+    registration_expires_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    gvwr_lb: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    axles: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    ownership: Mapped[str] = mapped_column(String(10), default="owned")  # owned|leased|rented
+    in_service_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Assignment and maintenance
+    trailer: Mapped[str] = mapped_column(String(40), default="")
+    eld_device: Mapped[str] = mapped_column(String(60), default="")
+    pm_interval_mi: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    inspection_due_on: Mapped[date | None] = mapped_column(Date, nullable=True)  # annual DOT
+    insurance_policy: Mapped[str] = mapped_column(String(60), default="")
+    insurance_expires_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    toll_tag: Mapped[str] = mapped_column(String(40), default="")
+
+
+FUEL_TYPES = ("diesel", "renewable_diesel", "cng", "electric", "gasoline")
+OWNERSHIP = ("owned", "leased", "rented")
 
 
 class Driver(TenantMixin, TimestampMixin, TenantBase):
@@ -69,3 +91,23 @@ class Driver(TenantMixin, TimestampMixin, TenantBase):
     )
     notes: Mapped[str] = mapped_column(Text, default="")
     is_active: Mapped[bool] = mapped_column(default=True)
+    # Profile
+    date_of_birth: Mapped[date | None] = mapped_column(Date, nullable=True)
+    preferred_contact: Mapped[str] = mapped_column(String(10), default="sms")  # sms|phone|email
+    languages: Mapped[str] = mapped_column(String(120), default="")
+    # Licence
+    cdl_number: Mapped[str] = mapped_column(String(30), default="")
+    cdl_state: Mapped[str] = mapped_column(String(2), default="")
+    endorsements: Mapped[list[str]] = mapped_column(JSON, default=list)  # hazmat, tanker, ...
+    restrictions: Mapped[str] = mapped_column(String(120), default="")
+    years_driving: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Assignment and pay
+    driver_type: Mapped[str] = mapped_column(String(20), default="company")
+    pay_rate: Mapped[str] = mapped_column(String(60), default="")  # "$0.58 per mile"
+    hos_rule: Mapped[str] = mapped_column(String(10), default="us_70_8")
+    fuel_card: Mapped[str] = mapped_column(String(40), default="")
+    team: Mapped[str] = mapped_column(String(10), default="solo")  # solo | team
+    # Onboarding: a new driver stays off dispatch until every required check is done.
+    # {"mvr": {"status": "done", "at": "2026-12-01T…", "by": "Sarah Lin", "note": ""}, ...}
+    onboarding: Mapped[bool] = mapped_column(default=False)
+    checks: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)

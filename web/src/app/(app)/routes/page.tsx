@@ -64,7 +64,7 @@ export default async function RoutesPage({ searchParams }: { searchParams: Promi
     currentRoad = cur ?? [];
     proposedRoad = prop ?? null;
   }
-  const driverOptions = drivers.items.map((d) => ({ id: d.id, label: d.name }));
+  const driverOptions = drivers.items.filter((d) => !d.onboarding).map((d) => ({ id: d.id, label: d.name }));
   const vehicleOptions = vehicles.items.filter((v) => v.status === "in_service").map((v) => ({ id: v.id, label: v.kind ? `${v.code} · ${v.kind}` : v.code }));
   const now = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
   const nowMinutes = Number(now.slice(0, 2)) * 60 + Number(now.slice(3, 5));

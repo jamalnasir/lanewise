@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { ApiError, api, type DriverIn, type DriverPatch, type VehicleIn, type VehiclePatch } from "@/lib/api";
+import { ApiError, api, type DriverIn, type DriverPatch, type VehiclePatch } from "@/lib/api";
 
 export type Result<T = unknown> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -23,11 +23,11 @@ export async function createDriverAction(body: DriverIn) {
 export async function updateDriverAction(id: string, body: DriverPatch) {
   return attempt(() => api.updateDriver(id, body), ["/drivers", `/drivers/${id}`]);
 }
+export async function setDriverCheckAction(id: string, key: string, status: "pending" | "done" | "attention", note = "") {
+  return attempt(() => api.setDriverCheck(id, key, { status, note }), ["/drivers", `/drivers/${id}`]);
+}
 export async function removeDriverAction(id: string) {
   return attempt(() => api.removeDriver(id), ["/drivers"]);
-}
-export async function createVehicleAction(body: VehicleIn) {
-  return attempt(() => api.createVehicle(body), ["/vehicles"]);
 }
 export async function updateVehicleAction(id: string, body: VehiclePatch) {
   return attempt(() => api.updateVehicle(id, body), ["/vehicles", `/vehicles/${id}`]);

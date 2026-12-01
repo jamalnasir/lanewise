@@ -118,7 +118,8 @@ async def _unassigned_load(client: AsyncClient, customer_id: str) -> dict:
 
 
 async def _driver(client: AsyncClient, name: str, **kw) -> dict:
-    return (await client.post("/v1/drivers", json={"name": name, **kw})).json()
+    body = {"name": name, "skip_onboarding": True, **kw}
+    return (await client.post("/v1/drivers", json=body)).json()
 
 
 async def test_rules_engine_suggests_and_approval_assigns(client: AsyncClient, customer_id: str):

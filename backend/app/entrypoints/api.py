@@ -13,7 +13,9 @@ from app.modules.customs.api import router as customs_router
 from app.modules.dashboard.api import router as dashboard_router
 from app.modules.documents.api import router as documents_router
 from app.modules.fleet.api import assignment_router, drivers_router, vehicles_router
+from app.modules.fleet.maintenance_api import router as vehicle_maintenance_router
 from app.modules.identity.api import include_routers as include_identity_routers
+from app.modules.inbox.api import router as inbox_router
 from app.modules.insights.api import router as insights_router
 from app.modules.orders.api import orders_router, stores_router
 from app.modules.rating.api import router as rating_router
@@ -58,11 +60,13 @@ def create_app() -> FastAPI:
         orders_router,
         drivers_router,
         vehicles_router,
+        vehicle_maintenance_router,
         assignment_router,
         returns_router,
         public_returns_router,
         stores_router,
         crm_router,
+        inbox_router,
         carriers_router,
         customs_router,
         rating_router,

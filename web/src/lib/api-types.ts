@@ -702,6 +702,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/drivers/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Drivers
+         * @description The roster as CSV (same filters as the list).
+         */
+        get: operations["export_drivers_v1_drivers_export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/drivers/{driver_id}/checks/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Driver Check
+         * @description Mark an onboarding check done, pending or needing attention. The driver joins the
+         *     roster once every check they need is done.
+         */
+        put: operations["set_driver_check_v1_drivers__driver_id__checks__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/drivers/{driver_id}": {
         parameters: {
             query?: never;
@@ -728,7 +769,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Vehicles */
+        /**
+         * List Vehicles
+         * @description Vehicles sorted by attention (alerts, then in the shop, then by code). Counts and KPIs
+         *     cover the whole fleet (or the search), before the status/service/fuel/type filters.
+         */
         get: operations["list_vehicles_v1_vehicles_get"];
         put?: never;
         /** Create Vehicle */
@@ -756,6 +801,179 @@ export interface paths {
         head?: never;
         /** Update Vehicle */
         patch: operations["update_vehicle_v1_vehicles__vehicle_id__patch"];
+        trace?: never;
+    };
+    "/v1/vehicles/{vehicle_id}/driver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reassign Vehicle Driver
+         * @description Set which driver regularly uses this vehicle (any other driver who had it loses it).
+         */
+        put: operations["reassign_vehicle_driver_v1_vehicles__vehicle_id__driver_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vehicles/{vehicle_id}/service": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Service */
+        get: operations["list_service_v1_vehicles__vehicle_id__service_get"];
+        put?: never;
+        /**
+         * Schedule Service
+         * @description Book a service visit. Optionally email the vehicle's regular driver and put the vehicle
+         *     in the shop now (it goes back in service when the visit is completed or cancelled).
+         */
+        post: operations["schedule_service_v1_vehicles__vehicle_id__service_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vehicles/{vehicle_id}/service/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Service */
+        delete: operations["delete_service_v1_vehicles__vehicle_id__service__record_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Service */
+        patch: operations["update_service_v1_vehicles__vehicle_id__service__record_id__patch"];
+        trace?: never;
+    };
+    "/v1/vehicles/{vehicle_id}/service/{record_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Service */
+        post: operations["complete_service_v1_vehicles__vehicle_id__service__record_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vehicles/{vehicle_id}/service/{record_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Service */
+        post: operations["cancel_service_v1_vehicles__vehicle_id__service__record_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vehicles/{vehicle_id}/fuel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Fuel */
+        get: operations["list_fuel_v1_vehicles__vehicle_id__fuel_get"];
+        put?: never;
+        /**
+         * Add Fuel
+         * @description Log a fill. A higher odometer reading also moves the vehicle's odometer up.
+         */
+        post: operations["add_fuel_v1_vehicles__vehicle_id__fuel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vehicles/{vehicle_id}/fuel/{fuel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Fuel */
+        delete: operations["delete_fuel_v1_vehicles__vehicle_id__fuel__fuel_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vehicles/{vehicle_id}/report.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vehicle Report
+         * @description The vehicle's details, service history and fuel log as one CSV.
+         */
+        get: operations["vehicle_report_v1_vehicles__vehicle_id__report_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vehicle-service": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Service Schedule
+         * @description Every booked service visit across the fleet, and the vehicles due by date, mileage or
+         *     DOT inspection.
+         */
+        get: operations["service_schedule_v1_vehicle_service_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/shipments/{shipment_id}/assignment": {
@@ -995,6 +1213,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/customers/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Customers */
+        get: operations["export_customers_v1_customers_export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Import
+         * @description Columns with a suggested field each, and how many rows are new, existing or need a fix.
+         */
+        post: operations["preview_import_v1_customers_import_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Customers
+         * @description Creates new customers and fills empty fields of existing ones (matched by name).
+         */
+        post: operations["import_customers_v1_customers_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/customers/{customer_id}": {
         parameters: {
             query?: never;
@@ -1007,6 +1282,152 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Customer */
+        patch: operations["update_customer_v1_customers__customer_id__patch"];
+        trace?: never;
+    };
+    "/v1/customers/{customer_id}/on-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * On Time
+         * @description Delivered and on-time counts per day (30 days) or per week (90 and 365 days).
+         */
+        get: operations["on_time_v1_customers__customer_id__on_time_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{customer_id}/weekly-report/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Test Report
+         * @description Sends the weekly on-time report to the primary contact now (doesn't change the schedule).
+         */
+        post: operations["send_test_report_v1_customers__customer_id__weekly_report_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{customer_id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Contact */
+        post: operations["add_contact_v1_customers__customer_id__contacts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{customer_id}/contacts/{contact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Contact */
+        delete: operations["delete_contact_v1_customers__customer_id__contacts__contact_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Contact */
+        patch: operations["update_contact_v1_customers__customer_id__contacts__contact_id__patch"];
+        trace?: never;
+    };
+    "/v1/customers/{customer_id}/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Location */
+        post: operations["add_location_v1_customers__customer_id__locations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{customer_id}/locations/{location_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Location */
+        put: operations["update_location_v1_customers__customer_id__locations__location_id__put"];
+        post?: never;
+        /** Delete Location */
+        delete: operations["delete_location_v1_customers__customer_id__locations__location_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{customer_id}/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Contract */
+        post: operations["add_contract_v1_customers__customer_id__contracts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{customer_id}/contracts/{contract_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Contract */
+        put: operations["update_contract_v1_customers__customer_id__contracts__contract_id__put"];
+        post?: never;
+        /** Delete Contract */
+        delete: operations["delete_contract_v1_customers__customer_id__contracts__contract_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1026,6 +1447,224 @@ export interface paths {
          * @description Email one of the customer's contacts (the inbox's Send).
          */
         post: operations["email_contact_v1_customers__customer_id__email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Conversations
+         * @description Threads, most recent first. `counts` are per tab (open threads) for the whole inbox.
+         */
+        get: operations["list_conversations_v1_inbox_conversations_get"];
+        put?: never;
+        /**
+         * Create Conversation
+         * @description New message. Email is sent now; SMS is refused (not connected); internal is a note.
+         */
+        post: operations["create_conversation_v1_inbox_conversations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inbox Counts */
+        get: operations["inbox_counts_v1_inbox_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Conversation */
+        get: operations["get_conversation_v1_inbox_conversations__conversation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Conversation
+         * @description Mark read or unread; archive or unarchive.
+         */
+        patch: operations["update_conversation_v1_inbox_conversations__conversation_id__patch"];
+        trace?: never;
+    };
+    "/v1/inbox/conversations/{conversation_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply */
+        post: operations["reply_v1_inbox_conversations__conversation_id__reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox/conversations/{conversation_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Note
+         * @description An internal note on the thread. Only the team sees it; nothing is sent.
+         */
+        post: operations["add_note_v1_inbox_conversations__conversation_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox/conversations/{conversation_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Reply
+         * @description A reply to review, from the configured LLM (if AI settings use it) or from rules and the
+         *     shipment's real ETA and status. Never sent automatically.
+         */
+        post: operations["draft_reply_v1_inbox_conversations__conversation_id__draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft New Message
+         * @description A first message for New message, like /conversations/{id}/draft. Never sent.
+         */
+        post: operations["draft_new_message_v1_inbox_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox/ai-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Drafts
+         * @description The customer agent's pending emails. Approve (optionally edited) or dismiss them with
+         *     POST /v1/agents/suggestions/{id}/approve or /dismiss.
+         */
+        get: operations["ai_drafts_v1_inbox_ai_drafts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_v1_inbox_templates_get"];
+        put?: never;
+        /** Create Template */
+        post: operations["create_template_v1_inbox_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox/templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Template */
+        put: operations["update_template_v1_inbox_templates__template_id__put"];
+        post?: never;
+        /** Delete Template */
+        delete: operations["delete_template_v1_inbox_templates__template_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox/templates/render": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Render Template
+         * @description Fills {first name}, {shipment}, {eta}, {window}, {link} and {driver} from real data.
+         *     A value that isn't known stays visible as its {token} and is listed in `missing`.
+         */
+        post: operations["render_template_v1_inbox_templates_render_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1743,6 +2382,52 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AIDraftOut */
+        AIDraftOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** To */
+            to: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Customer Name */
+            customer_name: string;
+            /** Contact Id */
+            contact_id: string | null;
+            /** Contact Name */
+            contact_name: string;
+            /** Shipment Id */
+            shipment_id: string | null;
+            /** Shipment Number */
+            shipment_number: string;
+            /** Impact */
+            impact: string;
+            /** Engine */
+            engine: string;
+            /** Model */
+            model: string;
+            /** Note */
+            note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AIDraftsOut */
+        AIDraftsOut: {
+            /** Items */
+            items: components["schemas"]["AIDraftOut"][];
+        };
         /** AISettingsIn */
         AISettingsIn: {
             /**
@@ -2274,6 +2959,37 @@ export interface components {
              */
             push: boolean;
         };
+        /** CheckIn */
+        CheckIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "done" | "attention";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** CheckOut */
+        CheckOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "done" | "attention";
+            /** Note */
+            note: string;
+            /** At */
+            at: string | null;
+            /** By */
+            by: string;
+        };
         /** CompanyOut */
         CompanyOut: {
             /**
@@ -2423,36 +3139,145 @@ export interface components {
              * @default false
              */
             is_primary: boolean;
+            /** @description Defaults to primary for the primary contact, else other */
+            role?: components["schemas"]["ContactRole"] | null;
         };
         /** ContactOut */
         ContactOut: {
-            /** Name */
-            name: string;
-            /**
-             * Title
-             * @default
-             */
-            title: string;
-            /**
-             * Email
-             * @default
-             */
-            email: string;
-            /**
-             * Phone
-             * @default
-             */
-            phone: string;
-            /**
-             * Is Primary
-             * @default false
-             */
-            is_primary: boolean;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Email */
+            email: string;
+            /** Phone */
+            phone: string;
+            /** Is Primary */
+            is_primary: boolean;
+            role: components["schemas"]["ContactRole"];
+        };
+        /**
+         * ContactRole
+         * @enum {string}
+         */
+        ContactRole: "primary" | "billing" | "operations" | "other";
+        /** ConversationDetail */
+        ConversationDetail: {
+            conversation: components["schemas"]["ConversationOut"];
+            /** Messages */
+            messages: components["schemas"]["MessageOut"][];
+            customer: components["schemas"]["InboxCustomerBrief"] | null;
+            contact: components["schemas"]["InboxContactBrief"] | null;
+            driver: components["schemas"]["InboxDriverBrief"] | null;
+            shipment: components["schemas"]["InboxShipmentBrief"] | null;
+        };
+        /** ConversationIn */
+        ConversationIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "customer" | "driver" | "internal";
+            /**
+             * Contact Id
+             * @description For kind=customer
+             */
+            contact_id?: string | null;
+            /**
+             * Driver Id
+             * @description For kind=driver
+             */
+            driver_id?: string | null;
+            /** Shipment Id */
+            shipment_id?: string | null;
+            /**
+             * Channel
+             * @default email
+             * @enum {string}
+             */
+            channel: "email" | "sms" | "note";
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /** Body */
+            body: string;
+            /**
+             * Template Id
+             * @description The template used, to count its uses
+             */
+            template_id?: string | null;
+        };
+        /** ConversationOut */
+        ConversationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "customer" | "driver" | "internal";
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+            /** Company */
+            company: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Contact Id */
+            contact_id: string | null;
+            /** Driver Id */
+            driver_id: string | null;
+            /** Shipment Id */
+            shipment_id: string | null;
+            /** Shipment Number */
+            shipment_number: string;
+            /** Subject */
+            subject: string;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "email" | "sms" | "note";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "archived";
+            /**
+             * Last Message At
+             * Format: date-time
+             */
+            last_message_at: string;
+            /** Last Preview */
+            last_preview: string;
+            /** Unread */
+            unread: boolean;
+        };
+        /** ConversationPage */
+        ConversationPage: {
+            /** Items */
+            items: components["schemas"]["ConversationOut"][];
+            /** Total */
+            total: number;
+            counts: components["schemas"]["InboxCounts"];
+        };
+        /** ConversationPatch */
+        ConversationPatch: {
+            /** Unread */
+            unread?: boolean | null;
+            /** Status */
+            status?: ("open" | "archived") | null;
         };
         /** CreateShipmentIn */
         CreateShipmentIn: {
@@ -2477,8 +3302,225 @@ export interface components {
             shipment_id: string;
             order: components["schemas"]["OrderOut"];
         };
+        /** CustomerContactPatch */
+        CustomerContactPatch: {
+            /** Name */
+            name?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Is Primary */
+            is_primary?: boolean | null;
+            role?: components["schemas"]["ContactRole"] | null;
+        };
+        /** CustomerContractIn */
+        CustomerContractIn: {
+            /** Name */
+            name: string;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Renews On */
+            renews_on?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Document Id */
+            document_id?: string | null;
+        };
+        /** CustomerContractOut */
+        CustomerContractOut: {
+            /** Name */
+            name: string;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Renews On */
+            renews_on?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Document Id */
+            document_id?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Renews In Days
+             * @description Days until renews_on when it is within 60 days (or past)
+             */
+            renews_in_days?: number | null;
+        };
+        /** CustomerCounts */
+        CustomerCounts: {
+            /**
+             * All
+             * @default 0
+             */
+            all: number;
+            /**
+             * Onboarding
+             * @default 0
+             */
+            onboarding: number;
+            /**
+             * Active
+             * @default 0
+             */
+            active: number;
+            /**
+             * Growing
+             * @default 0
+             */
+            growing: number;
+            /**
+             * At Risk
+             * @default 0
+             */
+            at_risk: number;
+            /**
+             * Churned
+             * @default 0
+             */
+            churned: number;
+        };
+        /** CustomerImportColumn */
+        CustomerImportColumn: {
+            /** Column */
+            column: string;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "name" | "legal_name" | "website" | "industry" | "headquarters" | "payment_terms" | "credit_limit" | "primary_contact_name" | "primary_contact_email" | "primary_contact_phone" | "billing_contact_email" | "notes" | "skip";
+            /**
+             * Match
+             * @description How sure the suggested mapping is, 0-100
+             */
+            match: number;
+            /** Samples */
+            samples: string[];
+        };
+        /** CustomerImportIn */
+        CustomerImportIn: {
+            /**
+             * Filename
+             * @default customers.csv
+             */
+            filename: string;
+            /**
+             * Data Base64
+             * @description The CSV file, base64-encoded (max 2 MB, 5,000 rows)
+             */
+            data_base64: string;
+            /**
+             * Mapping
+             * @description CSV column → target field
+             */
+            mapping: {
+                [key: string]: "name" | "legal_name" | "website" | "industry" | "headquarters" | "payment_terms" | "credit_limit" | "primary_contact_name" | "primary_contact_email" | "primary_contact_phone" | "billing_contact_email" | "notes" | "skip";
+            };
+        };
+        /** CustomerImportOut */
+        CustomerImportOut: {
+            /** Created */
+            created: number;
+            /** Merged */
+            merged: number;
+            /** Skipped */
+            skipped: components["schemas"]["CustomerImportSkip"][];
+        };
+        /** CustomerImportPreviewIn */
+        CustomerImportPreviewIn: {
+            /**
+             * Filename
+             * @default customers.csv
+             */
+            filename: string;
+            /**
+             * Data Base64
+             * @description The CSV file, base64-encoded (max 2 MB, 5,000 rows)
+             */
+            data_base64: string;
+            /**
+             * Mapping
+             * @description Count with this mapping instead of the suggested one
+             */
+            mapping?: {
+                [key: string]: "name" | "legal_name" | "website" | "industry" | "headquarters" | "payment_terms" | "credit_limit" | "primary_contact_name" | "primary_contact_email" | "primary_contact_phone" | "billing_contact_email" | "notes" | "skip";
+            } | null;
+        };
+        /** CustomerImportPreviewOut */
+        CustomerImportPreviewOut: {
+            /** Columns */
+            columns: components["schemas"]["CustomerImportColumn"][];
+            /** Rows */
+            rows: number;
+            /** New */
+            new: number;
+            /** Existing */
+            existing: number;
+            /** Needs Fix */
+            needs_fix: number;
+            /**
+             * Problems
+             * @description First few rows that need a fix, with the reason
+             */
+            problems: string[];
+        };
+        /** CustomerImportSkip */
+        CustomerImportSkip: {
+            /** Row */
+            row: number;
+            /** Reason */
+            reason: string;
+        };
         /** CustomerIn */
         CustomerIn: {
+            /**
+             * Legal Name
+             * @default
+             */
+            legal_name: string;
+            /**
+             * Website
+             * @default
+             */
+            website: string;
+            /**
+             * Industry
+             * @default
+             */
+            industry: string;
+            /**
+             * Headquarters
+             * @default
+             */
+            headquarters: string;
+            /** Credit Limit */
+            credit_limit?: number | string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Weekly Report
+             * @default false
+             */
+            weekly_report: boolean;
+            /**
+             * Account Owner Id
+             * @description A workspace member; the name is filled in from it
+             */
+            account_owner_id?: string | null;
             /** Name */
             name: string;
             /** @default smb */
@@ -2512,6 +3554,136 @@ export interface components {
              * @default []
              */
             contacts: components["schemas"]["ContactIn"][];
+            /**
+             * Locations
+             * @default []
+             */
+            locations: components["schemas"]["CustomerLocationIn"][];
+        };
+        /** CustomerLastInteraction */
+        CustomerLastInteraction: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Channel */
+            channel: string;
+        };
+        /** CustomerLocationIn */
+        CustomerLocationIn: {
+            /** Name */
+            name: string;
+            /**
+             * Line1
+             * @default
+             */
+            line1: string;
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /**
+             * Region
+             * @default
+             */
+            region: string;
+            /**
+             * Postal Code
+             * @default
+             */
+            postal_code: string;
+            /**
+             * Country
+             * @default US
+             */
+            country: string;
+            /**
+             * Receiving Hours
+             * @default
+             * @example Mon–Fri 6:00–14:00
+             */
+            receiving_hours: string;
+            /**
+             * Dock Notes
+             * @default
+             */
+            dock_notes: string;
+        };
+        /** CustomerLocationOut */
+        CustomerLocationOut: {
+            /** Name */
+            name: string;
+            /**
+             * Line1
+             * @default
+             */
+            line1: string;
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /**
+             * Region
+             * @default
+             */
+            region: string;
+            /**
+             * Postal Code
+             * @default
+             */
+            postal_code: string;
+            /**
+             * Country
+             * @default US
+             */
+            country: string;
+            /**
+             * Receiving Hours
+             * @default
+             * @example Mon–Fri 6:00–14:00
+             */
+            receiving_hours: string;
+            /**
+             * Dock Notes
+             * @default
+             */
+            dock_notes: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** CustomerOnTimeBucket */
+        CustomerOnTimeBucket: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Delivered */
+            delivered: number;
+            /** On Time */
+            on_time: number;
+        };
+        /** CustomerOnTimeOut */
+        CustomerOnTimeOut: {
+            /** Days */
+            days: number;
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            /** Buckets */
+            buckets: components["schemas"]["CustomerOnTimeBucket"][];
+            /** Delivered */
+            delivered: number;
+            /** On Time */
+            on_time: number;
         };
         /** CustomerOut */
         CustomerOut: {
@@ -2530,14 +3702,34 @@ export interface components {
             health_score: number;
             /** Account Owner */
             account_owner: string;
+            /** Account Owner Id */
+            account_owner_id: string | null;
             /** Contact Preference */
             contact_preference: string;
             /** Payment Terms */
             payment_terms: string;
             /** Customer Since */
             customer_since: string | null;
+            /** Legal Name */
+            legal_name: string;
+            /** Website */
+            website: string;
+            /** Industry */
+            industry: string;
+            /** Headquarters */
+            headquarters: string;
+            /** Credit Limit */
+            credit_limit: string | null;
+            /** Notes */
+            notes: string;
+            /** Weekly Report */
+            weekly_report: boolean;
             /** Contacts */
             contacts: components["schemas"]["ContactOut"][];
+            /** Locations */
+            locations: components["schemas"]["CustomerLocationOut"][];
+            /** Contracts */
+            contracts: components["schemas"]["CustomerContractOut"][];
             /**
              * @default {
              *       "active_shipments": 0,
@@ -2545,6 +3737,7 @@ export interface components {
              *     }
              */
             stats: components["schemas"]["CustomerStats"];
+            last_interaction?: components["schemas"]["CustomerLastInteraction"] | null;
         };
         /** CustomerPage */
         CustomerPage: {
@@ -2552,6 +3745,49 @@ export interface components {
             items: components["schemas"]["CustomerOut"][];
             /** Total */
             total: number;
+            /**
+             * @default {
+             *       "all": 0,
+             *       "onboarding": 0,
+             *       "active": 0,
+             *       "growing": 0,
+             *       "at_risk": 0,
+             *       "churned": 0
+             *     }
+             */
+            counts: components["schemas"]["CustomerCounts"];
+        };
+        /** CustomerPatch */
+        CustomerPatch: {
+            /** Name */
+            name?: string | null;
+            tier?: components["schemas"]["CustomerTier"] | null;
+            status?: components["schemas"]["CustomerStatus"] | null;
+            /** Contact Preference */
+            contact_preference?: string | null;
+            /** Payment Terms */
+            payment_terms?: string | null;
+            /** Customer Since */
+            customer_since?: string | null;
+            /** Legal Name */
+            legal_name?: string | null;
+            /** Website */
+            website?: string | null;
+            /** Industry */
+            industry?: string | null;
+            /** Headquarters */
+            headquarters?: string | null;
+            /** Credit Limit */
+            credit_limit?: number | string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Weekly Report */
+            weekly_report?: boolean | null;
+            /**
+             * Account Owner Id
+             * @description Send null to clear the owner
+             */
+            account_owner_id?: string | null;
         };
         /** CustomerRevenue */
         CustomerRevenue: {
@@ -2592,6 +3828,17 @@ export interface components {
          * @enum {string}
          */
         CustomerTier: "enterprise" | "mid_market" | "smb";
+        /** CustomerWeeklyReportOut */
+        CustomerWeeklyReportOut: {
+            /** To */
+            to: string;
+            /** Delivered */
+            delivered: number;
+            /** On Time */
+            on_time: number;
+            /** Late */
+            late: string[];
+        };
         /** CustomsIn */
         CustomsIn: {
             /**
@@ -2857,6 +4104,29 @@ export interface components {
             /** Expiring */
             expiring: number;
         };
+        /** DraftIn */
+        DraftIn: {
+            /**
+             * Tone
+             * @default professional
+             * @enum {string}
+             */
+            tone: "professional" | "concise" | "reassuring";
+        };
+        /** DraftOut */
+        DraftOut: {
+            /** Text */
+            text: string;
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "llm" | "rules" | "rules_fallback";
+            /** Model */
+            model: string;
+            /** Note */
+            note: string;
+        };
         /** DriverCounts */
         DriverCounts: {
             /**
@@ -2869,6 +4139,11 @@ export interface components {
              * @default 0
              */
             driving: number;
+            /**
+             * Onboarding
+             * @default 0
+             */
+            onboarding: number;
             /**
              * Assigned
              * @default 0
@@ -2892,6 +4167,66 @@ export interface components {
         };
         /** DriverDetail */
         DriverDetail: {
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /**
+             * Preferred Contact
+             * @default sms
+             * @enum {string}
+             */
+            preferred_contact: "sms" | "phone" | "email";
+            /**
+             * Languages
+             * @default
+             */
+            languages: string;
+            /**
+             * Cdl Number
+             * @default
+             */
+            cdl_number: string;
+            /**
+             * Cdl State
+             * @default
+             */
+            cdl_state: string;
+            /** Endorsements */
+            endorsements?: ("hazmat" | "tanker" | "doubles_triples" | "passenger" | "school_bus")[];
+            /**
+             * Restrictions
+             * @default
+             */
+            restrictions: string;
+            /** Years Driving */
+            years_driving?: number | null;
+            /**
+             * Driver Type
+             * @default company
+             * @enum {string}
+             */
+            driver_type: "company" | "owner_operator" | "lease_operator";
+            /**
+             * Pay Rate
+             * @default
+             */
+            pay_rate: string;
+            /**
+             * Hos Rule
+             * @default us_70_8
+             * @enum {string}
+             */
+            hos_rule: "us_70_8" | "us_60_7" | "ca_80_8";
+            /**
+             * Fuel Card
+             * @default
+             */
+            fuel_card: string;
+            /**
+             * Team
+             * @default solo
+             * @enum {string}
+             */
+            team: "solo" | "team";
             /**
              * Id
              * Format: uuid
@@ -2920,7 +4255,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "driving" | "assigned" | "available" | "on_break" | "off_duty";
+            status: "driving" | "onboarding" | "assigned" | "available" | "on_break" | "off_duty";
             vehicle: components["schemas"]["VehicleRef"] | null;
             current_shipment: components["schemas"]["ShipmentBrief"] | null;
             /** Deliveries 30D */
@@ -2931,11 +4266,81 @@ export interface components {
             alerts: string[];
             /** Notes */
             notes: string;
+            /** Onboarding */
+            onboarding: boolean;
+            /** Checks */
+            checks: components["schemas"]["CheckOut"][];
             /** Recent Shipments */
             recent_shipments: components["schemas"]["ShipmentOut"][];
         };
         /** DriverIn */
         DriverIn: {
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /**
+             * Preferred Contact
+             * @default sms
+             * @enum {string}
+             */
+            preferred_contact: "sms" | "phone" | "email";
+            /**
+             * Languages
+             * @default
+             */
+            languages: string;
+            /**
+             * Cdl Number
+             * @default
+             */
+            cdl_number: string;
+            /**
+             * Cdl State
+             * @default
+             */
+            cdl_state: string;
+            /** Endorsements */
+            endorsements?: ("hazmat" | "tanker" | "doubles_triples" | "passenger" | "school_bus")[];
+            /**
+             * Restrictions
+             * @default
+             */
+            restrictions: string;
+            /** Years Driving */
+            years_driving?: number | null;
+            /**
+             * Driver Type
+             * @default company
+             * @enum {string}
+             */
+            driver_type: "company" | "owner_operator" | "lease_operator";
+            /**
+             * Pay Rate
+             * @default
+             */
+            pay_rate: string;
+            /**
+             * Hos Rule
+             * @default us_70_8
+             * @enum {string}
+             */
+            hos_rule: "us_70_8" | "us_60_7" | "ca_80_8";
+            /**
+             * Fuel Card
+             * @default
+             */
+            fuel_card: string;
+            /**
+             * Team
+             * @default solo
+             * @enum {string}
+             */
+            team: "solo" | "team";
+            /**
+             * Skip Onboarding
+             * @description Already onboarded: put the driver straight on the roster
+             * @default false
+             */
+            skip_onboarding: boolean;
             /** Name */
             name: string;
             /**
@@ -2976,6 +4381,66 @@ export interface components {
         };
         /** DriverOut */
         DriverOut: {
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /**
+             * Preferred Contact
+             * @default sms
+             * @enum {string}
+             */
+            preferred_contact: "sms" | "phone" | "email";
+            /**
+             * Languages
+             * @default
+             */
+            languages: string;
+            /**
+             * Cdl Number
+             * @default
+             */
+            cdl_number: string;
+            /**
+             * Cdl State
+             * @default
+             */
+            cdl_state: string;
+            /** Endorsements */
+            endorsements?: ("hazmat" | "tanker" | "doubles_triples" | "passenger" | "school_bus")[];
+            /**
+             * Restrictions
+             * @default
+             */
+            restrictions: string;
+            /** Years Driving */
+            years_driving?: number | null;
+            /**
+             * Driver Type
+             * @default company
+             * @enum {string}
+             */
+            driver_type: "company" | "owner_operator" | "lease_operator";
+            /**
+             * Pay Rate
+             * @default
+             */
+            pay_rate: string;
+            /**
+             * Hos Rule
+             * @default us_70_8
+             * @enum {string}
+             */
+            hos_rule: "us_70_8" | "us_60_7" | "ca_80_8";
+            /**
+             * Fuel Card
+             * @default
+             */
+            fuel_card: string;
+            /**
+             * Team
+             * @default solo
+             * @enum {string}
+             */
+            team: "solo" | "team";
             /**
              * Id
              * Format: uuid
@@ -3004,7 +4469,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "driving" | "assigned" | "available" | "on_break" | "off_duty";
+            status: "driving" | "onboarding" | "assigned" | "available" | "on_break" | "off_duty";
             vehicle: components["schemas"]["VehicleRef"] | null;
             current_shipment: components["schemas"]["ShipmentBrief"] | null;
             /** Deliveries 30D */
@@ -3015,6 +4480,10 @@ export interface components {
             alerts: string[];
             /** Notes */
             notes: string;
+            /** Onboarding */
+            onboarding: boolean;
+            /** Checks */
+            checks: components["schemas"]["CheckOut"][];
         };
         /** DriverPage */
         DriverPage: {
@@ -3049,6 +4518,32 @@ export interface components {
             vehicle_id?: string | null;
             /** Notes */
             notes?: string | null;
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /** Preferred Contact */
+            preferred_contact?: ("sms" | "phone" | "email") | null;
+            /** Languages */
+            languages?: string | null;
+            /** Cdl Number */
+            cdl_number?: string | null;
+            /** Cdl State */
+            cdl_state?: string | null;
+            /** Endorsements */
+            endorsements?: ("hazmat" | "tanker" | "doubles_triples" | "passenger" | "school_bus")[] | null;
+            /** Restrictions */
+            restrictions?: string | null;
+            /** Years Driving */
+            years_driving?: number | null;
+            /** Driver Type */
+            driver_type?: ("company" | "owner_operator" | "lease_operator") | null;
+            /** Pay Rate */
+            pay_rate?: string | null;
+            /** Hos Rule */
+            hos_rule?: ("us_70_8" | "us_60_7" | "ca_80_8") | null;
+            /** Fuel Card */
+            fuel_card?: string | null;
+            /** Team */
+            team?: ("solo" | "team") | null;
         };
         /** DriverRef */
         DriverRef: {
@@ -3072,6 +4567,35 @@ export interface components {
             deliveries: number;
             /** On Time Rate */
             on_time_rate: number | null;
+        };
+        /** DueVehicle */
+        DueVehicle: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Odometer Mi */
+            odometer_mi: number;
+            /** Next Service On */
+            next_service_on: string | null;
+            /** Next Service Mi */
+            next_service_mi: number | null;
+            /** Inspection Due On */
+            inspection_due_on: string | null;
+            /** Reasons */
+            reasons: string[];
+            /**
+             * Booked
+             * @description A service visit is already scheduled
+             */
+            booked: boolean;
         };
         /**
          * DutyStatus
@@ -3186,10 +4710,194 @@ export interface components {
              */
             email: string;
         };
+        /** FuelIn */
+        FuelIn: {
+            /**
+             * Filled On
+             * Format: date
+             */
+            filled_on: string;
+            /** Gallons */
+            gallons: number | string;
+            /** Cost */
+            cost?: number | string | null;
+            /** Odometer Mi */
+            odometer_mi?: number | null;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+        };
+        /** FuelOut */
+        FuelOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /**
+             * Filled On
+             * Format: date
+             */
+            filled_on: string;
+            /** Gallons */
+            gallons: number;
+            /** Cost */
+            cost: number | null;
+            /** Odometer Mi */
+            odometer_mi: number | null;
+            /** Location */
+            location: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** InboxContactBrief */
+        InboxContactBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Email */
+            email: string;
+            /** Phone */
+            phone: string;
+        };
+        /** InboxCounts */
+        InboxCounts: {
+            /**
+             * Customers
+             * @default 0
+             */
+            customers: number;
+            /**
+             * Drivers
+             * @default 0
+             */
+            drivers: number;
+            /**
+             * Internal
+             * @default 0
+             */
+            internal: number;
+            /**
+             * Ai Drafts
+             * @default 0
+             */
+            ai_drafts: number;
+            /**
+             * Unread
+             * @default 0
+             */
+            unread: number;
+        };
+        /** InboxCustomerBrief */
+        InboxCustomerBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Tier */
+            tier: string;
+            /** Contact Preference */
+            contact_preference: string;
+            /** Health Score */
+            health_score: number;
+            /** Open Threads */
+            open_threads: number;
+        };
+        /** InboxDriverBrief */
+        InboxDriverBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Email */
+            email: string;
+            /** Home Base */
+            home_base: string;
+        };
+        /** InboxShipmentBrief */
+        InboxShipmentBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Customer Reference */
+            customer_reference: string;
+            /** Status */
+            status: string;
+            /** Risk Level */
+            risk_level: string;
+            /** Origin City */
+            origin_city: string;
+            /** Origin Region */
+            origin_region: string;
+            /** Destination Name */
+            destination_name: string;
+            /** Destination City */
+            destination_city: string;
+            /** Destination Region */
+            destination_region: string;
+            /**
+             * Pickup Window Start
+             * Format: date-time
+             */
+            pickup_window_start: string;
+            /**
+             * Delivery Window Start
+             * Format: date-time
+             */
+            delivery_window_start: string;
+            /**
+             * Delivery Window End
+             * Format: date-time
+             */
+            delivery_window_end: string;
+            /** Eta */
+            eta: string | null;
+            /** Driver Name */
+            driver_name: string;
+            /** Vehicle Label */
+            vehicle_label: string;
+            /** Pallets */
+            pallets: number;
+            /** Carrier */
+            carrier: string;
+            /** Tracking Number */
+            tracking_number: string;
+            /** Delay Minutes */
+            delay_minutes: number;
+            /** Status Note */
+            status_note: string;
         };
         /** InvitationIn */
         InvitationIn: {
@@ -3458,6 +5166,51 @@ export interface components {
             /** Two Factor Enabled */
             two_factor_enabled: boolean;
         };
+        /** MessageOut */
+        MessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out" | "note" | "event";
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "email" | "sms" | "note";
+            /** Author Name */
+            author_name: string;
+            /**
+             * Author Kind
+             * @enum {string}
+             */
+            author_kind: "person" | "agent" | "customer" | "driver" | "system";
+            /** Approved By */
+            approved_by: string;
+            /** To Address */
+            to_address: string;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sent" | "failed" | "draft";
+            /** Error */
+            error: string;
+        };
         /** MetricsOut */
         MetricsOut: {
             /** Distance Mi */
@@ -3497,6 +5250,26 @@ export interface components {
              *     ]
              */
             methods: ("totp" | "recovery_code")[];
+        };
+        /** NewDraftIn */
+        NewDraftIn: {
+            /**
+             * Tone
+             * @default professional
+             * @enum {string}
+             */
+            tone: "professional" | "concise" | "reassuring";
+            /** Contact Id */
+            contact_id?: string | null;
+            /** Driver Id */
+            driver_id?: string | null;
+            /** Shipment Id */
+            shipment_id?: string | null;
+        };
+        /** NoteIn */
+        NoteIn: {
+            /** Body */
+            body: string;
         };
         /** NotificationEventOut */
         NotificationEventOut: {
@@ -4086,6 +5859,61 @@ export interface components {
              */
             note: string;
         };
+        /** RenderIn */
+        RenderIn: {
+            /**
+             * Template Id
+             * @description Or give subject and body
+             */
+            template_id?: string | null;
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /** Shipment Id */
+            shipment_id?: string | null;
+            /** Contact Id */
+            contact_id?: string | null;
+            /** Driver Id */
+            driver_id?: string | null;
+            /**
+             * Sample
+             * @description No context given: use the most recent active shipment
+             * @default false
+             */
+            sample: boolean;
+        };
+        /** RenderOut */
+        RenderOut: {
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** Missing */
+            missing: string[];
+            /** Shipment Number */
+            shipment_number: string;
+        };
+        /** ReplyIn */
+        ReplyIn: {
+            /** Body */
+            body: string;
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /** Template Id */
+            template_id?: string | null;
+        };
         /** ResetIn */
         ResetIn: {
             /** Token */
@@ -4257,6 +6085,225 @@ export interface components {
             /** Errors */
             errors: string[];
         };
+        /** ScheduleItem */
+        ScheduleItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            kind: components["schemas"]["ServiceKind"];
+            /** Title */
+            title: string;
+            status: components["schemas"]["ServiceStatus"];
+            /**
+             * Scheduled For
+             * Format: date-time
+             */
+            scheduled_for: string;
+            /** Completed On */
+            completed_on: string | null;
+            /** Odometer Mi */
+            odometer_mi: number | null;
+            /** Cost */
+            cost: number | null;
+            /** Shop */
+            shop: string;
+            /** Extra Items */
+            extra_items: string[];
+            /** Notes */
+            notes: string;
+            /** Marked In Shop */
+            marked_in_shop: boolean;
+            vehicle: components["schemas"]["ScheduleVehicle"];
+        };
+        /** ScheduleVehicle */
+        ScheduleVehicle: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Odometer Mi */
+            odometer_mi: number;
+            /** Next Service On */
+            next_service_on: string | null;
+            /** Next Service Mi */
+            next_service_mi: number | null;
+            /** Inspection Due On */
+            inspection_due_on: string | null;
+        };
+        /** ScheduledOut */
+        ScheduledOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            kind: components["schemas"]["ServiceKind"];
+            /** Title */
+            title: string;
+            status: components["schemas"]["ServiceStatus"];
+            /**
+             * Scheduled For
+             * Format: date-time
+             */
+            scheduled_for: string;
+            /** Completed On */
+            completed_on: string | null;
+            /** Odometer Mi */
+            odometer_mi: number | null;
+            /** Cost */
+            cost: number | null;
+            /** Shop */
+            shop: string;
+            /** Extra Items */
+            extra_items: string[];
+            /** Notes */
+            notes: string;
+            /** Marked In Shop */
+            marked_in_shop: boolean;
+            /**
+             * Notified Driver
+             * @description Email the booking went to, if any
+             */
+            notified_driver: string | null;
+        };
+        /** ServiceCompleteIn */
+        ServiceCompleteIn: {
+            /**
+             * Completed On
+             * @description Defaults to today
+             */
+            completed_on?: string | null;
+            /** Odometer Mi */
+            odometer_mi?: number | null;
+            /** Cost */
+            cost?: number | string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** ServiceIn */
+        ServiceIn: {
+            /** @default pm_a */
+            kind: components["schemas"]["ServiceKind"];
+            /**
+             * Title
+             * @description Defaults to the kind's name
+             * @default
+             */
+            title: string;
+            /**
+             * Scheduled For
+             * Format: date-time
+             */
+            scheduled_for: string;
+            /**
+             * Shop
+             * @default
+             */
+            shop: string;
+            /** Extra Items */
+            extra_items?: string[];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Notify Driver
+             * @default false
+             */
+            notify_driver: boolean;
+            /**
+             * Mark In Shop
+             * @default false
+             */
+            mark_in_shop: boolean;
+        };
+        /**
+         * ServiceKind
+         * @enum {string}
+         */
+        ServiceKind: "pm_a" | "pm_b" | "brakes" | "tires" | "dot_inspection" | "repair" | "other";
+        /** ServiceOut */
+        ServiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            kind: components["schemas"]["ServiceKind"];
+            /** Title */
+            title: string;
+            status: components["schemas"]["ServiceStatus"];
+            /**
+             * Scheduled For
+             * Format: date-time
+             */
+            scheduled_for: string;
+            /** Completed On */
+            completed_on: string | null;
+            /** Odometer Mi */
+            odometer_mi: number | null;
+            /** Cost */
+            cost: number | null;
+            /** Shop */
+            shop: string;
+            /** Extra Items */
+            extra_items: string[];
+            /** Notes */
+            notes: string;
+            /** Marked In Shop */
+            marked_in_shop: boolean;
+        };
+        /** ServicePatch */
+        ServicePatch: {
+            kind?: components["schemas"]["ServiceKind"] | null;
+            /** Title */
+            title?: string | null;
+            /** Scheduled For */
+            scheduled_for?: string | null;
+            /** Shop */
+            shop?: string | null;
+            /** Extra Items */
+            extra_items?: string[] | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** ServiceSchedule */
+        ServiceSchedule: {
+            /** Scheduled */
+            scheduled: components["schemas"]["ScheduleItem"][];
+            /** Due */
+            due: components["schemas"]["DueVehicle"][];
+        };
+        /**
+         * ServiceStatus
+         * @enum {string}
+         */
+        ServiceStatus: "scheduled" | "done" | "cancelled";
         /** SessionOut */
         SessionOut: {
             /**
@@ -4892,6 +6939,58 @@ export interface components {
             closed: number;
             store: components["schemas"]["ShopifyStoreOut"];
         };
+        /** TemplateIn */
+        TemplateIn: {
+            /** Name */
+            name: string;
+            /**
+             * Channel
+             * @default email
+             * @enum {string}
+             */
+            channel: "email" | "sms";
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /** Body */
+            body: string;
+            /**
+             * Auto Send
+             * @description Recorded preference: the customer agent may send it on its own. Nothing is sent automatically because of it.
+             * @default false
+             */
+            auto_send: boolean;
+        };
+        /** TemplateOut */
+        TemplateOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "email" | "sms";
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** Auto Send */
+            auto_send: boolean;
+            /** Use Count */
+            use_count: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** TestIn */
         TestIn: {
             provider?: components["schemas"]["Provider"] | null;
@@ -5059,6 +7158,23 @@ export interface components {
              * @default 0
              */
             needs_attention: number;
+            /**
+             * Service Due 7D
+             * @default 0
+             */
+            service_due_7d: number;
+            /**
+             * Low Fuel
+             * @default 0
+             */
+            low_fuel: number;
+            /**
+             * Kinds
+             * @description Vehicles per type
+             */
+            kinds?: {
+                [key: string]: number;
+            };
         };
         /** VehicleDetail */
         VehicleDetail: {
@@ -5096,14 +7212,82 @@ export interface components {
             home_base: string;
             /** Notes */
             notes: string;
+            /** Engine */
+            engine: string;
+            /**
+             * Fuel Type
+             * @enum {string}
+             */
+            fuel_type: "diesel" | "renewable_diesel" | "cng" | "electric" | "gasoline";
+            /** Plate State */
+            plate_state: string;
+            /** Registration Expires On */
+            registration_expires_on: string | null;
+            /** Gvwr Lb */
+            gvwr_lb: number | null;
+            /** Axles */
+            axles: number | null;
+            /**
+             * Ownership
+             * @enum {string}
+             */
+            ownership: "owned" | "leased" | "rented";
+            /** In Service On */
+            in_service_on: string | null;
+            /** Trailer */
+            trailer: string;
+            /** Eld Device */
+            eld_device: string;
+            /** Pm Interval Mi */
+            pm_interval_mi: number | null;
+            /** Inspection Due On */
+            inspection_due_on: string | null;
+            /** Insurance Policy */
+            insurance_policy: string;
+            /** Insurance Expires On */
+            insurance_expires_on: string | null;
+            /** Toll Tag */
+            toll_tag: string;
             driver: components["schemas"]["DriverRef"] | null;
             current_shipment: components["schemas"]["ShipmentBrief"] | null;
             /** Deliveries 30D */
             deliveries_30d: number;
             /** Alerts */
             alerts: string[];
+            /** Mpg 30D */
+            mpg_30d: number | null;
+            /** Utilization 30D */
+            utilization_30d: number | null;
+            /** Next Scheduled Service */
+            next_scheduled_service: string | null;
+            /** Service Due 7D */
+            service_due_7d: boolean;
+            /** Low Fuel */
+            low_fuel: boolean;
             /** Recent Shipments */
             recent_shipments: components["schemas"]["ShipmentOut"][];
+            /** Service Records */
+            service_records: components["schemas"]["ServiceOut"][];
+            /** Fuel Logs */
+            fuel_logs: components["schemas"]["FuelOut"][];
+            /** Cost Per Mile 30D */
+            cost_per_mile_30d: number | null;
+            /** Fuel Fills 30D */
+            fuel_fills_30d: number;
+            /** Lifetime Service Cost */
+            lifetime_service_cost: number;
+        };
+        /** VehicleDriverIn */
+        VehicleDriverIn: {
+            /**
+             * Driver Id
+             * @description None: no regular driver
+             */
+            driver_id: string | null;
+        };
+        /** VehicleDriverOut */
+        VehicleDriverOut: {
+            driver: components["schemas"]["DriverRef"] | null;
         };
         /** VehicleIn */
         VehicleIn: {
@@ -5165,6 +7349,85 @@ export interface components {
              * @default
              */
             notes: string;
+            /**
+             * Engine
+             * @default
+             */
+            engine: string;
+            /**
+             * Fuel Type
+             * @default diesel
+             * @enum {string}
+             */
+            fuel_type: "diesel" | "renewable_diesel" | "cng" | "electric" | "gasoline";
+            /**
+             * Plate State
+             * @default
+             */
+            plate_state: string;
+            /** Registration Expires On */
+            registration_expires_on?: string | null;
+            /** Gvwr Lb */
+            gvwr_lb?: number | null;
+            /** Axles */
+            axles?: number | null;
+            /**
+             * Ownership
+             * @default owned
+             * @enum {string}
+             */
+            ownership: "owned" | "leased" | "rented";
+            /** In Service On */
+            in_service_on?: string | null;
+            /**
+             * Trailer
+             * @default
+             */
+            trailer: string;
+            /**
+             * Eld Device
+             * @default
+             */
+            eld_device: string;
+            /** Pm Interval Mi */
+            pm_interval_mi?: number | null;
+            /**
+             * Inspection Due On
+             * @description Annual DOT inspection
+             */
+            inspection_due_on?: string | null;
+            /**
+             * Insurance Policy
+             * @default
+             */
+            insurance_policy: string;
+            /** Insurance Expires On */
+            insurance_expires_on?: string | null;
+            /**
+             * Toll Tag
+             * @default
+             */
+            toll_tag: string;
+        };
+        /** VehicleKpis */
+        VehicleKpis: {
+            /**
+             * Mpg 30D
+             * @description Fleet miles / gallons from the fuel log
+             */
+            mpg_30d: number | null;
+            /**
+             * Utilization 30D
+             * @description Average share of days with a load
+             */
+            utilization_30d: number | null;
+            /** In Shop */
+            in_shop: number;
+            /**
+             * Avg Shop Days
+             * @description Booked visit to completion, last 90 days' completed visits
+             */
+            avg_shop_days?: number | null;
         };
         /** VehicleOut */
         VehicleOut: {
@@ -5202,18 +7465,65 @@ export interface components {
             home_base: string;
             /** Notes */
             notes: string;
+            /** Engine */
+            engine: string;
+            /**
+             * Fuel Type
+             * @enum {string}
+             */
+            fuel_type: "diesel" | "renewable_diesel" | "cng" | "electric" | "gasoline";
+            /** Plate State */
+            plate_state: string;
+            /** Registration Expires On */
+            registration_expires_on: string | null;
+            /** Gvwr Lb */
+            gvwr_lb: number | null;
+            /** Axles */
+            axles: number | null;
+            /**
+             * Ownership
+             * @enum {string}
+             */
+            ownership: "owned" | "leased" | "rented";
+            /** In Service On */
+            in_service_on: string | null;
+            /** Trailer */
+            trailer: string;
+            /** Eld Device */
+            eld_device: string;
+            /** Pm Interval Mi */
+            pm_interval_mi: number | null;
+            /** Inspection Due On */
+            inspection_due_on: string | null;
+            /** Insurance Policy */
+            insurance_policy: string;
+            /** Insurance Expires On */
+            insurance_expires_on: string | null;
+            /** Toll Tag */
+            toll_tag: string;
             driver: components["schemas"]["DriverRef"] | null;
             current_shipment: components["schemas"]["ShipmentBrief"] | null;
             /** Deliveries 30D */
             deliveries_30d: number;
             /** Alerts */
             alerts: string[];
+            /** Mpg 30D */
+            mpg_30d: number | null;
+            /** Utilization 30D */
+            utilization_30d: number | null;
+            /** Next Scheduled Service */
+            next_scheduled_service: string | null;
+            /** Service Due 7D */
+            service_due_7d: boolean;
+            /** Low Fuel */
+            low_fuel: boolean;
         };
         /** VehiclePage */
         VehiclePage: {
             /** Items */
             items: components["schemas"]["VehicleOut"][];
             counts: components["schemas"]["VehicleCounts"];
+            kpis: components["schemas"]["VehicleKpis"];
         };
         /** VehiclePatch */
         VehiclePatch: {
@@ -5244,6 +7554,36 @@ export interface components {
             home_base?: string | null;
             /** Notes */
             notes?: string | null;
+            /** Engine */
+            engine?: string | null;
+            /** Fuel Type */
+            fuel_type?: ("diesel" | "renewable_diesel" | "cng" | "electric" | "gasoline") | null;
+            /** Plate State */
+            plate_state?: string | null;
+            /** Registration Expires On */
+            registration_expires_on?: string | null;
+            /** Gvwr Lb */
+            gvwr_lb?: number | null;
+            /** Axles */
+            axles?: number | null;
+            /** Ownership */
+            ownership?: ("owned" | "leased" | "rented") | null;
+            /** In Service On */
+            in_service_on?: string | null;
+            /** Trailer */
+            trailer?: string | null;
+            /** Eld Device */
+            eld_device?: string | null;
+            /** Pm Interval Mi */
+            pm_interval_mi?: number | null;
+            /** Inspection Due On */
+            inspection_due_on?: string | null;
+            /** Insurance Policy */
+            insurance_policy?: string | null;
+            /** Insurance Expires On */
+            insurance_expires_on?: string | null;
+            /** Toll Tag */
+            toll_tag?: string | null;
         };
         /** VehicleRef */
         VehicleRef: {
@@ -6643,7 +8983,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string | null;
-                status?: ("driving" | "assigned" | "available" | "on_break" | "off_duty") | null;
+                status?: ("driving" | "onboarding" | "assigned" | "available" | "on_break" | "off_duty") | null;
             };
             header?: never;
             path?: never;
@@ -6686,6 +9026,72 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_drivers_v1_drivers_export_csv_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                status?: ("driving" | "onboarding" | "assigned" | "available" | "on_break" | "off_duty") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_driver_check_v1_drivers__driver_id__checks__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                driver_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6803,6 +9209,12 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string | null;
+                status?: components["schemas"]["VehicleStatus"] | null;
+                /** @description Service due within 7 days */
+                service_due?: boolean;
+                /** @description Fuel under 25% */
+                low_fuel?: boolean;
+                kind?: string | null;
             };
             header?: never;
             path?: never;
@@ -6954,6 +9366,388 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reassign_vehicle_driver_v1_vehicles__vehicle_id__driver_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleDriverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDriverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_service_v1_vehicles__vehicle_id__service_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schedule_service_v1_vehicles__vehicle_id__service_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_service_v1_vehicles__vehicle_id__service__record_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_service_v1_vehicles__vehicle_id__service__record_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServicePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_service_v1_vehicles__vehicle_id__service__record_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceCompleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_service_v1_vehicles__vehicle_id__service__record_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_fuel_v1_vehicles__vehicle_id__fuel_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FuelOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_fuel_v1_vehicles__vehicle_id__fuel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FuelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FuelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_fuel_v1_vehicles__vehicle_id__fuel__fuel_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+                fuel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vehicle_report_v1_vehicles__vehicle_id__report_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    service_schedule_v1_vehicle_service_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSchedule"];
                 };
             };
         };
@@ -7402,6 +10196,10 @@ export interface operations {
     list_customers_v1_customers_get: {
         parameters: {
             query?: {
+                q?: string;
+                status?: components["schemas"]["CustomerStatus"] | null;
+                sort?: "name" | "active" | "on_time" | "health";
+                order?: "asc" | "desc";
                 limit?: number;
                 offset?: number;
             };
@@ -7464,12 +10262,519 @@ export interface operations {
             };
         };
     };
+    export_customers_v1_customers_export_csv_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: components["schemas"]["CustomerStatus"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_import_v1_customers_import_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerImportPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerImportPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_customers_v1_customers_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_customer_v1_customers__customer_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_customer_v1_customers__customer_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    on_time_v1_customers__customer_id__on_time_get: {
+        parameters: {
+            query?: {
+                /** @description 30, 90 or 365 */
+                days?: number;
+            };
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOnTimeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_test_report_v1_customers__customer_id__weekly_report_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerWeeklyReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_contact_v1_customers__customer_id__contacts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_contact_v1_customers__customer_id__contacts__contact_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_contact_v1_customers__customer_id__contacts__contact_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerContactPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_location_v1_customers__customer_id__locations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerLocationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_location_v1_customers__customer_id__locations__location_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerLocationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_location_v1_customers__customer_id__locations__location_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_contract_v1_customers__customer_id__contracts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerContractIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_contract_v1_customers__customer_id__contracts__contract_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+                contract_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerContractIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_contract_v1_customers__customer_id__contracts__contract_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+                contract_id: string;
             };
             cookie?: never;
         };
@@ -7517,6 +10822,474 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmailContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_conversations_v1_inbox_conversations_get: {
+        parameters: {
+            query?: {
+                kind?: ("customer" | "driver" | "internal") | null;
+                q?: string;
+                status?: "open" | "archived" | "all";
+                unread?: boolean | null;
+                customer_id?: string | null;
+                driver_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_conversation_v1_inbox_conversations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inbox_counts_v1_inbox_counts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxCounts"];
+                };
+            };
+        };
+    };
+    get_conversation_v1_inbox_conversations__conversation_id__get: {
+        parameters: {
+            query?: {
+                /** @description Opening the thread marks it read */
+                mark_read?: boolean;
+            };
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_conversation_v1_inbox_conversations__conversation_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reply_v1_inbox_conversations__conversation_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_note_v1_inbox_conversations__conversation_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_reply_v1_inbox_conversations__conversation_id__draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_new_message_v1_inbox_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ai_drafts_v1_inbox_ai_drafts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIDraftsOut"];
+                };
+            };
+        };
+    };
+    list_templates_v1_inbox_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"][];
+                };
+            };
+        };
+    };
+    create_template_v1_inbox_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_template_v1_inbox_templates__template_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_template_v1_inbox_templates__template_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    render_template_v1_inbox_templates_render_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderOut"];
                 };
             };
             /** @description Validation Error */
@@ -8194,6 +11967,7 @@ export interface operations {
                 shipment_id?: string | null;
                 driver_id?: string | null;
                 vehicle_id?: string | null;
+                customer_id?: string | null;
             };
             header?: never;
             path?: never;

@@ -1,11 +1,11 @@
 """Drivers, vehicles, assignment, and the backfill from shipment names."""
 
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 
 from httpx import AsyncClient
 
-from app.core.db import control_sessionmaker, open_tenant_session
+from app.core.db import control_sessionmaker, open_tenant_session, utcnow
 from app.modules.fleet.backfill import backfill_fleet
 from app.modules.identity.provisioning import tenant_db_for
 from tests.conftest import shipment_payload
@@ -20,7 +20,8 @@ async def make_vehicle(client: AsyncClient, **kw) -> dict:
 
 async def make_driver(client: AsyncClient, **kw) -> dict:
     resp = await client.post(
-        "/v1/drivers", json={"name": "Michael Ortiz", "license_class": "CDL-A"} | kw
+        "/v1/drivers",
+        json={"name": "Michael Ortiz", "license_class": "CDL-A", "skip_onboarding": True} | kw,
     )
     assert resp.status_code == 201, resp.text
     return resp.json()
@@ -33,7 +34,7 @@ async def test_driver_and_vehicle_crud(client: AsyncClient):
     assert auto["code"].startswith("V-")
     assert (await client.post("/v1/vehicles", json={"code": "V-184"})).status_code == 409
 
-    soon = (date.today() + timedelta(days=10)).isoformat()
+    soon = (utcnow().date() + timedelta(days=10)).isoformat()  # the API counts in UTC
     d = await make_driver(client, vehicle_id=v["id"], medical_expires_on=soon)
     assert d["code"] == "DRV-2001" and d["vehicle"]["code"] == "V-184"
     assert d["status"] == "available" and d["alerts"] == ["Medical card expires in 10 days"]

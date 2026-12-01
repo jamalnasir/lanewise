@@ -15,6 +15,20 @@ export type ShipmentStatus = Shipment["status"];
 export type RiskLevel = Shipment["risk_level"];
 export type Customer = S["CustomerOut"];
 export type CustomerPage = S["CustomerPage"];
+export type CustomerIn = S["CustomerIn"];
+export type CustomerPatch = S["CustomerPatch"];
+export type CustomerContact = S["ContactOut"];
+export type CustomerContactIn = S["ContactIn"];
+export type CustomerContactPatch = S["CustomerContactPatch"];
+export type CustomerSite = S["CustomerLocationOut"];
+export type CustomerSiteIn = S["CustomerLocationIn"];
+export type CustomerContract = S["CustomerContractOut"];
+export type CustomerContractIn = S["CustomerContractIn"];
+export type CustomerOnTime = S["CustomerOnTimeOut"];
+export type CustomerImportPreview = S["CustomerImportPreviewOut"];
+export type CustomerImportResult = S["CustomerImportOut"];
+export type CustomerImportTarget = S["CustomerImportColumn"]["target"];
+export type CustomerWeeklyReport = S["CustomerWeeklyReportOut"];
 export type DashboardSummary = S["DashboardSummary"];
 export type ShipmentCreate = S["ShipmentCreate"];
 export type Me = S["MeOut"];
@@ -55,11 +69,18 @@ export type DriverDetail = S["DriverDetail"];
 export type DriverPage = S["DriverPage"];
 export type DriverIn = S["DriverIn"];
 export type DriverPatch = S["DriverPatch"];
+export type DriverCheck = S["CheckOut"];
+export type DriverCheckIn = S["CheckIn"];
 export type Vehicle = S["VehicleOut"];
 export type VehicleDetail = S["VehicleDetail"];
 export type VehiclePage = S["VehiclePage"];
 export type VehicleIn = S["VehicleIn"];
 export type VehiclePatch = S["VehiclePatch"];
+export type ServiceRecord = S["ServiceOut"];
+export type ServiceIn = S["ServiceIn"];
+export type FuelEntry = S["FuelOut"];
+export type FuelIn = S["FuelIn"];
+export type ServiceSchedule = S["ServiceSchedule"];
 export type RoutePlanSummary = S["PlanSummary"];
 export type RoutePlan = S["PlanOut"];
 export type RoutePlanIn = S["PlanIn"];
@@ -88,6 +109,18 @@ export type Billing = S["BillingOut"];
 export type BillingDetails = S["BillingDetails"];
 export type AuditPage = S["AuditOut"];
 export type AuditItem = S["AuditItem"];
+export type InboxCounts = S["InboxCounts"];
+export type Conversation = S["ConversationOut"];
+export type ConversationPage = S["ConversationPage"];
+export type ConversationDetail = S["ConversationDetail"];
+export type InboxMessage = S["MessageOut"];
+export type ConversationIn = S["ConversationIn"];
+export type MessageTemplate = S["TemplateOut"];
+export type MessageTemplateIn = S["TemplateIn"];
+export type RenderedTemplate = S["RenderOut"];
+export type RenderIn = S["RenderIn"];
+export type ReplyDraft = S["DraftOut"];
+export type AIDraft = S["AIDraftOut"];
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
@@ -214,8 +247,25 @@ export const api = {
   createDriver: (body: DriverIn) => request<Driver>("/v1/drivers", json("POST", body)),
   updateDriver: (id: string, body: DriverPatch) => request<Driver>(`/v1/drivers/${id}`, json("PATCH", body)),
   removeDriver: (id: string) => request<void>(`/v1/drivers/${id}`, json("DELETE")),
-  vehicles: () => request<VehiclePage>("/v1/vehicles"),
+  setDriverCheck: (id: string, key: string, body: DriverCheckIn) => request<Driver>(`/v1/drivers/${id}/checks/${key}`, json("PUT", body)),
+  vehicles: (params: { q?: string; status?: string; service_due?: boolean; low_fuel?: boolean; kind?: string } = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "" && v !== false).map(([k, v]) => [k, String(v)]));
+    return request<VehiclePage>(`/v1/vehicles?${qs}`);
+  },
   vehicle: (id: string) => request<VehicleDetail>(`/v1/vehicles/${id}`),
+  vehicleService: (id: string) => request<ServiceRecord[]>(`/v1/vehicles/${id}/service`),
+  scheduleService: (id: string, body: ServiceIn) => request<S["ScheduledOut"]>(`/v1/vehicles/${id}/service`, json("POST", body)),
+  updateService: (id: string, recordId: string, body: S["ServicePatch"]) =>
+    request<ServiceRecord>(`/v1/vehicles/${id}/service/${recordId}`, json("PATCH", body)),
+  completeService: (id: string, recordId: string, body: S["ServiceCompleteIn"]) =>
+    request<ServiceRecord>(`/v1/vehicles/${id}/service/${recordId}/complete`, json("POST", body)),
+  cancelService: (id: string, recordId: string) => request<ServiceRecord>(`/v1/vehicles/${id}/service/${recordId}/cancel`, json("POST")),
+  deleteService: (id: string, recordId: string) => request<void>(`/v1/vehicles/${id}/service/${recordId}`, json("DELETE")),
+  addFuel: (id: string, body: FuelIn) => request<FuelEntry>(`/v1/vehicles/${id}/fuel`, json("POST", body)),
+  deleteFuel: (id: string, fuelId: string) => request<void>(`/v1/vehicles/${id}/fuel/${fuelId}`, json("DELETE")),
+  setVehicleDriver: (id: string, driverId: string | null) =>
+    request<S["VehicleDriverOut"]>(`/v1/vehicles/${id}/driver`, json("PUT", { driver_id: driverId })),
+  serviceSchedule: () => request<ServiceSchedule>("/v1/vehicle-service"),
   createVehicle: (body: VehicleIn) => request<Vehicle>("/v1/vehicles", json("POST", body)),
   updateVehicle: (id: string, body: VehiclePatch) => request<Vehicle>(`/v1/vehicles/${id}`, json("PATCH", body)),
   removeVehicle: (id: string) => request<void>(`/v1/vehicles/${id}`, json("DELETE")),
@@ -233,7 +283,7 @@ export const api = {
   // Insights and documents
   exceptions: (severity?: string) => request<ExceptionsPage>(`/v1/exceptions${severity ? `?severity=${severity}` : ""}`),
   analytics: (days: number) => request<Analytics>(`/v1/analytics?days=${days}`),
-  documents: (params: { kind?: string; shipment_id?: string; driver_id?: string; vehicle_id?: string } = {}) => {
+  documents: (params: { kind?: string; shipment_id?: string; driver_id?: string; vehicle_id?: string; customer_id?: string } = {}) => {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]);
     return request<DocumentsPage>(`/v1/documents?${qs}`);
   },
@@ -298,6 +348,55 @@ export const api = {
   createCustomer: (body: S["CustomerIn"]) => request<Customer>("/v1/customers", json("POST", body)),
   emailCustomer: (id: string, body: { contact_id?: string | null; subject?: string; body: string }) =>
     request<{ to: string; name: string }>(`/v1/customers/${id}/email`, json("POST", body)),
+  customerList: (params: { q?: string; status?: string; sort?: string; order?: string; limit?: number; offset?: number } = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+    return request<CustomerPage>(`/v1/customers?${qs}`);
+  },
+  updateCustomer: (id: string, body: CustomerPatch) => request<Customer>(`/v1/customers/${id}`, json("PATCH", body)),
+  addCustomerContact: (id: string, body: CustomerContactIn) => request<Customer>(`/v1/customers/${id}/contacts`, json("POST", body)),
+  updateCustomerContact: (id: string, contactId: string, body: CustomerContactPatch) =>
+    request<Customer>(`/v1/customers/${id}/contacts/${contactId}`, json("PATCH", body)),
+  removeCustomerContact: (id: string, contactId: string) => request<Customer>(`/v1/customers/${id}/contacts/${contactId}`, json("DELETE")),
+  addCustomerSite: (id: string, body: CustomerSiteIn) => request<Customer>(`/v1/customers/${id}/locations`, json("POST", body)),
+  updateCustomerSite: (id: string, siteId: string, body: CustomerSiteIn) =>
+    request<Customer>(`/v1/customers/${id}/locations/${siteId}`, json("PUT", body)),
+  removeCustomerSite: (id: string, siteId: string) => request<Customer>(`/v1/customers/${id}/locations/${siteId}`, json("DELETE")),
+  addCustomerContract: (id: string, body: CustomerContractIn) => request<Customer>(`/v1/customers/${id}/contracts`, json("POST", body)),
+  updateCustomerContract: (id: string, contractId: string, body: CustomerContractIn) =>
+    request<Customer>(`/v1/customers/${id}/contracts/${contractId}`, json("PUT", body)),
+  removeCustomerContract: (id: string, contractId: string) =>
+    request<Customer>(`/v1/customers/${id}/contracts/${contractId}`, json("DELETE")),
+  customerOnTime: (id: string, days: 30 | 90 | 365) => request<CustomerOnTime>(`/v1/customers/${id}/on-time?days=${days}`),
+  customerTestReport: (id: string) => request<CustomerWeeklyReport>(`/v1/customers/${id}/weekly-report/test`, json("POST")),
+  previewCustomerImport: (body: { filename: string; data_base64: string; mapping?: Record<string, CustomerImportTarget> | null }) =>
+    request<CustomerImportPreview>("/v1/customers/import/preview", json("POST", body)),
+  importCustomers: (body: { filename: string; data_base64: string; mapping: Record<string, CustomerImportTarget> }) =>
+    request<CustomerImportResult>("/v1/customers/import", json("POST", body)),
+  // Communication (inbox)
+  conversations: (params: { kind?: string; q?: string; status?: string; unread?: boolean; customer_id?: string; driver_id?: string; limit?: number; offset?: number } = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+    return request<ConversationPage>(`/v1/inbox/conversations?${qs}`);
+  },
+  inboxCounts: () => request<InboxCounts>("/v1/inbox/counts"),
+  conversation: (id: string, markRead = false) =>
+    request<ConversationDetail>(`/v1/inbox/conversations/${id}${markRead ? "?mark_read=true" : ""}`),
+  createConversation: (body: ConversationIn) => request<ConversationDetail>("/v1/inbox/conversations", json("POST", body)),
+  replyConversation: (id: string, body: { body: string; subject?: string; template_id?: string | null }) =>
+    request<ConversationDetail>(`/v1/inbox/conversations/${id}/reply`, json("POST", body)),
+  noteConversation: (id: string, body: string) =>
+    request<ConversationDetail>(`/v1/inbox/conversations/${id}/notes`, json("POST", { body })),
+  updateConversation: (id: string, body: { unread?: boolean; status?: "open" | "archived" }) =>
+    request<Conversation>(`/v1/inbox/conversations/${id}`, json("PATCH", body)),
+  draftReply: (id: string, tone: "professional" | "concise" | "reassuring") =>
+    request<ReplyDraft>(`/v1/inbox/conversations/${id}/draft`, json("POST", { tone })),
+  draftNewMessage: (body: S["NewDraftIn"]) => request<ReplyDraft>("/v1/inbox/draft", json("POST", body)),
+  aiDrafts: () => request<{ items: AIDraft[] }>("/v1/inbox/ai-drafts"),
+  messageTemplates: () => request<MessageTemplate[]>("/v1/inbox/templates"),
+  createMessageTemplate: (body: MessageTemplateIn) => request<MessageTemplate>("/v1/inbox/templates", json("POST", body)),
+  updateMessageTemplate: (id: string, body: MessageTemplateIn) =>
+    request<MessageTemplate>(`/v1/inbox/templates/${id}`, json("PUT", body)),
+  deleteMessageTemplate: (id: string) => request<void>(`/v1/inbox/templates/${id}`, json("DELETE")),
+  renderTemplate: (body: RenderIn) => request<RenderedTemplate>("/v1/inbox/templates/render", json("POST", body)),
 
   // Organization admin
   org: () => request<OrgDetail>("/v1/org"),

@@ -103,7 +103,8 @@ async def sync_shopify_once() -> int:
 
 
 async def scheduled_notifications_once() -> None:
-    """Held digests and the daily operations brief, for every company."""
+    """Held digests, the daily operations brief and customers' weekly on-time reports."""
+    from app.modules.crm.reports import send_weekly_reports
     from app.modules.workspace import notify
 
     async with control_sessionmaker()() as control:
@@ -119,6 +120,7 @@ async def scheduled_notifications_once() -> None:
                 async with open_tenant_session(db_name) as session:
                     await notify.flush_digests(session, control, tenant_id)
                     await notify.send_daily_brief(session, control, tenant_id, company)
+                    await send_weekly_reports(session, tenant_id, company)
             except Exception:  # one company's failure must not stop the others
                 log.exception("scheduled notifications failed for %s", db_name)
 

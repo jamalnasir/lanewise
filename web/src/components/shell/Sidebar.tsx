@@ -29,8 +29,9 @@ import { BRAND } from "@/lib/config";
 
 import { ProfileMenu, type ProfileMenuProps } from "./ProfileMenu";
 
-/** Live counts shown as badges: open exceptions, orders to ship, return requests to review. */
-export type SidebarCounts = { exceptions: number; orders: number; returns: number; agents: number };
+/** Live counts shown as badges: open exceptions, orders to ship, return requests to review,
+ *  open agent suggestions, unread conversations. */
+export type SidebarCounts = { exceptions: number; orders: number; returns: number; agents: number; inbox: number };
 
 type Item = { href: string; label: string; icon: LucideIcon; badgeKey?: keyof SidebarCounts; badgeTone?: "bad" | "dark"; planned?: boolean };
 
@@ -54,7 +55,7 @@ const sections: { title: string; items: Item[] }[] = [
       { href: "/drivers", label: "Drivers", icon: Car },
       { href: "/vehicles", label: "Vehicles", icon: Truck },
       { href: "/customers", label: "Customers", icon: Building2 },
-      { href: "/inbox", label: "Communication", icon: MessageSquareText },
+      { href: "/inbox", label: "Communication", icon: MessageSquareText, badgeKey: "inbox", badgeTone: "dark" },
     ],
   },
   {

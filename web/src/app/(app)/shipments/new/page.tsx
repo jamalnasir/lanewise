@@ -6,7 +6,8 @@ import { NewShipmentForm } from "./NewShipmentForm";
 
 export const metadata = { title: "New shipment" };
 
-export default async function NewShipmentPage() {
+export default async function NewShipmentPage({ searchParams }: { searchParams: Promise<{ customer_id?: string }> }) {
+  const { customer_id } = await searchParams;
   let customers: CustomerPage;
   let drivers: DriverPage;
   let vehicles: VehiclePage;
@@ -22,13 +23,14 @@ export default async function NewShipmentPage() {
   }
   return (
     <NewShipmentForm
+      initialCustomerId={customer_id}
       customers={customers.items.map((c) => ({
         id: c.id,
         name: c.name,
         contacts: c.contacts.map((p) => p.name),
         terms: c.payment_terms,
       }))}
-      drivers={drivers.items.map((d) => ({ id: d.id, name: d.name, status: d.status, vehicle_id: d.vehicle?.id ?? null }))}
+      drivers={drivers.items.filter((d) => !d.onboarding).map((d) => ({ id: d.id, name: d.name, status: d.status, vehicle_id: d.vehicle?.id ?? null }))}
       vehicles={vehicles.items.filter((v) => v.status === "in_service").map((v) => ({ id: v.id, label: v.kind ? `${v.code} · ${v.kind}` : v.code }))}
     />
   );

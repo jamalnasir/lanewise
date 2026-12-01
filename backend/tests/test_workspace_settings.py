@@ -92,7 +92,7 @@ async def test_audit_log_attributes_people_and_agents(client: AsyncClient, custo
     body["pickup"]["window_start"] = start.isoformat()
     body["pickup"]["window_end"] = (start + timedelta(hours=1)).isoformat()
     await client.post("/v1/shipments", json=body)
-    await client.post("/v1/drivers", json={"name": "Ana Local"})
+    await client.post("/v1/drivers", json={"name": "Ana Local", "skip_onboarding": True})
     await client.post("/v1/agents/run", params={"agent": "dispatch"})
 
     log = (await client.get("/v1/audit", params={"days": 1})).json()

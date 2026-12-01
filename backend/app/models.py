@@ -9,9 +9,10 @@ from app.core.idempotency import IdempotencyRecord
 from app.core.outbox import OutboxEvent
 from app.modules.ai.models import AgentSuggestion, AISettings
 from app.modules.carriers.models import CarrierAccount
-from app.modules.crm.models import Contact, Customer
+from app.modules.crm.models import Contact, Customer, CustomerContract, CustomerLocation
 from app.modules.customs.models import CustomsDeclaration, CustomsItemRow
 from app.modules.documents.models import Document
+from app.modules.fleet.maintenance import FuelLog, ServiceRecord
 from app.modules.fleet.models import Driver, Vehicle
 from app.modules.identity.models import (
     AuthEvent,
@@ -24,6 +25,7 @@ from app.modules.identity.models import (
     TenantDatabase,
     User,
 )
+from app.modules.inbox.models import Conversation, Message, MessageTemplate
 from app.modules.orders.models import ChannelOrder, ShopifyStore
 from app.modules.returns.models import ReturnRequest
 from app.modules.routeplans.models import RoutePlan, RouteStop
@@ -52,12 +54,18 @@ TENANT_MODELS = [
     CarrierAccount,
     ChannelOrder,
     Contact,
+    Conversation,
     Customer,
+    CustomerContract,
+    CustomerLocation,
     CustomsDeclaration,
     CustomsItemRow,
     Document,
     Driver,
+    FuelLog,
     IdempotencyRecord,
+    Message,
+    MessageTemplate,
     OutboxEvent,
     ReturnRequest,
     RoutePlan,
@@ -66,6 +74,7 @@ TENANT_MODELS = [
     ShipmentEvent,
     ShopifyStore,
     Vehicle,
+    ServiceRecord,
 ]
 
 __all__ = ["CONTROL_MODELS", "TENANT_MODELS", "ControlBase", "TenantBase"]
