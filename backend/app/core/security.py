@@ -102,3 +102,40 @@ def decode_access_token(token: str) -> AccessClaims:
         )
     except (jwt.PyJWTError, ValueError, KeyError) as exc:
         raise InvalidToken(str(exc)) from exc
+
+
+# ---------------------------------------------------------------- two-factor challenge
+
+MFA_CHALLENGE_MINUTES = 5
+
+
+def create_mfa_token(user_id: uuid.UUID, tenant_id: uuid.UUID) -> str:
+    """Proves the password step passed. Only exchangeable for a session together with a valid
+    second-factor code at /v1/auth/login/verify; it grants no API access by itself."""
+    s = get_settings()
+    now = datetime.now(UTC)
+    payload = {
+        "iss": s.jwt_issuer,
+        "aud": f"{s.jwt_audience}:mfa",
+        "sub": str(user_id),
+        "org": str(tenant_id),
+        "iat": now,
+        "exp": now + timedelta(minutes=MFA_CHALLENGE_MINUTES),
+    }
+    return jwt.encode(payload, s.jwt_secret, algorithm="HS256")
+
+
+def decode_mfa_token(token: str) -> tuple[uuid.UUID, uuid.UUID]:
+    s = get_settings()
+    try:
+        data = jwt.decode(
+            token,
+            s.jwt_secret,
+            algorithms=["HS256"],
+            audience=f"{s.jwt_audience}:mfa",
+            issuer=s.jwt_issuer,
+            options={"require": ["exp", "sub", "org"]},
+        )
+        return uuid.UUID(data["sub"]), uuid.UUID(data["org"])
+    except (jwt.PyJWTError, ValueError, KeyError) as exc:
+        raise InvalidToken(str(exc)) from exc

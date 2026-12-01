@@ -78,12 +78,63 @@
           "auth"
         ],
         "summary": "Login",
+        "description": "Returns session tokens, or `{mfa_required: true, mfa_token}` when the account has\ntwo-factor on; then call /login/verify with that token and a code.",
         "operationId": "login_v1_auth_login_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/LoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TokenOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MfaChallengeOut"
+                    }
+                  ],
+                  "title": "Response Login V1 Auth Login Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/login/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login Verify",
+        "description": "Second sign-in step: a 6-digit authenticator code or a recovery code.",
+        "operationId": "login_verify_v1_auth_login_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginVerifyIn"
               }
             }
           },
@@ -364,6 +415,192 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/two-factor": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Two Factor Status",
+        "operationId": "two_factor_status_v1_auth_two_factor_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorStatusOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/two-factor/setup": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Two Factor Setup",
+        "description": "Start enrollment: returns a new secret and an otpauth:// URI to show as a QR code.",
+        "operationId": "two_factor_setup_v1_auth_two_factor_setup_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorSetupOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/two-factor/enable": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Two Factor Enable",
+        "description": "Confirm the authenticator works. Returns 10 recovery codes, shown only this once.",
+        "operationId": "two_factor_enable_v1_auth_two_factor_enable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/two-factor/disable": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Two Factor Disable",
+        "operationId": "two_factor_disable_v1_auth_two_factor_disable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorDisableIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/two-factor/recovery-codes": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Two Factor New Recovery Codes",
+        "description": "Replace all recovery codes (the old ones stop working).",
+        "operationId": "two_factor_new_recovery_codes_v1_auth_two_factor_recovery_codes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1463,6 +1700,18 @@
               }
             ],
             "title": "Name"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
           }
         },
         "type": "object",
@@ -2078,6 +2327,28 @@
         ],
         "title": "LoginIn"
       },
+      "LoginVerifyIn": {
+        "properties": {
+          "mfa_token": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Mfa Token"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 6,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mfa_token",
+          "code"
+        ],
+        "title": "LoginVerifyIn"
+      },
       "MeOut": {
         "properties": {
           "user": {
@@ -2095,6 +2366,14 @@
             },
             "type": "array",
             "title": "Workspaces"
+          },
+          "two_factor_enabled": {
+            "type": "boolean",
+            "title": "Two Factor Enabled"
+          },
+          "two_factor_setup_required": {
+            "type": "boolean",
+            "title": "Two Factor Setup Required"
           }
         },
         "type": "object",
@@ -2102,7 +2381,9 @@
           "user",
           "organization",
           "role",
-          "workspaces"
+          "workspaces",
+          "two_factor_enabled",
+          "two_factor_setup_required"
         ],
         "title": "MeOut"
       },
@@ -2144,6 +2425,10 @@
           "is_you": {
             "type": "boolean",
             "title": "Is You"
+          },
+          "two_factor_enabled": {
+            "type": "boolean",
+            "title": "Two Factor Enabled"
           }
         },
         "type": "object",
@@ -2154,9 +2439,45 @@
           "role",
           "joined_at",
           "last_active_at",
-          "is_you"
+          "is_you",
+          "two_factor_enabled"
         ],
         "title": "MemberOut"
+      },
+      "MfaChallengeOut": {
+        "properties": {
+          "mfa_required": {
+            "type": "boolean",
+            "const": true,
+            "title": "Mfa Required",
+            "default": true
+          },
+          "mfa_token": {
+            "type": "string",
+            "title": "Mfa Token"
+          },
+          "methods": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "totp",
+                "recovery_code"
+              ]
+            },
+            "type": "array",
+            "title": "Methods",
+            "default": [
+              "totp",
+              "recovery_code"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "mfa_token"
+        ],
+        "title": "MfaChallengeOut",
+        "description": "Password accepted; a second factor is needed. Send the token and a code to\n/v1/auth/login/verify within 5 minutes."
       },
       "OrgDetailOut": {
         "properties": {
@@ -2177,6 +2498,11 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "require_two_factor": {
+            "type": "boolean",
+            "title": "Require Two Factor",
+            "default": false
           },
           "member_count": {
             "type": "integer",
@@ -2217,6 +2543,11 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "require_two_factor": {
+            "type": "boolean",
+            "title": "Require Two Factor",
+            "default": false
           }
         },
         "type": "object",
@@ -2231,16 +2562,31 @@
       "OrgUpdate": {
         "properties": {
           "name": {
-            "type": "string",
-            "maxLength": 160,
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Name"
+          },
+          "require_two_factor": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Require Two Factor"
           }
         },
         "type": "object",
-        "required": [
-          "name"
-        ],
         "title": "OrgUpdate"
       },
       "ParcelIn": {
@@ -2363,6 +2709,22 @@
           "failures"
         ],
         "title": "RateShopOut"
+      },
+      "RecoveryCodesOut": {
+        "properties": {
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recovery Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recovery_codes"
+        ],
+        "title": "RecoveryCodesOut"
       },
       "RefreshIn": {
         "properties": {
@@ -3031,6 +3393,100 @@
           "status"
         ],
         "title": "TransitionIn"
+      },
+      "TwoFactorCodeIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 6,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "TwoFactorCodeIn"
+      },
+      "TwoFactorDisableIn": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 6,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password",
+          "code"
+        ],
+        "title": "TwoFactorDisableIn"
+      },
+      "TwoFactorSetupOut": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          },
+          "otpauth_uri": {
+            "type": "string",
+            "title": "Otpauth Uri"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret",
+          "otpauth_uri"
+        ],
+        "title": "TwoFactorSetupOut"
+      },
+      "TwoFactorStatusOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "enabled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled At"
+          },
+          "recovery_codes_remaining": {
+            "type": "integer",
+            "title": "Recovery Codes Remaining"
+          },
+          "required_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "enabled_at",
+          "recovery_codes_remaining",
+          "required_by"
+        ],
+        "title": "TwoFactorStatusOut"
       },
       "UserOut": {
         "properties": {

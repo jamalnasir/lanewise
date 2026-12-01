@@ -1,14 +1,53 @@
 "use client";
 
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useActionState } from "react";
 
+import { CodeInput } from "@/components/CodeInput";
 import { Field, Notice, PasswordInput, SubmitButton, TextInput, type FormState } from "@/components/forms";
 
-import { loginAction } from "../actions";
+import { loginAction, verifyCodeAction } from "../actions";
 
-export function LoginForm({ next, notice, showDemoHint }: { next: string; notice?: string; showDemoHint: boolean }) {
-  const [state, action] = useActionState<FormState, FormData>(loginAction, {});
+function CodeStep({ next, email, mfaToken, initialError }: { next: string; email: string; mfaToken: string; initialError?: string }) {
+  const [state, action] = useActionState<FormState, FormData>(verifyCodeAction, {
+    error: initialError,
+    values: { email, mfa_token: mfaToken },
+  });
+  // Challenge expired: the action drops the token and we go back to the password step.
+  if (!state.values?.mfa_token) return <PasswordStep next={next} initial={state} />;
+  return (
+    <>
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand">
+        <ShieldCheck size={22} />
+      </span>
+      <h1 className="mt-5 text-[34px] leading-tight font-normal tracking-[-0.03em]">Two-step verification</h1>
+      <p className="mt-2 text-[15px] text-muted">
+        Enter the code from your authenticator app for <span className="font-medium text-ink">{email}</span>.
+      </p>
+      <form action={action} className="mt-8 space-y-5">
+        {state.error && <Notice tone="bad">{state.error}</Notice>}
+        <input type="hidden" name="next" value={next} />
+        <input type="hidden" name="email" value={email} />
+        <input type="hidden" name="mfa_token" value={state.values.mfa_token} />
+        <CodeInput />
+        <SubmitButton pendingText="Verifying…">Verify and sign in</SubmitButton>
+      </form>
+      <p className="mt-6 text-[13.5px] text-muted">
+        Lost your phone? Use one of the recovery codes you saved when you turned on two-step verification.
+      </p>
+      <Link href="/login" className="mt-6 inline-flex items-center gap-2 text-[14px] font-medium hover:underline">
+        <ArrowLeft size={16} /> Use a different account
+      </Link>
+    </>
+  );
+}
+
+function PasswordStep({ next, notice, showDemoHint, initial }: { next: string; notice?: string; showDemoHint?: boolean; initial?: FormState }) {
+  const [state, action] = useActionState<FormState, FormData>(loginAction, initial ?? {});
+  if (state.values?.mfa_token) {
+    return <CodeStep next={next} email={state.values.email ?? ""} mfaToken={state.values.mfa_token} />;
+  }
   return (
     <>
       <h1 className="text-[36px] leading-tight font-normal tracking-[-0.03em]">Welcome back</h1>
@@ -57,4 +96,8 @@ export function LoginForm({ next, notice, showDemoHint }: { next: string; notice
       )}
     </>
   );
+}
+
+export function LoginForm({ next, notice, showDemoHint }: { next: string; notice?: string; showDemoHint: boolean }) {
+  return <PasswordStep next={next} notice={notice} showDemoHint={showDemoHint} />;
 }

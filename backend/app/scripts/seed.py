@@ -16,7 +16,7 @@ import random
 import uuid
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.models  # noqa: F401
@@ -34,6 +34,8 @@ from app.modules.identity.models import (
     Invitation,
     Membership,
     Organization,
+    PasswordResetToken,
+    RecoveryCode,
     Role,
     TenantDatabase,
     User,
@@ -311,6 +313,10 @@ async def seed_control(control: AsyncSession, db_name: str) -> None:
     for model in (AuthSession, Membership, Invitation, TrackingIndex, TenantDatabase):
         await control.execute(delete(model).where(model.tenant_id == DEMO_TENANT_ID))
     emails = [u[0] for u in DEMO_USERS]
+    demo_user_ids = select(User.id).where(User.email.in_(emails))
+    # SQLite doesn't enforce ON DELETE CASCADE by default, so clear dependents explicitly.
+    for model in (RecoveryCode, PasswordResetToken):
+        await control.execute(delete(model).where(model.user_id.in_(demo_user_ids)))
     await control.execute(delete(User).where(User.email.in_(emails)))
     await control.execute(delete(Organization).where(Organization.id == DEMO_TENANT_ID))
     await control.flush()

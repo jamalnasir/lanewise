@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.db import get_control_session, utcnow
 from app.core.email import EmailSender, get_dev_mailbox, get_email_sender
-from app.core.ratelimit import client_ip, login_limiter, reset_limiter
+from app.core.ratelimit import client_ip, login_limiter, mfa_limiter, reset_limiter
 from app.core.tenancy import TenantContext, get_tenant, require_role
 from app.modules.identity import service
 from app.modules.identity.models import ADMIN_ROLES
@@ -18,11 +18,14 @@ from app.modules.identity.schemas import (
     InvitationOut,
     InvitePreviewOut,
     LoginIn,
+    LoginVerifyIn,
     MemberOut,
     MeOut,
+    MfaChallengeOut,
     OrgDetailOut,
     OrgOut,
     OrgUpdate,
+    RecoveryCodesOut,
     RefreshIn,
     ResetIn,
     RoleUpdate,
@@ -30,6 +33,10 @@ from app.modules.identity.schemas import (
     SignupIn,
     SwitchIn,
     TokenOut,
+    TwoFactorCodeIn,
+    TwoFactorDisableIn,
+    TwoFactorSetupOut,
+    TwoFactorStatusOut,
     UserOut,
     WorkspaceOut,
 )
@@ -59,12 +66,22 @@ async def signup(
     )
 
 
-@auth_router.post("/login", response_model=TokenOut)
+@auth_router.post("/login", response_model=TokenOut | MfaChallengeOut)
 async def login(
     body: LoginIn, request: Request, session: AsyncSession = Depends(get_control_session)
 ):
+    """Returns session tokens, or `{mfa_required: true, mfa_token}` when the account has
+    two-factor on; then call /login/verify with that token and a code."""
     login_limiter.hit(f"login:{service.normalize_email(body.email)}:{client_ip(request)}")
     return await service.login(session, body.email, body.password, body.tenant_id, _client(request))
+
+
+@auth_router.post("/login/verify", response_model=TokenOut)
+async def login_verify(
+    body: LoginVerifyIn, request: Request, session: AsyncSession = Depends(get_control_session)
+):
+    """Second sign-in step: a 6-digit authenticator code or a recovery code."""
+    return await service.login_verify(session, body.mfa_token, body.code, _client(request))
 
 
 @auth_router.post("/refresh", response_model=TokenOut)
@@ -118,7 +135,7 @@ async def accept_invitation(
 ):
     login_limiter.hit(f"invite:{client_ip(request)}")
     return await service.accept_invitation(
-        session, body.token, body.password, body.name, _client(request)
+        session, body.token, body.password, body.name, _client(request), body.code
     )
 
 
@@ -139,7 +156,80 @@ async def me(
             WorkspaceOut(tenant_id=m.tenant_id, name=m.organization.name, role=m.role)
             for m in memberships
         ],
+        two_factor_enabled=user.two_factor_enabled,
+        two_factor_setup_required=not tenant.two_factor_ok,
     )
+
+
+# ---------------------------------------------------------------- two-factor (signed in)
+
+
+@auth_router.get("/two-factor", response_model=TwoFactorStatusOut)
+async def two_factor_status(
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_control_session),
+):
+    user, _, _ = await service.me(session, tenant.user_id, tenant.tenant_id)
+    return TwoFactorStatusOut(
+        enabled=user.two_factor_enabled,
+        enabled_at=user.totp_enabled_at,
+        recovery_codes_remaining=await service.recovery_codes_remaining(session, user.id),
+        required_by=await service._workspaces_requiring_two_factor(session, user.id),
+    )
+
+
+@auth_router.post("/two-factor/setup", response_model=TwoFactorSetupOut)
+async def two_factor_setup(
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_control_session),
+):
+    """Start enrollment: returns a new secret and an otpauth:// URI to show as a QR code."""
+    secret, uri = await service.start_two_factor_setup(session, tenant.user_id)
+    return TwoFactorSetupOut(secret=secret, otpauth_uri=uri)
+
+
+@auth_router.post("/two-factor/enable", response_model=RecoveryCodesOut)
+async def two_factor_enable(
+    body: TwoFactorCodeIn,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_control_session),
+):
+    """Confirm the authenticator works. Returns 10 recovery codes, shown only this once."""
+    mfa_limiter.hit(f"mfa:{tenant.user_id}")
+    codes = await service.enable_two_factor(
+        session, tenant.user_id, tenant.tenant_id, body.code, _client(request)
+    )
+    return RecoveryCodesOut(recovery_codes=codes)
+
+
+@auth_router.post("/two-factor/disable", status_code=status.HTTP_204_NO_CONTENT)
+async def two_factor_disable(
+    body: TwoFactorDisableIn,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_control_session),
+) -> Response:
+    mfa_limiter.hit(f"mfa:{tenant.user_id}")
+    await service.disable_two_factor(
+        session, tenant.user_id, tenant.tenant_id, body.password, body.code, _client(request)
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@auth_router.post("/two-factor/recovery-codes", response_model=RecoveryCodesOut)
+async def two_factor_new_recovery_codes(
+    body: TwoFactorCodeIn,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_control_session),
+):
+    """Replace all recovery codes (the old ones stop working)."""
+    mfa_limiter.hit(f"mfa:{tenant.user_id}")
+    codes = await service.regenerate_recovery_codes(
+        session, tenant.user_id, tenant.tenant_id, body.code, _client(request)
+    )
+    return RecoveryCodesOut(recovery_codes=codes)
 
 
 @auth_router.post("/switch", response_model=TokenOut)
@@ -219,7 +309,18 @@ async def update_org(
     tenant: TenantContext = Depends(admin_only),
     session: AsyncSession = Depends(get_control_session),
 ):
-    return await service.rename_organization(session, tenant.tenant_id, body.name, tenant.user_id)
+    org = None
+    if body.name is not None:
+        org = await service.rename_organization(
+            session, tenant.tenant_id, body.name, tenant.user_id
+        )
+    if body.require_two_factor is not None:
+        org = await service.set_require_two_factor(
+            session, tenant.tenant_id, body.require_two_factor, tenant.user_id
+        )
+    if org is None:
+        org, _, _ = await service.organization_detail(session, tenant.tenant_id)
+    return org
 
 
 @org_router.get("/members", response_model=list[MemberOut])
@@ -236,6 +337,7 @@ async def members(
             joined_at=m.created_at,
             last_active_at=last,
             is_you=user.id == tenant.user_id,
+            two_factor_enabled=user.two_factor_enabled,
         )
         for m, user, last in await service.list_members(session, tenant.tenant_id)
     ]

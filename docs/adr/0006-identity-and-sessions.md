@@ -26,9 +26,20 @@ Identity is a module of the FastAPI backend (no external identity provider yet).
   (in-process now; Redis when there are several API instances). Password reset and
   "forgot password" never reveal whether an email has an account.
 - **Email:** SMTP. Locally MailCatch (`127.0.0.1:1025`, inbox `lanewise`); Amazon SES in AWS.
-- **Audit:** sign-ins, failures, invitations, role changes, removals, resets and stolen-token
-  detections are recorded per company and shown to admins.
+- **Two-step verification (TOTP):** optional per account, covering every workspace the person
+  belongs to. Authenticator-app codes (RFC 6238, 30 s, 6 digits, ±1 step for clock drift); each
+  code works once. Secrets are AES-256-GCM encrypted at rest under `MFA_ENCRYPTION_KEY`.
+  Sign-in becomes two calls: `/v1/auth/login` returns a 5-minute challenge token instead of a
+  session, `/v1/auth/login/verify` exchanges it plus a code. 10 single-use recovery codes
+  (stored hashed) cover a lost phone. Code checks are limited to 5 per account per 10 minutes.
+- **Workspace policy:** owners/admins can require two-step verification for everyone. Members
+  without it can still sign in and reach their account settings, but business data and admin
+  actions answer `403 two_factor_required` until they set it up. An admin must enroll before
+  turning the policy on, and nobody can turn off two-step while a workspace requires it.
+- **Audit:** sign-ins, failures, invitations, role changes, removals, resets, two-step changes
+  and stolen-token detections are recorded per company and shown to admins.
 
 ## Later
-Two-factor authentication (TOTP), SSO (OIDC/SAML for Okta and Entra ID), ownership transfer,
+SSO (OIDC/SAML for Okta and Entra ID), passkeys/WebAuthn as a second factor, an admin-assisted
+two-step reset for people who lose both phone and recovery codes, ownership transfer,
 per-company session-length and IP policies, breached-password checks.

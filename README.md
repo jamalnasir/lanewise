@@ -76,7 +76,8 @@ Open http://localhost:3000 and sign in with the demo owner `demo@bayline.example
 
 ## What is real vs. sample data
 
-Real (backend): sign-up, sign-in, password reset, invitations, roles, devices and security events;
+Real (backend): sign-up, sign-in, two-step verification (authenticator apps, recovery codes,
+workspace-wide requirement), password reset, invitations, roles, devices and security events;
 shipments, customers, counts, the create-shipment flow, rate shopping and tracking webhooks.
 
 Sample content in `web/src/lib/demo.ts`, each labelled with the backend module that will own it:

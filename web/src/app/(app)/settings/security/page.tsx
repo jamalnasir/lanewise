@@ -2,11 +2,14 @@ import { AlertTriangle, Check, KeyRound, LogIn, ShieldCheck } from "lucide-react
 
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { Pill } from "@/components/ui";
-import { api, getMe, type AuthEvent, type Me, type SessionInfo } from "@/lib/api";
+import Link from "next/link";
+
+import { api, getMe, type AuthEvent, type Me, type Member, type SessionInfo } from "@/lib/api";
 import { describeEvent, WARNING_EVENTS } from "@/lib/events";
 import { timeAgo } from "@/lib/format";
 import { isAdmin } from "@/lib/roles";
 
+import { RequireTwoFactor } from "./RequireTwoFactor";
 import { SessionList } from "./SessionList";
 
 export const metadata = { title: "Security" };
@@ -26,9 +29,10 @@ function Setting({ title, hint, value }: { title: string; hint: string; value: R
 export default async function SecurityPage() {
   let me: Me;
   let sessions: SessionInfo[];
+  let members: Member[];
   let events: AuthEvent[] = [];
   try {
-    [me, sessions] = await Promise.all([getMe(), api.sessions()]);
+    [me, sessions, members] = await Promise.all([getMe(), api.sessions(), api.members()]);
     if (isAdmin(me.role)) events = await api.events();
   } catch (e) {
     return <ApiErrorState error={e} />;
@@ -51,7 +55,35 @@ export default async function SecurityPage() {
               hint="At least 10 characters, stored with Argon2id hashing"
               value={<Pill tone="ok" icon={<Check size={13} />}>On</Pill>}
             />
-            <Setting title="Two-factor authentication" hint="Authenticator app codes" value={<Pill tone="neutral">Planned</Pill>} />
+            <Setting
+              title="Two-step verification (you)"
+              hint={me.two_factor_enabled ? "Authenticator app codes after your password" : "Add a code from your phone after your password"}
+              value={
+                <Link
+                  href="/settings/security/two-factor"
+                  className={
+                    me.two_factor_enabled
+                      ? "inline-flex items-center gap-1.5 rounded-full bg-ok-bg px-3 py-1 text-[13px] font-medium text-ok"
+                      : "inline-flex rounded-full bg-brand px-3.5 py-1.5 text-[13px] font-medium text-white hover:bg-brand-600"
+                  }
+                >
+                  {me.two_factor_enabled ? (
+                    <>
+                      <Check size={13} /> On · Manage
+                    </>
+                  ) : (
+                    "Set up"
+                  )}
+                </Link>
+              }
+            />
+            <RequireTwoFactor
+              required={me.organization.require_two_factor ?? false}
+              enrolled={members.filter((m) => m.two_factor_enabled).length}
+              total={members.length}
+              canEdit={isAdmin(me.role)}
+              selfEnrolled={me.two_factor_enabled}
+            />
             <Setting title="Single sign-on" hint="Okta, Microsoft Entra ID, Google Workspace" value={<Pill tone="neutral">Planned</Pill>} />
             <Setting title="Session length" hint="Each device stays signed in for up to 30 days" value="30 days" />
           </div>

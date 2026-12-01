@@ -20,8 +20,18 @@ def _url() -> str:
     return config.attributes.get("url") or get_settings().database_url
 
 
+def _render_item(type_, obj, autogen_context):
+    """Render app.core.db.UtcDateTime as a plain timestamptz so migrations import nothing
+    from the app."""
+    if type_ == "type" and obj.__class__.__name__ == "UtcDateTime":
+        return "sa.DateTime(timezone=True)"
+    return False
+
+
 def _run(connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata)
+    context.configure(
+        connection=connection, target_metadata=target_metadata, render_item=_render_item
+    )
     with context.begin_transaction():
         context.run_migrations()
 

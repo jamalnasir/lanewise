@@ -47,8 +47,32 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Login */
+        /**
+         * Login
+         * @description Returns session tokens, or `{mfa_required: true, mfa_token}` when the account has
+         *     two-factor on; then call /login/verify with that token and a code.
+         */
         post: operations["login_v1_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/login/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login Verify
+         * @description Second sign-in step: a 6-digit authenticator code or a recovery code.
+         */
+        post: operations["login_verify_v1_auth_login_verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -168,6 +192,100 @@ export interface paths {
         get: operations["me_v1_auth_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/two-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Two Factor Status */
+        get: operations["two_factor_status_v1_auth_two_factor_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/two-factor/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Two Factor Setup
+         * @description Start enrollment: returns a new secret and an otpauth:// URI to show as a QR code.
+         */
+        post: operations["two_factor_setup_v1_auth_two_factor_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/two-factor/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Two Factor Enable
+         * @description Confirm the authenticator works. Returns 10 recovery codes, shown only this once.
+         */
+        post: operations["two_factor_enable_v1_auth_two_factor_enable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/two-factor/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Two Factor Disable */
+        post: operations["two_factor_disable_v1_auth_two_factor_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/two-factor/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Two Factor New Recovery Codes
+         * @description Replace all recovery codes (the old ones stop working).
+         */
+        post: operations["two_factor_new_recovery_codes_v1_auth_two_factor_recovery_codes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -517,6 +635,8 @@ export interface components {
             password: string;
             /** Name */
             name?: string | null;
+            /** Code */
+            code?: string | null;
         };
         /** AddressIn */
         AddressIn: {
@@ -815,6 +935,13 @@ export interface components {
             /** Tenant Id */
             tenant_id?: string | null;
         };
+        /** LoginVerifyIn */
+        LoginVerifyIn: {
+            /** Mfa Token */
+            mfa_token: string;
+            /** Code */
+            code: string;
+        };
         /** MeOut */
         MeOut: {
             user: components["schemas"]["UserOut"];
@@ -822,6 +949,10 @@ export interface components {
             role: components["schemas"]["Role"];
             /** Workspaces */
             workspaces: components["schemas"]["WorkspaceOut"][];
+            /** Two Factor Enabled */
+            two_factor_enabled: boolean;
+            /** Two Factor Setup Required */
+            two_factor_setup_required: boolean;
         };
         /** MemberOut */
         MemberOut: {
@@ -844,6 +975,31 @@ export interface components {
             last_active_at: string | null;
             /** Is You */
             is_you: boolean;
+            /** Two Factor Enabled */
+            two_factor_enabled: boolean;
+        };
+        /**
+         * MfaChallengeOut
+         * @description Password accepted; a second factor is needed. Send the token and a code to
+         *     /v1/auth/login/verify within 5 minutes.
+         */
+        MfaChallengeOut: {
+            /**
+             * Mfa Required
+             * @default true
+             * @constant
+             */
+            mfa_required: true;
+            /** Mfa Token */
+            mfa_token: string;
+            /**
+             * Methods
+             * @default [
+             *       "totp",
+             *       "recovery_code"
+             *     ]
+             */
+            methods: ("totp" | "recovery_code")[];
         };
         /** OrgDetailOut */
         OrgDetailOut: {
@@ -861,6 +1017,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Require Two Factor
+             * @default false
+             */
+            require_two_factor: boolean;
             /** Member Count */
             member_count: number;
             /** Pending Invitations */
@@ -882,11 +1043,18 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Require Two Factor
+             * @default false
+             */
+            require_two_factor: boolean;
         };
         /** OrgUpdate */
         OrgUpdate: {
             /** Name */
-            name: string;
+            name?: string | null;
+            /** Require Two Factor */
+            require_two_factor?: boolean | null;
         };
         /** ParcelIn */
         ParcelIn: {
@@ -941,6 +1109,11 @@ export interface components {
             quotes: components["schemas"]["QuoteOut"][];
             /** Failures */
             failures: components["schemas"]["FailureOut"][];
+        };
+        /** RecoveryCodesOut */
+        RecoveryCodesOut: {
+            /** Recovery Codes */
+            recovery_codes: string[];
         };
         /** RefreshIn */
         RefreshIn: {
@@ -1296,6 +1469,36 @@ export interface components {
              */
             location: string;
         };
+        /** TwoFactorCodeIn */
+        TwoFactorCodeIn: {
+            /** Code */
+            code: string;
+        };
+        /** TwoFactorDisableIn */
+        TwoFactorDisableIn: {
+            /** Password */
+            password: string;
+            /** Code */
+            code: string;
+        };
+        /** TwoFactorSetupOut */
+        TwoFactorSetupOut: {
+            /** Secret */
+            secret: string;
+            /** Otpauth Uri */
+            otpauth_uri: string;
+        };
+        /** TwoFactorStatusOut */
+        TwoFactorStatusOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Enabled At */
+            enabled_at: string | null;
+            /** Recovery Codes Remaining */
+            recovery_codes_remaining: number;
+            /** Required By */
+            required_by: string[];
+        };
         /** UserOut */
         UserOut: {
             /**
@@ -1419,6 +1622,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"] | components["schemas"]["MfaChallengeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_verify_v1_auth_login_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginVerifyIn"];
             };
         };
         responses: {
@@ -1652,6 +1888,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    two_factor_status_v1_auth_two_factor_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorStatusOut"];
+                };
+            };
+        };
+    };
+    two_factor_setup_v1_auth_two_factor_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorSetupOut"];
+                };
+            };
+        };
+    };
+    two_factor_enable_v1_auth_two_factor_enable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    two_factor_disable_v1_auth_two_factor_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorDisableIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    two_factor_new_recovery_codes_v1_auth_two_factor_recovery_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

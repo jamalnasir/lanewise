@@ -16,6 +16,12 @@ const text: Record<string, (e: EventLike) => string> = {
   password_reset: () => "Reset their password",
   password_reset_requested: () => "Asked for a password reset",
   refresh_reuse_detected: () => "Blocked a copied session token",
+  two_factor_enabled: () => "Turned on two-step verification",
+  two_factor_disabled: () => "Turned off two-step verification",
+  two_factor_failed: () => "Entered a wrong two-step code",
+  recovery_codes_regenerated: () => "Created new recovery codes",
+  two_factor_policy_changed: (e) =>
+    e.detail.required === "yes" ? "Required two-step verification for everyone" : "Made two-step verification optional",
 };
 
 export function describeEvent(e: EventLike) {
@@ -23,7 +29,7 @@ export function describeEvent(e: EventLike) {
 }
 
 /** Events worth highlighting on the Security page. */
-export const WARNING_EVENTS = new Set(["login_failed", "refresh_reuse_detected"]);
+export const WARNING_EVENTS = new Set(["login_failed", "refresh_reuse_detected", "two_factor_failed", "two_factor_disabled"]);
 
 /** "Chrome on Windows" from a user-agent string (good enough for a device list). */
 export function deviceName(ua: string) {

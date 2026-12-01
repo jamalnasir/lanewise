@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_control_session, open_tenant_session, utcnow
+from app.core.errors import DomainError
 from app.core.security import InvalidToken, decode_access_token
 
 _bearer = HTTPBearer(auto_error=False, description="Access token from /v1/auth/login")
@@ -30,6 +31,13 @@ class TenantContext:
     user_id: uuid.UUID
     role: str
     session_id: uuid.UUID
+    # False when the workspace requires two-factor and this user hasn't set it up yet.
+    two_factor_ok: bool = True
+
+
+class TwoFactorRequired(DomainError):
+    status_code = 403
+    code = "two_factor_required"
 
 
 def _unauthorized(detail: str = "Not signed in") -> HTTPException:
@@ -45,7 +53,7 @@ async def get_tenant(
     control: AsyncSession = Depends(get_control_session),
 ) -> TenantContext:
     # Imported here so core stays free of module imports at load time.
-    from app.modules.identity.models import AuthSession, Membership, User
+    from app.modules.identity.models import AuthSession, Membership, Organization, User
 
     if creds is None or creds.scheme.lower() != "bearer":
         raise _unauthorized()
@@ -56,9 +64,10 @@ async def get_tenant(
 
     row = (
         await control.execute(
-            select(Membership.role)
+            select(Membership.role, Organization.require_two_factor, User.totp_enabled_at)
             .join(AuthSession, AuthSession.user_id == Membership.user_id)
             .join(User, User.id == Membership.user_id)
+            .join(Organization, Organization.id == Membership.tenant_id)
             .where(
                 AuthSession.id == claims.session_id,
                 AuthSession.user_id == claims.user_id,
@@ -77,11 +86,23 @@ async def get_tenant(
         user_id=claims.user_id,
         role=str(row.role),
         session_id=claims.session_id,
+        two_factor_ok=not row.require_two_factor or row.totp_enabled_at is not None,
     )
 
 
+async def get_verified_tenant(tenant: TenantContext = Depends(get_tenant)) -> TenantContext:
+    """Like get_tenant, but also enforces the workspace's two-factor policy. Used for business
+    data and admin actions; account endpoints (status, setup, sign-out) use get_tenant so a
+    person can still finish setting up two-factor."""
+    if not tenant.two_factor_ok:
+        raise TwoFactorRequired(
+            "This workspace requires two-factor authentication. Set it up to continue."
+        )
+    return tenant
+
+
 async def get_tenant_session(
-    tenant: TenantContext = Depends(get_tenant),
+    tenant: TenantContext = Depends(get_verified_tenant),
     control: AsyncSession = Depends(get_control_session),
 ) -> AsyncIterator[AsyncSession]:
     """A session on the calling company's own database."""
@@ -96,7 +117,7 @@ def require_role(roles: Iterable[str]):
     """Dependency factory: 403 unless the caller's role is in `roles`."""
     allowed = frozenset(str(r) for r in roles)
 
-    async def _check(tenant: TenantContext = Depends(get_tenant)) -> TenantContext:
+    async def _check(tenant: TenantContext = Depends(get_verified_tenant)) -> TenantContext:
         if tenant.role not in allowed:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Your role does not allow this action")
         return tenant

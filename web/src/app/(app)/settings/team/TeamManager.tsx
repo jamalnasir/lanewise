@@ -179,6 +179,15 @@ function MemberRow({ m, canManage }: { m: Member; canManage: boolean }) {
           <RolePill role={m.role} />
         )}
       </td>
+      <td className="border-b border-line py-3.5">
+        {m.two_factor_enabled ? (
+          <span className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-ok">
+            <ShieldCheck size={15} /> On
+          </span>
+        ) : (
+          <span className="text-[13.5px] text-faint">Off</span>
+        )}
+      </td>
       <td className="border-b border-line py-3.5 text-muted">{timeAgo(m.last_active_at)}</td>
       <td className="border-b border-line py-3.5 text-muted">
         {new Date(m.joined_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
@@ -219,7 +228,7 @@ function InviteRow({ inv, canManage }: { inv: Invitation; canManage: boolean }) 
   const { pending, run } = useAction();
   return (
     <tr className={clsx("bg-[#fafafb] text-[14px]", pending && "opacity-60")}>
-      <td className="border-b border-line py-3 pl-5" colSpan={4}>
+      <td className="border-b border-line py-3 pl-5" colSpan={5}>
         <div className="flex items-center gap-3">
           <span className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-dashed border-line-strong text-muted">
             <Mail size={16} />
@@ -304,6 +313,7 @@ export function TeamManager({
             <tr className="eyebrow">
               <th className="py-3.5 pl-5 font-medium">Member</th>
               <th className="py-3.5 font-medium">Role</th>
+              <th className="py-3.5 font-medium">2-step</th>
               <th className="py-3.5 font-medium">Last active</th>
               <th className="py-3.5 font-medium">Joined</th>
               <th className="w-40 py-3.5 pr-4" />

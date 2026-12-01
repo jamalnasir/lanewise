@@ -13,7 +13,7 @@ from httpx import ASGITransport, AsyncClient
 from app.core.config import get_settings
 from app.core.db import configure_control, control_engine, reset_engines
 from app.core.email import get_dev_mailbox
-from app.core.ratelimit import login_limiter, reset_limiter
+from app.core.ratelimit import login_limiter, mfa_limiter, reset_limiter
 from app.models import ControlBase
 from app.modules.identity.provisioning import forget_cached
 
@@ -33,6 +33,7 @@ async def databases(tmp_path, monkeypatch) -> AsyncIterator[None]:
     forget_cached()
     login_limiter.reset()
     reset_limiter.reset()
+    mfa_limiter.reset()
     get_dev_mailbox().messages.clear()
     configure_control()
     async with control_engine().begin() as conn:

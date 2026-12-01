@@ -49,3 +49,5 @@ def client_ip(request: Request) -> str:
 # 10 sign-in attempts per email+IP per 15 minutes; 5 reset emails per hour.
 login_limiter = RateLimiter(limit=10, window_seconds=15 * 60)
 reset_limiter = RateLimiter(limit=5, window_seconds=60 * 60)
+# 5 second-factor attempts per account per 10 minutes (a 6-digit code has 1M combinations).
+mfa_limiter = RateLimiter(limit=5, window_seconds=10 * 60)

@@ -9,15 +9,20 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import mfa
 from app.core.config import get_settings
 from app.core.db import utcnow
 from app.core.email import EmailMessage, EmailSender
 from app.core.errors import Conflict, DomainError, NotFound
+from app.core.ratelimit import mfa_limiter
 from app.core.security import (
+    InvalidToken,
     create_access_token,
+    create_mfa_token,
+    decode_mfa_token,
     hash_password,
     hash_token,
     new_opaque_token,
@@ -31,10 +36,11 @@ from app.modules.identity.models import (
     Membership,
     Organization,
     PasswordResetToken,
+    RecoveryCode,
     Role,
     User,
 )
-from app.modules.identity.schemas import TokenOut
+from app.modules.identity.schemas import MfaChallengeOut, TokenOut
 
 
 class Unauthorized(DomainError):
@@ -167,7 +173,7 @@ async def login(
     password: str,
     tenant_id: uuid.UUID | None,
     client: ClientInfo,
-) -> TokenOut:
+) -> TokenOut | MfaChallengeOut:
     user = await _user_by_email(session, email)
     if not verify_password(user.password_hash if user else None, password) or not (
         user and user.is_active
@@ -203,9 +209,41 @@ async def login(
 
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
+
+    if user.two_factor_enabled:
+        # Password was right; the session is only issued after the second factor.
+        await session.commit()
+        return MfaChallengeOut(mfa_token=create_mfa_token(user.id, membership.tenant_id))
+
     user.last_login_at = utcnow()
     tokens = await _issue_tokens(session, user, membership, client)
     await _record(session, "login", tenant_id=membership.tenant_id, user_id=user.id, client=client)
+    await session.commit()
+    return tokens
+
+
+async def login_verify(
+    session: AsyncSession, mfa_token: str, code: str, client: ClientInfo
+) -> TokenOut:
+    """Second step of sign-in: exchange the challenge token + a TOTP or recovery code."""
+    try:
+        user_id, tenant_id = decode_mfa_token(mfa_token)
+    except InvalidToken as exc:
+        raise Unauthorized("That sign-in attempt expired. Enter your password again.") from exc
+    mfa_limiter.hit(f"mfa:{user_id}")
+    user = await session.get(User, user_id)
+    membership = await _membership(session, user_id, tenant_id)
+    if user is None or not user.is_active or membership is None or not user.two_factor_enabled:
+        raise Unauthorized("That sign-in attempt expired. Enter your password again.")
+    if not await _check_second_factor(session, user, code):
+        await _record(
+            session, "two_factor_failed", tenant_id=tenant_id, user_id=user.id, client=client
+        )
+        await session.commit()
+        raise Unauthorized("That code isn't right. Check your authenticator app and try again.")
+    user.last_login_at = utcnow()
+    tokens = await _issue_tokens(session, user, membership, client)
+    await _record(session, "login", tenant_id=tenant_id, user_id=user.id, client=client, mfa="yes")
     await session.commit()
     return tokens
 
@@ -478,17 +516,33 @@ async def preview_invitation(session: AsyncSession, token: str):
     return inv, org, inviter, existing is not None
 
 
+class SecondFactorNeeded(DomainError):
+    status_code = 401
+    code = "mfa_required"
+
+
 async def accept_invitation(
-    session: AsyncSession, token: str, password: str, name: str | None, client: ClientInfo
+    session: AsyncSession,
+    token: str,
+    password: str,
+    name: str | None,
+    client: ClientInfo,
+    code: str | None = None,
 ) -> TokenOut:
     from app.modules.identity.schemas import PASSWORD_MIN
 
     inv = await _valid_invitation(session, token)
     user = await _user_by_email(session, inv.email)
     if user:
-        # Existing account: prove it's theirs with their current password.
+        # Existing account: prove it's theirs with their current password (and second factor).
         if not verify_password(user.password_hash, password) or not user.is_active:
             raise Unauthorized("Password is incorrect for this account")
+        if user.two_factor_enabled:
+            if not code:
+                raise SecondFactorNeeded("Enter the code from your authenticator app")
+            mfa_limiter.hit(f"mfa:{user.id}")
+            if not await _check_second_factor(session, user, code):
+                raise Unauthorized("That code isn't right")
     else:
         if not name or not name.strip():
             raise DomainError("Enter your name")
@@ -706,3 +760,167 @@ async def list_events(session: AsyncSession, tenant_id: uuid.UUID, limit: int = 
         else {}
     )
     return events, names
+
+
+# ---------------------------------------------------------------- two-factor authentication
+
+
+class TwoFactorError(DomainError):
+    status_code = 400
+    code = "two_factor_invalid"
+
+
+async def _check_second_factor(session: AsyncSession, user: User, code: str) -> bool:
+    """Accept a current TOTP code (each code works once) or an unused recovery code."""
+    if not user.totp_secret_enc:
+        return False
+    if mfa.looks_like_recovery_code(code):
+        record = await session.scalar(
+            select(RecoveryCode).where(
+                RecoveryCode.user_id == user.id,
+                RecoveryCode.code_hash == mfa.hash_recovery_code(code),
+                RecoveryCode.used_at.is_(None),
+            )
+        )
+        if record is None:
+            return False
+        record.used_at = utcnow()
+        return True
+    step = mfa.verify_totp(mfa.decrypt_secret(user.totp_secret_enc), code, user.totp_last_step)
+    if step is None:
+        return False
+    user.totp_last_step = step
+    return True
+
+
+async def _replace_recovery_codes(session: AsyncSession, user_id: uuid.UUID) -> list[str]:
+    await session.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user_id))
+    codes = mfa.new_recovery_codes()
+    session.add_all(
+        RecoveryCode(user_id=user_id, code_hash=mfa.hash_recovery_code(c)) for c in codes
+    )
+    return codes
+
+
+async def recovery_codes_remaining(session: AsyncSession, user_id: uuid.UUID) -> int:
+    count = await session.scalar(
+        select(func.count())
+        .select_from(RecoveryCode)
+        .where(RecoveryCode.user_id == user_id, RecoveryCode.used_at.is_(None))
+    )
+    return int(count or 0)
+
+
+async def start_two_factor_setup(session: AsyncSession, user_id: uuid.UUID) -> tuple[str, str]:
+    """New secret, kept as 'pending' until the person proves their app works. Returns
+    (secret, otpauth URI) for the QR code."""
+    user = await session.get(User, user_id)
+    if user is None:
+        raise Unauthorized("Not signed in")
+    if user.two_factor_enabled:
+        raise Conflict("Two-factor authentication is already on")
+    secret = mfa.new_secret()
+    user.totp_pending_secret_enc = mfa.encrypt_secret(secret)
+    await session.commit()
+    return secret, mfa.otpauth_uri(secret, user.email)
+
+
+async def enable_two_factor(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    tenant_id: uuid.UUID,
+    code: str,
+    client: ClientInfo,
+) -> list[str]:
+    user = await session.get(User, user_id)
+    if user is None or not user.totp_pending_secret_enc:
+        raise TwoFactorError("Start setup again: no pending authenticator was found")
+    step = mfa.verify_totp(mfa.decrypt_secret(user.totp_pending_secret_enc), code)
+    if step is None:
+        raise TwoFactorError("That code isn't right. Check the time on your phone and try again.")
+    user.totp_secret_enc = user.totp_pending_secret_enc
+    user.totp_pending_secret_enc = None
+    user.totp_enabled_at = utcnow()
+    user.totp_last_step = step
+    codes = await _replace_recovery_codes(session, user.id)
+    await _record(
+        session, "two_factor_enabled", tenant_id=tenant_id, user_id=user.id, client=client
+    )
+    await session.commit()
+    return codes
+
+
+async def _workspaces_requiring_two_factor(session: AsyncSession, user_id: uuid.UUID) -> list[str]:
+    rows = await session.scalars(
+        select(Organization.name)
+        .join(Membership, Membership.tenant_id == Organization.id)
+        .where(Membership.user_id == user_id, Organization.require_two_factor.is_(True))
+    )
+    return list(rows)
+
+
+async def disable_two_factor(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    tenant_id: uuid.UUID,
+    password: str,
+    code: str,
+    client: ClientInfo,
+) -> None:
+    user = await session.get(User, user_id)
+    if user is None or not user.two_factor_enabled:
+        raise TwoFactorError("Two-factor authentication is not on")
+    required_by = await _workspaces_requiring_two_factor(session, user_id)
+    if required_by:
+        raise Forbidden(f"{', '.join(required_by)} requires two-factor authentication")
+    if not verify_password(user.password_hash, password):
+        raise Unauthorized("Password is incorrect")
+    if not await _check_second_factor(session, user, code):
+        raise TwoFactorError("That code isn't right")
+    user.totp_secret_enc = None
+    user.totp_pending_secret_enc = None
+    user.totp_enabled_at = None
+    user.totp_last_step = None
+    await session.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user_id))
+    await _record(
+        session, "two_factor_disabled", tenant_id=tenant_id, user_id=user.id, client=client
+    )
+    await session.commit()
+
+
+async def regenerate_recovery_codes(
+    session: AsyncSession, user_id: uuid.UUID, tenant_id: uuid.UUID, code: str, client: ClientInfo
+) -> list[str]:
+    user = await session.get(User, user_id)
+    if user is None or not user.two_factor_enabled:
+        raise TwoFactorError("Two-factor authentication is not on")
+    if not await _check_second_factor(session, user, code):
+        raise TwoFactorError("That code isn't right")
+    codes = await _replace_recovery_codes(session, user.id)
+    await _record(
+        session, "recovery_codes_regenerated", tenant_id=tenant_id, user_id=user.id, client=client
+    )
+    await session.commit()
+    return codes
+
+
+async def set_require_two_factor(
+    session: AsyncSession, tenant_id: uuid.UUID, required: bool, actor_id: uuid.UUID
+) -> Organization:
+    org = await session.get(Organization, tenant_id)
+    actor = await session.get(User, actor_id)
+    if org is None or actor is None:
+        raise NotFound("Workspace not found")
+    if required and not actor.two_factor_enabled:
+        # Otherwise the admin would lock themselves out of the workspace they just secured.
+        raise Forbidden("Turn on two-factor authentication for your own account first")
+    org.require_two_factor = required
+    await _record(
+        session,
+        "two_factor_policy_changed",
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        required="yes" if required else "no",
+    )
+    await session.commit()
+    return org

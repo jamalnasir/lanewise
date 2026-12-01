@@ -25,9 +25,28 @@ function failure(e: unknown, values?: Record<string, string>): FormState {
 export async function loginAction(_: FormState, form: FormData): Promise<FormState> {
   const email = str(form, "email");
   try {
-    await setSession(await authApi.login(email, String(form.get("password") ?? "")));
+    const result = await authApi.login(email, String(form.get("password") ?? ""));
+    if ("mfa_required" in result) {
+      // Password accepted; ask for the authenticator code next (same page, step two).
+      return { values: { email, mfa_token: result.mfa_token } };
+    }
+    await setSession(result);
   } catch (e) {
     return failure(e, { email });
+  }
+  redirect(safeNext(str(form, "next")));
+}
+
+export async function verifyCodeAction(_: FormState, form: FormData): Promise<FormState> {
+  const mfaToken = str(form, "mfa_token");
+  const email = str(form, "email");
+  try {
+    await setSession(await authApi.loginVerify(mfaToken, str(form, "code")));
+  } catch (e) {
+    if (e instanceof ApiError && e.message.includes("expired")) {
+      return { error: e.message, values: { email } }; // back to the password step
+    }
+    return failure(e, { email, mfa_token: mfaToken });
   }
   redirect(safeNext(str(form, "next")));
 }
@@ -65,10 +84,16 @@ export async function resetAction(_: FormState, form: FormData): Promise<FormSta
 
 export async function acceptInviteAction(_: FormState, form: FormData): Promise<FormState> {
   const name = str(form, "name");
+  const code = str(form, "code");
   try {
-    await setSession(await authApi.acceptInvite(str(form, "token"), String(form.get("password") ?? ""), name || undefined));
+    await setSession(
+      await authApi.acceptInvite(str(form, "token"), String(form.get("password") ?? ""), name || undefined, code || undefined),
+    );
   } catch (e) {
-    return failure(e, { name });
+    if (e instanceof ApiError && e.code === "mfa_required") {
+      return { values: { name, needs_code: "1" } }; // account has two-factor: ask for a code
+    }
+    return failure(e, { name, ...(code ? { needs_code: "1" } : {}) });
   }
   redirect("/?joined=1");
 }

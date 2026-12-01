@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 
+import { CodeInput } from "@/components/CodeInput";
 import { Field, Notice, PasswordInput, SubmitButton, TextInput, type FormState } from "@/components/forms";
 import { CompanyMark } from "@/components/ui";
 import { roleLabel } from "@/lib/roles";
@@ -12,6 +13,7 @@ type Invite = { organization_name: string; email: string; role: string; invited_
 
 export function AcceptInviteForm({ token, invite }: { token: string; invite: Invite }) {
   const [state, action] = useActionState<FormState, FormData>(acceptInviteAction, {});
+  const needsCode = state.values?.needs_code === "1";
   return (
     <>
       <CompanyMark name={invite.organization_name} size={52} />
@@ -32,8 +34,14 @@ export function AcceptInviteForm({ token, invite }: { token: string; invite: Inv
           <>
             <Notice>You already have a Lanewise account. Enter its password to add this workspace.</Notice>
             <Field label="Password">
-              <PasswordInput name="password" autoComplete="current-password" required autoFocus />
+              <PasswordInput name="password" autoComplete="current-password" required autoFocus={!needsCode} />
             </Field>
+            {needsCode && (
+              <>
+                <Notice>Your account has two-step verification. Enter a code from your authenticator app.</Notice>
+                <CodeInput />
+              </>
+            )}
             <SubmitButton pendingText="Joining…">Sign in and join</SubmitButton>
           </>
         ) : (

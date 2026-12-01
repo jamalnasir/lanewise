@@ -24,8 +24,18 @@ if config.config_file_name is not None and not config.attributes.get("url"):
 target_metadata = TenantBase.metadata
 
 
+def _render_item(type_, obj, autogen_context):
+    """Render app.core.db.UtcDateTime as a plain timestamptz so migrations import nothing
+    from the app."""
+    if type_ == "type" and obj.__class__.__name__ == "UtcDateTime":
+        return "sa.DateTime(timezone=True)"
+    return False
+
+
 def _run(connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata)
+    context.configure(
+        connection=connection, target_metadata=target_metadata, render_item=_render_item
+    )
     with context.begin_transaction():
         context.run_migrations()
 

@@ -16,6 +16,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     Uuid,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -45,6 +46,8 @@ class Organization(TimestampMixin, ControlBase):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(160))
     slug: Mapped[str] = mapped_column(String(80), unique=True)
+    # Workspace policy: members must have two-factor authentication to use this workspace.
+    require_two_factor: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class User(TimestampMixin, ControlBase):
@@ -57,7 +60,18 @@ class User(TimestampMixin, ControlBase):
     is_active: Mapped[bool] = mapped_column(default=True)
     last_login_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
 
+    # Two-factor (TOTP). Secrets are AES-GCM encrypted (app.core.mfa); two-factor is per
+    # account, so it covers every workspace the person belongs to.
+    totp_secret_enc: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    totp_pending_secret_enc: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    totp_enabled_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    totp_last_step: Mapped[int | None] = mapped_column(nullable=True)  # blocks code replay
+
     memberships: Mapped[list["Membership"]] = relationship(back_populates="user", lazy="selectin")
+
+    @property
+    def two_factor_enabled(self) -> bool:
+        return self.totp_enabled_at is not None and self.totp_secret_enc is not None
 
 
 class Membership(TimestampMixin, ControlBase):
@@ -165,3 +179,17 @@ class TenantDatabase(ControlBase):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
     migrated_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     last_error: Mapped[str] = mapped_column(String(500), default="")
+
+
+class RecoveryCode(ControlBase):
+    """Single-use backup codes for two-factor sign-in (lost phone). Only hashes are stored."""
+
+    __tablename__ = "recovery_codes"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    code_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
+    used_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)

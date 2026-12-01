@@ -56,6 +56,46 @@ class AcceptInviteIn(BaseModel):
     token: str = Field(min_length=10, max_length=200)
     password: str = Field(min_length=1, max_length=128)
     name: str | None = Field(default=None, max_length=160)  # required for new accounts
+    code: str | None = Field(default=None, max_length=20)  # existing accounts with two-factor
+
+
+class MfaChallengeOut(BaseModel):
+    """Password accepted; a second factor is needed. Send the token and a code to
+    /v1/auth/login/verify within 5 minutes."""
+
+    mfa_required: Literal[True] = True
+    mfa_token: str
+    methods: list[Literal["totp", "recovery_code"]] = ["totp", "recovery_code"]
+
+
+class LoginVerifyIn(BaseModel):
+    mfa_token: str = Field(min_length=10, max_length=2000)
+    code: str = Field(min_length=6, max_length=20)
+
+
+class TwoFactorSetupOut(BaseModel):
+    secret: str
+    otpauth_uri: str
+
+
+class TwoFactorCodeIn(BaseModel):
+    code: str = Field(min_length=6, max_length=20)
+
+
+class TwoFactorDisableIn(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+    code: str = Field(min_length=6, max_length=20)
+
+
+class RecoveryCodesOut(BaseModel):
+    recovery_codes: list[str]
+
+
+class TwoFactorStatusOut(BaseModel):
+    enabled: bool
+    enabled_at: datetime | None
+    recovery_codes_remaining: int
+    required_by: list[str]  # workspaces whose policy requires it
 
 
 class TokenOut(BaseModel):
@@ -79,6 +119,7 @@ class OrgOut(BaseModel):
     name: str
     slug: str
     created_at: datetime
+    require_two_factor: bool = False
 
 
 class WorkspaceOut(BaseModel):
@@ -92,6 +133,10 @@ class MeOut(BaseModel):
     organization: OrgOut
     role: Role
     workspaces: list[WorkspaceOut]
+    two_factor_enabled: bool
+    # True when this workspace requires two-factor and the user hasn't set it up: business
+    # endpoints answer 403 two_factor_required until they do.
+    two_factor_setup_required: bool
 
 
 class InvitePreviewOut(BaseModel):
@@ -111,7 +156,8 @@ class OrgDetailOut(OrgOut):
 
 
 class OrgUpdate(BaseModel):
-    name: str = Field(min_length=1, max_length=160)
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    require_two_factor: bool | None = None
 
 
 class MemberOut(BaseModel):
@@ -122,6 +168,7 @@ class MemberOut(BaseModel):
     joined_at: datetime
     last_active_at: datetime | None
     is_you: bool
+    two_factor_enabled: bool
 
 
 class RoleUpdate(BaseModel):

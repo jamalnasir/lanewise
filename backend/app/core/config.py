@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     password_reset_ttl_minutes: int = 30
     invitation_ttl_days: int = 7
     web_base_url: str = "http://localhost:3000"  # used to build links in emails
+    # 32 random bytes, base64url. Encrypts two-factor secrets at rest. Required outside
+    # local/test. Generate with:
+    #   python -c "import secrets,base64;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"  # noqa: E501
+    mfa_encryption_key: str = ""
     # Outgoing email over SMTP. Empty MAIL_HOST keeps emails in memory (tests).
     # Locally: MailCatch on 127.0.0.1:1025; MAIL_USERNAME selects its inbox.
     mail_host: str = ""
@@ -58,6 +62,8 @@ class Settings(BaseSettings):
     def _require_real_secret_outside_local(self) -> "Settings":
         if not self.is_local and (self.jwt_secret == _DEV_SECRET or len(self.jwt_secret) < 32):
             raise ValueError("JWT_SECRET must be set to a random value of 32+ characters")
+        if not self.is_local and not self.mfa_encryption_key:
+            raise ValueError("MFA_ENCRYPTION_KEY must be set (32 random bytes, base64url)")
         return self
 
 

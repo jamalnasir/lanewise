@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.core.config import get_settings
-from app.core.tenancy import TenantContext, get_tenant
+from app.core.tenancy import TenantContext, get_verified_tenant
 from app.modules.carrier_gateway.base import Address, Parcel, RateRequest
 from app.modules.carrier_gateway.registry import CarrierRegistry, get_registry
 from app.modules.rating.service import shop_rates
@@ -55,7 +55,7 @@ class RateShopOut(BaseModel):
 @router.post("", response_model=RateShopOut)
 async def rate_shop(
     body: RateShopIn,
-    _: TenantContext = Depends(get_tenant),
+    _: TenantContext = Depends(get_verified_tenant),
     registry: CarrierRegistry = Depends(get_registry),
 ) -> RateShopOut:
     request = RateRequest(

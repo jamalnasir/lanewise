@@ -15,6 +15,7 @@ from app.modules.identity.models import (
     Membership,
     Organization,
     PasswordResetToken,
+    RecoveryCode,
     TenantDatabase,
     User,
 )
@@ -28,6 +29,7 @@ CONTROL_MODELS = [
     Membership,
     Organization,
     PasswordResetToken,
+    RecoveryCode,
     TenantDatabase,
     TrackingIndex,
     User,

@@ -25,6 +25,8 @@ export type Invitation = S["InvitationOut"];
 export type SessionInfo = S["SessionOut"];
 export type AuthEvent = S["AuthEventOut"];
 export type InvitePreview = S["InvitePreviewOut"];
+export type MfaChallenge = S["MfaChallengeOut"];
+export type TwoFactorStatus = S["TwoFactorStatusOut"];
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
@@ -32,6 +34,8 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    /** Machine-readable code from `{"error": {"code": ...}}`, e.g. "mfa_required". */
+    public code?: string,
   ) {
     super(message);
   }
@@ -76,13 +80,17 @@ async function request<T>(path: string, { auth = true, ...init }: Options = {}):
   if (auth && res.status === 401) redirect("/login?ended=1");
   if (!res.ok) {
     const body = await res.json().catch(() => null);
+    // The workspace requires two-factor and this person hasn't set it up yet.
+    if (auth && res.status === 403 && body?.error?.code === "two_factor_required") {
+      redirect("/settings/security/two-factor?required=1");
+    }
     const message =
       body?.error?.message ??
       (Array.isArray(body?.detail)
         ? body.detail.map((d: { msg: string }) => d.msg.replace(/^Value error, /, "")).join("; ")
         : body?.detail) ??
       res.statusText;
-    throw new ApiError(message, res.status);
+    throw new ApiError(message, res.status, body?.error?.code);
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
@@ -124,12 +132,26 @@ export const api = {
   revokeSession: (id: string) => request<void>(`/v1/auth/sessions/${id}`, json("DELETE")),
   revokeOtherSessions: () => request<{ revoked: number }>("/v1/auth/sessions/revoke-others", json("POST")),
   switchWorkspace: (tenantId: string) => request<Tokens>("/v1/auth/switch", json("POST", { tenant_id: tenantId })),
+  setRequireTwoFactor: (required: boolean) => request<unknown>("/v1/org", json("PATCH", { require_two_factor: required })),
+
+  // Two-factor (the signed-in person's own account)
+  twoFactor: () => request<TwoFactorStatus>("/v1/auth/two-factor"),
+  twoFactorSetup: () => request<{ secret: string; otpauth_uri: string }>("/v1/auth/two-factor/setup", json("POST")),
+  twoFactorEnable: (code: string) =>
+    request<{ recovery_codes: string[] }>("/v1/auth/two-factor/enable", json("POST", { code })),
+  twoFactorDisable: (password: string, code: string) =>
+    request<void>("/v1/auth/two-factor/disable", json("POST", { password, code })),
+  twoFactorRecoveryCodes: (code: string) =>
+    request<{ recovery_codes: string[] }>("/v1/auth/two-factor/recovery-codes", json("POST", { code })),
 };
 
 /** Endpoints used before sign-in: no access token is sent. */
 export const authApi = {
+  /** Tokens, or a challenge when the account has two-factor on (then call loginVerify). */
   login: (email: string, password: string) =>
-    request<Tokens>("/v1/auth/login", json("POST", { email, password }, { auth: false })),
+    request<Tokens | MfaChallenge>("/v1/auth/login", json("POST", { email, password }, { auth: false })),
+  loginVerify: (mfaToken: string, code: string) =>
+    request<Tokens>("/v1/auth/login/verify", json("POST", { mfa_token: mfaToken, code }, { auth: false })),
   signup: (body: { name: string; email: string; password: string; company_name: string }) =>
     request<Tokens>("/v1/auth/signup", json("POST", body, { auth: false })),
   logout: (refreshToken: string) =>
@@ -139,8 +161,8 @@ export const authApi = {
     request<void>("/v1/auth/password/reset", json("POST", { token, password }, { auth: false })),
   previewInvite: (token: string) =>
     request<InvitePreview>(`/v1/auth/invitations/${encodeURIComponent(token)}`, { auth: false }),
-  acceptInvite: (token: string, password: string, name?: string) =>
-    request<Tokens>("/v1/auth/invitations/accept", json("POST", { token, password, name }, { auth: false })),
+  acceptInvite: (token: string, password: string, name?: string, code?: string) =>
+    request<Tokens>("/v1/auth/invitations/accept", json("POST", { token, password, name, code }, { auth: false })),
   devMailbox: () =>
     request<{ to: string; subject: string; text: string; link: string | null; sent_at: string }[]>("/v1/dev/mailbox", {
       auth: false,
