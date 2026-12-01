@@ -13,8 +13,18 @@ const TONE: Record<TimelineBlock["tone"], string> = {
   problem: "border border-bad/50 bg-bad-bg text-bad",
 };
 
-const LANE = 40; // px per stacked lane (a 36px bar + gap)
+const LANE = 30; // px per stacked lane (a 26px bar + gap)
 const MAX_LANES = 3;
+const COL = 168; // driver column width, px
+
+const RANK: Record<TimelineBlock["tone"], number> = { late: 0, problem: 1, active: 2, planned: 3, done: 4 };
+
+/** Home view: what still matters today, i.e. every load not yet delivered plus the latest delivered one. */
+function relevant(blocks: TimelineBlock[]) {
+  const open = blocks.filter((b) => b.tone !== "done");
+  const lastDone = blocks.filter((b) => b.tone === "done").sort((a, b) => b.end - a.end)[0];
+  return lastDone ? [lastDone, ...open] : open;
+}
 
 /** Puts overlapping bars on separate lanes (first lane that's free), so none hides another. */
 function lanes<T extends { start: number; end: number }>(items: T[]): { item: T; lane: number }[] {
@@ -25,6 +35,19 @@ function lanes<T extends { start: number; end: number }>(items: T[]): { item: T;
       let lane = ends.findIndex((end) => end <= item.start);
       if (lane === -1) lane = ends.length;
       ends[lane] = item.end;
+      return { item, lane };
+    });
+}
+
+/** Like lanes(), but the most urgent item claims a lane first (late, then problem, on the road, to come, delivered). */
+function lanesByUrgency<T extends { start: number; end: number; rank: number }>(items: T[]): { item: T; lane: number }[] {
+  const taken: { start: number; end: number }[][] = [];
+  return [...items]
+    .sort((a, b) => a.rank - b.rank || a.start - b.start)
+    .map((item) => {
+      let lane = taken.findIndex((l) => l.every((o) => o.end <= item.start || o.start >= item.end));
+      if (lane === -1) lane = taken.push([]) - 1;
+      taken[lane]!.push(item);
       return { item, lane };
     });
 }
@@ -40,7 +63,20 @@ const clock = (h: number) => {
  * the road, red is running late, outlined is still to come. Dashed bars are open "assign driver"
  * suggestions from the dispatch agent.
  */
-export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data: DispatchTimeline; maxRows?: number; showUnassigned?: boolean }) {
+export function DriverTimeline({
+  data,
+  maxRows,
+  showUnassigned = true,
+  focus = "all",
+  legend = true,
+}: {
+  data: DispatchTimeline;
+  maxRows?: number;
+  showUnassigned?: boolean;
+  /** "today": per driver, only loads not yet delivered plus the latest delivered one; drivers with loads in progress first. */
+  focus?: "all" | "today";
+  legend?: boolean;
+}) {
   const { start_hour: START, end_hour: END } = data;
   const span = END - START;
   const left = (h: number) => `${((Math.min(Math.max(h, START), END) - START) / span) * 100}%`;
@@ -49,7 +85,17 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
   const step = span > 14 ? 3 : 2;
   const ticks = Array.from({ length: Math.floor(span / step) + 1 }, (_, i) => START + i * step);
   const now = data.now_hour !== null && data.now_hour !== undefined && data.now_hour >= START && data.now_hour <= END ? data.now_hour : null;
-  const rows = maxRows ? data.rows.slice(0, maxRows) : data.rows;
+  const all =
+    focus === "today"
+      ? data.rows
+          .map((r) => ({ ...r, blocks: relevant(r.blocks) }))
+          .map((r, i) => ({ r, i, rank: Math.min(5, ...r.blocks.filter(visible).map((b) => RANK[b.tone])) }))
+          .sort((a, b) => a.rank - b.rank || a.i - b.i)
+          .map((x) => x.r)
+      : data.rows;
+  const rows = maxRows ? all.slice(0, maxRows) : all;
+  const maxLanes = focus === "today" ? 1 : MAX_LANES;
+  const place = focus === "today" ? lanesByUrgency : lanes;
   const unassigned = showUnassigned ? data.unassigned.filter(visible) : [];
 
   const bar = (b: TimelineBlock, lane = 0) => (
@@ -57,7 +103,7 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
       key={b.shipment_id}
       href={`/shipments/${b.shipment_id}`}
       title={`${b.number} · ${b.customer} · ${b.lane} · ${b.status.replaceAll("_", " ")}${b.delay_minutes > 0 ? ` · +${b.delay_minutes} min` : ""}\n${clock(b.start)}–${clock(b.end)}`}
-      className={clsx("num absolute flex h-9 min-w-[6px] items-center overflow-hidden rounded-[10px] px-2.5 text-[12px] font-medium whitespace-nowrap hover:z-10 hover:ring-2 hover:ring-brand-200", TONE[b.tone])}
+      className={clsx("num absolute flex h-[26px] min-w-[6px] items-center overflow-hidden rounded-[10px] px-2 text-[12px] font-medium whitespace-nowrap hover:z-10 hover:ring-2 hover:ring-brand-200", TONE[b.tone])}
       style={{ left: left(b.start), width: width(b.start, b.end), top: lane * LANE }}
     >
       {b.number.replace(/^[A-Z]+-/, "")}
@@ -70,37 +116,40 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
 
   return (
     <div>
-      <div className="grid grid-cols-[190px_1fr] items-end pb-2">
-        <span className="eyebrow">Driver</span>
-        <div className="relative h-8">
+      <div className="grid items-end pb-1.5" style={{ gridTemplateColumns: `${COL}px 1fr` }}>
+        <span className="eyebrow pl-2">Driver</span>
+        <div className="relative h-6">
           {ticks.map((h, i) => (
             <span
               key={h}
-              className={clsx("num absolute text-[12px] text-muted", i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
+              className={clsx("num absolute top-1 text-[12px] font-medium text-muted", i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
               style={{ left: left(h) }}
             >
               {clock(h)}
             </span>
           ))}
           {now !== null && (
-            <span className="num absolute -top-1 z-20 -translate-x-1/2 rounded-full bg-brand px-2.5 py-1 text-[12px] font-semibold text-white" style={{ left: left(now) }}>
+            <span className="num absolute top-0 z-20 -translate-x-1/2 rounded-full bg-brand px-2 py-0.5 text-[12px] font-medium text-white" style={{ left: left(now) }}>
               {clock(now)}
             </span>
           )}
         </div>
       </div>
       <div className="relative">
-        {now !== null && <span className="pointer-events-none absolute top-0 bottom-0 z-10 w-[2px] bg-brand" style={{ left: `calc(190px + (100% - 190px) * ${(now - START) / span})` }} />}
+        {ticks.filter((h) => h < END).map((h) => (
+          <span key={h} aria-hidden className="pointer-events-none absolute top-0 bottom-0 w-px bg-line" style={{ left: `calc(${COL}px + (100% - ${COL}px) * ${(h - START) / span})` }} />
+        ))}
+        {now !== null && <span className="pointer-events-none absolute top-0 bottom-0 z-10 w-[2px] bg-brand" style={{ left: `calc(${COL}px + (100% - ${COL}px) * ${(now - START) / span})` }} />}
         {unassigned.length > 0 && (
-          <div className="grid grid-cols-[190px_1fr] items-center border-t border-line py-2.5">
-            <div className="leading-tight">
-              <p className="text-[13px] font-medium">Unassigned</p>
+          <div className="grid min-h-12 items-center border-t border-line py-[11px]" style={{ gridTemplateColumns: `${COL}px 1fr` }}>
+            <div className="pl-2 leading-tight">
+              <p className="text-[12px] font-medium">Unassigned</p>
               <p className="text-[12px] text-warn">
                 {data.unassigned.length} load{data.unassigned.length === 1 ? "" : "s"} need a driver
               </p>
             </div>
             {(() => {
-              const placed = lanes(unassigned).filter((p) => p.lane < MAX_LANES);
+              const placed = place(unassigned.map((b) => ({ ...b, rank: RANK[b.tone] }))).filter((p) => p.lane < maxLanes);
               const n = Math.max(1, ...placed.map((p) => p.lane + 1));
               return (
                 <div className="relative" style={{ height: n * LANE - 4 }}>
@@ -113,17 +162,22 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
         {rows.map((row) => {
           const st = DRIVER_STATUS[row.status];
           const blocks = row.blocks.filter(visible);
-          const placed = lanes([...blocks.map((b) => ({ ...b, kind: "load" as const })), ...row.suggestions.filter(visible).map((s) => ({ ...s, kind: "suggestion" as const }))]);
-          const shown = placed.filter((p) => p.lane < MAX_LANES);
+          const placed = place([...blocks.map((b) => ({ ...b, kind: "load" as const, rank: RANK[b.tone] })), ...row.suggestions.filter(visible).map((s) => ({ ...s, kind: "suggestion" as const, rank: 3 }))]);
+          const shown = placed.filter((p) => p.lane < maxLanes);
           const hidden = placed.length - shown.length;
           const n = Math.max(1, ...shown.map((p) => p.lane + 1));
-          const last = [...row.blocks].reverse().find((b) => b.tone === "late" && b.delay_minutes > 0);
+          // The late badge sits after the last late bar that's actually drawn.
+          const last = shown
+            .flatMap((p) => (p.item.kind === "load" ? [p.item] : []))
+            .filter((b) => b.tone === "late" && b.delay_minutes > 0)
+            .sort((a, b) => a.end - b.end)
+            .at(-1);
           return (
-            <div key={row.driver_id} className="grid grid-cols-[190px_1fr] items-center border-t border-line py-2.5">
-              <Link href={`/drivers/${row.driver_id}`} className="group flex min-w-0 items-center gap-3 pr-3">
-                <Avatar name={row.name} size={34} />
-                <span className="min-w-0 leading-tight">
-                  <span className="block truncate text-[13px] font-medium group-hover:text-brand">{row.name}</span>
+            <div key={row.driver_id} className="grid min-h-12 items-center border-t border-line py-[11px]" style={{ gridTemplateColumns: `${COL}px 1fr` }}>
+              <Link href={`/drivers/${row.driver_id}`} className="group flex min-w-0 items-center gap-3 pr-3 pl-2">
+                <Avatar name={row.name} size={28} />
+                <span className="min-w-0 leading-4">
+                  <span className="block truncate text-[12px] font-medium group-hover:text-brand">{row.name}</span>
                   <span className={clsx("block truncate text-[12px]", row.status === "available" ? "text-ok" : row.late_minutes > 0 ? "text-bad" : "text-muted")}>
                     {st?.label ?? row.status}
                     {row.vehicle ? ` · ${row.vehicle}` : ""}
@@ -139,7 +193,7 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
                       key={item.suggestion_id}
                       href="/agents"
                       title={item.title}
-                      className="absolute flex h-9 items-center gap-1.5 overflow-hidden rounded-[10px] border-[1.5px] border-dashed border-brand-200 bg-brand-50 px-2.5 text-[12px] font-medium whitespace-nowrap text-brand"
+                      className="absolute flex h-[26px] items-center gap-1.5 overflow-hidden rounded-[10px] border-[1.5px] border-dashed border-brand-200 bg-brand-50 px-2 text-[12px] font-medium whitespace-nowrap text-brand"
                       style={{ left: left(item.start), width: width(item.start, item.end), top: lane * LANE }}
                     >
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
@@ -148,7 +202,7 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
                   ),
                 )}
                 {last && visible(last) && last.end < END - 0.8 && (
-                  <span className="num pointer-events-none absolute top-1.5 rounded-full border border-bad/40 bg-bad-bg px-2 py-0.5 text-[11.5px] font-medium text-bad" style={{ left: `calc(${left(last.end)} + 6px)` }}>
+                  <span className="num pointer-events-none absolute top-0 flex h-[26px] items-center rounded-[10px] border border-bad/40 bg-bad-bg px-2 text-[12px] font-medium text-bad" style={{ left: `calc(${left(last.end)} + 6px)` }}>
                     +{last.delay_minutes}m
                   </span>
                 )}
@@ -163,7 +217,7 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
           );
         })}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-muted">
+      {legend && <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-muted">
         {[
           ["bg-panel-2", "Delivered"],
           ["bg-brand", "On the road"],
@@ -176,7 +230,7 @@ export function DriverTimeline({ data, maxRows, showUnassigned = true }: { data:
           </span>
         ))}
         {maxRows && data.rows.length > maxRows && <span className="ml-auto">Showing {maxRows} of {data.rows.length} drivers</span>}
-      </div>
+      </div>}
     </div>
   );
 }

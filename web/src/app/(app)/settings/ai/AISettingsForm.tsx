@@ -19,9 +19,9 @@ type AgentEngine = "default" | "rules" | "llm";
 
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <Panel className="p-6">
-      <h2 className="text-[16px] font-medium">{title}</h2>
-      {subtitle && <p className="mt-0.5 mb-4 text-[12.5px] text-muted">{subtitle}</p>}
+    <Panel className="p-5">
+      <h2 className="text-[15px] font-medium">{title}</h2>
+      {subtitle && <p className="mt-0.5 mb-4 text-[12px] text-muted">{subtitle}</p>}
       {!subtitle && <div className="mb-4" />}
       {children}
     </Panel>
@@ -42,7 +42,7 @@ function Choice({ active, onClick, disabled, icon, title, children }: { active: 
     >
       <span className={clsx("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", active ? "bg-brand text-white" : "bg-panel text-ink-2")}>{icon}</span>
       <span>
-        <span className="block text-[14px] font-medium">{title}</span>
+        <span className="block text-[13px] font-medium">{title}</span>
         <span className="mt-0.5 block text-[12px] leading-snug text-muted">{children}</span>
       </span>
     </button>
@@ -139,7 +139,7 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
               )}
             >
               {x.label}
-              {settings.provider === x.id && settings.has_key && <span className="block text-[11.5px] font-normal text-muted">Key saved</span>}
+              {settings.provider === x.id && settings.has_key && <span className="block text-[11px] font-normal text-muted">Key saved</span>}
             </button>
           ))}
         </div>
@@ -220,7 +220,7 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
               <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5">
                 <AgentIcon agent={a.id} size={34} />
                 <div className="min-w-[220px] flex-1">
-                  <p className="text-[14px] font-medium">{a.label}</p>
+                  <p className="text-[13px] font-medium">{a.label}</p>
                   <p className="text-[12px] leading-snug text-muted">{a.description}</p>
                 </div>
                 <select

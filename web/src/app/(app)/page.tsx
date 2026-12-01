@@ -7,6 +7,7 @@ import {
   ExpiringSoon,
   FlaggedShipment,
   Kpi,
+  KpiStrip,
   NeedsYouToday,
   NoFlaggedShipment,
   OperationsBrief,
@@ -17,7 +18,7 @@ import {
 } from "@/components/home/HomeWidgets";
 import { NetworkMap } from "@/components/home/NetworkMap";
 import { SearchBox, Topbar } from "@/components/shell/Topbar";
-import { AgentOrb, ButtonLink, Panel } from "@/components/ui";
+import { AgentOrb, ButtonLink } from "@/components/ui";
 import { api, getMe, type DashboardHome } from "@/lib/api";
 import { fmtDateWith, fmtInt, greeting } from "@/lib/format";
 import { signed } from "@/lib/home";
@@ -26,13 +27,21 @@ import { getTimeZone } from "@/lib/timezone";
 
 export const metadata = { title: "Overview" };
 
+const TIMELINE_ROWS = 6;
+
 const value = <T,>(r: PromiseSettledResult<T>): T | null => (r.status === "fulfilled" ? r.value : null);
 
-/** "+3 vs 12 last Tuesday", or a plain note when there's no history that old. */
-function versus(now: number, then: number | null | undefined, weekday: string, what: string, moreIsGood: boolean): KpiCompare {
-  if (then === null || then === undefined) return { text: `No history for last ${weekday} yet` };
+/** Chip "+8%" (or "+3" when last week was zero) and "vs 12 last Tuesday", or a plain note without history. */
+function versus(now: number, then: number | null | undefined, weekday: string, prefix: string, moreIsGood: boolean): KpiCompare {
+  if (then === null || then === undefined) return { text: `${prefix}No history for last ${weekday} yet` };
   const d = now - then;
-  return { chip: signed(d), tone: !moreIsGood || d === 0 ? "neutral" : d > 0 ? "ok" : "warn", text: `vs ${fmtInt(then)} ${what}last ${weekday}` };
+  const chip = then > 0 ? `${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(Math.round((d / then) * 100))}%` : signed(d);
+  return {
+    chip,
+    title: `${signed(d)} vs last ${weekday}`,
+    tone: !moreIsGood || d === 0 ? "neutral" : d > 0 ? "ok" : "warn",
+    text: `${prefix}vs ${fmtInt(then)} last ${weekday}`,
+  };
 }
 
 export default async function OverviewPage() {
@@ -94,12 +103,16 @@ export default async function OverviewPage() {
             <SearchBox />
             <Link
               href="/agents"
-              className="flex h-11 items-center gap-2 rounded-full bg-brand-50 pr-4 pl-1.5 text-[12.5px] font-medium text-brand hover:bg-brand-100"
+              className="flex h-10 items-center gap-2 rounded-full bg-brand-50 pr-4 pl-2 text-[12px] font-medium hover:bg-brand-100"
               title="Open the AI agents"
             >
-              <AgentOrb size={30} />
+              <AgentOrb size={26} />
               <span className="num">
-                Watching {fmtInt(k.active)} load{k.active === 1 ? "" : "s"} · {b.approvals} approval{b.approvals === 1 ? "" : "s"}
+                Monitoring {fmtInt(k.active)} load{k.active === 1 ? "" : "s"}
+              </span>
+              <span aria-hidden className="h-3 w-px bg-brand-200" />
+              <span className="num text-brand-600">
+                {b.approvals} approval{b.approvals === 1 ? "" : "s"}
               </span>
             </Link>
             <ButtonLink href="/shipments/new" variant="primary">
@@ -109,70 +122,100 @@ export default async function OverviewPage() {
         }
       />
 
-      <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3 xl:grid-cols-6">
-        <Kpi label="Active shipments" value={fmtInt(k.active)} note="Booked through out for delivery" compare={versus(k.active, k.active_last_week, weekday, "at this time ", false)} href="/shipments" />
-        <Kpi
-          label="In transit"
-          value={fmtInt(k.in_transit)}
-          note={`${k.active ? Math.round((k.in_transit / k.active) * 100) : 0}% of active`}
-          compare={{ text: `${k.vehicles_on_road} vehicle${k.vehicles_on_road === 1 ? "" : "s"} on the road` }}
-          href="/shipments?view=in_transit"
-        />
-        <Kpi label="Delivered today" value={fmtInt(k.delivered_today)} note={`of ${fmtInt(k.due_today)} due today`} compare={versus(k.delivered_today, k.delivered_last_week, weekday, "by now ", true)} href="/shipments?view=delivered" />
-        <Kpi
-          label="Delayed"
-          value={fmtInt(k.delayed)}
-          note="Running behind plan"
-          compare={k.delayed ? { chip: `+${k.worst_delay_minutes}m`, tone: "bad", text: `Worst: ${k.worst_delay_minutes} min late` } : { text: "Nothing running late" }}
-          href="/shipments?view=delayed"
-        />
-        <Kpi label="At risk" value={fmtInt(k.at_risk)} note="May miss their window" compare={{ text: k.at_risk ? "Flagged by risk or delay" : "Every load on plan" }} href="/shipments?view=at_risk" />
-        <Kpi
-          label="Exceptions"
-          value={fmtInt(k.exceptions)}
-          note={`${k.exceptions_critical} critical · ${k.exceptions_high} high`}
-          compare={k.exceptions_critical ? { chip: `${k.exceptions_critical} critical`, tone: "bad", text: "Shipments, stores, fleet" } : { text: "Shipments, stores, fleet" }}
-          href="/exceptions"
-        />
-      </div>
+      <div className="flex flex-col gap-5">
+        <KpiStrip>
+          {[
+            <Kpi key="active" label="Active shipments" value={fmtInt(k.active)} compare={versus(k.active, k.active_last_week, weekday, "", false)} href="/shipments" />,
+            <Kpi
+              key="transit"
+              label="In transit"
+              value={fmtInt(k.in_transit)}
+              compare={{
+                chip: `${k.active ? Math.round((k.in_transit / k.active) * 100) : 0}%`,
+                title: "Share of active shipments",
+                text: `${fmtInt(k.vehicles_on_road)} vehicle${k.vehicles_on_road === 1 ? "" : "s"} on road`,
+              }}
+              href="/shipments?view=in_transit"
+            />,
+            <Kpi
+              key="delivered"
+              label="Delivered today"
+              value={fmtInt(k.delivered_today)}
+              compare={versus(k.delivered_today, k.delivered_last_week, weekday, `of ${fmtInt(k.due_today)} due · `, true)}
+              href="/shipments?view=delivered"
+            />,
+            <Kpi
+              key="delayed"
+              label="Delayed"
+              value={fmtInt(k.delayed)}
+              compare={k.delayed ? { chip: `+${k.worst_delay_minutes}m`, tone: "bad", title: "Worst delay", text: `worst ${k.worst_delay_minutes} min late` } : { text: "nothing running late" }}
+              href="/shipments?view=delayed"
+            />,
+            <Kpi
+              key="risk"
+              label="At risk"
+              value={fmtInt(k.at_risk)}
+              compare={b.last_run_at ? { chip: "AI watching", tone: "brandSolid", text: "may miss their window" } : { text: "may miss their window" }}
+              href="/shipments?view=at_risk"
+            />,
+            <Kpi
+              key="exceptions"
+              label="Exceptions"
+              value={fmtInt(k.exceptions)}
+              compare={{
+                chip: k.exceptions_critical ? `${k.exceptions_critical} critical` : undefined,
+                tone: "bad",
+                text: `${k.exceptions_high} high · shipments, stores, fleet`,
+              }}
+              href="/exceptions"
+            />,
+          ]}
+        </KpiStrip>
 
-      <div className="grid grid-cols-12 gap-5">
-        {home.featured ? <FlaggedShipment f={home.featured} tz={tz} /> : <NoFlaggedShipment />}
-        <OperationsBrief b={b} tz={tz} canRun={canOperate(me.role)} />
+        <div className="flex flex-col gap-5 xl:flex-row">
+          {home.featured ? <FlaggedShipment f={home.featured} tz={tz} /> : <NoFlaggedShipment />}
+          <OperationsBrief b={b} tz={tz} canRun={canOperate(me.role)} />
+        </div>
 
-        <NetworkMap home={home} locations={value(company)?.locations ?? []} featuredId={home.featured?.shipment.id} />
-        <Panel className="col-span-12 min-w-0 p-7 xl:col-span-8">
-          <div className="mb-4 flex items-start justify-between gap-4">
-            <div>
-              <p className="text-[16px] font-medium">Dispatch timeline</p>
-              <p className="text-[12.5px] text-muted">Today&apos;s loads by driver, from pickup window to ETA</p>
-            </div>
-            <Link href="/dispatch" className="shrink-0 text-[13px] font-medium text-brand">
-              Open dispatch →
-            </Link>
-          </div>
-          {td ? (
-            <div className="overflow-x-auto">
-              <div className="min-w-[640px]">
-                <DriverTimeline data={td} maxRows={6} />
+        <div className="flex flex-col gap-5 xl:min-h-[420px] xl:flex-row">
+          <NetworkMap home={home} locations={value(company)?.locations ?? []} featuredId={home.featured?.shipment.id} />
+          <section className="flex min-w-0 flex-col gap-2 rounded-3xl bg-panel px-3 pt-4 pb-2 xl:flex-1">
+            <div className="flex items-start justify-between gap-4 px-2">
+              <div className="min-w-0">
+                <h2 className="text-[15px] font-medium">Dispatch timeline</h2>
+                <p className="truncate text-[12px] text-muted">
+                  {td ? `${Math.min(TIMELINE_ROWS, td.rows.length)} of ${fmtInt(td.rows.length)} drivers · ` : ""}Open loads and the latest delivery · AI suggestions are dashed
+                </p>
               </div>
+              <Link href="/dispatch" className="mt-1.5 shrink-0 text-[12px] font-medium text-brand">
+                Open dispatch →
+              </Link>
             </div>
-          ) : (
-            <p className="rounded-2xl bg-white p-8 text-center text-[13px] text-muted">The dispatch timeline couldn&apos;t load.</p>
-          )}
-        </Panel>
+            {td ? (
+              <div className="overflow-x-auto">
+                <div className="min-w-[640px]">
+                  <DriverTimeline data={td} maxRows={TIMELINE_ROWS} focus="today" legend={false} />
+                </div>
+              </div>
+            ) : (
+              <p className="rounded-2xl bg-white p-8 text-center text-[13px] text-muted">The dispatch timeline couldn&apos;t load.</p>
+            )}
+          </section>
+        </div>
 
-        <NeedsYouToday items={today} className={bottom} />
-        <TodaysDeliveries
-          due={home.deliveries_today.due}
-          delivered={home.deliveries_today.delivered}
-          onTime={home.deliveries_today.on_time}
-          rate={home.deliveries_today.rate}
-          series={home.on_time_7d}
-          className={bottom}
-        />
-        <ExpiringSoon items={home.compliance} className={bottom} />
-        {admin && <RecentActivity items={auditPage ? auditPage.items : null} tz={tz} className={bottom} />}
+        <div className="grid grid-cols-12 gap-5">
+          <NeedsYouToday items={today} className={bottom} />
+          <TodaysDeliveries
+            due={home.deliveries_today.due}
+            delivered={home.deliveries_today.delivered}
+            onTime={home.deliveries_today.on_time}
+            rate={home.deliveries_today.rate}
+            series={home.on_time_7d}
+            className={bottom}
+          />
+          <ExpiringSoon items={home.compliance} className={bottom} />
+          {admin && <RecentActivity items={auditPage ? auditPage.items : null} tz={tz} className={bottom} />}
+        </div>
       </div>
     </>
   );

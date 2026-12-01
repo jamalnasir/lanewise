@@ -51,11 +51,11 @@ export async function NetworkMap({
   const empty = points.length === 0;
 
   return (
-    <section className="relative col-span-12 min-h-[380px] overflow-hidden rounded-3xl bg-panel xl:col-span-4">
-      {!empty && <MapView className="absolute inset-0" points={points} lines={lines} padding={{ top: 80, bottom: 80, left: 50, right: 70 }} layers={LAYERS} />}
+    <section className="relative min-h-[380px] min-w-0 overflow-hidden rounded-3xl bg-panel xl:w-[440px] xl:shrink-0">
+      {!empty && <MapView className="absolute inset-0" points={points} lines={lines} padding={{ top: 60, bottom: 60, left: 40, right: 60 }} layers={LAYERS} />}
       <Link
         href="/tracking"
-        className="absolute top-4 left-4 z-10 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-medium shadow-card hover:text-brand"
+        className="absolute top-3 left-3 z-10 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[12px] font-medium shadow-card hover:text-brand"
       >
         <span className="relative flex h-2 w-2">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-60" />
@@ -69,30 +69,13 @@ export async function NetworkMap({
           <p className="text-[12px] text-muted">Loads appear here once they&apos;re picked up. Add depots in Settings → Company.</p>
         </div>
       ) : (
-        <div className="absolute bottom-4 left-4 z-10 rounded-2xl bg-white/95 px-3 py-2 text-[11.5px] text-ink-2 shadow-card">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-ink" /> On plan
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#f59e0b]" /> Late or at risk
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-0.5 w-4 bg-bad" /> Late route
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[3px] bg-ink" /> Depot
-            </span>
-            {home.stopped.length > 0 && (
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-bad" /> Failed delivery
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-[11px] text-muted">
-            Positions estimated from pickup time and ETA
-            {unmapped > 0 ? ` · ${unmapped} not mapped` : ""}
-          </p>
+        <div className="absolute right-3 bottom-3 left-3 z-10 flex items-center justify-between gap-3 rounded-full bg-white/95 py-1.5 pr-3 pl-3.5 text-[12px] shadow-card">
+          <span className="truncate text-muted" title="Positions are estimated from pickup time and ETA">
+            Estimated positions{unmapped > 0 ? ` · ${unmapped} not mapped` : ""}
+          </span>
+          <Link href="/tracking" className="shrink-0 font-medium text-brand">
+            Open map →
+          </Link>
         </div>
       )}
     </section>
