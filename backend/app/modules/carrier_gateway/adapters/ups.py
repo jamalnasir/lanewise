@@ -24,11 +24,13 @@ from app.modules.carrier_gateway.base import (
     Address,
     CarrierAdapter,
     CarrierError,
+    Customs,
     LabelResult,
     RateQuote,
     RateRequest,
     TrackingEvent,
 )
+from app.modules.carrier_gateway.customs import needs_customs
 from app.modules.carrier_gateway.http import system_ssl_context
 from app.modules.carrier_gateway.labels import image_to_4x6_pdf
 
@@ -107,6 +109,50 @@ def _packages(request: RateRequest, packaging_key: str) -> list[dict[str, Any]]:
             }
         out.append(pkg)
     return out
+
+
+EXPORT_REASONS = {
+    "merchandise": "SALE",
+    "gift": "GIFT",
+    "sample": "SAMPLE",
+    "documents": "DOCUMENTS",
+    "returned_goods": "RETURN",
+    "repair": "REPAIR",
+}
+
+
+def _international_forms(customs: Customs, receiver: Address) -> dict[str, Any]:
+    """ShipmentServiceOptions.InternationalForms with FormType 01 (commercial invoice)."""
+    products = []
+    for n, item in enumerate(customs.items, start=1):
+        words = item.description
+        product: dict[str, Any] = {
+            # Up to three lines of 35 characters.
+            "Description": [words[i : i + 35] for i in range(0, min(len(words), 105), 35)],
+            "Unit": {
+                "Number": str(item.quantity),
+                "Value": f"{item.unit_value:.2f}",
+                "UnitOfMeasurement": {"Code": "PCS"},
+            },
+            "OriginCountryCode": item.origin_country,
+            "PartNumber": (item.sku or f"ITEM{n}")[:35],
+        }
+        if item.hs_code:
+            product["CommodityCode"] = item.hs_code
+        products.append(product)
+    sold_to = _party(receiver)
+    sold_to["AttentionName"] = sold_to.get("AttentionName") or sold_to["Name"]
+    sold_to.setdefault("Phone", {"Number": "0000000000"})
+    return {
+        "FormType": ["01"],
+        "InvoiceNumber": customs.invoice_number[:35],
+        "InvoiceDate": customs.invoice_date.strftime("%Y%m%d"),
+        "ReasonForExport": EXPORT_REASONS.get(customs.contents_type, "SALE"),
+        "CurrencyCode": customs.currency,
+        "TermsOfShipment": customs.incoterm,
+        "Contacts": {"SoldTo": sold_to},
+        "Product": products,
+    }
 
 
 class UpsAdapter(CarrierAdapter):
@@ -284,6 +330,26 @@ class UpsAdapter(CarrierAdapter):
                 "LabelSpecification": label_spec,
             }
         }
+        shipment = body["ShipmentRequest"]["Shipment"]
+        customs = request.customs
+        if needs_customs(request.origin, request.destination):
+            if customs is None:
+                raise CarrierError(self.code, "This route needs a customs declaration")
+            if customs.contents_type != "documents":
+                shipment["ShipmentServiceOptions"] = {
+                    "InternationalForms": _international_forms(customs, request.destination)
+                }
+            origin = (request.origin.country or "US").upper()
+            if origin == "US" and (request.destination.country or "").upper() in ("CA", "PR"):
+                shipment["InvoiceLineTotal"] = {
+                    "CurrencyCode": customs.currency,
+                    "MonetaryValue": str(max(int(customs.total_value.to_integral_value()), 1)),
+                }
+            if customs.incoterm == "DDP":  # bill duties and taxes (charge type 02) to the shipper
+                shipment["PaymentInformation"]["ShipmentCharge"] = [
+                    shipment["PaymentInformation"]["ShipmentCharge"],
+                    {"Type": "02", "BillShipper": {"AccountNumber": self.account_number}},
+                ]
         data = await self._call("POST", f"/api/shipments/{API_VERSION}/ship", json=body)
         results = data.get("ShipmentResponse", {}).get("ShipmentResults", {})
         packages = results.get("PackageResults") or []
@@ -296,6 +362,7 @@ class UpsAdapter(CarrierAdapter):
         label = raw if image_code == "ZPL" else image_to_4x6_pdf(raw)
         negotiated = (results.get("NegotiatedRateCharges") or {}).get("TotalCharge")
         total = negotiated or (results.get("ShipmentCharges") or {}).get("TotalCharges")
+        form_image = ((results.get("Form") or {}).get("Image") or {}).get("GraphicImage")
         return LabelResult(
             carrier=self.code,
             tracking_number=first.get("TrackingNumber", ""),
@@ -306,6 +373,7 @@ class UpsAdapter(CarrierAdapter):
             ),
             amount=_money(total),
             currency=(total or {}).get("CurrencyCode", "USD"),
+            invoice_pdf=base64.b64decode(form_image) if form_image else None,
         )
 
     async def void_label(self, carrier_shipment_id: str) -> None:

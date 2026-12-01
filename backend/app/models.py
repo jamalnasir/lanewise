@@ -9,6 +9,7 @@ from app.core.idempotency import IdempotencyRecord
 from app.core.outbox import OutboxEvent
 from app.modules.carriers.models import CarrierAccount
 from app.modules.crm.models import Contact, Customer
+from app.modules.customs.models import CustomsDeclaration, CustomsItemRow
 from app.modules.identity.models import (
     AuthEvent,
     AuthSession,
@@ -39,6 +40,8 @@ TENANT_MODELS = [
     CarrierAccount,
     Contact,
     Customer,
+    CustomsDeclaration,
+    CustomsItemRow,
     IdempotencyRecord,
     OutboxEvent,
     Shipment,

@@ -5,10 +5,11 @@ import { notFound } from "next/navigation";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { Topbar } from "@/components/shell/Topbar";
 import { CompanyMark, Eyebrow, Panel, StatusPill } from "@/components/ui";
-import { api, ApiError, getMe, type Me, type Shipment } from "@/lib/api";
+import { api, ApiError, getMe, type Me, type Shipment, type ShipmentCustoms } from "@/lib/api";
 import { fmtDay, fmtInt, fmtTime, fmtWindow } from "@/lib/format";
 import { canOperate } from "@/lib/roles";
 
+import { CustomsPanel } from "./CustomsPanel";
 import { LabelPanel } from "./LabelPanel";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -56,8 +57,9 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   let s: Shipment;
   let me: Me;
+  let customs: ShipmentCustoms;
   try {
-    [s, me] = await Promise.all([api.shipment(id), getMe()]);
+    [s, me, customs] = await Promise.all([api.shipment(id), getMe(), api.shipmentCustoms(id)]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 422)) notFound();
     return (
@@ -113,7 +115,8 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
                 lines={[
                   s.destination_contact,
                   s.destination_line1,
-                  `${s.destination_city}, ${s.destination_region} ${s.destination_postal_code}`.trim(),
+                  `${s.destination_city}, ${s.destination_region} ${s.destination_postal_code}`.trim() +
+                    (s.destination_country !== "US" ? ` · ${s.destination_country}` : ""),
                   s.destination_phone,
                 ]}
                 windowStart={s.delivery_window_start}
@@ -134,6 +137,18 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
               ))}
             </div>
           </Panel>
+
+          {customs.required && (
+            <CustomsPanel
+              key={customs.declaration ? `${customs.declaration.invoice_number}-${customs.locked}` : "new"}
+              shipmentId={s.id}
+              shipmentNumber={s.number}
+              shipmentWeightLb={s.weight_lb}
+              destinationCountry={s.destination_country}
+              data={customs}
+              canEdit={canOperate(me.role)}
+            />
+          )}
 
           <Panel className="p-6">
             <p className="text-[17px] font-medium">Tracking timeline</p>
@@ -161,7 +176,11 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
         </div>
 
         <aside className="space-y-5">
-          <LabelPanel shipment={s} canBuy={canOperate(me.role)} />
+          <LabelPanel
+            shipment={s}
+            canBuy={canOperate(me.role)}
+            customs={{ required: customs.required, declared: !!customs.declaration }}
+          />
           <Panel className="p-6">
             <p className="flex items-center gap-2 text-[15px] font-medium">
               <Package size={16} /> Handling

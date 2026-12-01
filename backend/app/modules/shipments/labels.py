@@ -17,12 +17,14 @@ from app.core.storage import get_storage
 from app.modules.carrier_gateway.base import (
     Address,
     CarrierError,
+    Customs,
     Parcel,
     RateQuote,
     RateRequest,
     TrackingEvent,
 )
 from app.modules.carriers import service as carriers
+from app.modules.customs import service as customs_service
 from app.modules.shipments.models import Shipment, ShipmentEvent, ShipmentStatus
 from app.modules.shipments.schemas import (
     BuyLabelIn,
@@ -55,7 +57,7 @@ class CarrierFailed(DomainError):
 # ---------------------------------------------------------------- request building
 
 
-def rate_request_for(s: Shipment) -> RateRequest:
+def rate_request_for(s: Shipment, customs: Customs | None = None) -> RateRequest:
     missing = [
         label
         for label, value in [
@@ -98,6 +100,7 @@ def rate_request_for(s: Shipment) -> RateRequest:
             ),
         ),
         reference=s.number,
+        customs=customs,
     )
 
 
@@ -105,7 +108,8 @@ def rate_request_for(s: Shipment) -> RateRequest:
 
 
 async def get_rates(session: AsyncSession, tenant_id: uuid.UUID, shipment: Shipment) -> RatesOut:
-    request = rate_request_for(shipment)
+    customs = await customs_service.customs_for(session, tenant_id, shipment)
+    request = rate_request_for(shipment, customs)
     options = await carriers.carrier_options(session, tenant_id)
     timeout = get_settings().carrier_timeout_seconds
 
@@ -165,7 +169,12 @@ async def buy_label(
         raise Conflict("This shipment already has a label. Void it to buy a new one.")
     if shipment.status not in LABEL_ALLOWED:
         raise DomainError(f"Labels can't be bought for a shipment that is {shipment.status}")
-    request = rate_request_for(shipment)
+    customs = await customs_service.customs_for(session, tenant_id, shipment)
+    if customs is None and customs_service.required_for(shipment):
+        raise DomainError(
+            "This shipment crosses a border: add the customs declaration before buying a label"
+        )
+    request = rate_request_for(shipment, customs)
     option = await carriers.option_for(session, tenant_id, body.carrier_account_id, body.carrier)
 
     try:
@@ -188,6 +197,24 @@ async def buy_label(
             log.exception("void after storage failure also failed for %s", shipment.number)
         raise DomainError("The label couldn't be saved, so it was cancelled. Try again.") from exc
 
+    invoice_key = ""
+    if customs is not None:
+        # Keep the carrier's own commercial invoice when it made one, else print ours.
+        invoice = result.invoice_pdf or customs_service.invoice_pdf(
+            customs,
+            shipment,
+            request.origin,
+            request.destination,
+            carrier=result.carrier,
+            tracking_number=result.tracking_number,
+        )
+        invoice_key = _label_key(tenant_id, shipment, f"invoice-{result.tracking_number}", "PDF")
+        try:
+            await get_storage().put(invoice_key, invoice, "application/pdf")
+        except Exception:  # the label is fine; the invoice can be printed from the declaration
+            log.exception("invoice storage failed for %s", shipment.number)
+            invoice_key = ""
+
     shipment.carrier = result.carrier
     shipment.carrier_account_id = option.account_id
     shipment.service = _service_name(result.carrier, body.service_code)
@@ -198,6 +225,7 @@ async def buy_label(
     shipment.rate_currency = result.currency
     shipment.label_format = result.label_format
     shipment.label_key = key
+    shipment.customs_invoice_key = invoice_key
     shipment.label_created_at = utcnow()
     shipment.label_voided_at = None
     if shipment.status == S.DRAFT:
@@ -253,6 +281,22 @@ async def label_file(shipment: Shipment) -> tuple[bytes, str, str]:
     ext = shipment.label_format.lower()
     content_type = "application/pdf" if ext == "pdf" else "text/plain; charset=utf-8"
     return data, content_type, f"{shipment.number}-{shipment.tracking_number}.{ext}"
+
+
+async def invoice_file(
+    session: AsyncSession, tenant_id: uuid.UUID, shipment: Shipment
+) -> tuple[bytes, str]:
+    """The commercial invoice: the copy filed with the active label, or a fresh one from the
+    current declaration (for printing before a label is bought)."""
+    if customs_service.has_active_label(shipment) and shipment.customs_invoice_key:
+        data = await get_storage().get(shipment.customs_invoice_key)
+    else:
+        customs = await customs_service.customs_for(session, tenant_id, shipment)
+        if customs is None:
+            raise DomainError("This shipment has no customs declaration")
+        request = rate_request_for(shipment, customs)
+        data = customs_service.invoice_pdf(customs, shipment, request.origin, request.destination)
+    return data, f"{shipment.number}-commercial-invoice.pdf"
 
 
 async def void_label(session: AsyncSession, tenant_id: uuid.UUID, shipment: Shipment) -> Shipment:

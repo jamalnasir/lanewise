@@ -1999,6 +1999,159 @@
         }
       }
     },
+    "/v1/shipments/{shipment_id}/customs": {
+      "get": {
+        "tags": [
+          "customs"
+        ],
+        "summary": "Get Customs",
+        "description": "Whether this route needs a customs declaration, and the one on file.",
+        "operationId": "get_customs_v1_shipments__shipment_id__customs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentCustomsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "customs"
+        ],
+        "summary": "Save Customs",
+        "description": "Create or replace the declaration (contents, terms and invoice lines). Locked while\nthe shipment has an active label: void it first to change what was filed.",
+        "operationId": "save_customs_v1_shipments__shipment_id__customs_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentCustomsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shipments/{shipment_id}/customs/invoice": {
+      "get": {
+        "tags": [
+          "customs"
+        ],
+        "summary": "Download Invoice",
+        "description": "Commercial invoice PDF: the carrier's copy once a label exists, otherwise a draft\nprinted from the declaration.",
+        "operationId": "download_invoice_v1_shipments__shipment_id__customs_invoice_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/rates": {
       "post": {
         "tags": [
@@ -2778,6 +2931,273 @@
           "smb"
         ],
         "title": "CustomerTier"
+      },
+      "CustomsIn": {
+        "properties": {
+          "contents_type": {
+            "type": "string",
+            "enum": [
+              "merchandise",
+              "gift",
+              "sample",
+              "documents",
+              "returned_goods",
+              "repair"
+            ],
+            "title": "Contents Type",
+            "default": "merchandise"
+          },
+          "incoterm": {
+            "type": "string",
+            "enum": [
+              "DAP",
+              "DDP"
+            ],
+            "title": "Incoterm",
+            "description": "DAP: receiver pays duties and taxes. DDP: shipper pays.",
+            "default": "DAP"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "USD"
+          },
+          "invoice_number": {
+            "type": "string",
+            "maxLength": 35,
+            "title": "Invoice Number",
+            "description": "Defaults to the shipment number",
+            "default": ""
+          },
+          "invoice_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Date"
+          },
+          "exporter_tax_id": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Exporter Tax Id",
+            "default": ""
+          },
+          "importer_tax_id": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Importer Tax Id",
+            "default": ""
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CustomsItemIn"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "CustomsIn"
+      },
+      "CustomsItemIn": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 105,
+            "minLength": 2,
+            "title": "Description",
+            "description": "What it is, in plain words"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 99999.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          },
+          "unit_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 9999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Unit Value"
+          },
+          "weight_lb": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Weight Lb",
+            "description": "Weight of one unit"
+          },
+          "origin_country": {
+            "type": "string",
+            "title": "Origin Country",
+            "description": "Where it was made (ISO alpha-2)"
+          },
+          "hs_code": {
+            "type": "string",
+            "maxLength": 14,
+            "title": "Hs Code",
+            "description": "Harmonized System code",
+            "default": ""
+          },
+          "sku": {
+            "type": "string",
+            "maxLength": 35,
+            "title": "Sku",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "description",
+          "quantity",
+          "unit_value",
+          "weight_lb",
+          "origin_country"
+        ],
+        "title": "CustomsItemIn"
+      },
+      "CustomsItemOut": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "unit_value": {
+            "type": "string",
+            "title": "Unit Value"
+          },
+          "weight_lb": {
+            "type": "string",
+            "title": "Weight Lb"
+          },
+          "origin_country": {
+            "type": "string",
+            "title": "Origin Country"
+          },
+          "hs_code": {
+            "type": "string",
+            "title": "Hs Code"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          }
+        },
+        "type": "object",
+        "required": [
+          "description",
+          "quantity",
+          "unit_value",
+          "weight_lb",
+          "origin_country",
+          "hs_code",
+          "sku"
+        ],
+        "title": "CustomsItemOut"
+      },
+      "CustomsOut": {
+        "properties": {
+          "contents_type": {
+            "type": "string",
+            "enum": [
+              "merchandise",
+              "gift",
+              "sample",
+              "documents",
+              "returned_goods",
+              "repair"
+            ],
+            "title": "Contents Type"
+          },
+          "incoterm": {
+            "type": "string",
+            "enum": [
+              "DAP",
+              "DDP"
+            ],
+            "title": "Incoterm"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "invoice_number": {
+            "type": "string",
+            "title": "Invoice Number"
+          },
+          "invoice_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Invoice Date"
+          },
+          "exporter_tax_id": {
+            "type": "string",
+            "title": "Exporter Tax Id"
+          },
+          "importer_tax_id": {
+            "type": "string",
+            "title": "Importer Tax Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CustomsItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total_value": {
+            "type": "string",
+            "title": "Total Value"
+          },
+          "total_weight_lb": {
+            "type": "string",
+            "title": "Total Weight Lb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contents_type",
+          "incoterm",
+          "currency",
+          "invoice_number",
+          "invoice_date",
+          "exporter_tax_id",
+          "importer_tax_id",
+          "items",
+          "total_value",
+          "total_weight_lb"
+        ],
+        "title": "CustomsOut"
       },
       "DashboardSummary": {
         "properties": {
@@ -3673,6 +4093,36 @@
           "weight_lb"
         ],
         "title": "ShipmentCreate"
+      },
+      "ShipmentCustomsOut": {
+        "properties": {
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          },
+          "declaration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "required",
+          "locked",
+          "declaration"
+        ],
+        "title": "ShipmentCustomsOut",
+        "description": "`required` says whether this route needs a declaration; `declaration` is what's filed."
       },
       "ShipmentEventOut": {
         "properties": {

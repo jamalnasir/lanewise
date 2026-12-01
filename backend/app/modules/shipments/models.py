@@ -96,6 +96,8 @@ class Shipment(TenantMixin, TimestampMixin, TenantBase):
     label_key: Mapped[str] = mapped_column(String(300), default="", server_default="")
     label_created_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     label_voided_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    # Commercial invoice filed with the active label (international shipments).
+    customs_invoice_key: Mapped[str] = mapped_column(String(300), default="", server_default="")
     tracking_checked_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
 
     status: Mapped[ShipmentStatus] = mapped_column(

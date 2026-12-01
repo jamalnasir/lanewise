@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Ban, Check, Copy, Download, ExternalLink, Printer, RefreshCw, Tag, TriangleAlert } from "lucide-react";
+import { Ban, Check, Copy, Download, ExternalLink, FileText, Printer, RefreshCw, Tag, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -20,7 +20,7 @@ function CarrierBadge({ carrier }: { carrier: string }) {
   return <CarrierMark carrier={carrier} size={36} />;
 }
 
-function RatesPicker({ shipmentId, canBuy }: { shipmentId: string; canBuy: boolean }) {
+function RatesPicker({ shipmentId, canBuy, customsMissing }: { shipmentId: string; canBuy: boolean; customsMissing: boolean }) {
   const [rates, setRates] = useState<Rates | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<Quote | null>(null);
@@ -58,6 +58,7 @@ function RatesPicker({ shipmentId, canBuy }: { shipmentId: string; canBuy: boole
     return (
       <div>
         <p className="text-[14px] text-muted">Compare live prices from your carriers, then buy a label.</p>
+        {customsMissing && <CustomsNeeded />}
         {error && (
           <p className="mt-3 flex gap-2 rounded-xl bg-warn-bg px-3.5 py-2.5 text-[13.5px] text-warn">
             <TriangleAlert size={16} className="mt-0.5 shrink-0" /> {error}
@@ -108,6 +109,7 @@ function RatesPicker({ shipmentId, canBuy }: { shipmentId: string; canBuy: boole
           );
         })}
       </ul>
+      {customsMissing && <CustomsNeeded />}
       {rates.quotes.length === 0 && <p className="text-[14px] text-muted">No carrier returned a price.</p>}
       {rates.failures.length > 0 && (
         <ul className="mt-3 space-y-1 text-[12.5px] text-muted">
@@ -122,7 +124,7 @@ function RatesPicker({ shipmentId, canBuy }: { shipmentId: string; canBuy: boole
         <Button onClick={() => setRates(null)} disabled={pending}>
           Cancel
         </Button>
-        <Button variant="primary" className="flex-1" onClick={buy} disabled={!picked || pending}>
+        <Button variant="primary" className="flex-1" onClick={buy} disabled={!picked || pending || customsMissing}>
           <Check size={16} /> {pending ? "Buying…" : picked ? `Buy label · ${money(picked.amount, picked.currency)}` : "Buy label"}
         </Button>
       </div>
@@ -130,7 +132,27 @@ function RatesPicker({ shipmentId, canBuy }: { shipmentId: string; canBuy: boole
   );
 }
 
-export function LabelPanel({ shipment, canBuy }: { shipment: Shipment; canBuy: boolean }) {
+function CustomsNeeded() {
+  return (
+    <a
+      href="#customs"
+      className="mt-3 flex gap-2 rounded-xl bg-warn-bg px-3.5 py-2.5 text-[13.5px] text-warn hover:underline"
+    >
+      <FileText size={16} className="mt-0.5 shrink-0" />
+      This shipment crosses a border. Add the customs declaration before buying a label.
+    </a>
+  );
+}
+
+export function LabelPanel({
+  shipment,
+  canBuy,
+  customs,
+}: {
+  shipment: Shipment;
+  canBuy: boolean;
+  customs?: { required: boolean; declared: boolean };
+}) {
   const [pending, start] = useTransition();
   const active = !!shipment.label_created_at && !shipment.label_voided_at;
   const trackingLink = shipment.carrier && shipment.tracking_number ? carrierTrackingLink(shipment.carrier, shipment.tracking_number) : null;
@@ -196,6 +218,16 @@ export function LabelPanel({ shipment, canBuy }: { shipment: Shipment; canBuy: b
               <Download size={15} /> Download {shipment.label_format}
             </a>
           </div>
+          {customs?.required && customs.declared && (
+            <a
+              href={`/api/invoices/${shipment.id}`}
+              target="_blank"
+              rel="noopener"
+              className="mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-line-strong bg-white text-[13.5px] font-medium hover:bg-panel"
+            >
+              <FileText size={15} /> Commercial invoice (print 3 copies)
+            </a>
+          )}
           <p className="mt-3 text-[12.5px] text-muted">
             Created {fmtTime(shipment.label_created_at)} ·{" "}
             {shipment.tracking_checked_at ? `tracking checked ${fmtTime(shipment.tracking_checked_at)}` : "tracking not checked yet"}
@@ -232,7 +264,7 @@ export function LabelPanel({ shipment, canBuy }: { shipment: Shipment; canBuy: b
           </div>
         </div>
       ) : (
-        <RatesPicker shipmentId={shipment.id} canBuy={canBuy} />
+        <RatesPicker shipmentId={shipment.id} canBuy={canBuy} customsMissing={!!customs?.required && !customs.declared} />
       )}
       {!active && (
         <p className="mt-4 text-[12.5px] text-muted">

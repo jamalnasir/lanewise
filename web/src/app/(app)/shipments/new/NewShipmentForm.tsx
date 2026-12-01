@@ -18,9 +18,24 @@ type CustomerOption = { id: string; name: string; contacts: string[]; terms: str
 const CITIES = Object.keys(CITY_COORDS).sort();
 const EQUIPMENT = ["Dry van 53'", "Box truck 26'", "Reefer 53'", "Flatbed 48'", "Sprinter"];
 
+// Destinations outside the US get carrier labels with a customs declaration.
+const COUNTRIES = [
+  { value: "US", label: "United States" },
+  { value: "CA", label: "Canada" },
+  { value: "MX", label: "Mexico" },
+  { value: "GB", label: "United Kingdom" },
+  { value: "DE", label: "Germany" },
+  { value: "FR", label: "France" },
+  { value: "NL", label: "Netherlands" },
+  { value: "AU", label: "Australia" },
+  { value: "JP", label: "Japan" },
+  { value: "AE", label: "United Arab Emirates" },
+];
+
 function miles(a: string, b: string) {
-  const [lng1, lat1] = CITY_COORDS[a] ?? [0, 0];
-  const [lng2, lat2] = CITY_COORDS[b] ?? [0, 0];
+  if (!CITY_COORDS[a] || !CITY_COORDS[b]) return 0; // outside the mapped lanes
+  const [lng1, lat1] = CITY_COORDS[a];
+  const [lng2, lat2] = CITY_COORDS[b];
   const r = (d: number) => (d * Math.PI) / 180;
   const h = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lng2 - lng1) / 2) ** 2;
   return Math.round(3959 * 2 * Math.asin(Math.sqrt(h)) * 1.25); // straight line × road factor
@@ -91,7 +106,18 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 
 /* ---------- form ---------- */
 
-type Stop = { name: string; line1: string; city: string; postal: string; phone: string; date: string; from: string; to: string };
+type Stop = {
+  name: string;
+  line1: string;
+  city: string;
+  region: string;
+  country: string;
+  postal: string;
+  phone: string;
+  date: string;
+  from: string;
+  to: string;
+};
 
 export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) {
   const router = useRouter();
@@ -103,8 +129,8 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
   const customer = customers.find((c) => c.id === customerId);
   const [contact, setContact] = useState(customer?.contacts[0] ?? "");
   const [po, setPo] = useState("");
-  const [pickup, setPickup] = useState<Stop>({ name: "Oakland DC · Dock 4", line1: "1450 Maritime St", city: "Oakland", postal: "94607", phone: "", date: tomorrow(), from: "08:00", to: "10:00" });
-  const [delivery, setDelivery] = useState<Stop>({ name: "", line1: "", city: "San Jose", postal: "", phone: "", date: tomorrow(), from: "13:00", to: "15:00" });
+  const [pickup, setPickup] = useState<Stop>({ name: "Oakland DC · Dock 4", line1: "1450 Maritime St", city: "Oakland", region: "CA", country: "US", postal: "94607", phone: "", date: tomorrow(), from: "08:00", to: "10:00" });
+  const [delivery, setDelivery] = useState<Stop>({ name: "", line1: "", city: "San Jose", region: "CA", country: "US", postal: "", phone: "", date: tomorrow(), from: "13:00", to: "15:00" });
   const [pallets, setPallets] = useState(12);
   const [weight, setWeight] = useState(7400);
   const [dims, setDims] = useState({ l: "", w: "", h: "" });
@@ -126,7 +152,9 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
   const submit = (book: boolean) => {
     setError(null);
     if (!customerId) return setError("Choose a customer.");
-    if (pickup.city === delivery.city) return setError("Pickup and delivery are in the same city.");
+    if (pickup.city === delivery.city && pickup.country === delivery.country) return setError("Pickup and delivery are in the same city.");
+    if (delivery.country !== "US" && (!delivery.city.trim() || !delivery.region.trim()))
+      return setError("Add the delivery city and state or province.");
     startTransition(async () => {
       const result = await createShipmentAction(
         {
@@ -136,9 +164,9 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
             name: pickup.name || pickup.city,
             line1: pickup.line1.trim(),
             city: pickup.city,
-            region: "CA",
+            region: pickup.country === "US" ? "CA" : pickup.region.trim(),
             postal_code: pickup.postal.trim(),
-            country: "US",
+            country: pickup.country,
             phone: pickup.phone.trim(),
             contact: "",
             window_start: toIso(pickup.date, pickup.from),
@@ -148,9 +176,9 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
             name: delivery.name || `${customer?.name} · ${delivery.city}`,
             line1: delivery.line1.trim(),
             city: delivery.city,
-            region: "CA",
+            region: delivery.country === "US" ? "CA" : delivery.region.trim(),
             postal_code: delivery.postal.trim(),
-            country: "US",
+            country: delivery.country,
             phone: delivery.phone.trim(),
             contact: contact === "—" ? "" : contact,
             window_start: toIso(delivery.date, delivery.from),
@@ -199,14 +227,47 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
             onChange={(e) => set({ ...s, line1: e.target.value })}
           />
         </Field>
-        <Field label="City">
-          <Select value={s.city} onChange={(city) => set({ ...s, city })} options={CITIES} />
+        <Field label="Country" className="col-span-2">
+          <Select
+            value={s.country}
+            onChange={(country) =>
+              set({
+                ...s,
+                country,
+                city: country === "US" ? (CITIES.includes(s.city) ? s.city : CITIES[0]!) : "",
+                region: country === "US" ? "CA" : "",
+                postal: "",
+              })
+            }
+            options={COUNTRIES}
+          />
         </Field>
+        {s.country === "US" ? (
+          <Field label="City">
+            <Select value={s.city} onChange={(city) => set({ ...s, city })} options={CITIES} />
+          </Field>
+        ) : (
+          <>
+            <Field label="City">
+              <input className={inputCls} value={s.city} autoComplete="address-level2" onChange={(e) => set({ ...s, city: e.target.value })} />
+            </Field>
+            <Field label="State / province">
+              <input
+                className={inputCls}
+                value={s.region}
+                maxLength={40}
+                autoComplete="address-level1"
+                placeholder="e.g. ON"
+                onChange={(e) => set({ ...s, region: e.target.value })}
+              />
+            </Field>
+          </>
+        )}
         <Field label="Postal code">
           <input
             className={clsx(inputCls, "num")}
             value={s.postal}
-            inputMode="numeric"
+            inputMode={s.country === "US" ? "numeric" : "text"}
             autoComplete="postal-code"
             maxLength={10}
             onChange={(e) => set({ ...s, postal: e.target.value })}

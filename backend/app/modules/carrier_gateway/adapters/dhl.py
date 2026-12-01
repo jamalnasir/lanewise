@@ -8,8 +8,8 @@ Hosts: test https://express.api.dhl.com/mydhlapi/test, production .../mydhlapi.
 
 MyDHL has no call to cancel a created shipment: DHL Express charges for a shipment once it is
 picked up or scanned, so voiding a DHL label only marks it void in Lanewise.
-Customs data (invoices, line items) is not modelled yet, so labels are limited to shipments
-that need no customs declaration (domestic, or within a customs union).
+International shipments carry the customs declaration as content.exportDeclaration, and DHL
+returns its commercial invoice with the label (documents[] typeCode "invoice").
 Shapes follow the MyDHL API OpenAPI spec (v2.x); responses are parsed defensively.
 """
 
@@ -26,11 +26,13 @@ from app.modules.carrier_gateway.base import (
     Address,
     CarrierAdapter,
     CarrierError,
+    Customs,
     LabelResult,
     RateQuote,
     RateRequest,
     TrackingEvent,
 )
+from app.modules.carrier_gateway.customs import needs_customs
 from app.modules.carrier_gateway.http import system_ssl_context
 
 HOSTS = {
@@ -53,17 +55,50 @@ SERVICES = {
     "W": "DHL Economy Select",
 }
 
-# Same-customs-territory shipments need no declaration. (EU member states.)
-EU = set("AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK".split())
+EXPORT_REASONS = {
+    "merchandise": "commercial_purpose_or_sale",
+    "gift": "gift",
+    "sample": "sample",
+    "documents": "commercial_purpose_or_sale",
+    "returned_goods": "return_to_origin",
+    "repair": "temporary",
+}
 
 
 def service_name(code: str) -> str:
     return SERVICES.get(code, f"DHL Express {code}")
 
 
-def needs_customs(origin: Address, destination: Address) -> bool:
-    a, b = (origin.country or "US").upper(), (destination.country or "US").upper()
-    return a != b and not (a in EU and b in EU)
+def _declarable(request: RateRequest) -> bool:
+    """Goods crossing a customs border. Documents travel without a declaration."""
+    if not needs_customs(request.origin, request.destination):
+        return False
+    return not (request.customs and request.customs.contents_type == "documents")
+
+
+def _export_declaration(customs: Customs) -> dict[str, Any]:
+    reason = EXPORT_REASONS.get(customs.contents_type, "commercial_purpose_or_sale")
+    lines = []
+    for n, item in enumerate(customs.items, start=1):
+        weight = round(item.weight_lb * item.quantity, 3)
+        line: dict[str, Any] = {
+            "number": n,
+            "description": item.description[:512],
+            "price": float(item.unit_value),
+            "quantity": {"value": item.quantity, "unitOfMeasurement": "PCS"},
+            "manufacturerCountry": item.origin_country,
+            "exportReasonType": reason,
+            "weight": {"netValue": weight, "grossValue": weight},
+        }
+        if item.hs_code:
+            line["commodityCodes"] = [{"typeCode": "outbound", "value": item.hs_code}]
+        lines.append(line)
+    return {
+        "lineItems": lines,
+        "invoice": {"number": customs.invoice_number, "date": customs.invoice_date.isoformat()},
+        "exportReasonType": reason,
+        "shipmentType": "personal" if customs.contents_type == "gift" else "commercial",
+    }
 
 
 def _party(a: Address) -> dict[str, Any]:
@@ -98,6 +133,14 @@ def _packages(request: RateRequest) -> list[dict[str, Any]]:
             }
         )
     return out
+
+
+def _description(request: RateRequest) -> str:
+    """What's in the box, for the waybill: the declared items when there are any."""
+    if request.customs and request.customs.items:
+        names = ", ".join(i.description for i in request.customs.items)
+        return names[:70]
+    return (request.reference or "Goods")[:70]
 
 
 def _shipping_time() -> str:
@@ -248,9 +291,17 @@ class DhlExpressAdapter(CarrierAdapter):
             "accounts": [{"typeCode": "shipper", "number": self.account_number}],
             "plannedShippingDateAndTime": _shipping_time(),
             "unitOfMeasurement": "imperial",
-            "isCustomsDeclarable": needs_customs(request.origin, request.destination),
+            "isCustomsDeclarable": _declarable(request),
             "packages": _packages(request),
         }
+        if request.customs and _declarable(request):
+            body["monetaryAmount"] = [
+                {
+                    "typeCode": "declaredValue",
+                    "value": float(request.customs.total_value),
+                    "currency": request.customs.currency,
+                }
+            ]
         data = await self._call("POST", "/rates", json=body)
         quotes = []
         for product in data.get("products") or []:
@@ -275,11 +326,10 @@ class DhlExpressAdapter(CarrierAdapter):
     async def purchase_label(
         self, service_code: str, request: RateRequest, label_format: str = "PDF"
     ) -> LabelResult:
-        if needs_customs(request.origin, request.destination):
-            raise CarrierError(
-                self.code,
-                "This route needs a customs declaration, which Lanewise doesn't collect yet",
-            )
+        customs = request.customs
+        declarable = _declarable(request)
+        if declarable and customs is None:
+            raise CarrierError(self.code, "This route needs a customs declaration")
         zpl = label_format == "ZPL"
         packages = _packages(request)
         if request.reference:
@@ -293,7 +343,19 @@ class DhlExpressAdapter(CarrierAdapter):
             "accounts": [{"typeCode": "shipper", "number": self.account_number}],
             "outputImageProperties": {
                 "encodingFormat": "zpl" if zpl else "pdf",
-                "imageOptions": [{"typeCode": "label", "isRequested": True}],
+                "imageOptions": [{"typeCode": "label", "isRequested": True}]
+                + (
+                    [
+                        {
+                            "typeCode": "invoice",
+                            "templateName": "COMMERCIAL_INVOICE_P_10",
+                            "invoiceType": "commercial",
+                            "isRequested": True,
+                        }
+                    ]
+                    if declarable
+                    else []
+                ),
             },
             "customerDetails": {
                 "shipperDetails": _party(request.origin),
@@ -301,12 +363,20 @@ class DhlExpressAdapter(CarrierAdapter):
             },
             "content": {
                 "packages": packages,
-                "isCustomsDeclarable": False,
-                "description": (request.reference or "Goods")[:70],
-                "incoterm": "DAP",
+                "isCustomsDeclarable": declarable,
+                "description": _description(request),
+                "incoterm": customs.incoterm if customs else "DAP",
                 "unitOfMeasurement": "imperial",
             },
         }
+        if declarable and customs is not None:
+            body["content"] |= {
+                "declaredValue": float(customs.total_value),
+                "declaredValueCurrency": customs.currency,
+                "exportDeclaration": _export_declaration(customs),
+            }
+            if customs.incoterm == "DDP":
+                body["accounts"].append({"typeCode": "duties-taxes", "number": self.account_number})
         data = await self._call("POST", "/shipments", json=body)
         tracking = data.get("shipmentTrackingNumber") or ""
         label = next(
@@ -319,6 +389,14 @@ class DhlExpressAdapter(CarrierAdapter):
         )
         if not tracking or label is None:
             raise CarrierError(self.code, "DHL returned no label")
+        invoice = next(
+            (
+                d
+                for d in data.get("documents") or []
+                if d.get("content") and str(d.get("typeCode", "")).lower() == "invoice"
+            ),
+            None,
+        )
         amount, currency = _price(data.get("shipmentCharges"))
         return LabelResult(
             carrier=self.code,
@@ -328,6 +406,7 @@ class DhlExpressAdapter(CarrierAdapter):
             carrier_shipment_id=str(tracking),
             amount=amount,
             currency=currency,
+            invoice_pdf=base64.b64decode(invoice["content"]) if invoice else None,
         )
 
     async def void_label(self, carrier_shipment_id: str) -> None:

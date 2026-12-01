@@ -6,7 +6,7 @@ types, and never leaks carrier-specific payloads to the rest of the platform.
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 
@@ -32,12 +32,56 @@ class Parcel:
 
 
 @dataclass(frozen=True)
+class CustomsItem:
+    """One line of the commercial invoice. Weight and value are per unit."""
+
+    description: str
+    quantity: int
+    unit_value: Decimal
+    weight_lb: float
+    origin_country: str  # where it was made, ISO 3166 alpha-2
+    hs_code: str = ""  # Harmonized System code, 6-10 digits
+    sku: str = ""
+
+    @property
+    def total_value(self) -> Decimal:
+        return self.unit_value * self.quantity
+
+
+@dataclass(frozen=True)
+class Customs:
+    """Customs declaration for an international shipment.
+
+    contents_type: merchandise | gift | sample | documents | returned_goods | repair
+    incoterm: DAP (receiver pays duties and taxes) | DDP (shipper pays)
+    """
+
+    contents_type: str
+    incoterm: str
+    currency: str
+    invoice_number: str
+    invoice_date: date
+    items: tuple[CustomsItem, ...]
+    exporter_tax_id: str = ""  # e.g. EIN or EORI
+    importer_tax_id: str = ""  # receiver's VAT / tax number
+
+    @property
+    def total_value(self) -> Decimal:
+        return sum((i.total_value for i in self.items), Decimal(0))
+
+    @property
+    def total_weight_lb(self) -> float:
+        return sum(i.weight_lb * i.quantity for i in self.items)
+
+
+@dataclass(frozen=True)
 class RateRequest:
     origin: Address
     destination: Address
     parcels: tuple[Parcel, ...]
     ship_date: datetime | None = None
     reference: str = ""  # e.g. the shipment number, printed on the label
+    customs: Customs | None = None  # international shipments only
 
 
 @dataclass(frozen=True)
@@ -60,6 +104,7 @@ class LabelResult:
     carrier_shipment_id: str = ""  # what the carrier needs to void it
     amount: Decimal | None = None
     currency: str = "USD"
+    invoice_pdf: bytes | None = field(default=None, repr=False)  # carrier-made commercial invoice
 
 
 @dataclass(frozen=True)

@@ -7,8 +7,9 @@ from decimal import Decimal
 import httpx
 import pytest
 
-from app.modules.carrier_gateway.adapters.dhl import DhlExpressAdapter, needs_customs
+from app.modules.carrier_gateway.adapters.dhl import DhlExpressAdapter
 from app.modules.carrier_gateway.base import Address, CarrierError, Parcel, RateRequest
+from app.modules.carrier_gateway.customs import needs_customs
 from app.modules.tracking.normalize import TrackingStatus, normalize_status
 
 BASIC = "Basic " + base64.b64encode(b"dhl-key:dhl-secret").decode()

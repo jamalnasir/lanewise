@@ -7,6 +7,7 @@ from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.modules.carriers.api import router as carriers_router
 from app.modules.crm.api import router as crm_router
+from app.modules.customs.api import router as customs_router
 from app.modules.dashboard.api import router as dashboard_router
 from app.modules.identity.api import include_routers as include_identity_routers
 from app.modules.rating.api import router as rating_router
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
         shipments_router,
         crm_router,
         carriers_router,
+        customs_router,
         rating_router,
         tracking_router,
     ):

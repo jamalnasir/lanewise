@@ -720,6 +720,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shipments/{shipment_id}/customs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Customs
+         * @description Whether this route needs a customs declaration, and the one on file.
+         */
+        get: operations["get_customs_v1_shipments__shipment_id__customs_get"];
+        /**
+         * Save Customs
+         * @description Create or replace the declaration (contents, terms and invoice lines). Locked while
+         *     the shipment has an active label: void it first to change what was filed.
+         */
+        put: operations["save_customs_v1_shipments__shipment_id__customs_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shipments/{shipment_id}/customs/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Invoice
+         * @description Commercial invoice PDF: the carrier's copy once a label exists, otherwise a draft
+         *     printed from the declaration.
+         */
+        get: operations["download_invoice_v1_shipments__shipment_id__customs_invoice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/rates": {
         parameters: {
             query?: never;
@@ -1083,6 +1129,129 @@ export interface components {
          * @enum {string}
          */
         CustomerTier: "enterprise" | "mid_market" | "smb";
+        /** CustomsIn */
+        CustomsIn: {
+            /**
+             * Contents Type
+             * @default merchandise
+             * @enum {string}
+             */
+            contents_type: "merchandise" | "gift" | "sample" | "documents" | "returned_goods" | "repair";
+            /**
+             * Incoterm
+             * @description DAP: receiver pays duties and taxes. DDP: shipper pays.
+             * @default DAP
+             * @enum {string}
+             */
+            incoterm: "DAP" | "DDP";
+            /**
+             * Currency
+             * @default USD
+             */
+            currency: string;
+            /**
+             * Invoice Number
+             * @description Defaults to the shipment number
+             * @default
+             */
+            invoice_number: string;
+            /** Invoice Date */
+            invoice_date?: string | null;
+            /**
+             * Exporter Tax Id
+             * @default
+             */
+            exporter_tax_id: string;
+            /**
+             * Importer Tax Id
+             * @default
+             */
+            importer_tax_id: string;
+            /** Items */
+            items: components["schemas"]["CustomsItemIn"][];
+        };
+        /** CustomsItemIn */
+        CustomsItemIn: {
+            /**
+             * Description
+             * @description What it is, in plain words
+             */
+            description: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Value */
+            unit_value: number | string;
+            /**
+             * Weight Lb
+             * @description Weight of one unit
+             */
+            weight_lb: number | string;
+            /**
+             * Origin Country
+             * @description Where it was made (ISO alpha-2)
+             */
+            origin_country: string;
+            /**
+             * Hs Code
+             * @description Harmonized System code
+             * @default
+             */
+            hs_code: string;
+            /**
+             * Sku
+             * @default
+             */
+            sku: string;
+        };
+        /** CustomsItemOut */
+        CustomsItemOut: {
+            /** Description */
+            description: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Value */
+            unit_value: string;
+            /** Weight Lb */
+            weight_lb: string;
+            /** Origin Country */
+            origin_country: string;
+            /** Hs Code */
+            hs_code: string;
+            /** Sku */
+            sku: string;
+        };
+        /** CustomsOut */
+        CustomsOut: {
+            /**
+             * Contents Type
+             * @enum {string}
+             */
+            contents_type: "merchandise" | "gift" | "sample" | "documents" | "returned_goods" | "repair";
+            /**
+             * Incoterm
+             * @enum {string}
+             */
+            incoterm: "DAP" | "DDP";
+            /** Currency */
+            currency: string;
+            /** Invoice Number */
+            invoice_number: string;
+            /**
+             * Invoice Date
+             * Format: date
+             */
+            invoice_date: string;
+            /** Exporter Tax Id */
+            exporter_tax_id: string;
+            /** Importer Tax Id */
+            importer_tax_id: string;
+            /** Items */
+            items: components["schemas"]["CustomsItemOut"][];
+            /** Total Value */
+            total_value: string;
+            /** Total Weight Lb */
+            total_weight_lb: string;
+        };
         /** DashboardSummary */
         DashboardSummary: {
             counts: components["schemas"]["ShipmentCounts"];
@@ -1508,6 +1677,17 @@ export interface components {
              * @default true
              */
             book: boolean;
+        };
+        /**
+         * ShipmentCustomsOut
+         * @description `required` says whether this route needs a declaration; `declaration` is what's filed.
+         */
+        ShipmentCustomsOut: {
+            /** Required */
+            required: boolean;
+            /** Locked */
+            locked: boolean;
+            declaration: components["schemas"]["CustomsOut"] | null;
         };
         /** ShipmentEventOut */
         ShipmentEventOut: {
@@ -3248,6 +3428,103 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_customs_v1_shipments__shipment_id__customs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentCustomsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_customs_v1_shipments__shipment_id__customs_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentCustomsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_invoice_v1_shipments__shipment_id__customs_invoice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
             /** @description Validation Error */
             422: {

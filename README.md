@@ -89,8 +89,16 @@ in production. Void works until the carrier scans the package.
   pay for labels. US-domestic shipments only for now; *Sandbox* uses USPS's test environment (TEM).
 - **DHL Express:** a MyDHL API key and secret from [developer.dhl.com](https://developer.dhl.com) and
   your DHL Express account number. Labels are limited to routes that need no customs declaration
-  (within one country or within the EU) until the customs module lands. DHL has no void call: an
+  (within one country or within the EU) unless the shipment has a customs declaration. DHL has no void call: an
   unused label is never scanned, so it isn't billed; voiding marks it void in Lanewise.
+- **International shipments:** pick the destination country when creating a shipment. A
+  shipment that crosses a customs border (anything outside one country, the EU, or US + Puerto
+  Rico) needs a **customs declaration** on its page before a label can be bought: contents type,
+  who pays duties (DAP: receiver, DDP: you), and one line per item with value, weight, country of
+  origin and HS code. UPS, FedEx and DHL Express file it electronically and return their own
+  commercial invoice, which Lanewise keeps with the label; for test carriers (or before a label
+  exists) Lanewise prints its own. The declaration locks once a label is bought; void the label
+  to change it. USPS labels stay US-domestic for now.
 - **Tracking:** the worker checks labelled shipments every `TRACKING_POLL_MINUTES` (default 30);
   **Refresh tracking** on the shipment page checks immediately.
 
@@ -114,7 +122,7 @@ in production. Void works until the carrier scans the package.
 Real (backend): sign-up, sign-in, two-step verification (authenticator apps, recovery codes,
 workspace-wide requirement), password reset, invitations, roles, devices and security events;
 shipments, customers, counts, the create-shipment flow, rate shopping, carrier accounts (UPS, FedEx, USPS, DHL Express),
-label purchase/void/download, carrier tracking and tracking webhooks.
+label purchase/void/download, customs declarations and commercial invoices, carrier tracking and tracking webhooks.
 
 Sample content in `web/src/lib/demo.ts`, each labelled with the backend module that will own it:
 AI agent recommendations, conversations, route plans and the driver timeline.

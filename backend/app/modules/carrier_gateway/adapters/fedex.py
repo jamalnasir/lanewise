@@ -25,11 +25,13 @@ from app.modules.carrier_gateway.base import (
     Address,
     CarrierAdapter,
     CarrierError,
+    Customs,
     LabelResult,
     RateQuote,
     RateRequest,
     TrackingEvent,
 )
+from app.modules.carrier_gateway.customs import needs_customs
 from app.modules.carrier_gateway.http import system_ssl_context
 
 HOSTS = {"sandbox": "https://apis-sandbox.fedex.com", "production": "https://apis.fedex.com"}
@@ -140,6 +142,54 @@ def _ship_day(request: RateRequest) -> str:
     today = datetime.now(UTC).date()
     day = request.ship_date.date() if request.ship_date else today
     return max(day, today).isoformat()
+
+
+PURPOSES = {
+    "merchandise": "SOLD",
+    "gift": "GIFT",
+    "sample": "SAMPLE",
+    "documents": "NOT_SOLD",
+    "returned_goods": "NOT_SOLD",
+    "repair": "REPAIR_AND_RETURN",
+}
+
+
+def _customs_detail(customs: Customs, account_number: str) -> dict[str, Any]:
+    """requestedShipment.customsClearanceDetail: what's inside, its value, who pays duties."""
+    commodities = []
+    for item in customs.items:
+        amount = {"amount": float(item.unit_value), "currency": customs.currency}
+        commodity: dict[str, Any] = {
+            "description": item.description[:450],
+            "countryOfManufacture": item.origin_country,
+            "quantity": item.quantity,
+            "quantityUnits": "PCS",
+            "numberOfPieces": 1,
+            "unitPrice": amount,
+            "customsValue": {"amount": float(item.total_value), "currency": customs.currency},
+            "weight": {"units": "LB", "value": round(max(item.weight_lb * item.quantity, 0.1), 2)},
+        }
+        if item.hs_code:
+            commodity["harmonizedCode"] = item.hs_code
+        if item.sku:
+            commodity["partNumber"] = item.sku
+        commodities.append(commodity)
+    duties: dict[str, Any] = {"paymentType": "SENDER" if customs.incoterm == "DDP" else "RECIPIENT"}
+    if customs.incoterm == "DDP":
+        duties["payor"] = {"responsibleParty": {"accountNumber": {"value": account_number}}}
+    return {
+        "dutiesPayment": duties,
+        "isDocumentOnly": customs.contents_type == "documents",
+        "commercialInvoice": {
+            "shipmentPurpose": PURPOSES.get(customs.contents_type, "SOLD"),
+            "termsOfSale": customs.incoterm,
+            "customerReferences": [
+                {"customerReferenceType": "INVOICE_NUMBER", "value": customs.invoice_number}
+            ],
+        },
+        "totalCustomsValue": {"amount": float(customs.total_value), "currency": customs.currency},
+        "commodities": commodities,
+    }
 
 
 def _parse_time(raw: str) -> datetime | None:
@@ -276,6 +326,10 @@ class FedexAdapter(CarrierAdapter):
     async def rate(self, request: RateRequest) -> list[RateQuote]:
         shipment = self._shipment(request)
         shipment["rateRequestType"] = ["ACCOUNT", "LIST"]
+        if request.customs and needs_customs(request.origin, request.destination):
+            shipment["customsClearanceDetail"] = _customs_detail(
+                request.customs, self.account_number
+            )
         shipment["shipDateStamp"] = _ship_day(request)
         body = {
             "accountNumber": {"value": self.account_number},
@@ -337,6 +391,19 @@ class FedexAdapter(CarrierAdapter):
                 "totalPackageCount": len(request.parcels),
             }
         )
+        international = needs_customs(request.origin, request.destination)
+        if international:
+            if request.customs is None:
+                raise CarrierError(self.code, "This route needs a customs declaration")
+            shipment["customsClearanceDetail"] = _customs_detail(
+                request.customs, self.account_number
+            )
+            shipment["shippingDocumentSpecification"] = {
+                "shippingDocumentTypes": ["COMMERCIAL_INVOICE"],
+                "commercialInvoiceDetail": {
+                    "documentFormat": {"stockType": "PAPER_LETTER", "docType": "PDF"}
+                },
+            }
         if request.reference:
             shipment["requestedPackageLineItems"][0]["customerReferences"] = [
                 {"customerReferenceType": "CUSTOMER_REFERENCE", "value": request.reference[:30]}
@@ -367,6 +434,14 @@ class FedexAdapter(CarrierAdapter):
         tracking = result.get("masterTrackingNumber") or (pieces[0] if pieces else {}).get(
             "trackingNumber", ""
         )
+        invoice = next(
+            (
+                d
+                for d in result.get("shipmentDocuments") or []
+                if d.get("encodedLabel") and "INVOICE" in str(d.get("contentType", "")).upper()
+            ),
+            None,
+        )
         rating = (result.get("completedShipmentDetail") or {}).get("shipmentRating") or {}
         rate_details = rating.get("shipmentRateDetails") or [{}]
         amount = _money(rate_details[0].get("totalNetCharge"))
@@ -382,6 +457,7 @@ class FedexAdapter(CarrierAdapter):
             carrier_shipment_id=tracking,
             amount=amount,
             currency=currency or "USD",
+            invoice_pdf=base64.b64decode(invoice["encodedLabel"]) if invoice else None,
         )
 
     async def void_label(self, carrier_shipment_id: str) -> None:

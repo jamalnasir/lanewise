@@ -32,6 +32,8 @@ export type Quote = S["ShipmentQuoteOut"];
 export type CarrierAccount = S["CarrierAccountOut"];
 export type CarrierAccounts = S["CarrierAccountsOut"];
 export type CarrierAccountIn = S["CarrierAccountIn"];
+export type ShipmentCustoms = S["ShipmentCustomsOut"];
+export type CustomsIn = S["CustomsIn"];
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
@@ -126,6 +128,8 @@ export const api = {
   ) => request<Shipment>(`/v1/shipments/${id}/label`, json("POST", body, { headers: { "Idempotency-Key": idempotencyKey } })),
   voidLabel: (id: string) => request<Shipment>(`/v1/shipments/${id}/label/void`, json("POST")),
   refreshTracking: (id: string) => request<Shipment>(`/v1/shipments/${id}/tracking/refresh`, json("POST")),
+  shipmentCustoms: (id: string) => request<ShipmentCustoms>(`/v1/shipments/${id}/customs`),
+  saveCustoms: (id: string, body: CustomsIn) => request<ShipmentCustoms>(`/v1/shipments/${id}/customs`, json("PUT", body)),
 
   // Carrier accounts
   carrierAccounts: () => request<CarrierAccounts>("/v1/carrier-accounts"),

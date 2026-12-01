@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { ApiError, api, type Rates } from "@/lib/api";
+import { ApiError, api, type CustomsIn, type Rates, type ShipmentCustoms } from "@/lib/api";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -44,4 +44,9 @@ export async function voidLabelAction(id: string): Promise<Result> {
 export async function refreshTrackingAction(id: string): Promise<Result> {
   const r = await attempt(id, () => api.refreshTracking(id));
   return r.ok ? { ok: true } : r;
+}
+
+export async function saveCustomsAction(id: string, body: CustomsIn): Promise<Result<{ customs: ShipmentCustoms }>> {
+  const r = await attempt(id, () => api.saveCustoms(id, body));
+  return r.ok ? { ok: true, customs: r.data } : r;
 }
