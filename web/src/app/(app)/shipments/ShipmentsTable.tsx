@@ -92,10 +92,10 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
                     </p>
                   </td>
                   <td className="border-b border-line py-4 pr-4">
-                    <div className="flex items-center gap-3">
+                    <Link href={`/customers/${s.customer_id}`} className="group/c flex items-center gap-3">
                       <CompanyMark name={s.customer_name} />
-                      <span className="font-medium">{s.customer_name}</span>
-                    </div>
+                      <span className="font-medium group-hover/c:text-brand group-hover/c:underline">{s.customer_name}</span>
+                    </Link>
                   </td>
                   <td className="border-b border-line py-4 pr-4">
                     <p>
@@ -110,8 +110,20 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
                       <div className="flex items-center gap-3">
                         <Avatar name={s.driver_name} size={34} />
                         <div className="leading-tight">
-                          <p className="font-medium">{s.driver_name}</p>
-                          <p className="text-[13px] text-muted">{s.vehicle_label}</p>
+                          {s.driver_id ? (
+                            <Link href={`/drivers/${s.driver_id}`} className="font-medium hover:text-brand hover:underline">
+                              {s.driver_name}
+                            </Link>
+                          ) : (
+                            <p className="font-medium">{s.driver_name}</p>
+                          )}
+                          {s.vehicle_id ? (
+                            <Link href={`/vehicles/${s.vehicle_id}`} className="block text-[13px] text-muted hover:text-brand hover:underline">
+                              {s.vehicle_label}
+                            </Link>
+                          ) : (
+                            <p className="text-[13px] text-muted">{s.vehicle_label}</p>
+                          )}
                         </div>
                       </div>
                     ) : (

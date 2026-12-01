@@ -44,6 +44,9 @@ class ShipmentCreate(BaseModel):
     distance_mi: int = Field(ge=0, default=0)
     driver_name: str = ""
     vehicle_label: str = ""
+    # A driver and vehicle from the fleet; their names replace driver_name / vehicle_label.
+    driver_id: uuid.UUID | None = None
+    vehicle_id: uuid.UUID | None = None
     book: bool = True  # False saves a draft
 
 
@@ -102,6 +105,8 @@ class ShipmentOut(BaseModel):
     special_instructions: str
     driver_name: str
     vehicle_label: str
+    driver_id: uuid.UUID | None = None
+    vehicle_id: uuid.UUID | None = None
     carrier: str
     service: str
     tracking_number: str

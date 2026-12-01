@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     shopify_sync_minutes: int = 10
     # Buyers can request a return on the public return page this many days after delivery.
     return_window_days: int = 30
+    # Route plan costs: fuel per mile driven, and CO2 per mile (diesel box truck averages).
+    fuel_cost_per_mile: float = 1.12
+    co2_kg_per_mile: float = 1.37
     # One-click sign-in buttons for the demo accounts (one per role) on the sign-in page.
     # Default: on in local/test only. Never enable it where real data lives.
     demo_login_enabled: bool | None = None

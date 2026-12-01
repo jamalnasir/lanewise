@@ -12,8 +12,9 @@ export function OnTimeChart({ series, target = 95, start }: { series: number[]; 
   const W = 820;
   const H = 230;
   const pad = { l: 52, r: 12, t: 12, b: 34 };
-  const min = 93;
-  const max = 98;
+  // Scale to the data (and the target line), in whole percent.
+  const min = Math.max(0, Math.floor(Math.min(...series, target) - 1.5));
+  const max = Math.min(100, Math.ceil(Math.max(...series, target) + 0.5));
   const x = (i: number) => pad.l + (i / (series.length - 1)) * (W - pad.l - pad.r);
   const y = (v: number) => pad.t + (1 - (v - min) / (max - min)) * (H - pad.t - pad.b);
 
@@ -53,7 +54,7 @@ export function OnTimeChart({ series, target = 95, start }: { series: number[]; 
             <stop offset="1" stopColor="#0e0e12" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {[94, 96, 98].map((v) => (
+        {[min, Math.round((min + max) / 2), max].map((v) => (
           <g key={v}>
             <text x={pad.l - 14} y={y(v) + 4} textAnchor="end" className="fill-muted text-[13px]">
               {v}%
@@ -69,7 +70,7 @@ export function OnTimeChart({ series, target = 95, start }: { series: number[]; 
         <path d={d} fill="none" stroke="#0e0e12" strokeWidth="2" />
         <line x1={pad.l} x2={pad.l} y1={pad.t} y2={H - pad.b} stroke="#0e0e12" strokeWidth="1.2" />
         <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} stroke="#0e0e12" strokeWidth="1.2" />
-        {[0, 7, 14, 21, series.length - 1].map((i) => (
+        {[...new Set([0, Math.round((series.length - 1) / 4), Math.round((series.length - 1) / 2), Math.round(((series.length - 1) * 3) / 4), series.length - 1])].map((i) => (
           <text key={i} x={x(i)} y={H - 8} textAnchor="middle" className="fill-muted text-[13px]">
             {fmt(day(i))}
           </text>

@@ -80,6 +80,13 @@ class Shipment(TenantMixin, TimestampMixin, TenantBase):
 
     driver_name: Mapped[str] = mapped_column(String(120), default="")
     vehicle_label: Mapped[str] = mapped_column(String(80), default="")
+    # The assigned driver and vehicle (the names above are display copies).
+    driver_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("drivers.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    vehicle_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("vehicles.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     carrier: Mapped[str] = mapped_column(String(40), default="")
     service: Mapped[str] = mapped_column(String(60), default="")
     tracking_number: Mapped[str] = mapped_column(String(64), default="", index=True)

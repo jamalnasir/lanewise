@@ -5,7 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import clsx from "clsx";
 import { LngLatBounds, Map as MapLibre, Marker, setWorkerUrl } from "maplibre-gl";
 import { Layers, Locate, Maximize2, Minus, Plus } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Served from public/ (copied by scripts/copy-maplibre-worker.mjs on npm install).
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
@@ -16,6 +16,8 @@ export type MapPoint = {
   label?: string;
   kind?: "stop" | "depot" | "vehicle" | "alert" | "dot";
   tone?: "dark" | "brand" | "warn" | "bad";
+  /** A key from `layers`: hidden while that layer is switched off. */
+  layer?: string;
 };
 
 export type MapLine = {
@@ -23,11 +25,19 @@ export type MapLine = {
   color: string;
   width?: number;
   dashed?: boolean;
+  layer?: string;
 };
 
-// Light, label-quiet basemap. Free CARTO tiles with attribution; swap for a paid
-// provider (MapTiler, AWS Location Service) before production traffic.
-const STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+/** Switchable map layers, shown in the Layers panel. `unavailable` greys the switch out. */
+export type MapLayer = { key: string; label: string; defaultOn?: boolean; unavailable?: string };
+
+// Free CARTO basemaps with attribution: a label-quiet light style and a standard one. Swap for
+// a paid provider (MapTiler, AWS Location Service) before production traffic.
+const STYLES = {
+  muted: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+  standard: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
+} as const;
+type StyleKey = keyof typeof STYLES;
 
 const toneColor = { dark: "#0e0e12", brand: "#5b3cf2", warn: "#f59e0b", bad: "#d92d20" };
 
@@ -54,31 +64,41 @@ export function MapView({
   className,
   padding = 60,
   controls = true,
+  layers = [],
 }: {
   points?: MapPoint[];
   lines?: MapLine[];
   className?: string;
   padding?: number | { top: number; bottom: number; left: number; right: number };
   controls?: boolean;
+  layers?: MapLayer[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
+  const fitRef = useRef<() => void>(() => {});
+  const [styleKey, setStyleKey] = useState<StyleKey>("muted");
+  const [panel, setPanel] = useState(false);
+  const [off, setOff] = useState<Set<string>>(() => new Set(layers.filter((l) => l.defaultOn === false || l.unavailable).map((l) => l.key)));
+  const shownPoints = points.filter((p) => !p.layer || !off.has(p.layer));
+  const shownLines = lines.filter((l) => !l.layer || !off.has(l.layer));
 
   useEffect(() => {
     if (!ref.current) return;
+    const allPoints = points;
+    const allLines = lines;
     const map = new MapLibre({
       container: ref.current,
-      style: STYLE,
+      style: STYLES[styleKey],
       center: [-122.2, 37.9],
       zoom: 9,
       attributionControl: { compact: true },
     });
     mapRef.current = map;
 
-    const markers = points.map((p) => new Marker({ element: markerEl(p) }).setLngLat([p.lng, p.lat]).addTo(map));
+    const markers = shownPoints.map((p) => new Marker({ element: markerEl(p) }).setLngLat([p.lng, p.lat]).addTo(map));
 
     map.on("load", () => {
-      lines.forEach((line, i) => {
+      shownLines.forEach((line, i) => {
         const id = `line-${i}`;
         map.addSource(id, {
           type: "geojson",
@@ -98,7 +118,9 @@ export function MapView({
       });
     });
 
-    const all: [number, number][] = [...points.map((p) => [p.lng, p.lat] as [number, number]), ...lines.flatMap((l) => l.coords)];
+    // Fit to everything (shown or not), so switching layers doesn't move the map.
+    const all: [number, number][] = [...allPoints.map((p) => [p.lng, p.lat] as [number, number]), ...allLines.flatMap((l) => l.coords)];
+    const fit = () => {
     if (all.length > 1) {
       const bounds = all.reduce((b, c) => b.extend(c), new LngLatBounds(all[0], all[0]));
       // Padding leaves room for overlay cards. On a narrow map it can exceed the map itself,
@@ -113,15 +135,18 @@ export function MapView({
         duration: 0,
       });
     }
+    };
+    fit();
+    fitRef.current = fit;
 
     return () => {
       markers.forEach((m) => m.remove());
       map.remove();
       mapRef.current = null;
     };
-    // Map is rebuilt only when the serialized inputs change.
+    // Map is rebuilt only when the serialized inputs, style or shown layers change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(points), JSON.stringify(lines)]);
+  }, [JSON.stringify(points), JSON.stringify(lines), styleKey, [...off].sort().join(",")]);
 
   const btn = "flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink shadow-card hover:bg-panel";
   return (
@@ -137,15 +162,65 @@ export function MapView({
             <Minus size={18} />
           </button>
           <span className="h-1" />
-          <button className={btn} aria-label="Recenter" onClick={() => mapRef.current?.resetNorth()}>
+          <button className={btn} aria-label="Fit to view" title="Fit to view" onClick={() => fitRef.current()}>
             <Locate size={17} />
           </button>
-          <button className={btn} aria-label="Layers">
+          <button className={clsx(btn, panel && "ring-2 ring-brand")} aria-label="Map layers" aria-expanded={panel} onClick={() => setPanel((p) => !p)}>
             <Layers size={17} />
           </button>
           <button className={btn} aria-label="Full screen" onClick={() => ref.current?.parentElement?.requestFullscreen()}>
             <Maximize2 size={16} />
           </button>
+        </div>
+      )}
+      {controls && panel && (
+        <div className="absolute top-4 right-16 z-10 w-[250px] rounded-2xl bg-white p-4 shadow-pop">
+          <p className="text-[15px] font-medium">Map layers</p>
+          <p className="eyebrow mt-3">Map style</p>
+          <div className="mt-1.5 flex rounded-full bg-panel p-1 text-[13.5px]">
+            {(["muted", "standard"] as const).map((k) => (
+              <button
+                key={k}
+                onClick={() => setStyleKey(k)}
+                aria-pressed={styleKey === k}
+                className={clsx("flex-1 rounded-full py-1.5 capitalize", styleKey === k ? "bg-white font-medium shadow-card" : "text-muted")}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+          {layers.length > 0 && (
+            <ul className="mt-3 space-y-2.5">
+              {layers.map((l) => {
+                const on = !off.has(l.key);
+                return (
+                  <li key={l.key} className="flex items-center justify-between gap-3 text-[14px]" title={l.unavailable}>
+                    <span className={clsx(l.unavailable && "text-faint")}>
+                      {l.label}
+                      {l.unavailable && <span className="block text-[11.5px] leading-tight">{l.unavailable}</span>}
+                    </span>
+                    <button
+                      role="switch"
+                      aria-checked={on}
+                      aria-label={l.label}
+                      disabled={!!l.unavailable}
+                      onClick={() =>
+                        setOff((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(l.key)) next.delete(l.key);
+                          else next.add(l.key);
+                          return next;
+                        })
+                      }
+                      className={clsx("relative h-6 w-10 shrink-0 rounded-full transition-colors disabled:opacity-40", on ? "bg-brand" : "bg-line-strong")}
+                    >
+                      <span className={clsx("absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-all", on ? "left-5" : "left-1")} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       )}
     </div>

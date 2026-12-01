@@ -17,6 +17,7 @@ IN_MOTION = (ShipmentStatus.PICKED_UP, ShipmentStatus.IN_TRANSIT, ShipmentStatus
 
 class ShipmentView(StrEnum):
     ALL = "all"
+    ACTIVE = "active"  # not delivered, cancelled or draft
     IN_TRANSIT = "in_transit"
     AT_RISK = "at_risk"
     DELAYED = "delayed"
@@ -26,6 +27,8 @@ class ShipmentView(StrEnum):
 
 def _view_filter(stmt: Select, view: ShipmentView) -> Select:
     match view:
+        case ShipmentView.ACTIVE:
+            return stmt.where(Shipment.status.in_(ACTIVE_STATUSES))
         case ShipmentView.IN_TRANSIT:
             return stmt.where(Shipment.status.in_(IN_MOTION))
         case ShipmentView.AT_RISK:
@@ -138,8 +141,18 @@ async def create_shipment(
 ) -> Shipment:
     if not await customer_exists(session, tenant_id, data.customer_id):
         raise NotFound(f"customer {data.customer_id} not found")
+    from app.modules.fleet import service as fleet  # fleet imports this module
+
+    driver_name, vehicle_label = data.driver_name, data.vehicle_label
+    if data.driver_id:
+        driver = await fleet.get_driver(session, tenant_id, data.driver_id)
+        driver_name = driver.name
+    if data.vehicle_id:
+        vehicle_label = fleet.vehicle_label(
+            await fleet.get_vehicle(session, tenant_id, data.vehicle_id)
+        )
     status = ShipmentStatus.BOOKED if data.book else ShipmentStatus.DRAFT
-    if data.book and data.driver_name:
+    if data.book and driver_name:
         status = ShipmentStatus.ASSIGNED
     shipment = Shipment(
         tenant_id=tenant_id,
@@ -176,8 +189,10 @@ async def create_shipment(
         special_instructions=data.special_instructions,
         route_label=data.route_label,
         distance_mi=data.distance_mi,
-        driver_name=data.driver_name,
-        vehicle_label=data.vehicle_label,
+        driver_name=driver_name,
+        vehicle_label=vehicle_label,
+        driver_id=data.driver_id,
+        vehicle_id=data.vehicle_id,
         status=status,
     )
     shipment.events = [

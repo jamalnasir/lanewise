@@ -11,7 +11,7 @@ export function AgentPanel() {
   const dismiss = (id: string) => setOpen((prev) => prev.filter((x) => x.id !== id));
 
   return (
-    <aside className="ai-surface flex flex-col rounded-3xl p-5">
+    <section className="ai-surface flex flex-col rounded-3xl p-5">
       <div className="flex items-center gap-3 px-1">
         <AgentOrb size={36} />
         <div className="flex-1 leading-tight">
@@ -63,6 +63,6 @@ export function AgentPanel() {
           ))}
         </ul>
       </div>
-    </aside>
+    </section>
   );
 }

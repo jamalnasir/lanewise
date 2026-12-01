@@ -105,7 +105,18 @@ type Stop = {
   to: string;
 };
 
-export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) {
+type DriverOption = { id: string; name: string; status: string; vehicle_id: string | null };
+type VehicleOption = { id: string; label: string };
+
+export function NewShipmentForm({
+  customers,
+  drivers,
+  vehicles,
+}: {
+  customers: CustomerOption[];
+  drivers: DriverOption[];
+  vehicles: VehicleOption[];
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -181,8 +192,10 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
           special_instructions: notes,
           distance_mi: dist,
           route_label: "",
-          driver_name: book ? driver.trim() : "",
-          vehicle_label: book ? vehicle.trim() : "",
+          driver_name: "",
+          vehicle_label: "",
+          driver_id: book && driver ? driver : null,
+          vehicle_id: book && vehicle ? vehicle : null,
           book,
         },
         `${idemKey}-${book ? "book" : "draft"}`,
@@ -430,8 +443,31 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
             <div className="mt-3 rounded-2xl bg-white p-5">
               <p className="eyebrow">Driver (optional)</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <input className={inputCls} value={driver} maxLength={120} placeholder="Driver name" aria-label="Driver name" onChange={(e) => setDriver(e.target.value)} />
-                <input className={inputCls} value={vehicle} maxLength={80} placeholder="Truck or trailer" aria-label="Vehicle" onChange={(e) => setVehicle(e.target.value)} />
+                <select
+                  className={inputCls}
+                  value={driver}
+                  aria-label="Driver"
+                  onChange={(e) => {
+                    setDriver(e.target.value);
+                    const d = drivers.find((x) => x.id === e.target.value);
+                    if (d?.vehicle_id && vehicles.some((v) => v.id === d.vehicle_id)) setVehicle(d.vehicle_id);
+                  }}
+                >
+                  <option value="">No driver yet</option>
+                  {drivers.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} · {d.status.replace("_", " ")}
+                    </option>
+                  ))}
+                </select>
+                <select className={inputCls} value={vehicle} aria-label="Vehicle" onChange={(e) => setVehicle(e.target.value)}>
+                  <option value="">No vehicle</option>
+                  {vehicles.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
               </div>
               <p className="mt-2 text-[12.5px] text-muted">Assigned when you create the shipment. Leave empty to assign later.</p>
             </div>

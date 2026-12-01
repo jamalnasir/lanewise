@@ -684,6 +684,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Drivers */
+        get: operations["list_drivers_v1_drivers_get"];
+        put?: never;
+        /** Create Driver */
+        post: operations["create_driver_v1_drivers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/drivers/{driver_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Driver */
+        get: operations["get_driver_v1_drivers__driver_id__get"];
+        put?: never;
+        post?: never;
+        /** Remove Driver */
+        delete: operations["remove_driver_v1_drivers__driver_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Driver */
+        patch: operations["update_driver_v1_drivers__driver_id__patch"];
+        trace?: never;
+    };
+    "/v1/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Vehicles */
+        get: operations["list_vehicles_v1_vehicles_get"];
+        put?: never;
+        /** Create Vehicle */
+        post: operations["create_vehicle_v1_vehicles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vehicles/{vehicle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Vehicle */
+        get: operations["get_vehicle_v1_vehicles__vehicle_id__get"];
+        put?: never;
+        post?: never;
+        /** Remove Vehicle */
+        delete: operations["remove_vehicle_v1_vehicles__vehicle_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Vehicle */
+        patch: operations["update_vehicle_v1_vehicles__vehicle_id__patch"];
+        trace?: never;
+    };
+    "/v1/shipments/{shipment_id}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Assign Shipment
+         * @description Assign (or clear) the shipment's driver and vehicle.
+         */
+        put: operations["assign_shipment_v1_shipments__shipment_id__assignment_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/returns": {
         parameters: {
             query?: never;
@@ -918,6 +1012,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/customers/{customer_id}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email Contact
+         * @description Email one of the customer's contacts (the inbox's Send).
+         */
+        post: operations["email_contact_v1_customers__customer_id__email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/carrier-accounts": {
         parameters: {
             query?: never;
@@ -1057,6 +1171,225 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/route-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Plans */
+        get: operations["list_plans_v1_route_plans_get"];
+        put?: never;
+        /** Create Plan */
+        post: operations["create_plan_v1_route_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/route-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan */
+        get: operations["get_plan_v1_route_plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Plan */
+        delete: operations["delete_plan_v1_route_plans__plan_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Plan */
+        patch: operations["update_plan_v1_route_plans__plan_id__patch"];
+        trace?: never;
+    };
+    "/v1/route-plans/{plan_id}/stops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Stops
+         * @description Edit stops: send the full list in its new order; stops with an id are kept.
+         */
+        put: operations["replace_stops_v1_route_plans__plan_id__stops_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/route-plans/{plan_id}/optimize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Optimize
+         * @description Find a better stop order (road travel times, delivery windows). It's a proposal until
+         *     applied.
+         */
+        post: operations["optimize_v1_route_plans__plan_id__optimize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/route-plans/{plan_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply */
+        post: operations["apply_v1_route_plans__plan_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/route-plans/{plan_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss */
+        post: operations["dismiss_v1_route_plans__plan_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/route-plans/{plan_id}/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manifest */
+        get: operations["manifest_v1_route_plans__plan_id__manifest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exceptions */
+        get: operations["exceptions_v1_exceptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analytics */
+        get: operations["analytics_v1_analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Documents
+         * @description Uploaded documents plus the labels and commercial invoices Lanewise generated.
+         */
+        get: operations["list_documents_v1_documents_get"];
+        put?: never;
+        /** Upload */
+        post: operations["upload_v1_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/documents/{doc_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download */
+        get: operations["download_v1_documents__doc_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/documents/{doc_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["delete_v1_documents__doc_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["update_v1_documents__doc_id__patch"];
+        trace?: never;
+    };
     "/v1/tracking/webhooks/{carrier}": {
         parameters: {
             query?: never;
@@ -1102,6 +1435,68 @@ export interface components {
              * @default US
              */
             country: string;
+        };
+        /** AnalyticsOut */
+        AnalyticsOut: {
+            /** Days */
+            days: number;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Delivered */
+            delivered: number;
+            /** On Time Rate */
+            on_time_rate: number | null;
+            /** On Time Rate Prev */
+            on_time_rate_prev: number | null;
+            /** Revenue */
+            revenue: string;
+            /** Revenue Prev */
+            revenue_prev: string;
+            /** Revenue Per Shipment */
+            revenue_per_shipment: string | null;
+            /** Revenue Per Mile */
+            revenue_per_mile: string | null;
+            /** Avg Transit Minutes */
+            avg_transit_minutes: number | null;
+            /** Exceptions Per 100 */
+            exceptions_per_100: number | null;
+            /** Fleet Utilization */
+            fleet_utilization: number | null;
+            /** Series */
+            series: components["schemas"]["DayPoint"][];
+            /** By Customer */
+            by_customer: components["schemas"]["CustomerRevenue"][];
+            /** Lanes */
+            lanes: components["schemas"]["LaneStat"][];
+            /** Drivers */
+            drivers: components["schemas"]["DriverStat"][];
+            /** Delay Mix */
+            delay_mix: {
+                [key: string]: number;
+            };
+        };
+        /** AssignmentIn */
+        AssignmentIn: {
+            /** Driver Id */
+            driver_id?: string | null;
+            /**
+             * Vehicle Id
+             * @description Defaults to the driver's usual vehicle
+             */
+            vehicle_id?: string | null;
+            /**
+             * Use Driver Vehicle
+             * @default true
+             */
+            use_driver_vehicle: boolean;
         };
         /** AuthEventOut */
         AuthEventOut: {
@@ -1401,6 +1796,20 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** CustomerRevenue */
+        CustomerRevenue: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Name */
+            name: string;
+            /** Revenue */
+            revenue: string;
+            /** Shipments */
+            shipments: number;
+        };
         /** CustomerStats */
         CustomerStats: {
             /**
@@ -1555,6 +1964,456 @@ export interface components {
             /** Needs Attention */
             needs_attention: components["schemas"]["ShipmentOut"][];
         };
+        /** DayPoint */
+        DayPoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Delivered */
+            delivered: number;
+            /** On Time */
+            on_time: number;
+            /** Late */
+            late: number;
+            /** Revenue */
+            revenue: string;
+        };
+        /** DepotIn */
+        DepotIn: {
+            /** Name */
+            name: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+        };
+        /** DocumentIn */
+        DocumentIn: {
+            kind: components["schemas"]["DocumentKind"];
+            /** Filename */
+            filename: string;
+            /**
+             * Content Type
+             * @description PDF, JPEG, PNG, WebP or HEIC
+             */
+            content_type: string;
+            /**
+             * Data Base64
+             * @description The file, base64-encoded (max 10 MB)
+             */
+            data_base64: string;
+            /** Shipment Id */
+            shipment_id?: string | null;
+            /** Driver Id */
+            driver_id?: string | null;
+            /** Vehicle Id */
+            vehicle_id?: string | null;
+            /** Expires On */
+            expires_on?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /**
+         * DocumentKind
+         * @enum {string}
+         */
+        DocumentKind: "bill_of_lading" | "proof_of_delivery" | "invoice" | "rate_confirmation" | "receipt" | "driver_document" | "vehicle_document" | "photo" | "other";
+        /** DocumentOut */
+        DocumentOut: {
+            /** Id */
+            id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "upload" | "label" | "invoice";
+            /** Kind */
+            kind: string;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number | null;
+            /** Status */
+            status: string;
+            /** Shipment Id */
+            shipment_id: string | null;
+            /** Shipment Number */
+            shipment_number: string;
+            /** Driver Id */
+            driver_id: string | null;
+            /** Driver Name */
+            driver_name: string;
+            /** Vehicle Id */
+            vehicle_id: string | null;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /** Expires On */
+            expires_on: string | null;
+            /** Expiring */
+            expiring: boolean;
+            /** Notes */
+            notes: string;
+            /** Uploaded By */
+            uploaded_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Download Path
+             * @description Web path that serves the file
+             */
+            download_path: string;
+        };
+        /** DocumentPatch */
+        DocumentPatch: {
+            status?: components["schemas"]["DocumentStatus"] | null;
+            kind?: components["schemas"]["DocumentKind"] | null;
+            /** Expires On */
+            expires_on?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * DocumentStatus
+         * @enum {string}
+         */
+        DocumentStatus: "needs_review" | "verified" | "rejected";
+        /** DocumentsOut */
+        DocumentsOut: {
+            /** Items */
+            items: components["schemas"]["DocumentOut"][];
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Needs Review */
+            needs_review: number;
+            /** Expiring */
+            expiring: number;
+        };
+        /** DriverCounts */
+        DriverCounts: {
+            /**
+             * All
+             * @default 0
+             */
+            all: number;
+            /**
+             * Driving
+             * @default 0
+             */
+            driving: number;
+            /**
+             * Assigned
+             * @default 0
+             */
+            assigned: number;
+            /**
+             * Available
+             * @default 0
+             */
+            available: number;
+            /**
+             * On Break
+             * @default 0
+             */
+            on_break: number;
+            /**
+             * Off Duty
+             * @default 0
+             */
+            off_duty: number;
+        };
+        /** DriverDetail */
+        DriverDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Email */
+            email: string;
+            /** Home Base */
+            home_base: string;
+            /** License Class */
+            license_class: string;
+            /** License Expires On */
+            license_expires_on: string | null;
+            /** Medical Expires On */
+            medical_expires_on: string | null;
+            /** Hired On */
+            hired_on: string | null;
+            duty_status: components["schemas"]["DutyStatus"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "driving" | "assigned" | "available" | "on_break" | "off_duty";
+            vehicle: components["schemas"]["VehicleRef"] | null;
+            current_shipment: components["schemas"]["ShipmentBrief"] | null;
+            /** Deliveries 30D */
+            deliveries_30d: number;
+            /** On Time 30D */
+            on_time_30d: number | null;
+            /** Alerts */
+            alerts: string[];
+            /** Notes */
+            notes: string;
+            /** Recent Shipments */
+            recent_shipments: components["schemas"]["ShipmentOut"][];
+        };
+        /** DriverIn */
+        DriverIn: {
+            /** Name */
+            name: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+            /**
+             * Email
+             * @default
+             */
+            email: string | "";
+            /**
+             * Home Base
+             * @default
+             */
+            home_base: string;
+            /**
+             * License Class
+             * @default
+             */
+            license_class: string;
+            /** License Expires On */
+            license_expires_on?: string | null;
+            /** Medical Expires On */
+            medical_expires_on?: string | null;
+            /** Hired On */
+            hired_on?: string | null;
+            /** @default on_duty */
+            duty_status: components["schemas"]["DutyStatus"];
+            /** Vehicle Id */
+            vehicle_id?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /** DriverOut */
+        DriverOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Email */
+            email: string;
+            /** Home Base */
+            home_base: string;
+            /** License Class */
+            license_class: string;
+            /** License Expires On */
+            license_expires_on: string | null;
+            /** Medical Expires On */
+            medical_expires_on: string | null;
+            /** Hired On */
+            hired_on: string | null;
+            duty_status: components["schemas"]["DutyStatus"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "driving" | "assigned" | "available" | "on_break" | "off_duty";
+            vehicle: components["schemas"]["VehicleRef"] | null;
+            current_shipment: components["schemas"]["ShipmentBrief"] | null;
+            /** Deliveries 30D */
+            deliveries_30d: number;
+            /** On Time 30D */
+            on_time_30d: number | null;
+            /** Alerts */
+            alerts: string[];
+            /** Notes */
+            notes: string;
+        };
+        /** DriverPage */
+        DriverPage: {
+            /** Items */
+            items: components["schemas"]["DriverOut"][];
+            counts: components["schemas"]["DriverCounts"];
+            /** On Time 30D */
+            on_time_30d: number | null;
+            /** Deliveries 30D */
+            deliveries_30d: number;
+        };
+        /** DriverPatch */
+        DriverPatch: {
+            /** Name */
+            name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Email */
+            email?: string | "" | null;
+            /** Home Base */
+            home_base?: string | null;
+            /** License Class */
+            license_class?: string | null;
+            /** License Expires On */
+            license_expires_on?: string | null;
+            /** Medical Expires On */
+            medical_expires_on?: string | null;
+            /** Hired On */
+            hired_on?: string | null;
+            duty_status?: components["schemas"]["DutyStatus"] | null;
+            /** Vehicle Id */
+            vehicle_id?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** DriverRef */
+        DriverRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** DriverStat */
+        DriverStat: {
+            /** Driver Id */
+            driver_id: string | null;
+            /** Name */
+            name: string;
+            /** Deliveries */
+            deliveries: number;
+            /** On Time Rate */
+            on_time_rate: number | null;
+        };
+        /**
+         * DutyStatus
+         * @enum {string}
+         */
+        DutyStatus: "on_duty" | "on_break" | "off_duty";
+        /** EmailContactIn */
+        EmailContactIn: {
+            /**
+             * Contact Id
+             * @description Defaults to the primary contact
+             */
+            contact_id?: string | null;
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /** Body */
+            body: string;
+        };
+        /** EmailContactOut */
+        EmailContactOut: {
+            /** To */
+            to: string;
+            /** Name */
+            name: string;
+        };
+        /** ExceptionCounts */
+        ExceptionCounts: {
+            /**
+             * All
+             * @default 0
+             */
+            all: number;
+            /**
+             * Critical
+             * @default 0
+             */
+            critical: number;
+            /**
+             * High
+             * @default 0
+             */
+            high: number;
+            /**
+             * Medium
+             * @default 0
+             */
+            medium: number;
+            /**
+             * Low
+             * @default 0
+             */
+            low: number;
+        };
+        /** ExceptionOut */
+        ExceptionOut: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "failed_delivery" | "late" | "at_risk" | "unassigned" | "store_sync" | "tracking_update" | "return_request" | "vehicle" | "driver_document";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low";
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Impact */
+            impact: string;
+            /** Href */
+            href: string;
+            /** Ref */
+            ref: string;
+            /** Owner */
+            owner: string;
+            /** Occurred At */
+            occurred_at: string | null;
+        };
+        /** ExceptionsOut */
+        ExceptionsOut: {
+            /** Items */
+            items: components["schemas"]["ExceptionOut"][];
+            counts: components["schemas"]["ExceptionCounts"];
+            /** By Kind */
+            by_kind: {
+                [key: string]: number;
+            };
+            /** Late Minutes Total */
+            late_minutes_total: number;
+            /** Value At Risk */
+            value_at_risk: string;
+        };
         /** FailureOut */
         FailureOut: {
             /** Carrier */
@@ -1624,6 +2483,17 @@ export interface components {
             invited_by: string;
             /** Existing Account */
             existing_account: boolean;
+        };
+        /** LaneStat */
+        LaneStat: {
+            /** Lane */
+            lane: string;
+            /** Shipments */
+            shipments: number;
+            /** On Time Rate */
+            on_time_rate: number | null;
+            /** Avg Delay Minutes */
+            avg_delay_minutes: number;
         };
         /** LoginIn */
         LoginIn: {
@@ -1712,6 +2582,23 @@ export interface components {
             is_you: boolean;
             /** Two Factor Enabled */
             two_factor_enabled: boolean;
+        };
+        /** MetricsOut */
+        MetricsOut: {
+            /** Distance Mi */
+            distance_mi: number;
+            /** Drive Minutes */
+            drive_minutes: number;
+            /** Fuel Cost */
+            fuel_cost: number;
+            /** Co2 Kg */
+            co2_kg: number;
+            /** In Window */
+            in_window: number;
+            /** Stops */
+            stops: number;
+            /** Finish */
+            finish: string;
         };
         /**
          * MfaChallengeOut
@@ -1926,6 +2813,133 @@ export interface components {
              * @default 0
              */
             pallets: number;
+        };
+        /** PersonRef */
+        PersonRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Detail */
+            detail: string;
+        };
+        /** PlanIn */
+        PlanIn: {
+            /** Name */
+            name: string;
+            /**
+             * Plan Date
+             * Format: date
+             */
+            plan_date: string;
+            /**
+             * Depart Time
+             * Format: time
+             */
+            depart_time: string;
+            depot: components["schemas"]["DepotIn"];
+            /** Driver Id */
+            driver_id?: string | null;
+            /** Vehicle Id */
+            vehicle_id?: string | null;
+            /**
+             * Stops
+             * @default []
+             */
+            stops: components["schemas"]["app__modules__routeplans__api__StopIn"][];
+        };
+        /** PlanOut */
+        PlanOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Plan Date
+             * Format: date
+             */
+            plan_date: string;
+            /** Depart Time */
+            depart_time: string;
+            status: components["schemas"]["PlanStatus"];
+            /** Stops */
+            stops: number;
+            driver: components["schemas"]["PersonRef"] | null;
+            vehicle: components["schemas"]["PersonRef"] | null;
+            /** Has Proposal */
+            has_proposal: boolean;
+            /** Depot Name */
+            depot_name: string;
+            /** Depot Lat */
+            depot_lat: number;
+            /** Depot Lng */
+            depot_lng: number;
+            /** Current */
+            current: components["schemas"]["StopOut"][];
+            current_metrics: components["schemas"]["MetricsOut"];
+            /** Proposed */
+            proposed: components["schemas"]["StopOut"][] | null;
+            proposed_metrics: components["schemas"]["MetricsOut"] | null;
+            /** Reason */
+            reason: string;
+            /**
+             * Road Times
+             * @description False: travel times are straight-line estimates
+             */
+            road_times: boolean;
+        };
+        /** PlanPatch */
+        PlanPatch: {
+            /** Name */
+            name?: string | null;
+            /** Plan Date */
+            plan_date?: string | null;
+            /** Depart Time */
+            depart_time?: string | null;
+            /** Driver Id */
+            driver_id?: string | null;
+            /** Vehicle Id */
+            vehicle_id?: string | null;
+            status?: components["schemas"]["PlanStatus"] | null;
+        };
+        /**
+         * PlanStatus
+         * @enum {string}
+         */
+        PlanStatus: "draft" | "scheduled" | "dispatched" | "completed";
+        /** PlanSummary */
+        PlanSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Plan Date
+             * Format: date
+             */
+            plan_date: string;
+            /** Depart Time */
+            depart_time: string;
+            status: components["schemas"]["PlanStatus"];
+            /** Stops */
+            stops: number;
+            driver: components["schemas"]["PersonRef"] | null;
+            vehicle: components["schemas"]["PersonRef"] | null;
+            /** Has Proposal */
+            has_proposal: boolean;
         };
         /** PublicReturnIn */
         PublicReturnIn: {
@@ -2221,6 +3235,45 @@ export interface components {
              */
             phone: string;
         };
+        /** ShipmentBrief */
+        ShipmentBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            status: components["schemas"]["ShipmentStatus"];
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Origin City */
+            origin_city: string;
+            /** Destination City */
+            destination_city: string;
+            /**
+             * Pickup Window Start
+             * Format: date-time
+             */
+            pickup_window_start: string;
+            /**
+             * Delivery Window End
+             * Format: date-time
+             */
+            delivery_window_end: string;
+            /** Eta */
+            eta: string | null;
+            /** Delay Minutes */
+            delay_minutes: number;
+            risk_level: components["schemas"]["RiskLevel"];
+            /** Route Label */
+            route_label: string;
+            /** Distance Mi */
+            distance_mi: number;
+        };
         /** ShipmentCounts */
         ShipmentCounts: {
             /**
@@ -2266,8 +3319,8 @@ export interface components {
              * @default
              */
             customer_reference: string;
-            pickup: components["schemas"]["StopIn"];
-            delivery: components["schemas"]["StopIn"];
+            pickup: components["schemas"]["app__modules__shipments__schemas__StopIn"];
+            delivery: components["schemas"]["app__modules__shipments__schemas__StopIn"];
             /**
              * Pallets
              * @default 0
@@ -2316,6 +3369,10 @@ export interface components {
              * @default
              */
             vehicle_label: string;
+            /** Driver Id */
+            driver_id?: string | null;
+            /** Vehicle Id */
+            vehicle_id?: string | null;
             /**
              * Book
              * @default true
@@ -2448,6 +3505,10 @@ export interface components {
             driver_name: string;
             /** Vehicle Label */
             vehicle_label: string;
+            /** Driver Id */
+            driver_id?: string | null;
+            /** Vehicle Id */
+            vehicle_id?: string | null;
             /** Carrier */
             carrier: string;
             /** Service */
@@ -2540,7 +3601,7 @@ export interface components {
          * ShipmentView
          * @enum {string}
          */
-        ShipmentView: "all" | "in_transit" | "at_risk" | "delayed" | "delivered" | "exceptions";
+        ShipmentView: "all" | "active" | "in_transit" | "at_risk" | "delayed" | "delivered" | "exceptions";
         /** ShopifyStoreIn */
         ShopifyStoreIn: {
             /**
@@ -2639,49 +3700,51 @@ export interface components {
              */
             contact_email?: string | null;
         };
-        /** StopIn */
-        StopIn: {
+        /** StopOut */
+        StopOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
             /** Name */
             name: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Shipment Id */
+            shipment_id: string | null;
+            /** Address */
+            address: string;
             /** City */
             city: string;
-            /** Region */
-            region: string;
-            /**
-             * Window Start
-             * Format: date-time
-             */
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Window Start */
             window_start: string;
-            /**
-             * Window End
-             * Format: date-time
-             */
+            /** Window End */
             window_end: string;
+            /** Service Minutes */
+            service_minutes: number;
+            /** Notes */
+            notes: string;
+            /** Eta */
+            eta: string;
+            /** Late Minutes */
+            late_minutes: number;
             /**
-             * Line1
-             * @default
+             * Moved
+             * @description Places earlier (+) or later (-) in the proposed order
              */
-            line1: string;
-            /**
-             * Postal Code
-             * @default
-             */
-            postal_code: string;
-            /**
-             * Country
-             * @default US
-             */
-            country: string;
-            /**
-             * Phone
-             * @default
-             */
-            phone: string;
-            /**
-             * Contact
-             * @default
-             */
-            contact: string;
+            moved: number;
+        };
+        /** StopsIn */
+        StopsIn: {
+            /** Stops */
+            stops: components["schemas"]["app__modules__routeplans__api__StopIn"][];
         };
         /** SwitchIn */
         SwitchIn: {
@@ -2795,6 +3858,241 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VehicleCounts */
+        VehicleCounts: {
+            /**
+             * All
+             * @default 0
+             */
+            all: number;
+            /**
+             * In Service
+             * @default 0
+             */
+            in_service: number;
+            /**
+             * In Shop
+             * @default 0
+             */
+            in_shop: number;
+            /**
+             * Out Of Service
+             * @default 0
+             */
+            out_of_service: number;
+            /**
+             * On The Road
+             * @default 0
+             */
+            on_the_road: number;
+            /**
+             * Needs Attention
+             * @default 0
+             */
+            needs_attention: number;
+        };
+        /** VehicleDetail */
+        VehicleDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+            /** Make */
+            make: string;
+            /** Model */
+            model: string;
+            /** Year */
+            year: number | null;
+            /** Plate */
+            plate: string;
+            /** Vin */
+            vin: string;
+            /** Capacity Pallets */
+            capacity_pallets: number | null;
+            status: components["schemas"]["VehicleStatus"];
+            /** Odometer Mi */
+            odometer_mi: number;
+            /** Fuel Pct */
+            fuel_pct: number | null;
+            /** Next Service On */
+            next_service_on: string | null;
+            /** Next Service Mi */
+            next_service_mi: number | null;
+            /** Home Base */
+            home_base: string;
+            /** Notes */
+            notes: string;
+            driver: components["schemas"]["DriverRef"] | null;
+            current_shipment: components["schemas"]["ShipmentBrief"] | null;
+            /** Deliveries 30D */
+            deliveries_30d: number;
+            /** Alerts */
+            alerts: string[];
+            /** Recent Shipments */
+            recent_shipments: components["schemas"]["ShipmentOut"][];
+        };
+        /** VehicleIn */
+        VehicleIn: {
+            /**
+             * Code
+             * @description Fleet number; generated if empty
+             * @default
+             */
+            code: string;
+            /**
+             * Kind
+             * @default
+             */
+            kind: string;
+            /**
+             * Make
+             * @default
+             */
+            make: string;
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /** Year */
+            year?: number | null;
+            /**
+             * Plate
+             * @default
+             */
+            plate: string;
+            /**
+             * Vin
+             * @default
+             */
+            vin: string;
+            /** Capacity Pallets */
+            capacity_pallets?: number | null;
+            /** @default in_service */
+            status: components["schemas"]["VehicleStatus"];
+            /**
+             * Odometer Mi
+             * @default 0
+             */
+            odometer_mi: number;
+            /** Fuel Pct */
+            fuel_pct?: number | null;
+            /** Next Service On */
+            next_service_on?: string | null;
+            /** Next Service Mi */
+            next_service_mi?: number | null;
+            /**
+             * Home Base
+             * @default
+             */
+            home_base: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /** VehicleOut */
+        VehicleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+            /** Make */
+            make: string;
+            /** Model */
+            model: string;
+            /** Year */
+            year: number | null;
+            /** Plate */
+            plate: string;
+            /** Vin */
+            vin: string;
+            /** Capacity Pallets */
+            capacity_pallets: number | null;
+            status: components["schemas"]["VehicleStatus"];
+            /** Odometer Mi */
+            odometer_mi: number;
+            /** Fuel Pct */
+            fuel_pct: number | null;
+            /** Next Service On */
+            next_service_on: string | null;
+            /** Next Service Mi */
+            next_service_mi: number | null;
+            /** Home Base */
+            home_base: string;
+            /** Notes */
+            notes: string;
+            driver: components["schemas"]["DriverRef"] | null;
+            current_shipment: components["schemas"]["ShipmentBrief"] | null;
+            /** Deliveries 30D */
+            deliveries_30d: number;
+            /** Alerts */
+            alerts: string[];
+        };
+        /** VehiclePage */
+        VehiclePage: {
+            /** Items */
+            items: components["schemas"]["VehicleOut"][];
+            counts: components["schemas"]["VehicleCounts"];
+        };
+        /** VehiclePatch */
+        VehiclePatch: {
+            /** Kind */
+            kind?: string | null;
+            /** Make */
+            make?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Year */
+            year?: number | null;
+            /** Plate */
+            plate?: string | null;
+            /** Vin */
+            vin?: string | null;
+            /** Capacity Pallets */
+            capacity_pallets?: number | null;
+            status?: components["schemas"]["VehicleStatus"] | null;
+            /** Odometer Mi */
+            odometer_mi?: number | null;
+            /** Fuel Pct */
+            fuel_pct?: number | null;
+            /** Next Service On */
+            next_service_on?: string | null;
+            /** Next Service Mi */
+            next_service_mi?: number | null;
+            /** Home Base */
+            home_base?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** VehicleRef */
+        VehicleRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+        };
+        /**
+         * VehicleStatus
+         * @enum {string}
+         */
+        VehicleStatus: "in_service" | "in_shop" | "out_of_service";
         /** WebhookAck */
         WebhookAck: {
             /** Accepted */
@@ -2818,6 +4116,98 @@ export interface components {
             /** Name */
             name: string;
             role: components["schemas"]["Role"];
+        };
+        /** StopIn */
+        app__modules__routeplans__api__StopIn: {
+            /**
+             * Id
+             * @description An existing stop to keep
+             */
+            id?: string | null;
+            /** Name */
+            name: string;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Shipment Id */
+            shipment_id?: string | null;
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /**
+             * Window Start
+             * Format: time
+             */
+            window_start: string;
+            /**
+             * Window End
+             * Format: time
+             */
+            window_end: string;
+            /**
+             * Service Minutes
+             * @default 15
+             */
+            service_minutes: number;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /** StopIn */
+        app__modules__shipments__schemas__StopIn: {
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+            /** Region */
+            region: string;
+            /**
+             * Window Start
+             * Format: date-time
+             */
+            window_start: string;
+            /**
+             * Window End
+             * Format: date-time
+             */
+            window_end: string;
+            /**
+             * Line1
+             * @default
+             */
+            line1: string;
+            /**
+             * Postal Code
+             * @default
+             */
+            postal_code: string;
+            /**
+             * Country
+             * @default US
+             */
+            country: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+            /**
+             * Contact
+             * @default
+             */
+            contact: string;
         };
     };
     responses: never;
@@ -4080,6 +5470,360 @@ export interface operations {
             };
         };
     };
+    list_drivers_v1_drivers_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                status?: ("driving" | "assigned" | "available" | "on_break" | "off_duty") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_driver_v1_drivers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_driver_v1_drivers__driver_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                driver_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_driver_v1_drivers__driver_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                driver_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_driver_v1_drivers__driver_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                driver_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriverPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_vehicles_v1_vehicles_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_vehicle_v1_vehicles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_vehicle_v1_vehicles__vehicle_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_vehicle_v1_vehicles__vehicle_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_vehicle_v1_vehicles__vehicle_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehiclePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_shipment_v1_shipments__shipment_id__assignment_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_returns_v1_returns_get: {
         parameters: {
             query?: {
@@ -4582,6 +6326,41 @@ export interface operations {
             };
         };
     };
+    email_contact_v1_customers__customer_id__email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailContactIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_accounts_v1_carrier_accounts_get: {
         parameters: {
             query?: never;
@@ -4846,6 +6625,547 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RoutesOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plans_v1_route_plans_get: {
+        parameters: {
+            query: {
+                from: string;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_v1_route_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_v1_route_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_plan_v1_route_plans__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_v1_route_plans__plan_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_stops_v1_route_plans__plan_id__stops_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    optimize_v1_route_plans__plan_id__optimize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_v1_route_plans__plan_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_v1_route_plans__plan_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manifest_v1_route_plans__plan_id__manifest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exceptions_v1_exceptions_get: {
+        parameters: {
+            query?: {
+                severity?: ("critical" | "high" | "medium" | "low") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analytics_v1_analytics_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_documents_v1_documents_get: {
+        parameters: {
+            query?: {
+                kind?: string | null;
+                shipment_id?: string | null;
+                driver_id?: string | null;
+                vehicle_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_v1_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_v1_documents__doc_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_v1_documents__doc_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_v1_documents__doc_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

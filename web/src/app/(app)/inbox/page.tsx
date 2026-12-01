@@ -10,7 +10,7 @@ export default async function InboxPage() {
   let shipments: ShipmentPage;
   let customers: CustomerPage;
   try {
-    [shipments, customers] = await Promise.all([api.shipments({ view: "all", limit: 200 }), api.customers(100)]);
+    [shipments, customers] = await Promise.all([api.shipments({ view: "active", limit: 200 }), api.customers(100)]);
   } catch (e) {
     return (
       <>

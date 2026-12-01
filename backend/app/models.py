@@ -10,6 +10,8 @@ from app.core.outbox import OutboxEvent
 from app.modules.carriers.models import CarrierAccount
 from app.modules.crm.models import Contact, Customer
 from app.modules.customs.models import CustomsDeclaration, CustomsItemRow
+from app.modules.documents.models import Document
+from app.modules.fleet.models import Driver, Vehicle
 from app.modules.identity.models import (
     AuthEvent,
     AuthSession,
@@ -23,6 +25,7 @@ from app.modules.identity.models import (
 )
 from app.modules.orders.models import ChannelOrder, ShopifyStore
 from app.modules.returns.models import ReturnRequest
+from app.modules.routeplans.models import RoutePlan, RouteStop
 from app.modules.shipments.models import Shipment, ShipmentEvent
 from app.modules.tracking.models import TrackingIndex
 
@@ -45,12 +48,17 @@ TENANT_MODELS = [
     Customer,
     CustomsDeclaration,
     CustomsItemRow,
+    Document,
+    Driver,
     IdempotencyRecord,
     OutboxEvent,
     ReturnRequest,
+    RoutePlan,
+    RouteStop,
     Shipment,
     ShipmentEvent,
     ShopifyStore,
+    Vehicle,
 ]
 
 __all__ = ["CONTROL_MODELS", "TENANT_MODELS", "ControlBase", "TenantBase"]

@@ -9,11 +9,15 @@ from app.modules.carriers.api import router as carriers_router
 from app.modules.crm.api import router as crm_router
 from app.modules.customs.api import router as customs_router
 from app.modules.dashboard.api import router as dashboard_router
+from app.modules.documents.api import router as documents_router
+from app.modules.fleet.api import assignment_router, drivers_router, vehicles_router
 from app.modules.identity.api import include_routers as include_identity_routers
+from app.modules.insights.api import router as insights_router
 from app.modules.orders.api import orders_router, stores_router
 from app.modules.rating.api import router as rating_router
 from app.modules.returns.api import public_router as public_returns_router
 from app.modules.returns.api import router as returns_router
+from app.modules.routeplans.api import router as route_plans_router
 from app.modules.routing.api import router as routing_router
 from app.modules.shipments.api import router as shipments_router
 from app.modules.tracking.api import router as tracking_router
@@ -44,6 +48,9 @@ def create_app() -> FastAPI:
         dashboard_router,
         shipments_router,
         orders_router,
+        drivers_router,
+        vehicles_router,
+        assignment_router,
         returns_router,
         public_returns_router,
         stores_router,
@@ -52,6 +59,9 @@ def create_app() -> FastAPI:
         customs_router,
         rating_router,
         routing_router,
+        route_plans_router,
+        insights_router,
+        documents_router,
         tracking_router,
     ):
         app.include_router(router)

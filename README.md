@@ -149,6 +149,30 @@ with `ROUTING_URL` empty, maps draw straight lines. Routes are cached (Redis) fo
   truck-aware provider such as Amazon Location Service behind the same `/v1/routes` API.
 - Stops are still placed at city centres; geocoding street addresses is a separate step.
 
+## Fleet, routes and insights
+
+- **Drivers and Vehicles** (Network): a roster with live status from each driver's current
+  load (driving, assigned, available, on break, off duty), 30-day on-time and delivery counts,
+  licence and medical-card expiry warnings, and vehicles with fuel, odometer and service-due
+  alerts. Assign a driver (and their usual vehicle) on a shipment, from the driver's page, or
+  when creating a shipment. Existing shipments' driver and vehicle names were turned into
+  driver and vehicle records by the `t0006` migration.
+- **Routes**: multi-stop route plans for a day (driver, vehicle, depot, stops with delivery
+  windows). **Optimize stop order** uses real road travel times from OSRM and the windows to
+  propose a better order (distance, drive time, fuel cost, stops in window, CO2), which you
+  apply or keep. Edit stops, export the driver manifest (CSV), and switch map layers and style.
+  Fuel and CO2 per mile: `FUEL_COST_PER_MILE`, `CO2_KG_PER_MILE`.
+- **Tracking**: loads on the road on a map with a detail panel. Positions are estimated along
+  each road route from the schedule until vehicle GPS (telematics) is connected.
+- **Exceptions**: one list of everything that needs a person (failed and late deliveries, at-risk
+  loads, unassigned pickups, store sync and tracking-update failures, return requests, vehicle
+  service, expiring driver papers), by severity.
+- **Analytics**: on-time trend, volume, freight revenue by customer, busiest lanes, drivers,
+  exception mix, for 7, 30 or 90 days.
+- **Documents**: upload bills of lading, PODs, rate confirmations, receipts and driver or
+  vehicle papers (PDF or photo, up to 10 MB), mark them verified, and find the shipping labels
+  and commercial invoices Lanewise generated.
+
 ## Shopify orders
 
 An owner or admin connects a store in **Settings → Integrations**:

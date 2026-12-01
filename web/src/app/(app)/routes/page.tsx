@@ -1,145 +1,136 @@
 import clsx from "clsx";
-import { Info, Warehouse } from "lucide-react";
+import Link from "next/link";
 
-import { MapView, type MapPoint } from "@/components/MapView";
+import { ApiErrorState } from "@/components/ApiErrorState";
 import { Topbar } from "@/components/shell/Topbar";
-import { AgentOrb, Avatar, CompanyMark, Panel } from "@/components/ui";
-import { routePlan } from "@/lib/demo";
+import { Pill } from "@/components/ui";
+import { api, getMe, type DriverPage, type Me, type RoutePlan, type RoutePlanSummary, type VehiclePage } from "@/lib/api";
+import { hm } from "@/lib/clock";
+import { canOperate } from "@/lib/roles";
 import { roadPaths } from "@/lib/routing";
+import { getTimeZone } from "@/lib/timezone";
 
-export const metadata = { title: "Route optimization" };
+import { NewRouteButton, RoutePlanner } from "./RoutePlanner";
 
-export default async function RoutesPage() {
-  const r = routePlan;
-  const depot: [number, number] = [r.depot.lng, r.depot.lat];
-  const byN = new Map(r.stops.map((s) => [s.n, [s.lng, s.lat] as [number, number]]));
-  const optimized = [depot, ...r.stops.map((s) => [s.lng, s.lat] as [number, number]), depot];
-  const current = [depot, ...r.currentOrder.map((n) => byN.get(n)!), depot];
-  // Both orders drawn along the roads (straight lines if routing is off).
-  const [currentRoad, optimizedRoad] = await roadPaths([current, optimized]);
-  const points: MapPoint[] = [
-    { lng: r.depot.lng, lat: r.depot.lat, kind: "depot" },
-    ...r.stops.map((s) => ({ lng: s.lng, lat: s.lat, label: String(s.n), kind: "stop" as const, tone: "dark" as const })),
-  ];
+export const metadata = { title: "Routes" };
+
+const RANGES = [
+  { key: "today", label: "Today", days: [0, 0] },
+  { key: "tomorrow", label: "Tomorrow", days: [1, 1] },
+  { key: "week", label: "Next 7 days", days: [0, 6] },
+] as const;
+
+function localDate(tz: string, offsetDays = 0) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(
+    new Date(Date.now() + offsetDays * 86400000),
+  );
+}
+
+export default async function RoutesPage({ searchParams }: { searchParams: Promise<{ range?: string; plan?: string }> }) {
+  const sp = await searchParams;
+  const tz = await getTimeZone();
+  const range = RANGES.find((r) => r.key === sp.range) ?? RANGES[1];
+  const from = localDate(tz, range.days[0]);
+  const to = localDate(tz, range.days[1]);
+  let plans: RoutePlanSummary[];
+  let me: Me;
+  let drivers: DriverPage;
+  let vehicles: VehiclePage;
+  try {
+    [plans, me, drivers, vehicles] = await Promise.all([api.routePlans(from, to), getMe(), api.drivers(), api.vehicles()]);
+  } catch (e) {
+    return (
+      <>
+        <Topbar breadcrumb="Operations / Routes" title="Routes" />
+        <ApiErrorState error={e} />
+      </>
+    );
+  }
+  const selectedId = plans.find((p) => p.id === sp.plan)?.id ?? sp.plan ?? plans[0]?.id;
+  let plan: RoutePlan | null = null;
+  if (selectedId) {
+    try {
+      plan = await api.routePlan(selectedId);
+    } catch {
+      plan = null;
+    }
+  }
+  let currentRoad: [number, number][] = [];
+  let proposedRoad: [number, number][] | null = null;
+  if (plan) {
+    const depot: [number, number] = [plan.depot_lng, plan.depot_lat];
+    const path = (stops: RoutePlan["current"]) => [depot, ...stops.map((s) => [s.lng, s.lat] as [number, number]), depot];
+    const [cur, prop] = await roadPaths(plan.proposed ? [path(plan.current), path(plan.proposed)] : [path(plan.current)]);
+    currentRoad = cur ?? [];
+    proposedRoad = prop ?? null;
+  }
+  const driverOptions = drivers.items.map((d) => ({ id: d.id, label: d.name }));
+  const vehicleOptions = vehicles.items.filter((v) => v.status === "in_service").map((v) => ({ id: v.id, label: v.kind ? `${v.code} · ${v.kind}` : v.code }));
+  const now = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  const nowMinutes = Number(now.slice(0, 2)) * 60 + Number(now.slice(3, 5));
 
   return (
     <>
       <Topbar
-        breadcrumb={`Planning / Routes / ${r.id}`}
+        breadcrumb={`Operations / Routes${plan ? ` / ${plan.code}` : ""}`}
         title="Route optimization"
         actions={
           <>
-            <p className="rounded-full bg-panel px-4 py-2 text-[13.5px] text-muted">
-              Sample plan · multi-stop routing isn&apos;t connected yet; the roads drawn are real
-            </p>
+            <nav className="flex h-11 items-center rounded-full bg-panel p-1 text-[14px]" aria-label="Date range">
+              {RANGES.map((r) => (
+                <Link
+                  key={r.key}
+                  href={`/routes?range=${r.key}`}
+                  aria-current={range.key === r.key ? "page" : undefined}
+                  className={clsx("rounded-full px-4 py-2", range.key === r.key ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}
+                >
+                  {r.label}
+                </Link>
+              ))}
+            </nav>
+            {canOperate(me.role) && <NewRouteButton drivers={driverOptions} vehicles={vehicleOptions} defaultDate={localDate(tz, 1)} />}
           </>
         }
       />
 
-      <div className="grid grid-cols-[420px_1fr] gap-5">
-        <Panel className="p-6">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-[19px] font-medium">
-                {r.id} · {r.name}
-              </p>
-              <p className="text-[13.5px] text-muted">
-                Tomorrow · {r.stops.length} stops · departs {r.departs}
-              </p>
-            </div>
-          </div>
-          <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-card">
-            <Avatar name={r.driver} size={40} />
-            <div className="leading-tight">
-              <p className="font-medium">{r.driver}</p>
-              <p className="text-[13px] text-muted">{r.vehicle}</p>
-            </div>
-          </div>
-          <ol className="mt-4 divide-y divide-line">
-            {r.stops.map((s) => (
-              <li key={s.n} className="flex items-center gap-3 py-3">
-                <span className={clsx("num flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold text-white", s.note ? "bg-brand" : "bg-ink")}>
-                  {s.n}
-                </span>
-                <CompanyMark name={s.customer} size={30} />
-                <div className="min-w-0 flex-1 leading-tight">
-                  <p className="truncate text-[15px] font-medium">
-                    {s.customer} · {s.city}
-                  </p>
-                  <p className={clsx("num truncate text-[13px]", s.note ? "text-brand" : "text-muted")}>
-                    Window {s.window}
-                    {s.note && ` · ${s.note}`}
-                  </p>
-                </div>
-                <div className="text-right leading-tight">
-                  <p className="num text-[15px] font-medium">{s.eta}</p>
-                  <p className="text-[12px] text-muted">ETA</p>
-                </div>
-              </li>
-            ))}
-            <li className="flex items-center gap-3 py-3 text-[15px]">
-              <Warehouse size={20} className="mx-1.5 text-ink-2" />
-              <span className="flex-1">Return to {r.depot.name}</span>
-              <span className="num font-medium">2:41 PM</span>
-            </li>
-          </ol>
-        </Panel>
-
-        <Panel className="relative min-h-[760px] overflow-hidden">
-          <MapView
-            className="absolute inset-0"
-            points={points}
-            lines={[
-              { coords: currentRoad!, color: "#8a8a94", width: 3, dashed: true },
-              { coords: optimizedRoad!, color: "#5b3cf2", width: 4 },
-            ]}
-            padding={{ top: 90, bottom: 90, left: 70, right: 700 }}
-          />
-          <div className="absolute top-4 left-4 flex items-center gap-5 rounded-full bg-white px-4 py-2.5 text-[14px] shadow-card">
-            <span className="flex items-center gap-2">
-              <span className="w-6 border-t-2 border-dashed border-[#8a8a94]" /> Current plan · 86.0 mi
+      <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
+        {plans.map((p) => (
+          <Link
+            key={p.id}
+            href={`/routes?range=${range.key}&plan=${p.id}`}
+            className={clsx("shrink-0 rounded-2xl px-4 py-2.5 text-[13.5px] leading-tight", p.id === plan?.id ? "bg-ink text-white" : "bg-panel hover:bg-panel-2")}
+          >
+            <span className="block font-medium">
+              {p.code} · {p.name}
             </span>
-            <span className="flex items-center gap-2">
-              <span className="h-[3px] w-6 rounded-full bg-brand" /> AI optimized · 79.8 mi
+            <span className={clsx("text-[12.5px]", p.id === plan?.id ? "text-white/65" : "text-muted")}>
+              {p.plan_date} · {hm(p.depart_time)} · {p.stops} stops · {p.driver?.label ?? "no driver"}
+              {p.has_proposal && " · better order found"}
             </span>
-          </div>
-
-          <div className="absolute right-20 bottom-6 w-[540px] rounded-3xl bg-white p-6 shadow-pop">
-            <div className="flex items-center gap-3">
-              <AgentOrb size={40} />
-              <div>
-                <p className="text-[19px] font-medium">A better route is available</p>
-                <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-brand">Route agent · 94% confidence</p>
-              </div>
-            </div>
-            <table className="mt-5 w-full text-[15px]">
-              <thead>
-                <tr className="eyebrow text-left">
-                  <th className="pb-2 font-medium">Metric</th>
-                  <th className="pb-2 text-right font-medium">Current</th>
-                  <th className="pb-2 text-right font-medium text-brand">Optimized</th>
-                  <th className="pb-2 text-right font-medium">Change</th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.comparison.map((c) => (
-                  <tr key={c.metric} className="border-t border-line">
-                    <td className="py-3">{c.metric}</td>
-                    <td className="num py-3 text-right text-muted">{c.current}</td>
-                    <td className="num py-3 text-right font-semibold">{c.optimized}</td>
-                    <td className="py-3 text-right">
-                      <span className="num rounded-full bg-[#ecf9d4] px-2.5 py-1 text-[13px] font-semibold text-lime-ink">{c.change}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-4 flex gap-2.5 rounded-2xl bg-brand-50 p-4 text-[14px] leading-snug text-ink-2">
-              <Info size={17} className="mt-0.5 shrink-0 text-brand" /> {r.reason}
-            </p>
-          </div>
-        </Panel>
+          </Link>
+        ))}
+        {plans.length === 0 && (
+          <p className="rounded-2xl bg-panel px-5 py-3 text-[14px] text-muted">
+            No routes {range.key === "week" ? "in the next 7 days" : range.label.toLowerCase()}. {canOperate(me.role) ? "Create one with New route." : ""}
+          </p>
+        )}
       </div>
+
+      {plan ? (
+        <RoutePlanner
+          key={`${plan.id}-${plan.has_proposal}-${plan.current.map((s) => s.id).join()}`}
+          plan={plan}
+          currentRoad={currentRoad}
+          proposedRoad={proposedRoad}
+          drivers={driverOptions}
+          vehicles={vehicleOptions}
+          canManage={canOperate(me.role)}
+          isToday={plan.plan_date === localDate(tz)}
+          nowMinutes={nowMinutes}
+        />
+      ) : (
+        plans.length > 0 && <Pill tone="warn">That route couldn&apos;t be loaded.</Pill>
+      )}
     </>
   );
 }

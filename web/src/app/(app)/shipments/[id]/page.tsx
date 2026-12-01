@@ -1,11 +1,13 @@
 import clsx from "clsx";
-import { MapPin, Package, Warehouse } from "lucide-react";
+import { MapPin, Package, Truck, Warehouse } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
+import { AssignmentEditor } from "@/components/fleet/FleetControls";
 import { Topbar } from "@/components/shell/Topbar";
 import { CompanyMark, Eyebrow, Panel, StatusPill } from "@/components/ui";
-import { api, ApiError, getMe, type Me, type Shipment, type ShipmentCustoms, type ShipmentReturns } from "@/lib/api";
+import { api, ApiError, getMe, type DriverPage, type Me, type Shipment, type ShipmentCustoms, type ShipmentReturns, type VehiclePage } from "@/lib/api";
 import { fmtDay, fmtInt, fmtTime, fmtWindow } from "@/lib/format";
 import { canOperate } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
@@ -63,12 +65,16 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
   let me: Me;
   let customs: ShipmentCustoms;
   let returns: ShipmentReturns;
+  let drivers: DriverPage;
+  let vehicles: VehiclePage;
   try {
-    [s, me, customs, returns] = await Promise.all([
+    [s, me, customs, returns, drivers, vehicles] = await Promise.all([
       api.shipment(id),
       getMe(),
       api.shipmentCustoms(id),
       api.shipmentReturns(id),
+      api.drivers(),
+      api.vehicles(),
     ]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 422)) notFound();
@@ -186,6 +192,34 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
         </div>
 
         <aside className="space-y-5">
+          <Panel className="p-6">
+            <p className="flex items-center gap-2 text-[15px] font-medium">
+              <Truck size={16} /> Driver and vehicle
+            </p>
+            {canOperate(me.role) && !["delivered", "cancelled"].includes(s.status) ? (
+              <div className="mt-3">
+                <AssignmentEditor
+                  key={`${s.driver_id}-${s.vehicle_id}`}
+                  shipmentId={s.id}
+                  driverId={s.driver_id ?? null}
+                  vehicleId={s.vehicle_id ?? null}
+                  drivers={drivers.items.map((d) => ({ id: d.id, name: d.name, status: d.status, vehicle_id: d.vehicle?.id ?? null }))}
+                  vehicles={vehicles.items.map((v) => ({ id: v.id, label: v.kind ? `${v.code} · ${v.kind}` : v.code, available: v.status === "in_service" }))}
+                />
+              </div>
+            ) : (
+              <p className="mt-2 text-[14px]">
+                {s.driver_id ? (
+                  <Link href={`/drivers/${s.driver_id}`} className="font-medium hover:text-brand">
+                    {s.driver_name}
+                  </Link>
+                ) : (
+                  s.driver_name || "No driver"
+                )}
+                {s.vehicle_label && <span className="text-muted"> · {s.vehicle_label}</span>}
+              </p>
+            )}
+          </Panel>
           <LabelPanel
             shipment={s}
             canBuy={canOperate(me.role)}

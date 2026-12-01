@@ -7,15 +7,15 @@ import {
   BarChart3,
   Box,
   Building2,
-  CalendarClock,
+  Car,
   FileText,
   LayoutGrid,
+  Map,
   MessageSquareText,
   Route,
   Send,
   Settings,
   ShoppingBag,
-  ShieldAlert,
   Sparkles,
   TriangleAlert,
   Truck,
@@ -24,71 +24,84 @@ import {
 } from "lucide-react";
 
 import { LanewiseMark } from "@/components/brand/Logo";
+import { roleLabel } from "@/lib/roles";
 import { BRAND } from "@/lib/config";
 
 import { ProfileMenu, type ProfileMenuProps } from "./ProfileMenu";
 
-/** Live counts shown as badges: failed deliveries, orders to ship, return requests to review. */
+/** Live counts shown as badges: open exceptions, orders to ship, return requests to review. */
 export type SidebarCounts = { exceptions: number; orders: number; returns: number };
 
-type Item = { href: string; label: string; icon: LucideIcon; badgeKey?: keyof SidebarCounts; planned?: boolean };
+type Item = { href: string; label: string; icon: LucideIcon; badgeKey?: keyof SidebarCounts; badgeTone?: "bad" | "dark"; planned?: boolean };
 
-const groups: Item[][] = [
-  [
-    { href: "/", label: "Overview", icon: LayoutGrid },
-    { href: "/shipments", label: "Shipments", icon: Box },
-    { href: "/orders", label: "Orders", icon: ShoppingBag, badgeKey: "orders" },
-    { href: "/returns", label: "Returns", icon: Undo2, badgeKey: "returns" },
-    { href: "/dispatch", label: "Dispatch", icon: Send },
-    { href: "/planning", label: "Planning", icon: CalendarClock, planned: true },
-    { href: "/routes", label: "Route optimization", icon: Route },
-    { href: "/shipments?view=exceptions", label: "Exceptions", icon: TriangleAlert, badgeKey: "exceptions" },
-  ],
-  [
-    { href: "/compliance", label: "Compliance", icon: ShieldAlert, planned: true },
-    { href: "/fleet", label: "Fleet", icon: Truck, planned: true },
-    { href: "/customers", label: "Customers", icon: Building2 },
-    { href: "/inbox", label: "Inbox", icon: MessageSquareText },
-  ],
-  [
-    { href: "/agents", label: "Agents", icon: Sparkles, planned: true },
-    { href: "/analytics", label: "Analytics", icon: BarChart3, planned: true },
-    { href: "/documents", label: "Documents", icon: FileText, planned: true },
-  ],
+const sections: { title: string; items: Item[] }[] = [
+  {
+    title: "Operations",
+    items: [
+      { href: "/", label: "Overview", icon: LayoutGrid },
+      { href: "/shipments", label: "Shipments", icon: Box },
+      { href: "/dispatch", label: "Dispatch", icon: Send },
+      { href: "/tracking", label: "Tracking", icon: Map },
+      { href: "/routes", label: "Routes", icon: Route },
+      { href: "/exceptions", label: "Exceptions", icon: TriangleAlert, badgeKey: "exceptions", badgeTone: "bad" },
+      { href: "/orders", label: "Orders", icon: ShoppingBag, badgeKey: "orders", badgeTone: "dark" },
+      { href: "/returns", label: "Returns", icon: Undo2, badgeKey: "returns", badgeTone: "dark" },
+    ],
+  },
+  {
+    title: "Network",
+    items: [
+      { href: "/drivers", label: "Drivers", icon: Car },
+      { href: "/vehicles", label: "Vehicles", icon: Truck },
+      { href: "/customers", label: "Customers", icon: Building2 },
+      { href: "/inbox", label: "Communication", icon: MessageSquareText },
+    ],
+  },
+  {
+    title: "Intelligence",
+    items: [
+      { href: "/agents", label: "AI agents", icon: Sparkles, planned: true },
+      { href: "/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/documents", label: "Documents", icon: FileText },
+    ],
+  },
 ];
 
 function isActive(pathname: string, href: string) {
-  const path = href.split("?")[0]!;
-  if (href.includes("?")) return false;
-  return path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`);
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function RailItem({ item, active, badge }: { item: Item; active: boolean; badge?: number }) {
+function NavItem({ item, active, badge }: { item: Item; active: boolean; badge?: number }) {
   const Icon = item.icon;
+  const cls = clsx(
+    "flex h-10 items-center gap-3 rounded-xl px-3 text-[14.5px] transition-colors",
+    active ? "bg-white font-medium text-ink shadow-card" : "text-ink-2 hover:bg-white/70",
+    item.planned && "cursor-not-allowed opacity-45 hover:bg-transparent",
+  );
   const inner = (
     <>
-      <Icon size={21} strokeWidth={active ? 2.2 : 1.9} />
-      {badge ? (
-        <span className="num absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-bad px-1 text-[10.5px] font-semibold text-white ring-2 ring-rail">
+      <Icon size={18} strokeWidth={active ? 2.2 : 1.9} className={active ? "text-brand" : "text-[#8b8b95]"} />
+      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      {item.planned ? (
+        <span className="text-[11px] text-faint">Soon</span>
+      ) : badge ? (
+        <span
+          className={clsx(
+            "num flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold text-white",
+            item.badgeTone === "bad" ? "bg-bad" : "bg-ink",
+          )}
+        >
           {badge > 99 ? "99+" : badge}
         </span>
       ) : null}
     </>
   );
-  const cls = clsx(
-    "relative flex h-11 w-11 items-center justify-center rounded-[14px] transition-colors",
-    active ? "bg-white text-brand shadow-card" : "text-[#8b8b95] hover:bg-white/70 hover:text-ink",
-    item.planned && "cursor-not-allowed opacity-45 hover:bg-transparent hover:text-[#8b8b95]",
-  );
-  if (item.planned) {
-    return (
-      <span className={cls} title={`${item.label} · planned`} aria-label={`${item.label} (planned)`} aria-disabled>
-        {inner}
-      </span>
-    );
-  }
-  return (
-    <Link href={item.href} className={cls} title={item.label} aria-label={item.label} aria-current={active ? "page" : undefined}>
+  return item.planned ? (
+    <span className={cls} aria-disabled title={`${item.label} · planned`}>
+      {inner}
+    </span>
+  ) : (
+    <Link href={item.href} className={cls} aria-current={active ? "page" : undefined}>
       {inner}
     </Link>
   );
@@ -97,27 +110,37 @@ function RailItem({ item, active, badge }: { item: Item; active: boolean; badge?
 export function Sidebar({ user, role, workspace, workspaces, counts }: ProfileMenuProps & { counts: SidebarCounts | null }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="sticky top-0 flex h-dvh w-[84px] shrink-0 flex-col items-center py-5">
-      <Link href="/" aria-label={BRAND.name} title={BRAND.name} className="mb-5 block rounded-[15px]">
-        <LanewiseMark size={48} title={BRAND.name} />
+    <nav aria-label="Main" className="sticky top-0 flex h-dvh w-[232px] shrink-0 flex-col px-3 py-5">
+      <Link href="/" className="mb-5 flex items-center gap-2.5 px-2" aria-label={BRAND.name}>
+        <LanewiseMark size={36} title={BRAND.name} />
+        <span className="text-[17px] font-semibold tracking-[-0.02em]">{BRAND.name}</span>
       </Link>
-      {/* Padding keeps the corner badges inside the scroll area, which clips overflow. */}
-      <div className="-mx-2 flex min-h-0 flex-1 flex-col items-center gap-1 overflow-x-hidden overflow-y-auto px-2 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {groups.map((group, gi) => (
-          <div key={gi} className="flex flex-col items-center gap-1.5">
-            {gi > 0 && <span className="my-3 h-px w-7 bg-line-strong" />}
-            {group.map((item) => (
-              <RailItem key={item.href} item={item} active={isActive(pathname, item.href)} badge={item.badgeKey && counts ? counts[item.badgeKey] : undefined} />
-            ))}
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {sections.map((section) => (
+          <div key={section.title}>
+            <p className="eyebrow mb-1.5 px-3">{section.title}</p>
+            <div className="flex flex-col gap-0.5">
+              {section.items.map((item) => (
+                <NavItem
+                  key={item.href}
+                  item={item}
+                  active={isActive(pathname, item.href)}
+                  badge={item.badgeKey && counts ? counts[item.badgeKey] : undefined}
+                />
+              ))}
+            </div>
           </div>
         ))}
       </div>
-      <div className="flex flex-col items-center gap-3 pt-3">
-        <RailItem
-          item={{ href: "/settings/organization", label: "Settings", icon: Settings }}
-          active={pathname.startsWith("/settings")}
-        />
-        <ProfileMenu user={user} role={role} workspace={workspace} workspaces={workspaces} />
+      <div className="mt-3 flex flex-col gap-1 border-t border-line-strong/60 pt-3">
+        <NavItem item={{ href: "/settings", label: "Settings", icon: Settings }} active={pathname.startsWith("/settings")} />
+        <div className="mt-1 flex items-center gap-3 px-1">
+          <ProfileMenu user={user} role={role} workspace={workspace} workspaces={workspaces} />
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-[14px] font-medium">{user.name}</p>
+            <p className="truncate text-[12px] text-muted">{roleLabel(role)}</p>
+          </div>
+        </div>
       </div>
     </nav>
   );

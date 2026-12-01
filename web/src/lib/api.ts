@@ -50,6 +50,26 @@ export type ShipmentReturns = S["ShipmentReturnsOut"];
 export type StaffReturnIn = S["StaffReturnIn"];
 export type ReturnLookup = S["LookupOut"];
 export type PublicReturnIn = S["PublicReturnIn"];
+export type Driver = S["DriverOut"];
+export type DriverDetail = S["DriverDetail"];
+export type DriverPage = S["DriverPage"];
+export type DriverIn = S["DriverIn"];
+export type DriverPatch = S["DriverPatch"];
+export type Vehicle = S["VehicleOut"];
+export type VehicleDetail = S["VehicleDetail"];
+export type VehiclePage = S["VehiclePage"];
+export type VehicleIn = S["VehicleIn"];
+export type VehiclePatch = S["VehiclePatch"];
+export type RoutePlanSummary = S["PlanSummary"];
+export type RoutePlan = S["PlanOut"];
+export type RoutePlanIn = S["PlanIn"];
+export type RouteStopIn = S["app__modules__routeplans__api__StopIn"];
+export type ExceptionsPage = S["ExceptionsOut"];
+export type ExceptionItem = S["ExceptionOut"];
+export type Analytics = S["AnalyticsOut"];
+export type DocumentsPage = S["DocumentsOut"];
+export type DocumentItem = S["DocumentOut"];
+export type DocumentIn = S["DocumentIn"];
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
@@ -167,6 +187,41 @@ export const api = {
   retryOrderFulfillment: (id: string) => request<Order>(`/v1/orders/${id}/fulfillment/retry`, json("POST")),
   /** Road geometry through each path's [lng, lat] waypoints (null: no route, draw straight). */
   routes: (paths: [number, number][][]) => request<S["RoutesOut"]>("/v1/routes", json("POST", { paths })),
+  // Fleet
+  drivers: (params: { status?: string; q?: string } = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]);
+    return request<DriverPage>(`/v1/drivers?${qs}`);
+  },
+  driver: (id: string) => request<DriverDetail>(`/v1/drivers/${id}`),
+  createDriver: (body: DriverIn) => request<Driver>("/v1/drivers", json("POST", body)),
+  updateDriver: (id: string, body: DriverPatch) => request<Driver>(`/v1/drivers/${id}`, json("PATCH", body)),
+  removeDriver: (id: string) => request<void>(`/v1/drivers/${id}`, json("DELETE")),
+  vehicles: () => request<VehiclePage>("/v1/vehicles"),
+  vehicle: (id: string) => request<VehicleDetail>(`/v1/vehicles/${id}`),
+  createVehicle: (body: VehicleIn) => request<Vehicle>("/v1/vehicles", json("POST", body)),
+  updateVehicle: (id: string, body: VehiclePatch) => request<Vehicle>(`/v1/vehicles/${id}`, json("PATCH", body)),
+  removeVehicle: (id: string) => request<void>(`/v1/vehicles/${id}`, json("DELETE")),
+  assignShipment: (id: string, body: { driver_id: string | null; vehicle_id?: string | null; use_driver_vehicle?: boolean }) =>
+    request<Shipment>(`/v1/shipments/${id}/assignment`, json("PUT", body)),
+  // Route plans
+  routePlans: (from: string, to: string) => request<RoutePlanSummary[]>(`/v1/route-plans?from=${from}&to=${to}`),
+  routePlan: (id: string) => request<RoutePlan>(`/v1/route-plans/${id}`),
+  createRoutePlan: (body: RoutePlanIn) => request<RoutePlan>("/v1/route-plans", json("POST", body)),
+  updateRoutePlan: (id: string, body: S["PlanPatch"]) => request<RoutePlan>(`/v1/route-plans/${id}`, json("PATCH", body)),
+  replaceRouteStops: (id: string, stops: RouteStopIn[]) => request<RoutePlan>(`/v1/route-plans/${id}/stops`, json("PUT", { stops })),
+  optimizeRoutePlan: (id: string) => request<RoutePlan>(`/v1/route-plans/${id}/optimize`, json("POST")),
+  applyRoutePlan: (id: string) => request<RoutePlan>(`/v1/route-plans/${id}/apply`, json("POST")),
+  dismissRoutePlan: (id: string) => request<RoutePlan>(`/v1/route-plans/${id}/dismiss`, json("POST")),
+  // Insights and documents
+  exceptions: (severity?: string) => request<ExceptionsPage>(`/v1/exceptions${severity ? `?severity=${severity}` : ""}`),
+  analytics: (days: number) => request<Analytics>(`/v1/analytics?days=${days}`),
+  documents: (params: { kind?: string; shipment_id?: string; driver_id?: string; vehicle_id?: string } = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]);
+    return request<DocumentsPage>(`/v1/documents?${qs}`);
+  },
+  uploadDocument: (body: DocumentIn) => request<DocumentItem>("/v1/documents", json("POST", body)),
+  updateDocument: (id: string, body: S["DocumentPatch"]) => request<void>(`/v1/documents/${id}`, json("PATCH", body)),
+  deleteDocument: (id: string) => request<void>(`/v1/documents/${id}`, json("DELETE")),
   // Returns
   returns: (params: { status?: string; limit?: number } = {}) => {
     const qs = new URLSearchParams();

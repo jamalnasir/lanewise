@@ -155,7 +155,7 @@ export default async function OverviewPage() {
   const today = [
     { label: "At risk", count: c.at_risk, note: "May miss their delivery window", href: "/shipments?view=at_risk", tone: "warn" as const },
     { label: "Delayed", count: c.delayed, note: "Running behind plan", href: "/shipments?view=delayed", tone: "warn" as const },
-    { label: "Exceptions", count: c.exceptions, note: "Failed or blocked deliveries", href: "/shipments?view=exceptions", tone: "bad" as const },
+    { label: "Exceptions", count: c.exceptions, note: "Failed or blocked deliveries", href: "/exceptions", tone: "bad" as const },
     { label: "Orders to ship", count: orders.status === "fulfilled" ? orders.value.counts.open : 0, note: "From your stores", href: "/orders" },
     { label: "Returns to review", count: returns.status === "fulfilled" ? returns.value.counts.requested : 0, note: "Requested by buyers", href: "/returns" },
   ];

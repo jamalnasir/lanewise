@@ -15,7 +15,7 @@ Add missing demo accounts to an existing demo company, keeping all its data:
 import asyncio
 import random
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from sqlalchemy import delete, select
@@ -31,6 +31,8 @@ from app.core.db import (
 )
 from app.core.security import hash_password
 from app.modules.crm.models import Contact, Customer, CustomerStatus, CustomerTier
+from app.modules.fleet.backfill import backfill_fleet
+from app.modules.fleet.models import Driver, Vehicle
 from app.modules.identity.demo import DEMO_ACCOUNTS, DEMO_COMPANY, DEMO_PASSWORD, DEMO_TENANT_ID
 from app.modules.identity.models import (
     AuthSession,
@@ -43,6 +45,7 @@ from app.modules.identity.models import (
     User,
 )
 from app.modules.identity.provisioning import create_tenant_database, registry_row
+from app.modules.routeplans.models import PlanStatus, RoutePlan, RouteStop
 from app.modules.shipments.models import RiskLevel, Shipment, ShipmentEvent, ShipmentStatus
 from app.modules.tracking.api import register_tracking_number
 from app.modules.tracking.models import TrackingIndex
@@ -273,10 +276,152 @@ def _shipment(
     return s
 
 
+# Demo fleet details: phone, home base, licence class, and for vehicles make/model/year.
+DRIVER_DETAILS = {
+    "Marcus Reid": ("(510) 555-0148", "Oakland DC", "CDL-A"),
+    "Elena Vasquez": ("(510) 555-0193", "Oakland DC", "CDL-B"),
+    "Daniel Brooks": ("(209) 555-0117", "Stockton DC", "CDL-A"),
+    "Andre Coleman": ("(209) 555-0162", "Stockton DC", "CDL-A"),
+    "Tyler Nguyen": ("(916) 555-0124", "Sacramento DC", "CDL-B"),
+    "Jasmine Park": ("(510) 555-0171", "Oakland DC", "Class C"),
+    "Robert Chen": ("(209) 555-0136", "Stockton DC", "CDL-A"),
+    "Luis Herrera": ("(209) 555-0189", "Stockton DC", "CDL-A"),
+    "Darnell Hayes": ("(916) 555-0155", "Sacramento DC", "CDL-B"),
+    "Michael Ortiz": ("(408) 555-0102", "Oakland DC", "CDL-A"),
+}
+VEHICLE_DETAILS = {
+    "V-204": ("Peterbilt", "389", 2023, 26),
+    "V-118": ("Isuzu", "FTR", 2022, 12),
+    "V-162": ("Kenworth", "T680", 2021, 26),
+    "V-231": ("Freightliner", "Cascadia", 2024, 26),
+    "V-090": ("Hino", "L6", 2020, 10),
+    "V-145": ("Mercedes-Benz", "Sprinter 3500", 2023, 3),
+    "V-077": ("Freightliner", "Cascadia", 2022, 26),
+    "V-212": ("Volvo", "VNL 300", 2023, 26),
+    "V-221": ("Isuzu", "FTR", 2021, 12),
+    "V-184": ("International", "LT", 2022, 26),
+}
+
+
+async def seed_fleet(session: AsyncSession) -> None:
+    """Drivers and vehicles from the shipments' names, then demo details on them."""
+    await session.run_sync(lambda s: backfill_fleet(s.connection()))
+    rng = random.Random(7)
+    today = date.today()
+    for d in await session.scalars(select(Driver).where(Driver.tenant_id == DEMO_TENANT_ID)):
+        phone, base, licence = DRIVER_DETAILS.get(d.name, ("", "", "CDL-A"))
+        first, last = d.name.lower().split()[0], d.name.lower().split()[-1]
+        d.phone, d.home_base, d.license_class = phone, base, licence
+        d.email = f"{first}.{last}@bayline.example.com"
+        d.hired_on = date(2018 + rng.randint(0, 6), rng.randint(1, 12), 1)
+        d.license_expires_on = today + timedelta(days=rng.choice([20, 180, 400, 700]))
+        d.medical_expires_on = today + timedelta(days=rng.choice([12, 90, 300, 500]))
+    for v in await session.scalars(select(Vehicle).where(Vehicle.tenant_id == DEMO_TENANT_ID)):
+        make, model, year, pallets = VEHICLE_DETAILS.get(v.code, ("", "", None, None))
+        v.make, v.model, v.year, v.capacity_pallets = make, model, year, pallets
+        letters = "".join(rng.choice("ABCDEFGHJKLMNPRSTUVWXYZ") for _ in range(3))
+        v.plate = f"{rng.randint(5, 9)}{letters}{rng.randint(100, 999)}"
+        v.home_base = (
+            "Stockton DC" if v.code in {"V-162", "V-231", "V-077", "V-212"} else "Oakland DC"
+        )
+        v.odometer_mi = rng.randint(40_000, 260_000)
+        v.fuel_pct = rng.randint(14, 96)
+        v.next_service_on = today + timedelta(days=rng.choice([-2, 6, 25, 60, 90]))
+        v.next_service_mi = (v.odometer_mi // 15_000 + 1) * 15_000
+    await session.commit()
+    await seed_route_plans(session)
+
+
+# Demo route plans: stops listed in the planner's current order (not yet optimized).
+ROUTE_PLANS = [
+    (
+        "East Bay loop",
+        1,
+        "07:00",
+        "Elena Vasquez",
+        "V-118",
+        [
+            ("Harborline", "Emeryville", -122.2852, 37.8313, "07:00", "09:00"),
+            ("Vantage", "Berkeley", -122.2727, 37.8715, "07:30", "10:00"),
+            ("Bluewater", "Richmond", -122.3477, 37.9358, "09:00", "11:00"),
+            ("Cedar", "Hercules", -122.2886, 38.0171, "09:30", "12:00"),
+            ("Golden Valley", "Pinole", -122.2989, 38.0044, "09:00", "11:00"),
+            ("Northgate", "Vallejo", -122.2566, 38.1041, "10:00", "12:00"),
+            ("Summit", "Benicia", -122.1586, 38.0494, "10:30", "12:30"),
+            ("Harborline", "Concord", -122.0311, 37.978, "12:00", "14:00"),
+            ("Meridian", "Martinez", -122.1341, 38.0194, "11:00", "13:00"),
+            ("Vantage", "Walnut Creek", -122.0652, 37.9101, "12:30", "14:30"),
+            ("Cedar", "Lafayette", -122.118, 37.8858, "13:00", "15:00"),
+        ],
+    ),
+    (
+        "Valley run",
+        0,
+        "06:30",
+        "Luis Herrera",
+        "V-212",
+        [
+            ("Northgate", "Tracy", -121.4252, 37.7397, "07:30", "10:00"),
+            ("Summit", "Stockton", -121.2908, 37.9577, "08:00", "11:00"),
+            ("Golden Valley", "Sacramento", -121.4944, 38.5816, "11:00", "14:00"),
+            ("Meridian", "Davis", -121.7405, 38.5449, "12:00", "15:00"),
+            ("Bluewater", "Fairfield", -122.0399, 38.2494, "13:30", "16:00"),
+        ],
+    ),
+]
+
+
+async def seed_route_plans(session: AsyncSession) -> None:
+    customers = {c.name.split()[0]: c.id for c in await session.scalars(select(Customer))}
+    drivers = {d.name: d.id for d in await session.scalars(select(Driver))}
+    vehicles = {v.code: v.id for v in await session.scalars(select(Vehicle))}
+    hhmm = lambda s: time.fromisoformat(s)  # noqa: E731
+    for n, (name, day, depart, driver, vehicle, stops) in enumerate(ROUTE_PLANS):
+        plan = RoutePlan(
+            tenant_id=DEMO_TENANT_ID,
+            code=f"R-{1042 + n}",
+            name=name,
+            plan_date=date.today() + timedelta(days=day),
+            depart_time=hhmm(depart),
+            depot_name="Oakland DC" if n == 0 else "Stockton DC",
+            depot_lat=37.8044 if n == 0 else 37.9577,
+            depot_lng=-122.2711 if n == 0 else -121.2908,
+            driver_id=drivers.get(driver),
+            vehicle_id=vehicles.get(vehicle),
+            status=PlanStatus.SCHEDULED,
+        )
+        plan.stops = [
+            RouteStop(
+                tenant_id=DEMO_TENANT_ID,
+                position=i,
+                name=f"{cust} · {city}",
+                customer_id=customers.get(cust),
+                city=city,
+                lng=lng,
+                lat=lat,
+                window_start=hhmm(ws),
+                window_end=hhmm(we),
+                service_minutes=20,
+            )
+            for i, (cust, city, lng, lat, ws, we) in enumerate(stops, start=1)
+        ]
+        session.add(plan)
+    await session.commit()
+
+
 async def seed_business(session: AsyncSession) -> list[Shipment]:
     """Customers and shipments, written into the demo company's own database."""
     rng = random.Random(42)
-    for model in (ShipmentEvent, Shipment, Contact, Customer):
+    for model in (
+        RouteStop,
+        RoutePlan,
+        ShipmentEvent,
+        Shipment,
+        Contact,
+        Customer,
+        Driver,
+        Vehicle,
+    ):
         await session.execute(delete(model).where(model.tenant_id == DEMO_TENANT_ID))
 
     customers = []
@@ -325,6 +470,22 @@ async def seed_business(session: AsyncSession) -> list[Shipment]:
     for n, (status, risk, delay) in enumerate(mix, start=1):
         note = "No receiver on site" if status == ShipmentStatus.FAILED else ""
         shipments.append(_shipment(rng, n, rng.choice(customers), now, status, risk, delay, note))
+    # 30 days of completed deliveries (analytics, driver and customer history).
+    k = 0
+    for days_ago in range(1, 31):
+        day = now - timedelta(days=days_ago)
+        for _ in range(rng.randint(6, 13)):
+            k += 1
+            late = rng.random() < 0.06
+            delay = rng.choice([12, 18, 25, 40, 65]) if late else 0
+            s = _shipment(
+                rng, k, rng.choice(customers), day, ShipmentStatus.DELIVERED, RiskLevel.LOW, delay
+            )
+            s.number = f"SL-{30000 + k}"
+            s.eta = s.delivery_window_start + timedelta(minutes=delay)
+            shipments.append(s)
+    for s in shipments:  # dedicated-freight charge: base + per mile + per pallet
+        s.rate_amount = Decimal(str(round(180 + s.distance_mi * 9.6 + s.pallets * 6, 2)))
     session.add_all(shipments)
     await session.commit()
     print(f"seeded {len(customers)} customers, {len(shipments)} shipments")
@@ -391,6 +552,7 @@ async def main() -> None:
         await seed_control(control, db_name)
     async with open_tenant_session(db_name) as session:
         shipments = await seed_business(session)
+        await seed_fleet(session)
     async with control_sessionmaker()() as control:
         for s in shipments:
             await register_tracking_number(control, DEMO_TENANT_ID, s.tracking_number, s.carrier)
