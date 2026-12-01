@@ -1,9 +1,9 @@
 import clsx from "clsx";
-import { Check, Download, Info, MoreHorizontal, Warehouse } from "lucide-react";
+import { Info, Warehouse } from "lucide-react";
 
 import { MapView, type MapPoint } from "@/components/MapView";
 import { Topbar } from "@/components/shell/Topbar";
-import { AgentOrb, Avatar, Button, CompanyMark, Panel } from "@/components/ui";
+import { AgentOrb, Avatar, CompanyMark, Panel } from "@/components/ui";
 import { routePlan } from "@/lib/demo";
 import { roadPaths } from "@/lib/routing";
 
@@ -29,19 +29,9 @@ export default async function RoutesPage() {
         title="Route optimization"
         actions={
           <>
-            <div className="flex h-11 items-center rounded-full bg-panel p-1 text-[14px]">
-              {["Today", "Tomorrow", "Week"].map((m) => (
-                <span key={m} className={clsx("rounded-full px-4 py-2", m === "Tomorrow" ? "bg-white font-medium shadow-card" : "text-muted")}>
-                  {m}
-                </span>
-              ))}
-            </div>
-            <Button>
-              <Download size={17} /> Export manifest
-            </Button>
-            <Button variant="primary">
-              <Check size={18} strokeWidth={2.6} /> Apply optimized route
-            </Button>
+            <p className="rounded-full bg-panel px-4 py-2 text-[13.5px] text-muted">
+              Sample plan · multi-stop routing isn&apos;t connected yet; the roads drawn are real
+            </p>
           </>
         }
       />
@@ -57,7 +47,6 @@ export default async function RoutesPage() {
                 Tomorrow · {r.stops.length} stops · departs {r.departs}
               </p>
             </div>
-            <MoreHorizontal size={18} className="text-muted" />
           </div>
           <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-card">
             <Avatar name={r.driver} size={40} />
@@ -148,15 +137,6 @@ export default async function RoutesPage() {
             <p className="mt-4 flex gap-2.5 rounded-2xl bg-brand-50 p-4 text-[14px] leading-snug text-ink-2">
               <Info size={17} className="mt-0.5 shrink-0 text-brand" /> {r.reason}
             </p>
-            <div className="mt-4 flex items-center gap-2">
-              <Button variant="dark" size="sm">
-                <Check size={16} /> Apply to tomorrow
-              </Button>
-              <Button size="sm">Edit stops</Button>
-              <Button variant="ghost" size="sm">
-                Keep current
-              </Button>
-            </div>
           </div>
         </Panel>
       </div>

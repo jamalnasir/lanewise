@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Calendar, Check, FileText, MoreHorizontal, Package, PenSquare, Phone, Send } from "lucide-react";
+import { Calendar, Check, Package, Phone, Send } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { NotificationsButton } from "@/components/shell/Notifications";
@@ -41,7 +41,6 @@ export function InboxView({ shipments, customers }: { shipments: Shipment[]; cus
     customer?.contacts.find((c) => c.is_primary && c.email) ??
     customer?.contacts.find((c) => c.email) ??
     null;
-  const detourEta = shipment?.eta ? fmtTime(new Date(new Date(shipment.eta).getTime() - 31 * 60000).toISOString(), tz) : "3:18 PM";
   const shown = tab === "AI drafts" ? threads.filter((t) => t.aiDraft) : tab === "Customers" ? threads : [];
 
   const first = (recipient?.name ?? thread.name).split(" ")[0];
@@ -92,12 +91,7 @@ export function InboxView({ shipments, customers }: { shipments: Shipment[]; cus
           <p className="eyebrow mb-2">CRM / Communication</p>
           <h1 className="display">Inbox</h1>
         </div>
-        <Button>
-          <FileText size={17} /> Templates
-        </Button>
-        <Button variant="primary">
-          <PenSquare size={17} /> New message
-        </Button>
+        <p className="rounded-full bg-panel px-4 py-2 text-[13.5px] text-muted">Sample conversations · replies are emailed for real</p>
         <span className="mx-1 h-8 w-px bg-line" />
         <NotificationsButton />
       </header>
@@ -158,12 +152,16 @@ export function InboxView({ shipments, customers }: { shipments: Shipment[]; cus
                 <Package size={15} /> {shipment.number}
               </span>
             )}
-            <button className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-card" aria-label="Call">
-              <Phone size={17} />
-            </button>
-            <button className="flex h-10 w-10 items-center justify-center rounded-full" aria-label="More">
-              <MoreHorizontal size={18} />
-            </button>
+            {recipient?.phone && (
+              <a
+                href={`tel:${recipient.phone.replace(/[^\d+]/g, "")}`}
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-card"
+                aria-label={`Call ${recipient.name}`}
+                title={recipient.phone}
+              >
+                <Phone size={17} />
+              </a>
+            )}
           </div>
 
           <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
@@ -280,15 +278,6 @@ export function InboxView({ shipments, customers }: { shipments: Shipment[]; cus
               </div>
             </section>
           )}
-
-          <section className="ai-surface rounded-3xl p-5">
-            <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-brand">
-              <AgentOrb size={22} /> Thread summary
-            </p>
-            <p className="mt-3 text-[14.5px] leading-snug text-ink-2">
-              {thread.name.split(" ")[0]} needs arrival before 3:30 PM or a move to 8:00 AM tomorrow. The reroute meets the window, so the draft confirms {detourEta}.
-            </p>
-          </section>
 
           <section>
             <Eyebrow className="mb-2.5">Suggested replies</Eyebrow>

@@ -1,14 +1,14 @@
 "use client";
 
 import clsx from "clsx";
-import { AlertTriangle, ArrowLeft, Building2, Calendar, Check, FileText, Mail, Package, Receipt, Truck, Users, Warehouse } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, Calendar, Check, FileText, Package, Truck, Users, Warehouse } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 
 import { NotificationsButton } from "@/components/shell/Notifications";
 import { toast } from "@/components/shell/Toaster";
-import { AgentOrb, Button, Pill } from "@/components/ui";
+import { Button, Pill } from "@/components/ui";
 import { CITY_COORDS } from "@/lib/geo";
 
 import { createShipmentAction } from "./actions";
@@ -305,21 +305,6 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
 
       <div className="grid grid-cols-12 gap-5">
         <div className="col-span-12 space-y-5 xl:col-span-8">
-          <div className="ai-surface flex items-center gap-4 rounded-3xl px-6 py-5">
-            <AgentOrb size={40} />
-            <div className="flex-1">
-              <p className="text-[15.5px] font-medium">Fill this form from a rate confirmation or an email</p>
-              <p className="text-[13.5px] text-muted">The Booking Agent reads the document and fills the fields; filled fields are tinted violet for you to check.</p>
-            </div>
-            <Pill tone="neutral">Phase 2</Pill>
-            <span className="flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] text-muted">
-              <FileText size={16} /> Upload file
-            </span>
-            <span className="flex h-10 items-center gap-2 rounded-full px-2 text-[14px] text-muted">
-              <Mail size={16} /> Paste email
-            </span>
-          </div>
-
           {error && (
             <div role="alert" className="flex items-center gap-2 rounded-2xl bg-bad-bg px-5 py-3.5 text-[14.5px] text-bad">
               <AlertTriangle size={17} /> {error}
@@ -327,7 +312,7 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
           )}
 
           <Section n="01" title="Customer and reference" hint="Who is shipping and how they reference it">
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <Field label="Customer">
                 <Select
                   icon={<Building2 size={17} />}
@@ -345,9 +330,6 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
               <Field label="Customer PO">
                 <input className={inputCls} value={po} onChange={(e) => setPo(e.target.value)} placeholder="e.g. 77341-118" />
               </Field>
-              <Field label="Bill to">
-                <Select icon={<Receipt size={17} />} value="ap" onChange={() => {}} options={[{ value: "ap", label: `AP · ${customer?.terms ?? "Net 30"}` }]} />
-              </Field>
             </div>
           </Section>
 
@@ -355,7 +337,6 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
             n="02"
             title="Pickup and delivery"
             hint={`${dist} mi · about ${minutes} min`}
-            aside={<span className="text-[14px] font-medium text-faint" title="Multi-stop: Phase 1">Add a stop</span>}
           >
             <div className="grid grid-cols-2 gap-4">
               {stopFields(pickup, setPickup, "Pickup")}
@@ -438,23 +419,12 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
             </div>
           </section>
 
-          <section className="ai-surface rounded-3xl p-6">
-            <div className="flex items-center gap-2.5">
-              <AgentOrb />
-              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-brand">Dispatch agent suggests</span>
-              <span className="text-[13px] text-muted">· lane baseline</span>
-            </div>
-            <div className="mt-4 rounded-2xl bg-white p-5">
-              <p className="eyebrow">Suggested rate</p>
-              <div className="mt-1 flex items-center justify-between">
-                <span className="num text-[34px] tracking-[-0.02em]">${rate.toLocaleString()}</span>
-                <span className="rounded-full border border-line-strong px-3.5 py-1.5 text-[13.5px] font-medium">Use rate</span>
-              </div>
-              <div className="mt-3 h-1.5 rounded-full bg-panel-2">
-                <div className="ml-[18%] h-full w-[62%] rounded-full bg-brand/70" />
-              </div>
-              <p className="num mt-2 text-[13px] text-muted">
-                Market ${Math.round(rate * 0.92)} to ${Math.round(rate * 1.13)} on this lane · last 30 days
+          <section className="rounded-3xl bg-panel p-6">
+            <div className="rounded-2xl bg-white p-5">
+              <p className="eyebrow">Rough price</p>
+              <p className="num mt-1 text-[34px] tracking-[-0.02em]">${rate.toLocaleString()}</p>
+              <p className="mt-1 text-[13px] text-muted">
+                A rule of thumb from distance and pallets, not a quote. For parcel loads, use Get rates on the shipment.
               </p>
             </div>
             <div className="mt-3 rounded-2xl bg-white p-5">
@@ -468,7 +438,7 @@ export function NewShipmentForm({ customers }: { customers: CustomerOption[] }) 
             {lateWindow && (
               <p className="mt-4 flex gap-2 text-[13.5px] text-ink-2">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#f59e0b]" />
-                Traffic on this lane slows after 2 PM. An earlier window keeps the delivery safe.
+                Deliveries after 2:30 PM are often tight. An earlier window leaves more room.
               </p>
             )}
           </section>

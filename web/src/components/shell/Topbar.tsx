@@ -1,23 +1,10 @@
-import { ArrowLeft, HelpCircle, Search } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { NotificationsButton } from "./Notifications";
 
-export function SearchBox({ placeholder = "Search shipments, drivers…" }: { placeholder?: string }) {
-  return (
-    <form action="/shipments" className="group relative hidden xl:block">
-      <Search size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
-      <input
-        name="q"
-        placeholder={placeholder}
-        aria-label="Search"
-        className="h-11 w-[340px] rounded-full bg-panel pr-14 pl-11 text-[14.5px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
-      />
-      <kbd className="absolute top-1/2 right-4 -translate-y-1/2 font-sans text-[12px] text-faint">⌘K</kbd>
-    </form>
-  );
-}
+export { SearchBox } from "./SearchBox";
 
 export function Topbar({
   breadcrumb,
@@ -60,12 +47,6 @@ export function Topbar({
         {actions}
         <span className="mx-1 h-8 w-px bg-line" />
         <NotificationsButton />
-        <button
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-white hover:bg-panel"
-          aria-label="Help"
-        >
-          <HelpCircle size={20} fill="currentColor" className="text-ink [&>path]:stroke-white" />
-        </button>
       </div>
     </header>
   );

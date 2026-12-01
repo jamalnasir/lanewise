@@ -1,12 +1,10 @@
 import clsx from "clsx";
-import { Download } from "lucide-react";
 import Link from "next/link";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { SearchBox, Topbar } from "@/components/shell/Topbar";
-import { AgentOrb, Avatar, CompanyMark, Eyebrow, Pill, type Tone } from "@/components/ui";
+import { Avatar, CompanyMark, Eyebrow, Pill, type Tone } from "@/components/ui";
 import { api, type Customer } from "@/lib/api";
-import { customerInsights, threads } from "@/lib/demo";
 import { fmtInt, fmtPct } from "@/lib/format";
 
 import { NewCustomerButton } from "./NewCustomerButton";
@@ -51,7 +49,6 @@ export default async function CustomersPage() {
     ? customers.reduce((n, c) => n + (c.stats.on_time_rate ?? 0) * c.stats.completed_shipments, 0) / completed
     : null;
   const atRisk = customers.filter((c) => c.status === "at_risk");
-  const lastTouch = (name: string) => threads.find((t) => t.company === name);
 
   return (
     <>
@@ -61,9 +58,6 @@ export default async function CustomersPage() {
         actions={
           <>
             <SearchBox />
-            <button className="flex h-11 items-center gap-2 rounded-full border border-line-strong px-5 text-[14.5px] font-medium hover:bg-panel">
-              <Download size={17} /> Import
-            </button>
             <NewCustomerButton />
           </>
         }
@@ -73,35 +67,11 @@ export default async function CustomersPage() {
         <Stat label="Accounts" value={fmtInt(total)} note="All tiers" />
         <Stat label="Active shipments" value={fmtInt(active)} note="Across all accounts" />
         <Stat label="On-time, all accounts" value={fmtPct(onTimeWeighted)} note={`${fmtInt(completed)} delivered`} />
-        <Stat label="Open conversations" value={fmtInt(threads.length)} note="Avg reply 4 min" chip={<Pill tone="neutral">{threads.filter((t) => t.aiDraft).length} by AI</Pill>} />
         <Stat
           label="Accounts at risk"
           value={fmtInt(atRisk.length)}
           note={atRisk.map((c) => c.name.split(" ")[0]).join(", ") || "None"}
-          chip={<Pill tone="brandSolid">AI flagged</Pill>}
         />
-      </div>
-
-      <div className="mb-8 grid grid-cols-3 gap-5">
-        {customerInsights.map((i) => (
-          <article key={i.company} className="rounded-3xl bg-panel p-6">
-            <div className="flex items-center gap-2.5">
-              <AgentOrb />
-              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Customer agent</span>
-              <span className={clsx("text-[12px] font-semibold uppercase tracking-[0.08em]", i.tone === "warn" ? "text-warn" : i.tone === "ok" ? "text-ok" : "text-brand")}>
-                {i.kind}
-              </span>
-            </div>
-            <div className="mt-4 flex gap-3">
-              <CompanyMark name={i.company} size={34} />
-              <div>
-                <p className="text-[16px] font-medium">{i.company}</p>
-                <p className="mt-1 text-[14px] leading-snug text-muted">{i.text}</p>
-              </div>
-            </div>
-            <p className="mt-4 text-[14px] font-medium">{i.cta} →</p>
-          </article>
-        ))}
       </div>
 
       <div className="overflow-hidden rounded-3xl bg-panel p-1.5">
@@ -114,7 +84,6 @@ export default async function CustomersPage() {
               <th className="py-4 text-right font-medium">Completed</th>
               <th className="py-4 pl-8 font-medium">On-time</th>
               <th className="py-4 font-medium">Health</th>
-              <th className="py-4 font-medium">Last interaction</th>
               <th className="py-4 pr-5 font-medium">Status</th>
             </tr>
           </thead>
@@ -122,7 +91,6 @@ export default async function CustomersPage() {
             {customers.map((c) => {
               const primary = c.contacts.find((p) => p.is_primary) ?? c.contacts[0];
               const rate = c.stats.on_time_rate;
-              const touch = lastTouch(c.name);
               const href = `/customers/${c.id}`;
               return (
                 <tr key={c.id} className="group text-[14.5px] hover:bg-[#fafafb]">
@@ -161,18 +129,6 @@ export default async function CustomersPage() {
                         />
                       </span>
                     </span>
-                  </td>
-                  <td className="border-b border-line py-4">
-                    {touch ? (
-                      <div className="leading-tight">
-                        <p>{touch.at.includes("AM") || touch.at.includes("PM") ? "Today" : touch.at}</p>
-                        <p className={clsx("text-[13px]", touch.aiDraft ? "text-brand" : "text-muted")}>
-                          {touch.aiDraft ? "AI draft" : touch.channel} · {touch.at}
-                        </p>
-                      </div>
-                    ) : (
-                      <span className="text-muted">—</span>
-                    )}
                   </td>
                   <td className="border-b border-line py-4 pr-5">
                     <Pill tone={statusTone[c.status]}>{statusLabel[c.status]}</Pill>

@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowDownWideNarrow, Check, Download, MoreHorizontal, SlidersHorizontal } from "lucide-react";
+import { Check, Download } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -10,6 +10,7 @@ import { useTimeZone } from "@/components/TimeZone";
 import { Avatar, CompanyMark, RiskMeter, StatusPill } from "@/components/ui";
 import type { Shipment } from "@/lib/api";
 import { fmtInt, fmtTime, fmtWindow } from "@/lib/format";
+import { csvFilename, shipmentsCsv } from "@/lib/shipments-csv";
 
 function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
   return (
@@ -28,15 +29,6 @@ function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: ()
   );
 }
 
-function SortHead({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {children}
-      <ArrowDownWideNarrow size={13} className="text-faint" />
-    </span>
-  );
-}
-
 export function ShipmentsTable({ items }: { items: Shipment[] }) {
   const tz = useTimeZone();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -52,34 +44,8 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
   /** Downloads the selected shipments as a CSV file (opens in Excel or Sheets). */
   const exportCsv = () => {
     const rows = items.filter((s) => selected.has(s.id));
-    const columns: [string, (s: Shipment) => string | number | null][] = [
-      ["Shipment", (s) => s.number],
-      ["Status", (s) => s.status],
-      ["Customer", (s) => s.customer_name],
-      ["Reference", (s) => s.customer_reference],
-      ["Pickup", (s) => `${s.origin_city}, ${s.origin_region}`],
-      ["Delivery", (s) => `${s.destination_city}, ${s.destination_region}`],
-      ["Delivery window start", (s) => s.delivery_window_start],
-      ["Delivery window end", (s) => s.delivery_window_end],
-      ["ETA", (s) => s.eta],
-      ["Carrier", (s) => s.carrier],
-      ["Service", (s) => s.service],
-      ["Tracking number", (s) => s.tracking_number],
-      ["Weight lb", (s) => s.weight_lb],
-      ["Pallets", (s) => s.pallets],
-      ["Driver", (s) => s.driver_name],
-      ["Risk", (s) => s.risk_level],
-      ["Delay minutes", (s) => s.delay_minutes],
-    ];
-    const cell = (v: string | number | null) => {
-      const text = v === null ? "" : String(v);
-      return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-    };
-    const csv = [columns.map(([h]) => h), ...rows.map((s) => columns.map(([, get]) => get(s)))]
-      .map((r) => r.map(cell).join(","))
-      .join("\r\n");
-    const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: `shipments-${new Date().toISOString().slice(0, 10)}.csv` });
+    const url = URL.createObjectURL(new Blob([shipmentsCsv(rows)], { type: "text/csv;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: csvFilename() });
     a.click();
     URL.revokeObjectURL(url);
     toast(`Exported ${rows.length} shipment${rows.length === 1 ? "" : "s"}`);
@@ -98,16 +64,13 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
                   onChange={() => setSelected(all ? new Set() : new Set(items.map((s) => s.id)))}
                 />
               </th>
-              <th className="py-4 font-medium"><SortHead>Shipment</SortHead></th>
+              <th className="py-4 font-medium">Shipment</th>
               <th className="py-4 font-medium">Customer</th>
               <th className="py-4 font-medium">Route</th>
               <th className="py-4 font-medium">Driver</th>
-              <th className="py-4 font-medium"><SortHead>Status</SortHead></th>
-              <th className="py-4 font-medium"><SortHead>ETA</SortHead></th>
-              <th className="py-4 font-medium"><SortHead>Risk</SortHead></th>
-              <th className="w-12 py-4 pr-4 text-right">
-                <SlidersHorizontal size={15} className="ml-auto text-faint" />
-              </th>
+              <th className="py-4 font-medium">Status</th>
+              <th className="py-4 font-medium">ETA</th>
+              <th className="py-4 pr-5 font-medium">Risk</th>
             </tr>
           </thead>
           <tbody className="bg-white [&>tr:first-child>td:first-child]:rounded-tl-2xl [&>tr:first-child>td:last-child]:rounded-tr-2xl [&>tr:last-child>td:first-child]:rounded-bl-2xl [&>tr:last-child>td:last-child]:rounded-br-2xl">
@@ -152,7 +115,7 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
                         </div>
                       </div>
                     ) : (
-                      <span className="text-[13.5px] font-medium text-brand">Unassigned · 2 AI matches</span>
+                      <span className="text-[13.5px] text-muted">Unassigned</span>
                     )}
                   </td>
                   <td className="border-b border-line py-4 pr-4">
@@ -161,23 +124,18 @@ export function ShipmentsTable({ items }: { items: Shipment[] }) {
                   <td className="border-b border-line py-4 pr-4">
                     <p className={clsx("num font-medium", late ? "text-bad" : risky ? "text-warn" : "")}>{fmtTime(s.eta, tz)}</p>
                     <p className="num text-[13px] text-muted">
-                      {s.status === "delivered" ? "POD signed" : `Window ${fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}`}
+                      {s.status === "delivered" ? "Delivered" : `Window ${fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}`}
                     </p>
                   </td>
-                  <td className="border-b border-line py-4 pr-4">
+                  <td className="border-b border-line py-4 pr-5">
                     <RiskMeter level={s.risk_level} />
-                  </td>
-                  <td className="border-b border-line py-4 pr-4 text-right">
-                    <button className="rounded-full p-1.5 text-faint hover:bg-panel hover:text-ink" aria-label={`Actions for ${s.number}`}>
-                      <MoreHorizontal size={18} />
-                    </button>
                   </td>
                 </tr>
               );
             })}
             {items.length === 0 && (
               <tr>
-                <td colSpan={9} className="rounded-2xl py-16 text-center text-muted">
+                <td colSpan={8} className="rounded-2xl py-16 text-center text-muted">
                   No shipments match these filters.
                 </td>
               </tr>

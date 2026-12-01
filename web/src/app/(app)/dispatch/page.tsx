@@ -1,14 +1,14 @@
 import clsx from "clsx";
-import { Check, Plus, SlidersHorizontal } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import Link from "next/link";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { DriverTimeline } from "@/components/DriverTimeline";
 import { MapView, type MapLine, type MapPoint } from "@/components/MapView";
 import { SearchBox, Topbar } from "@/components/shell/Topbar";
-import { AgentOrb, Avatar, ButtonLink, CompanyMark, Panel, RiskMeter, StatusPill } from "@/components/ui";
+import { Avatar, ButtonLink, CompanyMark, Panel, RiskMeter, StatusPill } from "@/components/ui";
 import { api, type Shipment } from "@/lib/api";
-import { fmtInt, fmtTime } from "@/lib/format";
+import { fmtTime } from "@/lib/format";
 import { alongPath, coord } from "@/lib/geo";
 import { roadPaths } from "@/lib/routing";
 import { getTimeZone } from "@/lib/timezone";
@@ -17,10 +17,10 @@ import { AgentPanel } from "./AgentPanel";
 
 export const metadata = { title: "Dispatch" };
 
-async function QueueCard({ s, selected }: { s: Shipment; selected?: boolean }) {
+async function QueueCard({ s }: { s: Shipment }) {
   const tz = await getTimeZone();
   return (
-    <article className={clsx("rounded-2xl bg-white p-4 shadow-card", selected && "ring-2 ring-brand")}>
+    <Link href={`/shipments/${s.id}`} className="block rounded-2xl bg-white p-4 shadow-card transition hover:-translate-y-px hover:shadow-pop">
       <div className="flex items-center justify-between">
         <span className="font-mono text-[14px] font-medium">{s.number}</span>
         <StatusPill {...s} />
@@ -50,11 +50,11 @@ async function QueueCard({ s, selected }: { s: Shipment; selected?: boolean }) {
             {s.driver_name}
           </span>
         ) : (
-          <span className="text-[13.5px] font-medium text-brand">Unassigned · 2 AI matches</span>
+          <span className="text-[13.5px] text-muted">Unassigned</span>
         )}
         <RiskMeter level={s.risk_level} />
       </div>
-    </article>
+    </Link>
   );
 }
 
@@ -70,20 +70,18 @@ async function mapData(items: Shipment[]): Promise<{ points: MapPoint[]; lines: 
     const [lng, lat] = alongPath(road, 0.4 + (i % 3) * 0.15);
     points.push({ lng, lat, kind: i === 0 ? "alert" : "vehicle" });
   });
-  const first = shown[0];
-  if (first) {
-    // AI-proposed detour for the top at-risk load: from the truck, via an inland waypoint.
-    const a = coord(first.origin_city);
-    const b = coord(first.destination_city);
-    const via: [number, number] = [(a[0] + b[0]) / 2 + 0.18, (a[1] + b[1]) / 2 - 0.08];
-    const [detour] = await roadPaths([[alongPath(roads[0]!, 0.4), via, b]]);
-    lines.push({ coords: detour!, color: "#5b3cf2", width: 3, dashed: true });
-  }
   points.push({ lng: -122.2711, lat: 37.8044, kind: "depot" });
   return { points, lines };
 }
 
-export default async function DispatchPage() {
+const QUEUES = [
+  { key: "priority", label: "Needs a decision" },
+  { key: "at_risk", label: "At risk" },
+  { key: "all", label: "All" },
+] as const;
+
+export default async function DispatchPage({ searchParams }: { searchParams: Promise<{ queue?: string }> }) {
+  const sp = await searchParams;
   const tz = await getTimeZone();
   let queue: Shipment[];
   let counts;
@@ -104,9 +102,12 @@ export default async function DispatchPage() {
   const needDecision = queue
     .filter((s) => s.risk_level !== "low" || s.status === "booked" || s.status === "failed")
     .sort((a, b) => Number(moving(b)) - Number(moving(a)));
-  const map = await mapData(needDecision.length ? needDecision : queue);
+  const atRisk = queue.filter((s) => s.risk_level !== "low");
+  const lists = { priority: needDecision, at_risk: atRisk, all: queue };
+  const queueKey = (QUEUES.find((q) => q.key === sp.queue)?.key ?? (needDecision.length ? "priority" : "all")) as keyof typeof lists;
+  const shownQueue = lists[queueKey];
+  const map = await mapData(shownQueue);
   const top = needDecision[0];
-  const detourEta = top?.eta ? new Date(new Date(top.eta).getTime() - 31 * 60000).toISOString() : null;
 
   return (
     <>
@@ -116,14 +117,6 @@ export default async function DispatchPage() {
         actions={
           <>
             <SearchBox />
-            <span className="flex h-11 items-center gap-2.5 rounded-full bg-panel pr-4 pl-1.5 text-[14px]">
-              <AgentOrb size={32} />
-              <span className="font-medium">Monitoring {fmtInt(counts.all)}</span>
-              <span className="text-brand">3 approvals</span>
-            </span>
-            <button className="h-11 rounded-full border border-line-strong px-5 text-[14.5px] font-medium hover:bg-panel">
-              Auto-assign {queue.filter((s) => !s.driver_name).length}
-            </button>
             <ButtonLink href="/shipments/new" variant="primary">
               <Plus size={18} /> New shipment
             </ButtonLink>
@@ -140,82 +133,64 @@ export default async function DispatchPage() {
                 {queue.length} loads · {needDecision.length} need a decision today
               </p>
             </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-line-strong">
-              <SlidersHorizontal size={16} />
-            </span>
           </div>
-          <div className="mt-4 flex gap-2 text-[14px]">
-            <span className="flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-white">
-              <Check size={15} /> All <span className="num text-white/60">{queue.length}</span>
-            </span>
-            <Link href="/shipments?view=at_risk" className="rounded-full bg-panel px-4 py-2">
-              At risk <span className="num text-muted">{counts.at_risk}</span>
-            </Link>
-            <span className="rounded-full bg-panel px-4 py-2">
-              Priority <span className="num text-muted">{needDecision.length}</span>
-            </span>
-          </div>
-          <div className="mt-4 -mr-2 space-y-3 overflow-y-auto pr-2 pb-2">
-            {(needDecision.length ? needDecision : queue).map((s, i) => (
-              <QueueCard key={s.id} s={s} selected={i === 0} />
+          <nav className="mt-4 flex flex-wrap gap-2 text-[14px]" aria-label="Queue">
+            {QUEUES.map((q) => (
+              <Link
+                key={q.key}
+                href={`/dispatch?queue=${q.key}`}
+                aria-current={queueKey === q.key ? "page" : undefined}
+                className={clsx("flex items-center gap-2 rounded-full px-4 py-2", queueKey === q.key ? "bg-ink text-white" : "bg-panel hover:bg-panel-2")}
+              >
+                {queueKey === q.key && <Check size={15} />} {q.label}{" "}
+                <span className={clsx("num", queueKey === q.key ? "text-white/60" : "text-muted")}>{lists[q.key].length}</span>
+              </Link>
             ))}
+          </nav>
+          <div className="mt-4 -mr-2 space-y-3 overflow-y-auto pr-2 pb-2">
+            {shownQueue.map((s) => (
+              <QueueCard key={s.id} s={s} />
+            ))}
+            {shownQueue.length === 0 && <p className="rounded-2xl bg-panel p-6 text-center text-[14px] text-muted">Nothing here.</p>}
           </div>
         </section>
 
         <section className="flex min-w-0 flex-col gap-5">
           <Panel className="relative h-[470px] overflow-hidden">
             <MapView className="absolute inset-0" points={map.points} lines={map.lines} padding={{ top: 80, bottom: 90, left: 60, right: 320 }} />
-            <div className="absolute top-4 left-4 flex gap-2 text-[13.5px]">
-              <span className="flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-white">
-                <Check size={14} /> Vehicles <span className="num text-white/60">{counts.in_transit}</span>
-              </span>
-              <span className="rounded-full bg-white px-3.5 py-2 shadow-card">
-                Delayed <span className="num text-muted">{counts.delayed}</span>
-              </span>
-              <span className="rounded-full bg-white px-3.5 py-2 shadow-card">
-                At risk <span className="num text-muted">{counts.at_risk}</span>
-              </span>
-            </div>
+            <p className="absolute top-4 left-4 rounded-full bg-white px-3.5 py-2 text-[13.5px] shadow-card">
+              First {Math.min(shownQueue.length, 8)} of this queue · <span className="num">{counts.in_transit}</span> on the road ·{" "}
+              <span className="num">{counts.delayed}</span> delayed
+            </p>
             <div className="absolute bottom-4 left-4 flex gap-4 rounded-full bg-white px-4 py-2 text-[13px] shadow-card">
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-ink" /> On time</span>
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-bad" /> Delayed</span>
-              <span className="flex items-center gap-1.5 text-brand">••• AI proposed</span>
             </div>
             {top && (
-              <div className="absolute right-16 bottom-4 w-[290px] rounded-2xl bg-white p-4 shadow-pop">
-                <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-brand">
-                  <AgentOrb size={20} /> Route agent · <span className="font-mono normal-case">{top.number}</span>
+              <Link
+                href={`/shipments/${top.id}`}
+                className="absolute right-16 bottom-4 w-[290px] rounded-2xl bg-white p-4 shadow-pop transition hover:-translate-y-px"
+              >
+                <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">
+                  Most urgent · <span className="font-mono normal-case text-ink">{top.number}</span>
                 </p>
-                <div className="mt-3 rounded-xl bg-panel p-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[13.5px] font-medium">{top.route_label || "Current"} · current</p>
-                      {top.delay_minutes > 0 && <p className="text-[12.5px] text-bad">+{top.delay_minutes} min</p>}
-                    </div>
-                    <span className="num text-[24px]">{fmtTime(top.eta, tz)}</span>
+                <p className="mt-2 text-[14.5px] font-medium">
+                  {top.origin_city} → {top.destination_city}
+                </p>
+                <div className="mt-3 flex items-center justify-between rounded-xl bg-panel p-3">
+                  <div>
+                    <p className="text-[13.5px] font-medium">{top.route_label || "ETA"}</p>
+                    {top.delay_minutes > 0 && <p className="text-[12.5px] text-bad">+{top.delay_minutes} min late</p>}
                   </div>
+                  <span className="num text-[24px]">{fmtTime(top.eta, tz)}</span>
                 </div>
-                <div className="mt-2 rounded-xl bg-brand-50 p-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[13.5px] font-medium">I-680 · proposed</p>
-                      <p className="text-[12.5px] text-brand">−31 min</p>
-                    </div>
-                    <span className="num text-[24px] text-brand">{fmtTime(detourEta, tz)}</span>
-                  </div>
-                </div>
-                <div className="mt-3 flex gap-2">
-                  <button className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-ink text-[13.5px] font-medium text-white">
-                    <Check size={15} /> Approve reroute
-                  </button>
-                  <button className="h-9 rounded-full border border-line-strong px-4 text-[13.5px] font-medium">Compare</button>
-                </div>
-              </div>
+                <p className="mt-3 text-[13px] font-medium text-brand">Open shipment →</p>
+              </Link>
             )}
           </Panel>
           <Panel className="p-6">
             <p className="text-[18px] font-medium">Driver timeline</p>
-            <p className="mb-4 text-[13.5px] text-muted">Today · 06:00 to 18:00 · AI suggestions are dashed</p>
+            <p className="mb-4 text-[13.5px] text-muted">Sample schedule · driver hours aren&apos;t connected yet</p>
             <DriverTimeline />
           </Panel>
         </section>

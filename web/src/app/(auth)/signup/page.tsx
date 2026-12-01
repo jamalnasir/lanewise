@@ -41,9 +41,6 @@ export default function SignupPage() {
           <PasswordInput name="password" autoComplete="new-password" required minLength={10} maxLength={128} />
         </Field>
         <SubmitButton pendingText="Setting up your workspace…">Create workspace</SubmitButton>
-        <p className="text-center text-[12.5px] text-muted">
-          By continuing you agree to the Lanewise Terms and Privacy Policy.
-        </p>
       </form>
 
       <p className="mt-6 text-center text-[14px] text-muted">

@@ -75,8 +75,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </Link>
         <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-10">{children}</div>
         <p className="text-center text-[12.5px] text-faint">
-          © {new Date().getFullYear()} Lanewise · <Link href="#" className="hover:text-muted">Terms</Link> ·{" "}
-          <Link href="#" className="hover:text-muted">Privacy</Link>
+          © {new Date().getFullYear()} Lanewise
         </p>
       </div>
       <Showcase />
