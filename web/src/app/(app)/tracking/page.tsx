@@ -9,10 +9,11 @@ import { LoadCard } from "@/components/tracking/LoadCard";
 import { loadTone, scheduleProgress, TONE_COLOR } from "@/components/tracking/progress";
 import { SelectedLoad } from "@/components/tracking/SelectedLoad";
 import { AgentOrb, Avatar, StatusPill } from "@/components/ui";
-import { api, type Driver, type Shipment, type Suggestion, type VehiclePage } from "@/lib/api";
+import { api, getMe, type Driver, type Shipment, type Suggestion, type VehiclePage } from "@/lib/api";
 import { fmtDay, fmtInt, fmtTime, fmtWindow } from "@/lib/format";
 import { alongPath, coord } from "@/lib/geo";
 import { roadPaths } from "@/lib/routing";
+import { canOperate } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
 
 export const metadata = { title: "Tracking" };
@@ -53,7 +54,8 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
       </>
     );
   }
-  const [driversRes, openRes] = await Promise.allSettled([api.drivers(), api.suggestions({ status: "open", limit: 100 })]);
+  const [driversRes, openRes, meRes] = await Promise.allSettled([api.drivers(), api.suggestions({ status: "open", limit: 100 }), getMe()]);
+  const canAct = meRes.status === "fulfilled" && canOperate(meRes.value.role);
   const drivers: Driver[] = driversRes.status === "fulfilled" ? driversRes.value.items : [];
   const open: Suggestion[] = openRes.status === "fulfilled" ? openRes.value.items : [];
   const movingNumbers = new Set(moving.map((s) => s.number));
@@ -219,7 +221,7 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
             </ul>
             {selected && (
               <div className="absolute top-4 right-4 bottom-4 z-[2] w-[340px] overflow-y-auto rounded-3xl [scrollbar-width:none]">
-                <SelectedLoad s={selected} progress={scheduleProgress(selected, now)} vehicle={vehicle} driver={driver} suggestion={suggestion} closeHref={href({ selected: "none" })} tz={tz} />
+                <SelectedLoad s={selected} progress={scheduleProgress(selected, now)} vehicle={vehicle} driver={driver} suggestion={suggestion} canAct={canAct} closeHref={href({ selected: "none" })} now={now} tz={tz} />
               </div>
             )}
           </div>
