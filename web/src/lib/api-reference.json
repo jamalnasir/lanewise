@@ -453,7 +453,7 @@
    "path": "/v1/orders/{order_id}/shipment",
    "tag": "orders",
    "summary": "Create Shipment",
-   "description": "A draft shipment from the order (ship-from: the store's address). International orders\nget a customs declaration from the order's lines when Shopify has what it needs.",
+   "description": "A draft shipment from the order (ship-from: the store's address). International orders\nget a customs declaration from the order's lines when the store has what it needs.",
    "access": "write",
    "params": [
     {
@@ -1525,7 +1525,12 @@
    "body_type": null,
    "status": 200,
    "response": "ShopifyStoresOut",
-   "deprecated": null,
+   "deprecated": {
+    "since": "2026-12-03",
+    "sunset": null,
+    "replacement": "GET /v1/sales-channels",
+    "note": "Shopify-only routes from before WooCommerce and Magento; they keep working."
+   },
    "response_type": "application/json"
   },
   {
@@ -1549,6 +1554,51 @@
    "body_type": null,
    "status": 200,
    "response": "SyncOut",
+   "deprecated": {
+    "since": "2026-12-03",
+    "sunset": null,
+    "replacement": "POST /v1/sales-channels/{channel_id}/sync",
+    "note": "Shopify-only routes from before WooCommerce and Magento; they keep working."
+   },
+   "response_type": "application/json"
+  },
+  {
+   "id": "list_channels_v1_sales_channels_get",
+   "method": "GET",
+   "path": "/v1/sales-channels",
+   "tag": "orders",
+   "summary": "List Channels",
+   "description": "Connected stores on every platform, and what each platform needs to connect.",
+   "access": "read",
+   "params": [],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "SalesChannelsOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "sync_channel_v1_sales_channels__channel_id__sync_post",
+   "method": "POST",
+   "path": "/v1/sales-channels/{channel_id}/sync",
+   "tag": "orders",
+   "summary": "Sync Channel",
+   "description": "",
+   "access": "write",
+   "params": [
+    {
+     "name": "channel_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "ChannelSyncOut",
    "deprecated": null,
    "response_type": "application/json"
   },
@@ -5275,6 +5325,35 @@
     }
    ]
   },
+  "ChannelSyncOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "imported",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "updated",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "closed",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "channel",
+     "type": "SalesChannelOut",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
   "CheckIn": {
    "description": "",
    "fields": [
@@ -5947,7 +6026,7 @@
      "name": "weight_lb",
      "type": "integer | null",
      "required": false,
-     "description": "Defaults to the weight from Shopify"
+     "description": "Defaults to the weight from the store"
     },
     {
      "name": "length_in",
@@ -10328,6 +10407,12 @@
      "description": ""
     },
     {
+     "name": "store_platform",
+     "type": "string",
+     "required": true,
+     "description": "shopify, woocommerce or magento"
+    },
+    {
      "name": "number",
      "type": "string",
      "required": true,
@@ -10923,6 +11008,29 @@
      "type": "boolean",
      "required": true,
      "description": ""
+    }
+   ]
+  },
+  "PlatformOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "\"shopify\" | \"woocommerce\" | \"magento\"",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "credentials",
+     "type": "string[]",
+     "required": true,
+     "description": "Keys to send in `credentials` when connecting"
     }
    ]
   },
@@ -12363,6 +12471,112 @@
      "name": "notes",
      "type": "string[]",
      "required": false,
+     "description": ""
+    }
+   ]
+  },
+  "SalesChannelOut": {
+   "description": "Credentials are never returned.",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "platform",
+     "type": "\"shopify\" | \"woocommerce\" | \"magento\"",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "platform_name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "address",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "customer_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "customer_name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "ship_from",
+     "type": "ShipFromIn",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "notify_customer",
+     "type": "boolean",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "last_synced_at",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "last_error",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "open_orders",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "created_at",
+     "type": "string (date-time)",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "SalesChannelsOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "channels",
+     "type": "SalesChannelOut[]",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "platforms",
+     "type": "PlatformOut[]",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "shopify_scopes",
+     "type": "string[]",
+     "required": true,
      "description": ""
     }
    ]

@@ -17,7 +17,6 @@ write_merchant_managed_fulfillment_orders.
 import asyncio
 import re
 import time
-from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -25,6 +24,7 @@ from typing import Any
 import httpx
 
 from app.modules.carrier_gateway.http import system_ssl_context
+from app.modules.orders.channels import ChannelError, OrderLine, RemoteOrder
 
 API_VERSION = "2026-10"
 TIMEOUT = httpx.Timeout(20.0, connect=8.0)
@@ -47,11 +47,8 @@ _tokens: dict[tuple[str, str], tuple[str, float]] = {}
 _DOMAIN = re.compile(r"^[a-z0-9][a-z0-9-]{0,60}\.myshopify\.com$")
 
 
-class ShopifyError(Exception):
-    def __init__(self, message: str, retryable: bool = False) -> None:
-        super().__init__(message)
-        self.message = message
-        self.retryable = retryable
+class ShopifyError(ChannelError):
+    pass
 
 
 def normalize_domain(value: str) -> str:
@@ -68,30 +65,8 @@ def normalize_domain(value: str) -> str:
     return v
 
 
-@dataclass
-class OrderLine:
-    title: str
-    sku: str
-    quantity: int
-    unit_price: Decimal
-    weight_lb: Decimal  # one unit
-    hs_code: str
-    origin_country: str
-
-
-@dataclass
-class ShopifyOrder:
-    id: str
-    number: str
-    placed_at: datetime
-    email: str
-    cancelled: bool
-    fulfilled: bool
-    total_amount: Decimal
-    currency: str
-    weight_lb: Decimal
-    address: dict[str, str]  # name company line1 line2 city region postal_code country phone
-    lines: list[OrderLine] = field(default_factory=list)
+# Kept for older imports: a Shopify order is a RemoteOrder.
+ShopifyOrder = RemoteOrder
 
 
 ORDERS_QUERY = """
@@ -387,7 +362,7 @@ class ShopifyClient:
             raise ShopifyError("Shopify returned no fulfillment")
         return fulfillment["id"]
 
-    async def cancel_fulfillment(self, fulfillment_id: str) -> None:
+    async def cancel_fulfillment(self, order_id: str, fulfillment_id: str) -> None:
         data = await self.graphql(CANCEL_MUTATION, {"id": fulfillment_id})
         result = data.get("fulfillmentCancel") or {}
         if result.get("userErrors"):

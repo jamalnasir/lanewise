@@ -56,10 +56,11 @@ export type CarrierAccounts = S["CarrierAccountsOut"];
 export type CarrierAccountIn = S["CarrierAccountIn"];
 export type ShipmentCustoms = S["ShipmentCustomsOut"];
 export type CustomsIn = S["CustomsIn"];
-export type ShopifyStore = S["ShopifyStoreOut"];
-export type ShopifyStores = S["ShopifyStoresOut"];
-export type ShopifyStoreIn = S["ShopifyStoreIn"];
-export type ShopifySync = S["SyncOut"];
+export type SalesChannel = S["SalesChannelOut"];
+export type SalesChannels = S["SalesChannelsOut"];
+export type SalesChannelIn = S["SalesChannelIn"];
+export type ChannelSync = S["ChannelSyncOut"];
+export type ChannelPlatform = SalesChannel["platform"];
 export type Order = S["OrderOut"];
 export type OrderPage = S["OrderPage"];
 export type OrderStatus = Order["status"];
@@ -302,11 +303,11 @@ export const api = {
   connectCarrier: (body: CarrierAccountIn) => request<CarrierAccount>("/v1/carrier-accounts", json("POST", body)),
   testCarrier: (id: string) => request<CarrierAccount>(`/v1/carrier-accounts/${id}/test`, json("POST")),
   disconnectCarrier: (id: string) => request<void>(`/v1/carrier-accounts/${id}`, json("DELETE")),
-  // Shopify stores and their orders
-  shopifyStores: () => request<ShopifyStores>("/v1/shopify-stores"),
-  connectShopify: (body: ShopifyStoreIn) => request<ShopifyStore>("/v1/shopify-stores", json("POST", body)),
-  syncShopify: (id: string) => request<ShopifySync>(`/v1/shopify-stores/${id}/sync`, json("POST")),
-  disconnectShopify: (id: string) => request<void>(`/v1/shopify-stores/${id}`, json("DELETE")),
+  // Sales channels (Shopify, WooCommerce, Magento) and their orders
+  salesChannels: () => request<SalesChannels>("/v1/sales-channels"),
+  connectChannel: (body: SalesChannelIn) => request<SalesChannel>("/v1/sales-channels", json("POST", body)),
+  syncChannel: (id: string) => request<ChannelSync>(`/v1/sales-channels/${id}/sync`, json("POST")),
+  disconnectChannel: (id: string) => request<void>(`/v1/sales-channels/${id}`, json("DELETE")),
   orders: (params: { status?: string; q?: string; limit?: number; offset?: number } = {}) => {
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") qs.set(k, String(v));

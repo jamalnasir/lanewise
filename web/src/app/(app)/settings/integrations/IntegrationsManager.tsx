@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { CheckCircle2, ExternalLink, Lock, Plug, Plus, RefreshCcw, Satellite, ShoppingBag, Store, Tag, TriangleAlert, Truck, Webhook, X } from "lucide-react";
+import { Boxes, CheckCircle2, ExternalLink, Lock, Plug, Plus, RefreshCcw, Satellite, ShoppingBag, Store, Tag, TriangleAlert, Truck, Webhook, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useTransition, type FormEvent, type ReactNode } from "react";
 
@@ -11,29 +11,82 @@ import { SettingsCard, SettingsHeader } from "@/components/settings/ui";
 import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
-import type { ShopifyStore, ShopifyStores, TelematicsConnection, TelematicsProvider } from "@/lib/api";
+import type { ChannelPlatform, SalesChannel, SalesChannels, TelematicsConnection, TelematicsProvider } from "@/lib/api";
+import { PLATFORMS } from "@/lib/channels";
 import { timeAgo } from "@/lib/format";
 
 import {
-  connectShopifyAction,
+  connectChannelAction,
   connectTelematicsAction,
-  disconnectShopifyAction,
+  disconnectChannelAction,
   disconnectTelematicsAction,
-  syncShopifyAction,
+  syncChannelAction,
   syncTelematicsAction,
 } from "./actions";
 
 type CustomerOption = { id: string; name: string };
 
-export function ChannelMark({ size = 44 }: { size?: number }) {
+const PLATFORM_ICON: Record<ChannelPlatform, typeof ShoppingBag> = { shopify: ShoppingBag, woocommerce: Store, magento: Boxes };
+
+export function ChannelMark({ size = 44, platform = "shopify" }: { size?: number; platform?: ChannelPlatform }) {
+  const Icon = PLATFORM_ICON[platform];
   return (
     <span
-      className="flex shrink-0 items-center justify-center rounded-xl bg-[#e3f1df] text-[#3d7a2c]"
+      className={clsx("flex shrink-0 items-center justify-center rounded-xl", PLATFORMS[platform].tint)}
       style={{ width: size, height: size }}
       aria-hidden
     >
-      <ShoppingBag size={Math.round(size * 0.5)} strokeWidth={2} />
+      <Icon size={Math.round(size * 0.5)} strokeWidth={2} />
     </span>
+  );
+}
+
+const link = "inline-flex items-center gap-0.5 font-medium text-brand hover:underline";
+
+/** How to make the keys, on each platform. */
+function SetupSteps({ platform, scopes }: { platform: ChannelPlatform; scopes: string[] }) {
+  if (platform === "woocommerce")
+    return (
+      <>
+        <li>
+          In WordPress, open <strong className="font-medium">WooCommerce › Settings › Advanced › REST API</strong> and add a key.
+        </li>
+        <li>
+          Give it <strong className="font-medium">Read/Write</strong> permission, then copy the consumer key and secret here.
+        </li>
+        <li>Permalinks must not be set to &ldquo;Plain&rdquo; (Settings › Permalinks): WooCommerce&apos;s API needs them.</li>
+      </>
+    );
+  if (platform === "magento")
+    return (
+      <>
+        <li>
+          In the Magento admin, open <strong className="font-medium">System › Extensions › Integrations</strong> and add an integration.
+        </li>
+        <li>
+          Under API, allow <strong className="font-medium">Sales</strong> (orders and shipments) and{" "}
+          <strong className="font-medium">Stores › Settings</strong>, save, then Activate it and copy the access token.
+        </li>
+        <li>
+          On Magento 2.4.4 or later, set <strong className="font-medium">Stores › Configuration › Services › OAuth</strong> › &ldquo;Allow OAuth Access
+          Tokens to be used as standalone Bearer tokens&rdquo; to Yes.
+        </li>
+      </>
+    );
+  return (
+    <>
+      <li>
+        In the{" "}
+        <a href="https://dev.shopify.com/dashboard" target="_blank" rel="noopener noreferrer" className={link}>
+          Shopify Dev Dashboard <ExternalLink size={12} />
+        </a>{" "}
+        of the organization that owns the store, create an app.
+      </li>
+      <li>
+        Give it the scopes <span className="font-mono text-[12px]">{scopes.join(", ")}</span>.
+      </li>
+      <li>Install it on your store, then copy its client ID and secret here.</li>
+    </>
   );
 }
 
@@ -48,14 +101,17 @@ function field(label: string, input: ReactNode, hint?: ReactNode) {
 }
 
 function ConnectDialog({
+  platform,
   customers,
   scopes,
   onClose,
 }: {
+  platform: ChannelPlatform;
   customers: CustomerOption[];
   scopes: string[];
   onClose: () => void;
 }) {
+  const p = PLATFORMS[platform];
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -71,10 +127,10 @@ function ConnectDialog({
     const get = (k: string) => String(f.get(k) ?? "").trim();
     setError(null);
     start(async () => {
-      const r = await connectShopifyAction({
-        shop_domain: get("shop_domain"),
-        client_id: get("client_id"),
-        client_secret: get("client_secret"),
+      const r = await connectChannelAction({
+        platform,
+        address: get("address"),
+        credentials: Object.fromEntries(p.keys.map((k) => [k.name, get(k.name)])),
         customer_id: get("customer_id"),
         notify_customer: f.get("notify_customer") === "on",
         ship_from: {
@@ -95,19 +151,19 @@ function ConnectDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-labelledby="shopify-title">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-labelledby="channel-title">
       <button className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
       <form
         onSubmit={submit}
         className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[600px] space-y-4 overflow-y-auto rounded-[28px] bg-white p-7 shadow-pop"
       >
         <div className="flex items-start gap-4">
-          <ChannelMark />
+          <ChannelMark platform={platform} />
           <div className="flex-1">
-            <h2 id="shopify-title" className="text-[20px] font-medium tracking-[-0.02em]">
-              Connect a Shopify store
+            <h2 id="channel-title" className="text-[20px] font-medium tracking-[-0.02em]">
+              Connect a {p.name} store
             </h2>
-            <p className="text-[13px] text-muted">Import unfulfilled orders and send tracking numbers back.</p>
+            <p className="text-[13px] text-muted">Import orders waiting to ship and send tracking numbers back.</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-panel" aria-label="Close">
             <X size={18} />
@@ -115,22 +171,7 @@ function ConnectDialog({
         </div>
 
         <ol className="list-decimal space-y-1 rounded-2xl bg-panel py-3 pr-4 pl-9 text-[12.5px] text-ink-2">
-          <li>
-            In the{" "}
-            <a
-              href="https://dev.shopify.com/dashboard"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 font-medium text-brand hover:underline"
-            >
-              Shopify Dev Dashboard <ExternalLink size={12} />
-            </a>{" "}
-            of the organization that owns the store, create an app.
-          </li>
-          <li>
-            Give it the scopes <span className="font-mono text-[12px]">{scopes.join(", ")}</span>.
-          </li>
-          <li>Install it on your store, then copy its client ID and secret here.</li>
+          <SetupSteps platform={platform} scopes={scopes} />
         </ol>
 
         {error && <Notice tone="bad">{error}</Notice>}
@@ -138,20 +179,30 @@ function ConnectDialog({
         <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2">
             {field(
-              "Store address",
+              p.addressLabel,
               <input
-                name="shop_domain"
+                name="address"
                 required
-                placeholder="your-store.myshopify.com"
+                placeholder={p.addressPlaceholder}
                 autoComplete="off"
                 spellCheck={false}
                 className={`${inputClass} font-mono`}
               />,
-              "The myshopify.com address, shown in Shopify under Settings › Domains",
+              p.addressHint,
             )}
           </div>
-          {field("Client ID", <input name="client_id" required autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} />)}
-          {field("Client secret", <PasswordInput name="client_secret" required autoComplete="off" className="font-mono" />)}
+          {p.keys.map((k) => (
+            <div key={k.name} className={p.keys.length === 1 ? "col-span-2" : undefined}>
+              {field(
+                k.label,
+                k.secret ? (
+                  <PasswordInput name={k.name} required autoComplete="off" className="font-mono" />
+                ) : (
+                  <input name={k.name} required autoComplete="off" spellCheck={false} className={`${inputClass} font-mono`} />
+                ),
+              )}
+            </div>
+          ))}
           <div className="col-span-2">
             {field(
               "Book shipments for",
@@ -187,13 +238,19 @@ function ConnectDialog({
 
         <label className="flex items-center gap-2.5 text-[13px]">
           <input type="checkbox" name="notify_customer" defaultChecked className="h-4 w-4 accent-[var(--color-brand)]" />
-          Let Shopify email buyers their tracking number
+          {p.notify}
         </label>
+        {platform === "woocommerce" && (
+          <p className="-mt-2 text-[12px] text-muted">
+            Shipping marks the order Completed, so WooCommerce also sends its own &ldquo;order complete&rdquo; email if that email is turned on in
+            WooCommerce › Settings › Emails.
+          </p>
+        )}
 
         <p className="flex items-start gap-2 rounded-xl bg-panel px-3.5 py-2.5 text-[12px] text-ink-2">
           <Lock size={15} className="mt-0.5 shrink-0 text-ok" />
-          Lanewise checks these keys with Shopify before saving, stores them encrypted in your company&apos;s database,
-          and never shows the secret again.
+          Lanewise checks these keys with {p.name} before saving, stores them encrypted in your company&apos;s database, and never
+          shows them again.
         </p>
 
         <div className="flex justify-end gap-2">
@@ -201,7 +258,7 @@ function ConnectDialog({
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={pending || customers.length === 0}>
-            <Plug size={16} /> {pending ? "Checking with Shopify…" : "Connect"}
+            <Plug size={16} /> {pending ? `Checking with ${p.name}…` : "Connect"}
           </Button>
         </div>
       </form>
@@ -274,10 +331,10 @@ function Mark({ children, className }: { children: ReactNode; className?: string
   return <span className={clsx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-white", className)}>{children}</span>;
 }
 
-function StoreCard({ s, canManage, canSync }: { s: ShopifyStore; canManage: boolean; canSync: boolean }) {
+function StoreCard({ s, canManage, canSync }: { s: SalesChannel; canManage: boolean; canSync: boolean }) {
   const tz = useTimeZone();
   const [pending, start] = useTransition();
-  const run = (fn: () => ReturnType<typeof syncShopifyAction>) =>
+  const run = (fn: () => ReturnType<typeof syncChannelAction>) =>
     start(async () => {
       const r = await fn();
       toast(r.ok ? r.message : "Couldn't do that", r.ok ? undefined : r.error);
@@ -286,14 +343,14 @@ function StoreCard({ s, canManage, canSync }: { s: ShopifyStore; canManage: bool
   return (
     <Tile
       className={clsx(pending && "opacity-60")}
-      mark={<ChannelMark size={40} />}
+      mark={<ChannelMark size={40} platform={s.platform} />}
       status={<StatusPill tone={s.last_error ? "attention" : "connected"} />}
       name={
         <>
-          {s.name} <span className="font-mono text-[12px] font-normal text-muted">{s.shop_domain}</span>
+          {s.name} <span className="font-mono text-[12px] font-normal text-muted">{s.address.replace(/^https:\/\//, "")}</span>
         </>
       }
-      kind="Shopify · sales channel"
+      kind={`${s.platform_name} · sales channel`}
       footer={
         s.last_error ? (
           <span className="text-warn" title={s.last_error}>
@@ -312,7 +369,7 @@ function StoreCard({ s, canManage, canSync }: { s: ShopifyStore; canManage: bool
               className="font-medium text-muted hover:text-bad disabled:opacity-50"
               onClick={() => {
                 if (confirm(`Disconnect ${s.name}? Imported orders and shipments stay; no new orders come in.`)) {
-                  run(() => disconnectShopifyAction(s.id));
+                  run(() => disconnectChannelAction(s.id));
                 }
               }}
             >
@@ -320,7 +377,7 @@ function StoreCard({ s, canManage, canSync }: { s: ShopifyStore; canManage: bool
             </button>
           )}
           {canSync && (
-            <button type="button" disabled={pending} className="inline-flex items-center gap-1 font-medium text-ink hover:text-brand disabled:opacity-50" onClick={() => run(() => syncShopifyAction(s.id))}>
+            <button type="button" disabled={pending} className="inline-flex items-center gap-1 font-medium text-ink hover:text-brand disabled:opacity-50" onClick={() => run(() => syncChannelAction(s.id))}>
               <RefreshCcw size={12} /> Sync now
             </button>
           )}
@@ -519,26 +576,44 @@ export function IntegrationsManager({
   canManage,
   canSync,
 }: {
-  data: ShopifyStores;
+  data: SalesChannels;
   customers: CustomerOption[];
   carriers: { connected: number; attention: number } | null;
   telematics: TelematicsConnection[] | null;
   canManage: boolean;
   canSync: boolean;
 }) {
-  const [connecting, setConnecting] = useState(false);
+  const [connecting, setConnecting] = useState<ChannelPlatform | null>(null);
   const [eld, setEld] = useState<TelematicsProvider | null>(null);
   const eldOn = (telematics ?? []).filter((c) => c.connected);
-  const attention = data.stores.filter((s) => s.last_error).length + (carriers?.attention ?? 0) + eldOn.filter((c) => c.last_error).length;
-  const connected = data.stores.length + (carriers?.connected ?? 0) + eldOn.length;
+  const attention = data.channels.filter((s) => s.last_error).length + (carriers?.attention ?? 0) + eldOn.filter((c) => c.last_error).length;
+  const connected = data.channels.length + (carriers?.connected ?? 0) + eldOn.length;
   const canConnect = canManage && customers.length > 0;
   return (
     <>
       {canConnect && (
         <SettingsActions>
-          <Button variant="primary" className="h-10" onClick={() => setConnecting(true)}>
-            <Plus size={16} /> Connect store
-          </Button>
+          <details className="group relative">
+            <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-medium text-white hover:bg-ink-2 [&::-webkit-details-marker]:hidden">
+              <Plus size={16} /> Connect store
+            </summary>
+            <div className="absolute right-0 z-20 mt-2 w-56 rounded-2xl border border-line bg-white p-1.5 shadow-pop">
+              {(Object.keys(PLATFORMS) as ChannelPlatform[]).map((platform) => (
+                <button
+                  key={platform}
+                  type="button"
+                  onClick={(e) => {
+                    e.currentTarget.closest("details")?.removeAttribute("open");
+                    setConnecting(platform);
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[13px] hover:bg-panel"
+                >
+                  <ChannelMark size={28} platform={platform} />
+                  {PLATFORMS[platform].name}
+                </button>
+              ))}
+            </div>
+          </details>
         </SettingsActions>
       )}
       <SettingsHeader
@@ -559,32 +634,39 @@ export function IntegrationsManager({
       />
 
       <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
-        {data.stores.map((s) => (
+        {data.channels.map((s) => (
           <StoreCard key={s.id} s={s} canManage={canManage} canSync={canSync} />
         ))}
 
-        <Tile
-          mark={<ChannelMark size={40} />}
-          status={<StatusPill tone="available" />}
-          name={data.stores.length ? "Another Shopify store" : "Shopify"}
-          kind="Sales channel"
-          footer={data.stores.length ? `${data.stores.length} store${data.stores.length === 1 ? "" : "s"} connected` : "Not connected"}
-          action={
-            canConnect ? (
-              <button type="button" onClick={() => setConnecting(true)} className="font-medium text-brand hover:underline">
-                Connect
-              </button>
-            ) : canManage ? (
-              <Link href="/customers" className="font-medium text-brand hover:underline">
-                Add a customer first
-              </Link>
-            ) : (
-              <span className="text-faint">Ask an owner or admin</span>
-            )
-          }
-        >
-          Import unfulfilled orders as shipments and send tracking numbers back automatically.
-        </Tile>
+        {(Object.keys(PLATFORMS) as ChannelPlatform[]).map((platform) => {
+          const p = PLATFORMS[platform];
+          const count = data.channels.filter((c) => c.platform === platform).length;
+          return (
+            <Tile
+              key={platform}
+              mark={<ChannelMark size={40} platform={platform} />}
+              status={<StatusPill tone="available" />}
+              name={count ? `Another ${p.name} store` : p.name}
+              kind="Sales channel"
+              footer={count ? `${count} store${count === 1 ? "" : "s"} connected` : "Not connected"}
+              action={
+                canConnect ? (
+                  <button type="button" onClick={() => setConnecting(platform)} className="font-medium text-brand hover:underline">
+                    Connect
+                  </button>
+                ) : canManage ? (
+                  <Link href="/customers" className="font-medium text-brand hover:underline">
+                    Add a customer first
+                  </Link>
+                ) : (
+                  <span className="text-faint">Ask an owner or admin</span>
+                )
+              }
+            >
+              Import orders waiting to ship as shipments and send tracking numbers back automatically.
+            </Tile>
+          );
+        })}
 
         {carriers && (
           <Tile
@@ -612,7 +694,6 @@ export function IntegrationsManager({
         ))}
 
         {[
-          { name: "WooCommerce", icon: <Store size={18} /> },
           { name: "Amazon", icon: <ShoppingBag size={18} /> },
           { name: "eBay", icon: <Tag size={18} /> },
         ].map((p) => (
@@ -624,7 +705,7 @@ export function IntegrationsManager({
             kind="Sales channel"
             footer="Not available yet"
           >
-            Orders would become shipments the same way Shopify orders do.
+            Orders would become shipments the same way other store orders do.
           </Tile>
         ))}
       </div>
@@ -651,7 +732,7 @@ export function IntegrationsManager({
       </p>
 
       {eld && <TelematicsDialog provider={eld} onClose={() => setEld(null)} />}
-      {connecting && <ConnectDialog customers={customers} scopes={data.required_scopes} onClose={() => setConnecting(false)} />}
+      {connecting && <ConnectDialog platform={connecting} customers={customers} scopes={data.shopify_scopes} onClose={() => setConnecting(null)} />}
     </>
   );
 }

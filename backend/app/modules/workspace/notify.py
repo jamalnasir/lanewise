@@ -58,7 +58,7 @@ EVENTS: list[dict[str, Any]] = [
         "id": "orders_imported",
         "group": "Operations",
         "label": "New store orders",
-        "description": "Orders imported from your Shopify stores",
+        "description": "Orders imported from your Shopify, WooCommerce and Magento stores",
         "routine": True,
         "in_app": False,
     },

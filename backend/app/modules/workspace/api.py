@@ -717,6 +717,8 @@ AUDIT: dict[str, tuple[str, str]] = {
     "carrier_account.disconnected": ("integrations", "Disconnected a carrier account"),
     "shopify_store.connected": ("integrations", "Connected a Shopify store"),
     "shopify_store.disconnected": ("integrations", "Disconnected a Shopify store"),
+    "sales_channel.connected": ("integrations", "Connected a store"),
+    "sales_channel.disconnected": ("integrations", "Disconnected a store"),
     "orders.imported": ("integrations", "Imported store orders"),
     "order.fulfilled": ("integrations", "Sent tracking to a store"),
     "company.updated": ("settings", "Changed company details"),

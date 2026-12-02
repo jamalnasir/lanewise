@@ -20,7 +20,7 @@ from app.modules.fleet import service as fleet
 from app.modules.insights.models import ReportedException
 from app.modules.insights.reported import type_label
 from app.modules.insights.rules import Rules, load_rules
-from app.modules.orders.models import ChannelOrder, FulfillmentStatus, ShopifyStore
+from app.modules.orders.models import ChannelOrder, FulfillmentStatus, SalesChannel
 from app.modules.returns.models import ReturnRequest, ReturnStatus
 from app.modules.shipments.models import RiskLevel, Shipment
 from app.modules.shipments.models import ShipmentStatus as S
@@ -418,7 +418,7 @@ async def collect_exceptions(session: AsyncSession, t: uuid.UUID) -> ExceptionsO
             )
         )
     for store in await session.scalars(
-        select(ShopifyStore).where(ShopifyStore.tenant_id == t, ShopifyStore.is_active.is_(True))
+        select(SalesChannel).where(SalesChannel.tenant_id == t, SalesChannel.is_active.is_(True))
     ):
         if store.last_error and (sev := rules.severity("store_sync")):
             items.append(

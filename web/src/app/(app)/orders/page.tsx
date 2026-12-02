@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { Topbar } from "@/components/shell/Topbar";
 import { ButtonLink, TabLink } from "@/components/ui";
-import { api, getMe, type Me, type OrderPage, type ShopifyStores } from "@/lib/api";
+import { api, getMe, type Me, type OrderPage, type SalesChannels } from "@/lib/api";
 import { canOperate, isAdmin } from "@/lib/roles";
 
 import { ChannelMark } from "../settings/integrations/IntegrationsManager";
@@ -33,12 +33,12 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 
   let me: Me;
   let data: OrderPage;
-  let stores: ShopifyStores;
+  let stores: SalesChannels;
   try {
     [me, data, stores] = await Promise.all([
       getMe(),
       api.orders({ status: status === "all" ? undefined : status, q: sp.q, limit: 100 }),
-      api.shopifyStores(),
+      api.salesChannels(),
     ]);
   } catch (e) {
     return (
@@ -49,7 +49,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     );
   }
   const counts = { ...data.counts, all: data.counts.open + data.counts.shipped + data.counts.closed };
-  const synced = stores.stores
+  const synced = stores.channels
     .map((s) => s.last_synced_at)
     .filter(Boolean)
     .sort()
@@ -61,8 +61,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         breadcrumb="Operations / Orders"
         title="Orders"
         subtitle={
-          stores.stores.length
-            ? `From ${stores.stores.map((s) => s.name).join(", ")}${synced ? " · checked for new orders every few minutes" : ""}`
+          stores.channels.length
+            ? `From ${stores.channels.map((s) => s.name).join(", ")}${synced ? " · checked for new orders every few minutes" : ""}`
             : undefined
         }
         actions={
@@ -78,7 +78,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 className="h-11 w-[300px] rounded-full bg-panel pr-5 pl-11 text-[13px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
               />
             </form>
-            {stores.stores.length > 0 && (
+            {stores.channels.length > 0 && (
               <ButtonLink href="/settings/integrations">
                 <Plug size={16} /> Stores
               </ButtonLink>
@@ -87,17 +87,17 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         }
       />
 
-      {stores.stores.length === 0 && data.counts.open + data.counts.shipped + data.counts.closed === 0 ? (
+      {stores.channels.length === 0 && data.counts.open + data.counts.shipped + data.counts.closed === 0 ? (
         <div className="flex flex-col items-center rounded-3xl bg-panel px-8 py-16 text-center">
           <ChannelMark size={56} />
           <p className="mt-4 text-[16px] font-medium">Ship your store&apos;s orders from here</p>
           <p className="mt-1 max-w-md text-[13px] text-muted">
-            Connect a Shopify store and its unfulfilled orders show up here. Turn one into a shipment, buy the label, and the
-            tracking number goes back to Shopify.
+            Connect a Shopify, WooCommerce or Magento store and its orders waiting to ship show up here. Turn one into a
+            shipment, buy the label, and the tracking number goes back to the store.
           </p>
           {isAdmin(me.role) ? (
             <ButtonLink href="/settings/integrations" variant="primary" className="mt-6">
-              <Plug size={17} /> Connect Shopify
+              <Plug size={17} /> Connect a store
             </ButtonLink>
           ) : (
             <p className="mt-4 text-[12px] text-muted">Ask an owner or admin to connect your store.</p>

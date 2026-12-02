@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     s3_endpoint_url: str = ""  # e.g. http://localhost:4566 for LocalStack
     # How often the worker refreshes tracking for shipments with a carrier label.
     tracking_poll_minutes: int = 30
-    # How often the worker imports new orders from connected Shopify stores.
+    # How often the worker imports new orders from connected stores (every platform).
     shopify_sync_minutes: int = 10
     # Buyers can request a return on the public return page this many days after delivery.
     return_window_days: int = 30

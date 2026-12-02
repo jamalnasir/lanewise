@@ -2446,7 +2446,7 @@ class Orders(Resource):
         """Create Shipment.
 
         A draft shipment from the order (ship-from: the store's address). International orders
-        get a customs declaration from the order's lines when Shopify has what it needs.
+        get a customs declaration from the order's lines when the store has what it needs.
 
         POST /v1/orders/{order_id}/shipment · needs a read-and-write key.
         """
@@ -2484,6 +2484,8 @@ class Orders(Resource):
         """List Stores.
 
         GET /v1/shopify-stores · needs any key.
+
+        Deprecated since 2026-12-03. Use GET /v1/sales-channels instead.
         """
         return self._client.request(
             "GET",
@@ -2498,10 +2500,41 @@ class Orders(Resource):
         """Sync Store.
 
         POST /v1/shopify-stores/{store_id}/sync · needs a read-and-write key.
+
+        Deprecated since 2026-12-03. Use POST /v1/sales-channels/{channel_id}/sync instead.
         """
         return self._client.request(
             "POST",
             f"/v1/shopify-stores/{path(store_id)}/sync",
+            expect="json",
+        )
+
+    def list_channels(
+        self,
+    ) -> Any:
+        """List Channels.
+
+        Connected stores on every platform, and what each platform needs to connect.
+
+        GET /v1/sales-channels · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/sales-channels",
+            expect="json",
+        )
+
+    def sync_channel(
+        self,
+        channel_id: str,
+    ) -> Any:
+        """Sync Channel.
+
+        POST /v1/sales-channels/{channel_id}/sync · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/sales-channels/{path(channel_id)}/sync",
             expect="json",
         )
 

@@ -1,9 +1,9 @@
 """Sales channels and the orders imported from them (company database).
 
-A Shopify store is connected with the client ID and secret of an app the merchant created in
-their own Shopify Dev Dashboard; they are encrypted like carrier credentials and never returned.
-Imported orders become shipments on request; buying the label sends the tracking number back
-to the store as a fulfillment.
+A store on Shopify, WooCommerce or Magento is connected with keys the merchant creates in their
+own store admin (see app.modules.orders.channels); they are encrypted like carrier credentials
+and never returned. Imported orders become shipments on request; buying the label sends the
+tracking number back to the store.
 """
 
 import uuid
@@ -18,11 +18,24 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.db import TenantBase, TenantMixin, TimestampMixin, UtcDateTime
 
 
-class ShopifyStore(TenantMixin, TimestampMixin, TenantBase):
+class Platform(StrEnum):
+    SHOPIFY = "shopify"
+    WOOCOMMERCE = "woocommerce"
+    MAGENTO = "magento"
+
+
+class SalesChannel(TenantMixin, TimestampMixin, TenantBase):
+    """One connected store. The table and its `shop_domain` column keep their names from when
+    only Shopify was supported (renaming them would rebuild tables on SQLite)."""
+
     __tablename__ = "shopify_stores"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    shop_domain: Mapped[str] = mapped_column(String(120), index=True)  # x.myshopify.com
+    platform: Mapped[Platform] = mapped_column(
+        String(20), default=Platform.SHOPIFY, server_default="shopify"
+    )
+    # x.myshopify.com for Shopify; the store's https URL for WooCommerce and Magento.
+    address: Mapped[str] = mapped_column("shop_domain", String(120), index=True)
     name: Mapped[str] = mapped_column(String(120))
     credentials_enc: Mapped[str] = mapped_column(String(2000))
     # The Lanewise customer the store's shipments are booked for.
@@ -35,7 +48,7 @@ class ShopifyStore(TenantMixin, TimestampMixin, TenantBase):
     origin_postal_code: Mapped[str] = mapped_column(String(20))
     origin_country: Mapped[str] = mapped_column(String(2), default="US")
     origin_phone: Mapped[str] = mapped_column(String(30), default="")
-    notify_customer: Mapped[bool] = mapped_column(default=True)  # Shopify's shipping email
+    notify_customer: Mapped[bool] = mapped_column(default=True)  # the store emails the buyer
     is_active: Mapped[bool] = mapped_column(default=True)
     last_synced_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     last_error: Mapped[str] = mapped_column(String(500), default="")
@@ -44,13 +57,17 @@ class ShopifyStore(TenantMixin, TimestampMixin, TenantBase):
 class OrderStatus(StrEnum):
     OPEN = "open"  # waiting to ship
     SHIPPED = "shipped"  # label bought in Lanewise
-    CLOSED = "closed"  # fulfilled or cancelled in Shopify itself
+    CLOSED = "closed"  # fulfilled or cancelled in the store itself
 
 
 class FulfillmentStatus(StrEnum):
     NONE = ""
-    SENT = "sent"  # tracking number is on the Shopify order
+    SENT = "sent"  # tracking number is on the store's order
     FAILED = "failed"  # retried by the worker and from the Orders page
+
+
+# Old name, still imported in places.
+ShopifyStore = SalesChannel
 
 
 class ChannelOrder(TenantMixin, TimestampMixin, TenantBase):
@@ -61,7 +78,7 @@ class ChannelOrder(TenantMixin, TimestampMixin, TenantBase):
     store_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("shopify_stores.id", ondelete="CASCADE"), index=True
     )
-    external_id: Mapped[str] = mapped_column(String(80))  # gid://shopify/Order/...
+    external_id: Mapped[str] = mapped_column(String(80))  # the store's own order ID
     number: Mapped[str] = mapped_column(String(40), index=True)  # "#1001"
     placed_at: Mapped[datetime] = mapped_column(UtcDateTime())
     email: Mapped[str] = mapped_column(String(254), default="")

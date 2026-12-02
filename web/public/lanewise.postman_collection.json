@@ -4339,7 +4339,7 @@
                 }
               ]
             },
-            "description": "Create Shipment.\n\nA draft shipment from the order (ship-from: the store's address). International orders\nget a customs declaration from the order's lines when Shopify has what it needs.\n\nPOST /v1/orders/{order_id}/shipment · needs a read-and-write key.",
+            "description": "Create Shipment.\n\nA draft shipment from the order (ship-from: the store's address). International orders\nget a customs declaration from the order's lines when the store has what it needs.\n\nPOST /v1/orders/{order_id}/shipment · needs a read-and-write key.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"weight_lb\": 1,\n  \"length_in\": 1.5\n}",
@@ -4409,7 +4409,7 @@
               "query": [],
               "variable": []
             },
-            "description": "List Stores.\n\nGET /v1/shopify-stores · needs any key."
+            "description": "List Stores.\n\nGET /v1/shopify-stores · needs any key.\n\nDeprecated since 2026-12-03. Use GET /v1/sales-channels instead."
           }
         },
         {
@@ -4443,7 +4443,67 @@
                 }
               ]
             },
-            "description": "Sync Store.\n\nPOST /v1/shopify-stores/{store_id}/sync · needs a read-and-write key."
+            "description": "Sync Store.\n\nPOST /v1/shopify-stores/{store_id}/sync · needs a read-and-write key.\n\nDeprecated since 2026-12-03. Use POST /v1/sales-channels/{channel_id}/sync instead."
+          }
+        },
+        {
+          "name": "List Channels",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/sales-channels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "sales-channels"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "List Channels.\n\nConnected stores on every platform, and what each platform needs to connect.\n\nGET /v1/sales-channels · needs any key."
+          }
+        },
+        {
+          "name": "Sync Channel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/sales-channels/:channel_id/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "sales-channels",
+                ":channel_id",
+                "sync"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "channel_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Sync Channel.\n\nPOST /v1/sales-channels/{channel_id}/sync · needs a read-and-write key."
           }
         }
       ]

@@ -127,7 +127,8 @@ async def poll_tracking_once() -> int:
 
 
 async def sync_shopify_once() -> int:
-    """Import new Shopify orders (and retry failed tracking updates) in every company."""
+    """Import new store orders (Shopify, WooCommerce, Magento) and retry failed tracking
+    updates, in every company."""
     from app.core.config import get_settings
     from app.modules.orders.service import sync_due_stores
 
@@ -137,7 +138,7 @@ async def sync_shopify_once() -> int:
             async with open_tenant_session(db_name) as session:
                 total += await sync_due_stores(session, get_settings().shopify_sync_minutes)
         except Exception:  # one company's failure must not stop the others
-            log.exception("shopify sync failed for %s", db_name)
+            log.exception("store sync failed for %s", db_name)
     return total
 
 
@@ -252,7 +253,7 @@ async def main() -> None:
             await scheduled_notifications_once()
             imported = await sync_shopify_once()
             if imported:
-                log.info("imported %d Shopify orders", imported)
+                log.info("imported %d store orders", imported)
         if loop.time() - last_agents >= AGENTS_CHECK_SECONDS:
             last_agents = loop.time()
             made = await run_agents_once()

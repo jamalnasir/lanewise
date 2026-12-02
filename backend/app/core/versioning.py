@@ -63,7 +63,21 @@ VERSIONS: list[ApiVersion] = [
 ]
 
 # "METHOD /path/{template}" -> Deprecation
-DEPRECATIONS: dict[str, Deprecation] = {}
+_STORES = "Shopify-only routes from before WooCommerce and Magento; they keep working."
+DEPRECATIONS: dict[str, Deprecation] = {
+    "GET /v1/shopify-stores": Deprecation(
+        "2026-12-03", replacement="GET /v1/sales-channels", note=_STORES
+    ),
+    "POST /v1/shopify-stores": Deprecation(
+        "2026-12-03", replacement="POST /v1/sales-channels", note=_STORES
+    ),
+    "POST /v1/shopify-stores/{store_id}/sync": Deprecation(
+        "2026-12-03", replacement="POST /v1/sales-channels/{channel_id}/sync", note=_STORES
+    ),
+    "DELETE /v1/shopify-stores/{store_id}": Deprecation(
+        "2026-12-03", replacement="DELETE /v1/sales-channels/{channel_id}", note=_STORES
+    ),
+}
 
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 

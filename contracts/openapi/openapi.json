@@ -2091,7 +2091,7 @@
           "orders"
         ],
         "summary": "Create Shipment",
-        "description": "A draft shipment from the order (ship-from: the store's address). International orders\nget a customs declaration from the order's lines when Shopify has what it needs.",
+        "description": "A draft shipment from the order (ship-from: the store's address). International orders\nget a customs declaration from the order's lines when the store has what it needs.",
         "operationId": "create_shipment_v1_orders__order_id__shipment_post",
         "security": [
           {
@@ -4619,6 +4619,167 @@
               "type": "string",
               "format": "uuid",
               "title": "Store Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sales-channels": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "List Channels",
+        "description": "Connected stores on every platform, and what each platform needs to connect.",
+        "operationId": "list_channels_v1_sales_channels_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Connect Channel",
+        "description": "Connect a store. The keys are checked with the store first and saved (encrypted) only if\nthey work; its orders waiting to ship are imported right away.",
+        "operationId": "connect_channel_v1_sales_channels_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesChannelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/sales-channels/{channel_id}/sync": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Sync Channel",
+        "operationId": "sync_channel_v1_sales_channels__channel_id__sync_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelSyncOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sales-channels/{channel_id}": {
+      "delete": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Disconnect Channel",
+        "operationId": "disconnect_channel_v1_sales_channels__channel_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
             }
           }
         ],
@@ -14965,6 +15126,33 @@
         "type": "object",
         "title": "ChannelSet"
       },
+      "ChannelSyncOut": {
+        "properties": {
+          "imported": {
+            "type": "integer",
+            "title": "Imported"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/SalesChannelOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "imported",
+          "updated",
+          "closed",
+          "channel"
+        ],
+        "title": "ChannelSyncOut"
+      },
       "CheckIn": {
         "properties": {
           "status": {
@@ -15907,7 +16095,7 @@
               }
             ],
             "title": "Weight Lb",
-            "description": "Defaults to the weight from Shopify"
+            "description": "Defaults to the weight from the store"
           },
           "length_in": {
             "anyOf": [
@@ -22966,6 +23154,11 @@
             "type": "string",
             "title": "Store Name"
           },
+          "store_platform": {
+            "type": "string",
+            "title": "Store Platform",
+            "description": "shopify, woocommerce or magento"
+          },
           "number": {
             "type": "string",
             "title": "Number"
@@ -23083,6 +23276,7 @@
           "id",
           "store_id",
           "store_name",
+          "store_platform",
           "number",
           "placed_at",
           "email",
@@ -23839,6 +24033,38 @@
           "has_proposal"
         ],
         "title": "PlanSummary"
+      },
+      "PlatformOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "shopify",
+              "woocommerce",
+              "magento"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "credentials": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Credentials",
+            "description": "Keys to send in `credentials` when connecting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "credentials"
+        ],
+        "title": "PlatformOut"
       },
       "PolicyCapabilityOut": {
         "properties": {
@@ -26208,6 +26434,179 @@
           "errors"
         ],
         "title": "RunOut"
+      },
+      "SalesChannelIn": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "shopify",
+              "woocommerce",
+              "magento"
+            ],
+            "title": "Platform"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Address",
+            "description": "Shopify: my-store.myshopify.com. WooCommerce and Magento: the store's https address."
+          },
+          "credentials": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Credentials",
+            "description": "Shopify: client_id, client_secret. WooCommerce: consumer_key, consumer_secret. Magento: access_token."
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id",
+            "description": "The customer this store's shipments belong to"
+          },
+          "ship_from": {
+            "$ref": "#/components/schemas/ShipFromIn"
+          },
+          "notify_customer": {
+            "type": "boolean",
+            "title": "Notify Customer",
+            "description": "The store tells the buyer the tracking number",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "address",
+          "credentials",
+          "customer_id",
+          "ship_from"
+        ],
+        "title": "SalesChannelIn"
+      },
+      "SalesChannelOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "shopify",
+              "woocommerce",
+              "magento"
+            ],
+            "title": "Platform"
+          },
+          "platform_name": {
+            "type": "string",
+            "title": "Platform Name"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "ship_from": {
+            "$ref": "#/components/schemas/ShipFromIn"
+          },
+          "notify_customer": {
+            "type": "boolean",
+            "title": "Notify Customer"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "last_error": {
+            "type": "string",
+            "title": "Last Error"
+          },
+          "open_orders": {
+            "type": "integer",
+            "title": "Open Orders"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "platform",
+          "platform_name",
+          "address",
+          "name",
+          "customer_id",
+          "customer_name",
+          "ship_from",
+          "notify_customer",
+          "last_synced_at",
+          "last_error",
+          "open_orders",
+          "created_at"
+        ],
+        "title": "SalesChannelOut",
+        "description": "Credentials are never returned."
+      },
+      "SalesChannelsOut": {
+        "properties": {
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/SalesChannelOut"
+            },
+            "type": "array",
+            "title": "Channels"
+          },
+          "platforms": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformOut"
+            },
+            "type": "array",
+            "title": "Platforms"
+          },
+          "shopify_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shopify Scopes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channels",
+          "platforms",
+          "shopify_scopes"
+        ],
+        "title": "SalesChannelsOut"
       },
       "ScheduleItem": {
         "properties": {

@@ -1,4 +1,6 @@
-"""Shopify stores, order import, order -> shipment, and tracking write-back."""
+"""Sales channels (Shopify, WooCommerce, Magento): connecting stores, order import,
+order -> shipment, and tracking write-back. The platform-specific part is in the adapters
+(app.modules.orders.channels)."""
 
 import logging
 import math
@@ -19,26 +21,48 @@ from app.core.outbox import record_event
 from app.modules.crm.queries import customer_exists
 from app.modules.customs import service as customs_service
 from app.modules.customs.schemas import CustomsIn, CustomsItemIn
+from app.modules.orders.channels import (
+    CREDENTIALS,
+    LABELS,
+    ChannelClient,
+    ChannelError,
+    RemoteOrder,
+    make_client,
+)
 from app.modules.orders.models import (
     ChannelOrder,
     FulfillmentStatus,
     OrderStatus,
-    ShopifyStore,
+    Platform,
+    SalesChannel,
 )
-from app.modules.orders.shopify import ShopifyClient, ShopifyError, ShopifyOrder
 from app.modules.shipments import service as shipments
 from app.modules.shipments.models import Shipment
 from app.modules.shipments.schemas import ShipmentCreate, StopIn
 
 log = logging.getLogger(__name__)
+# The encryption purpose for every platform's keys (named when Shopify was the only one).
 PURPOSE = "shopify-credentials"
-# Tests replace this with an httpx client on a fake Shopify server.
+# Tests replace this with an httpx client on a fake store.
 HTTP: httpx.AsyncClient | None = None
 
 
-class ShopifyConnectionError(DomainError):
+class StoreConnectionError(DomainError):
     status_code = 400
-    code = "shopify_connection_failed"
+    code = "store_connection_failed"
+
+
+class ShopifyConnectionError(StoreConnectionError):
+    code = "shopify_connection_failed"  # unchanged for Shopify stores
+
+
+def connection_error(platform: Platform, message: str) -> StoreConnectionError:
+    cls = ShopifyConnectionError if platform == Platform.SHOPIFY else StoreConnectionError
+    return cls(message)
+
+
+def label(store: SalesChannel | None) -> str:
+    return LABELS.get(store.platform, "the store") if store is not None else "the store"
 
 
 @dataclass(frozen=True)
@@ -59,32 +83,32 @@ class SyncResult:
     closed: int
 
 
-def client_for(store: ShopifyStore) -> ShopifyClient:
+def client_for(store: SalesChannel) -> ChannelClient:
     creds = unseal_json(store.credentials_enc, PURPOSE)
-    return ShopifyClient(store.shop_domain, creds["client_id"], creds["client_secret"], http=HTTP)
+    return make_client(Platform(store.platform), store.address, creds, HTTP)
 
 
 # ---------------------------------------------------------------- stores
 
 
-async def list_stores(session: AsyncSession, tenant_id: uuid.UUID) -> list[ShopifyStore]:
+async def list_stores(session: AsyncSession, tenant_id: uuid.UUID) -> list[SalesChannel]:
     return list(
         await session.scalars(
-            select(ShopifyStore)
-            .where(ShopifyStore.tenant_id == tenant_id, ShopifyStore.is_active.is_(True))
-            .order_by(ShopifyStore.created_at)
+            select(SalesChannel)
+            .where(SalesChannel.tenant_id == tenant_id, SalesChannel.is_active.is_(True))
+            .order_by(SalesChannel.created_at)
         )
     )
 
 
 async def get_store(
     session: AsyncSession, tenant_id: uuid.UUID, store_id: uuid.UUID
-) -> ShopifyStore:
+) -> SalesChannel:
     store = await session.scalar(
-        select(ShopifyStore).where(ShopifyStore.tenant_id == tenant_id, ShopifyStore.id == store_id)
+        select(SalesChannel).where(SalesChannel.tenant_id == tenant_id, SalesChannel.id == store_id)
     )
     if store is None or not store.is_active:
-        raise NotFound("Shopify store not found")
+        raise NotFound("Store not found")
     return store
 
 
@@ -92,36 +116,39 @@ async def connect_store(
     session: AsyncSession,
     tenant_id: uuid.UUID,
     *,
-    shop_domain: str,
-    client_id: str,
-    client_secret: str,
+    platform: Platform = Platform.SHOPIFY,
+    address: str,
+    credentials: dict[str, str],
     customer_id: uuid.UUID,
     ship_from: ShipFrom,
     notify_customer: bool,
-) -> ShopifyStore:
+) -> SalesChannel:
     if not await customer_exists(session, tenant_id, customer_id):
         raise NotFound("Customer not found")
     existing = await session.scalar(
-        select(ShopifyStore).where(
-            ShopifyStore.tenant_id == tenant_id,
-            ShopifyStore.shop_domain == shop_domain,
-            ShopifyStore.is_active.is_(True),
+        select(SalesChannel).where(
+            SalesChannel.tenant_id == tenant_id,
+            SalesChannel.address == address,
+            SalesChannel.is_active.is_(True),
         )
     )
     if existing is not None:
-        raise Conflict(f"{shop_domain} is already connected")
-    client = ShopifyClient(shop_domain, client_id.strip(), client_secret.strip(), http=HTTP)
+        raise Conflict(f"{address} is already connected")
+    missing = [k for k in CREDENTIALS[platform] if not (credentials.get(k) or "").strip()]
+    if missing:
+        raise DomainError(f"{LABELS[platform]} needs: {', '.join(missing)}")
+    creds = {k: credentials[k].strip() for k in CREDENTIALS[platform]}
     try:
-        name = await client.verify()  # only save keys that work
-    except ShopifyError as exc:
-        raise ShopifyConnectionError(exc.message) from exc
-    store = ShopifyStore(
+        # Only keep keys that work.
+        name = await make_client(platform, address, creds, HTTP).verify()
+    except ChannelError as exc:
+        raise connection_error(platform, exc.message) from exc
+    store = SalesChannel(
         tenant_id=tenant_id,
-        shop_domain=shop_domain,
+        platform=platform,
+        address=address,
         name=name[:120],
-        credentials_enc=seal_json(
-            {"client_id": client_id.strip(), "client_secret": client_secret.strip()}, PURPOSE
-        ),
+        credentials_enc=seal_json(creds, PURPOSE),
         customer_id=customer_id,
         origin_name=ship_from.name.strip(),
         origin_line1=ship_from.line1.strip(),
@@ -135,7 +162,11 @@ async def connect_store(
     session.add(store)
     await session.flush()
     record_event(
-        session, tenant_id, "shopify_store.connected", str(store.id), {"shop": shop_domain}
+        session,
+        tenant_id,
+        "sales_channel.connected",
+        str(store.id),
+        {"platform": platform.value, "address": address, "name": store.name},
     )
     await session.commit()
     return store
@@ -146,7 +177,13 @@ async def disconnect_store(
 ) -> None:
     store = await get_store(session, tenant_id, store_id)
     store.is_active = False  # orders keep pointing at it
-    record_event(session, tenant_id, "shopify_store.disconnected", str(store.id), {})
+    record_event(
+        session,
+        tenant_id,
+        "sales_channel.disconnected",
+        str(store.id),
+        {"platform": store.platform, "name": store.name},
+    )
     await session.commit()
 
 
@@ -162,7 +199,7 @@ async def open_order_counts(session: AsyncSession, tenant_id: uuid.UUID) -> dict
 # ---------------------------------------------------------------- import
 
 
-def _apply(order: ChannelOrder, src: ShopifyOrder) -> None:
+def _apply(order: ChannelOrder, src: RemoteOrder) -> None:
     a = src.address
     order.number = src.number[:40]
     order.placed_at = src.placed_at
@@ -194,16 +231,16 @@ def _apply(order: ChannelOrder, src: ShopifyOrder) -> None:
 
 
 async def sync_store(
-    session: AsyncSession, tenant_id: uuid.UUID, store: ShopifyStore
+    session: AsyncSession, tenant_id: uuid.UUID, store: SalesChannel
 ) -> SyncResult:
-    """Imports unfulfilled open orders. Orders not yet shipped from Lanewise that are no longer
-    open in Shopify (fulfilled or cancelled there) are closed."""
+    """Imports orders waiting to ship. Orders not yet shipped from Lanewise that are no longer
+    open in the store (fulfilled or cancelled there) are closed."""
     try:
         remote, complete = await client_for(store).open_orders()
-    except ShopifyError as exc:
+    except ChannelError as exc:
         store.last_error = exc.message[:500]
         await session.commit()
-        raise ShopifyConnectionError(exc.message) from exc
+        raise connection_error(Platform(store.platform), exc.message) from exc
 
     existing = {
         o.external_id: o
@@ -226,10 +263,10 @@ async def sync_store(
             session.add(order)
             imported += 1
         elif order.status == OrderStatus.OPEN and order.shipment_id is None:
-            _apply(order, src)  # address or items changed in Shopify
+            _apply(order, src)  # address or items changed in the store
             updated += 1
         elif order.status == OrderStatus.CLOSED:
-            order.status = OrderStatus.OPEN  # reopened in Shopify
+            order.status = OrderStatus.OPEN  # reopened in the store
             _apply(order, src)
             updated += 1
     if complete:
@@ -307,8 +344,8 @@ def _commodity(order: ChannelOrder) -> str:
     return f"{qty} item{'s' if qty != 1 else ''}: {names}"[:120]
 
 
-def _customs_for_order(order: ChannelOrder, store: ShopifyStore) -> CustomsIn | None:
-    """A declaration from the order's lines, or None if Shopify lacks something it needs
+def _customs_for_order(order: ChannelOrder, store: SalesChannel) -> CustomsIn | None:
+    """A declaration from the order's lines, or None if the store lacks something it needs
     (the shipment page then asks for it)."""
     weight_each = order.weight_lb / max(sum(int(i["quantity"]) for i in order.items), 1)
     try:
@@ -348,18 +385,18 @@ async def create_shipment(
         raise Conflict("This order already has a shipment")
     if order.status != OrderStatus.OPEN:
         raise DomainError(f"This order is {order.status} and can't be shipped from Lanewise")
-    store = await session.get(ShopifyStore, order.store_id)
+    store = await session.get(SalesChannel, order.store_id)
     if store is None or not store.is_active:
-        raise DomainError("Reconnect the Shopify store to ship its orders")
+        raise DomainError(f"Reconnect the {label(store)} store to ship its orders")
     if not (order.ship_line1 and order.ship_city and order.ship_country):
-        raise DomainError("The order has no complete shipping address in Shopify")
+        raise DomainError(f"The order has no complete shipping address in {label(store)}")
 
     now = utcnow().replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
     weight = weight_lb or max(math.ceil(order.weight_lb), 1)
     contact = order.ship_name or order.ship_company
     data = ShipmentCreate(
         customer_id=store.customer_id,
-        customer_reference=f"Shopify {order.number}"[:80],
+        customer_reference=f"{label(store)} {order.number}"[:80],
         pickup=StopIn(
             name=store.origin_name,
             line1=store.origin_line1,
@@ -391,7 +428,8 @@ async def create_shipment(
         special_instructions=(
             ""
             if order.weight_lb > 0 or weight_lb
-            else "Shopify has no weight for these products: check the weight before buying a label."
+            else f"{label(store)} has no weight for these products: check the weight before "
+            "buying a label."
         ),
         book=False,  # a draft until the label is bought
     )
@@ -418,14 +456,14 @@ async def order_for_shipment(
 async def push_fulfillment(
     session: AsyncSession, tenant_id: uuid.UUID, order: ChannelOrder, shipment: Shipment
 ) -> ChannelOrder:
-    """Sends the tracking number to Shopify. Failures are kept on the order (and retried by the
-    worker), never raised: the label is bought either way."""
-    store = await session.get(ShopifyStore, order.store_id)
+    """Sends the tracking number to the store. Failures are kept on the order (and retried by
+    the worker), never raised: the label is bought either way."""
+    store = await session.get(SalesChannel, order.store_id)
     order.status = OrderStatus.SHIPPED
     order.updated_at = utcnow()  # the worker retries failures some minutes after this
     if store is None or not store.is_active:
         order.fulfillment_status = FulfillmentStatus.FAILED
-        order.fulfillment_error = "The Shopify store is disconnected"
+        order.fulfillment_error = f"The {label(store)} store is disconnected"
     else:
         try:
             order.fulfillment_id = await client_for(store).fulfill(
@@ -441,8 +479,8 @@ async def push_fulfillment(
                 str(order.id),
                 {"number": order.number, "tracking_number": shipment.tracking_number},
             )
-        except ShopifyError as exc:
-            log.warning("shopify fulfillment failed for %s: %s", order.number, exc.message)
+        except ChannelError as exc:
+            log.warning("store fulfillment failed for %s: %s", order.number, exc.message)
             order.fulfillment_status = FulfillmentStatus.FAILED
             order.fulfillment_error = exc.message[:500]
     await session.commit()
@@ -456,20 +494,20 @@ async def label_bought(session: AsyncSession, tenant_id: uuid.UUID, shipment: Sh
 
 
 async def label_voided(session: AsyncSession, tenant_id: uuid.UUID, shipment: Shipment) -> None:
-    """The order is open again; its Shopify fulfillment (if sent) is cancelled."""
+    """The order is open again; what was sent to the store (if anything) is taken back."""
     order = await order_for_shipment(session, tenant_id, shipment.id)
     if order is None:
         return
     if order.fulfillment_status == FulfillmentStatus.SENT and order.fulfillment_id:
-        store = await session.get(ShopifyStore, order.store_id)
+        store = await session.get(SalesChannel, order.store_id)
         try:
             if store is None or not store.is_active:
-                raise ShopifyError("The Shopify store is disconnected")
-            await client_for(store).cancel_fulfillment(order.fulfillment_id)
-        except ShopifyError as exc:
-            log.warning("shopify fulfillment cancel failed for %s: %s", order.number, exc.message)
+                raise ChannelError(f"The {label(store)} store is disconnected")
+            await client_for(store).cancel_fulfillment(order.external_id, order.fulfillment_id)
+        except ChannelError as exc:
+            log.warning("store fulfillment cancel failed for %s: %s", order.number, exc.message)
             order.fulfillment_error = (
-                f"The label was voided but Shopify still shows it shipped: {exc.message}"
+                f"The label was voided but {label(store)} still shows it shipped: {exc.message}"
             )[:500]
             order.status = OrderStatus.OPEN
             order.fulfillment_status = FulfillmentStatus.NONE
@@ -503,14 +541,14 @@ async def sync_due_stores(session: AsyncSession, every_minutes: int) -> int:
     due = utcnow() - timedelta(minutes=every_minutes)
     imported = 0
     for store in await session.scalars(
-        select(ShopifyStore).where(
-            ShopifyStore.is_active.is_(True),
-            (ShopifyStore.last_synced_at.is_(None)) | (ShopifyStore.last_synced_at < due),
+        select(SalesChannel).where(
+            SalesChannel.is_active.is_(True),
+            (SalesChannel.last_synced_at.is_(None)) | (SalesChannel.last_synced_at < due),
         )
     ):
         try:
             imported += (await sync_store(session, store.tenant_id, store)).imported
-        except ShopifyConnectionError:
+        except StoreConnectionError:
             store.last_synced_at = utcnow()  # error kept on the store; try next round
             await session.commit()
     failed = await session.scalars(

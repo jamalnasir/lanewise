@@ -716,7 +716,7 @@ export interface paths {
         /**
          * Create Shipment
          * @description A draft shipment from the order (ship-from: the store's address). International orders
-         *     get a customs declaration from the order's lines when Shopify has what it needs.
+         *     get a customs declaration from the order's lines when the store has what it needs.
          */
         post: operations["create_shipment_v1_orders__order_id__shipment_post"];
         delete?: never;
@@ -1303,6 +1303,65 @@ export interface paths {
         post?: never;
         /** Disconnect Store */
         delete: operations["disconnect_store_v1_shopify_stores__store_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sales-channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Channels
+         * @description Connected stores on every platform, and what each platform needs to connect.
+         */
+        get: operations["list_channels_v1_sales_channels_get"];
+        put?: never;
+        /**
+         * Connect Channel
+         * @description Connect a store. The keys are checked with the store first and saved (encrypted) only if
+         *     they work; its orders waiting to ship are imported right away.
+         */
+        post: operations["connect_channel_v1_sales_channels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sales-channels/{channel_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync Channel */
+        post: operations["sync_channel_v1_sales_channels__channel_id__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sales-channels/{channel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect Channel */
+        delete: operations["disconnect_channel_v1_sales_channels__channel_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4550,6 +4609,16 @@ export interface components {
              */
             push: boolean;
         };
+        /** ChannelSyncOut */
+        ChannelSyncOut: {
+            /** Imported */
+            imported: number;
+            /** Updated */
+            updated: number;
+            /** Closed */
+            closed: number;
+            channel: components["schemas"]["SalesChannelOut"];
+        };
         /** CheckIn */
         CheckIn: {
             /**
@@ -4985,7 +5054,7 @@ export interface components {
         CreateShipmentIn: {
             /**
              * Weight Lb
-             * @description Defaults to the weight from Shopify
+             * @description Defaults to the weight from the store
              */
             weight_lb?: number | null;
             /** Length In */
@@ -7830,6 +7899,11 @@ export interface components {
             store_id: string;
             /** Store Name */
             store_name: string;
+            /**
+             * Store Platform
+             * @description shopify, woocommerce or magento
+             */
+            store_platform: string;
             /** Number */
             number: string;
             /**
@@ -8150,6 +8224,21 @@ export interface components {
             vehicle: components["schemas"]["PersonRef"] | null;
             /** Has Proposal */
             has_proposal: boolean;
+        };
+        /** PlatformOut */
+        PlatformOut: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "shopify" | "woocommerce" | "magento";
+            /** Name */
+            name: string;
+            /**
+             * Credentials
+             * @description Keys to send in `credentials` when connecting
+             */
+            credentials: string[];
         };
         /** PolicyCapabilityOut */
         PolicyCapabilityOut: {
@@ -9155,6 +9244,91 @@ export interface components {
             auto_approved: number;
             /** Notes */
             notes?: string[];
+        };
+        /** SalesChannelIn */
+        SalesChannelIn: {
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "shopify" | "woocommerce" | "magento";
+            /**
+             * Address
+             * @description Shopify: my-store.myshopify.com. WooCommerce and Magento: the store's https address.
+             */
+            address: string;
+            /**
+             * Credentials
+             * @description Shopify: client_id, client_secret. WooCommerce: consumer_key, consumer_secret. Magento: access_token.
+             */
+            credentials: {
+                [key: string]: string;
+            };
+            /**
+             * Customer Id
+             * Format: uuid
+             * @description The customer this store's shipments belong to
+             */
+            customer_id: string;
+            ship_from: components["schemas"]["ShipFromIn"];
+            /**
+             * Notify Customer
+             * @description The store tells the buyer the tracking number
+             * @default true
+             */
+            notify_customer: boolean;
+        };
+        /**
+         * SalesChannelOut
+         * @description Credentials are never returned.
+         */
+        SalesChannelOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "shopify" | "woocommerce" | "magento";
+            /** Platform Name */
+            platform_name: string;
+            /** Address */
+            address: string;
+            /** Name */
+            name: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            ship_from: components["schemas"]["ShipFromIn"];
+            /** Notify Customer */
+            notify_customer: boolean;
+            /** Last Synced At */
+            last_synced_at: string | null;
+            /** Last Error */
+            last_error: string;
+            /** Open Orders */
+            open_orders: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** SalesChannelsOut */
+        SalesChannelsOut: {
+            /** Channels */
+            channels: components["schemas"]["SalesChannelOut"][];
+            /** Platforms */
+            platforms: components["schemas"]["PlatformOut"][];
+            /** Shopify Scopes */
+            shopify_scopes: string[];
         };
         /** ScheduleItem */
         ScheduleItem: {
@@ -14207,6 +14381,119 @@ export interface operations {
             header?: never;
             path: {
                 store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_channels_v1_sales_channels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelsOut"];
+                };
+            };
+        };
+    };
+    connect_channel_v1_sales_channels_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesChannelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_channel_v1_sales_channels__channel_id__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelSyncOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_channel_v1_sales_channels__channel_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
             };
             cookie?: never;
         };

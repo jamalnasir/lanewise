@@ -971,7 +971,7 @@ export class Orders extends Resource {
    * Create Shipment.
    *
    * A draft shipment from the order (ship-from: the store's address). International orders
-   * get a customs declaration from the order's lines when Shopify has what it needs.
+   * get a customs declaration from the order's lines when the store has what it needs.
    *
    * POST /v1/orders/{order_id}/shipment · needs a read-and-write key.
    */
@@ -990,6 +990,9 @@ export class Orders extends Resource {
    * List Stores.
    *
    * GET /v1/shopify-stores · needs any key.
+   *
+   * Deprecated since 2026-12-03. Use GET /v1/sales-channels instead.
+   * @deprecated See the changelog: /developers/changelog#deprecations
    */
   listStores(options?: RequestOptions): Promise<ResultOf<"list_stores_v1_shopify_stores_get", 200>> {
     return this.client.request({ method: "GET", path: `/v1/shopify-stores`, expect: "json", ...options });
@@ -998,9 +1001,30 @@ export class Orders extends Resource {
    * Sync Store.
    *
    * POST /v1/shopify-stores/{store_id}/sync · needs a read-and-write key.
+   *
+   * Deprecated since 2026-12-03. Use POST /v1/sales-channels/{channel_id}/sync instead.
+   * @deprecated See the changelog: /developers/changelog#deprecations
    */
   syncStore(storeId: string, options?: RequestOptions): Promise<ResultOf<"sync_store_v1_shopify_stores__store_id__sync_post", 200>> {
     return this.client.request({ method: "POST", path: `/v1/shopify-stores/${p(storeId)}/sync`, expect: "json", ...options });
+  }
+  /**
+   * List Channels.
+   *
+   * Connected stores on every platform, and what each platform needs to connect.
+   *
+   * GET /v1/sales-channels · needs any key.
+   */
+  listChannels(options?: RequestOptions): Promise<ResultOf<"list_channels_v1_sales_channels_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/sales-channels`, expect: "json", ...options });
+  }
+  /**
+   * Sync Channel.
+   *
+   * POST /v1/sales-channels/{channel_id}/sync · needs a read-and-write key.
+   */
+  syncChannel(channelId: string, options?: RequestOptions): Promise<ResultOf<"sync_channel_v1_sales_channels__channel_id__sync_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/sales-channels/${p(channelId)}/sync`, expect: "json", ...options });
   }
 }
 

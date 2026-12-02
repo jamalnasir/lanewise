@@ -11,6 +11,7 @@ import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
 import type { Order } from "@/lib/api";
+import { platformName } from "@/lib/channels";
 import { fmtDate, fmtTime } from "@/lib/format";
 
 import { retryFulfillmentAction, shipOrderAction } from "./actions";
@@ -83,7 +84,7 @@ function ShipDialog({ order, onClose }: { order: Order; onClose: () => void }) {
               className={inputClass}
             />
             <span className="mt-1 block text-[12px] text-muted">
-              {weight > 0 ? `${weight} lb from Shopify, rounded up. Add packaging if it's heavy.` : "Shopify has no weight for these products."}
+              {weight > 0 ? `${weight} lb from ${platformName(order.store_platform)}, rounded up. Add packaging if it's heavy.` : `${platformName(order.store_platform)} has no weight for these products.`}
             </span>
           </label>
           {(["length_in", "width_in", "height_in"] as const).map((k, i) => (
@@ -121,7 +122,7 @@ function TrackingCell({ o }: { o: Order }) {
   if (o.fulfillment_status === "sent") {
     return (
       <span className="flex items-center gap-1.5 text-[12px] text-ok">
-        <CheckCircle2 size={14} /> Tracking sent to Shopify
+        <CheckCircle2 size={14} /> Tracking sent to {platformName(o.store_platform)}
       </span>
     );
   }
@@ -131,7 +132,7 @@ function TrackingCell({ o }: { o: Order }) {
         <p className="flex items-start gap-1.5 text-[12px] text-bad">
           <TriangleAlert size={14} className="mt-0.5 shrink-0" />
           <span className="line-clamp-2" title={o.fulfillment_error}>
-            {o.fulfillment_error || "Shopify didn't accept the tracking number"}
+            {o.fulfillment_error || `${platformName(o.store_platform)} didn't accept the tracking number`}
           </span>
         </p>
         <button
@@ -139,7 +140,7 @@ function TrackingCell({ o }: { o: Order }) {
           onClick={() =>
             start(async () => {
               const r = await retryFulfillmentAction(o.id);
-              toast(r.ok ? `Tracking sent for ${o.number}` : "Shopify still refused it", r.ok ? undefined : r.error);
+              toast(r.ok ? `Tracking sent for ${o.number}` : `${platformName(o.store_platform)} still refused it`, r.ok ? undefined : r.error);
             })
           }
           className="flex items-center gap-1 text-[12px] font-medium text-brand hover:underline disabled:opacity-50"
@@ -163,7 +164,7 @@ export function OrdersTable({ items, canShip }: { items: Order[]; canShip: boole
     return (
       <div className="rounded-3xl bg-panel px-8 py-14 text-center">
         <p className="text-[15px] font-medium">No orders here</p>
-        <p className="mt-1 text-[13px] text-muted">New Shopify orders appear a few minutes after they&apos;re placed.</p>
+        <p className="mt-1 text-[13px] text-muted">New store orders appear a few minutes after they&apos;re placed.</p>
       </div>
     );
   }
@@ -179,7 +180,7 @@ export function OrdersTable({ items, canShip }: { items: Order[]; canShip: boole
               <th className="py-4 font-medium">Items</th>
               <th className="py-4 text-right font-medium">Weight</th>
               <th className="py-4 pl-6 font-medium">Shipment</th>
-              <th className="py-4 pr-5 font-medium">Shopify</th>
+              <th className="py-4 pr-5 font-medium">Store</th>
             </tr>
           </thead>
           <tbody>
@@ -227,7 +228,7 @@ export function OrdersTable({ items, canShip }: { items: Order[]; canShip: boole
                         <PackagePlus size={15} /> Create shipment
                       </Button>
                     ) : (
-                      <span className="text-[12px] text-faint">{o.status === "closed" ? "Fulfilled in Shopify" : "—"}</span>
+                      <span className="text-[12px] text-faint">{o.status === "closed" ? `Fulfilled in ${platformName(o.store_platform)}` : "—"}</span>
                     )}
                   </td>
                   <td className={clsx(td, "pr-5")}>
