@@ -3,9 +3,11 @@ from datetime import date, time, timedelta
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
+from app.modules.ai.models import AgentSuggestion, SuggestionStatus
 from app.modules.fleet import service as fleet
 from app.modules.identity.models import OPERATOR_ROLES
 from app.modules.routeplans import service
@@ -177,8 +179,30 @@ def _stops(timings: list[service.StopTiming], moves: dict[uuid.UUID, int]) -> li
     ]
 
 
+async def _agent_order(
+    session: AsyncSession, tenant_id: uuid.UUID, p: RoutePlan
+) -> list[str] | None:
+    """The Route agent's open re-order for this plan, if the plan still has the stop order the
+    agent looked at (otherwise the proposal would no longer fit)."""
+    rows = await session.scalars(
+        select(AgentSuggestion).where(
+            AgentSuggestion.tenant_id == tenant_id,
+            AgentSuggestion.kind == "resequence_route",
+            AgentSuggestion.status == SuggestionStatus.OPEN,
+        )
+    )
+    current = [str(s.id) for s in p.stops]
+    for s in rows:
+        action = s.action or {}
+        if action.get("plan_id") == str(p.id) and action.get("from_order") == current:
+            order = action.get("order")
+            return [str(x) for x in order] if isinstance(order, list) else None
+    return None
+
+
 async def _out(session: AsyncSession, tenant_id: uuid.UUID, p: RoutePlan) -> PlanOut:
-    v = await service.view(p)
+    preview = None if p.suggested_order else await _agent_order(session, tenant_id, p)
+    v = await service.view(p, preview)
     summary = await _summary(session, tenant_id, p)
     return PlanOut(
         **summary.model_dump(),

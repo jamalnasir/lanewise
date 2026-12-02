@@ -179,7 +179,10 @@ def _reason(stops: list[RouteStop], cur: optimizer.Evaluation, best: optimizer.E
     return text[0].upper() + text[1:]
 
 
-async def view(plan: RoutePlan) -> PlanView:
+async def view(plan: RoutePlan, preview_order: list[str] | None = None) -> PlanView:
+    """The plan's current order and, when there is one, a proposed order with its numbers. The
+    proposal is the saved one (from Optimize), else `preview_order` (e.g. the Route agent's open
+    suggestion), which is only shown, never saved."""
     stops = list(plan.stops)
     if not stops:
         empty = Metrics(0, 0, 0, 0, 0, 0, clock(minutes(plan.depart_time)))
@@ -192,9 +195,10 @@ async def view(plan: RoutePlan) -> PlanView:
     suggested = suggested_metrics = None
     reason = ""
     moves: dict[uuid.UUID, int] = {}
-    if plan.suggested_order:
+    proposal = plan.suggested_order or preview_order
+    if proposal:
         index = {str(s.id): i for i, s in enumerate(stops)}
-        order = [index[x] for x in plan.suggested_order if x in index]
+        order = [index[x] for x in proposal if x in index]
         if sorted(order) == list(range(len(stops))) and order != list(range(len(stops))):
             best = optimizer.evaluate(order, specs, m.durations, m.distances, depart)
             suggested = _timings(stops, best)

@@ -133,6 +133,13 @@ async def test_route_agent_needs_the_minimum_saving_and_approval_applies_the_ord
     assert sug["title"] == f"Re-order {plan['code']} · saves {saved} min"
     assert sug["action"]["type"] == "resequence_route" and sug["level"] == "approve_first"
 
+    # While it's open, the plan shows the agent's order as its proposal, without saving it.
+    shown = (await client.get(f"/v1/route-plans/{plan['id']}")).json()
+    assert [s["id"] for s in shown["proposed"]] == sug["action"]["order"]
+    assert shown["proposed_metrics"]["drive_minutes"] < shown["current_metrics"]["drive_minutes"]
+    assert not shown["has_proposal"]  # nothing saved on the plan itself
+    assert [s["name"] for s in shown["current"]] == names
+
     ok = await client.post(f"/v1/agents/suggestions/{sug['id']}/approve")
     assert ok.status_code == 200, ok.text
     after = (await client.get(f"/v1/route-plans/{plan['id']}")).json()
