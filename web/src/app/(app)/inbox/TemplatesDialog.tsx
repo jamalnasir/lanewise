@@ -185,7 +185,7 @@ export function TemplatesDialog({ templates, canWrite, onClose }: { templates: M
             )}
           </nav>
 
-          <div className="min-h-0 overflow-y-auto pr-1">
+          <div className="min-h-0 overflow-y-auto pr-1 [scrollbar-width:thin]">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-6">
               <label className="block">
                 <span className="mb-2 block text-[14px] font-medium text-ink-2">Name</span>

@@ -1,13 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import { Search, Send, Sparkles, StickyNote, Truck, X } from "lucide-react";
+import { Search, ShieldCheck, Sparkles, StickyNote, Truck, X } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { Dialog } from "@/components/fleet/DriverForm";
-import { inputClass } from "@/components/forms";
+import { SheetDialog } from "@/components/customers/SheetDialog";
 import { toast } from "@/components/shell/Toaster";
-import { Avatar, Button } from "@/components/ui";
+import { AgentOrb, Avatar, Button } from "@/components/ui";
 import type { Customer, Driver, MessageTemplate } from "@/lib/api";
 import { TONES, engineLabel, type Tone } from "@/lib/inbox";
 
@@ -19,6 +18,10 @@ import {
   type ShipmentOption,
 } from "./actions";
 import type { ComposePreset } from "./InboxView";
+
+const label = "mb-1.5 block text-[12px] font-medium text-ink-2";
+const field =
+  "h-10 w-full rounded-[10px] border border-line bg-white px-3 text-[13px] outline-none placeholder:text-faint focus:border-brand focus:ring-4 focus:ring-brand-100";
 
 type Recipient =
   | { type: "contact"; customerId: string; contactId: string; name: string; company: string; email: string }
@@ -143,16 +146,35 @@ export function NewMessageDialog({
   const noEmail = to && to.type !== "internal" && !to.email;
 
   return (
-    <Dialog title="New message" onClose={onClose} wide>
-      <div className="space-y-4">
+    <SheetDialog
+      title="New message"
+      description="Write it yourself, start from a template, or draft it with AI."
+      onClose={onClose}
+      footerNote={
+        <span className="flex items-center gap-1.5">
+          <ShieldCheck size={14} /> {internal ? "Only your team sees notes" : "Nothing sends until you press Send"}
+        </span>
+      }
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          {to && (
+            <Button variant="primary" onClick={send} disabled={pending || !body.trim() || !!noEmail}>
+              {pending ? "Working…" : internal ? "Post note" : "Send email"}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="space-y-4 text-[13px]">
         <div>
-          <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">To</span>
+          <span className={label}>To</span>
           {to ? (
-            <div className="flex items-center gap-3 rounded-xl border border-line bg-white px-3.5 py-2.5">
+            <div className="flex items-center gap-3 rounded-[10px] border border-line bg-white px-3 py-2">
               {to.type === "internal" ? (
-                <StickyNote size={20} className="text-warn" />
+                <StickyNote size={18} className="text-warn" />
               ) : (
-                <Avatar name={to.name} size={30} />
+                <Avatar name={to.name} size={24} />
               )}
               <div className="min-w-0 flex-1 leading-tight">
                 <p className="truncate font-medium">{to.type === "internal" ? "Internal (your team)" : to.name}</p>
@@ -165,15 +187,15 @@ export function NewMessageDialog({
               </button>
             </div>
           ) : (
-            <div className="rounded-xl border border-line bg-white">
-              <label className="flex items-center gap-2 border-b border-line px-3.5">
-                <Search size={16} className="text-faint" />
+            <div className="rounded-[10px] border border-line bg-white">
+              <label className="flex items-center gap-2 border-b border-line px-3">
+                <Search size={15} className="text-faint" />
                 <input
                   autoFocus
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search a customer contact or a driver"
-                  className="h-11 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
+                  className="h-11 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint"
                 />
               </label>
               <ul className="max-h-64 overflow-y-auto p-1.5">
@@ -197,30 +219,30 @@ export function NewMessageDialog({
                     </button>
                   </li>
                 ))}
-                {options.length === 0 && <li className="px-2.5 py-3 text-[12.5px] text-muted">No contact or driver matches.</li>}
+                {options.length === 0 && <li className="px-2.5 py-3 text-[12px] text-muted">No contact or driver matches.</li>}
               </ul>
             </div>
           )}
         </div>
 
         {to && !internal && (
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
             <div>
-              <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Channel</span>
-              <div className="flex w-fit rounded-full bg-panel p-0.5 text-[12.5px]">
-                <span className="rounded-full bg-white px-4 py-1.5 font-medium shadow-card">Email</span>
-                <span className="cursor-not-allowed px-4 py-1.5 text-faint" title="SMS isn't connected yet">
+              <span className={label}>Channel</span>
+              <div className="flex h-10 items-center rounded-full bg-panel p-1 text-[12px]">
+                <span className="flex h-full items-center rounded-full bg-white px-4 font-medium shadow-card">Email</span>
+                <span className="cursor-not-allowed px-4 text-faint" title="SMS isn't connected yet">
                   SMS · not connected
                 </span>
               </div>
             </div>
-            <label className="block">
-              <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">About</span>
+            <label className="block min-w-0">
+              <span className={label}>About</span>
               <select
                 value={about}
                 onChange={(e) => setAbout(e.target.value)}
                 onFocus={() => shipments === null && loadShipments(to)}
-                className={clsx(inputClass, "h-11")}
+                className={field}
               >
                 <option value="">General</option>
                 {(shipments ?? []).map((s) => (
@@ -236,64 +258,75 @@ export function NewMessageDialog({
         {to && (
           <>
             <label className="block">
-              <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Subject</span>
-              <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} className={inputClass} placeholder={internal ? "What it's about" : "Leave empty to use the shipment number"} />
+              <span className={label}>Subject</span>
+              <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} className={field} placeholder={internal ? "What it's about" : "Leave empty to use the shipment number"} />
             </label>
             <div>
-              <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Message</span>
-              <textarea
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                rows={7}
-                maxLength={10000}
-                className="w-full resize-y rounded-xl border border-line bg-white px-3.5 py-3 text-[14px] leading-snug outline-none focus:border-brand focus:ring-4 focus:ring-brand-100"
-              />
+              <span className={label}>Message</span>
+              <div
+                className={clsx(
+                  "rounded-[10px] border p-3 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand-100",
+                  engine ? "border-brand-200 bg-brand-50" : "border-line bg-white",
+                )}
+              >
+                <textarea
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  rows={7}
+                  maxLength={10000}
+                  aria-label="Message"
+                  className="block w-full resize-y bg-transparent text-[13px] leading-[18px] outline-none"
+                />
+                {!internal && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <AgentOrb size={18} />
+                    {tones ? (
+                      TONES.map((t) => (
+                        <button
+                          key={t.id}
+                          onClick={() => draft(t.id)}
+                          disabled={pending}
+                          className="h-6 rounded-full border border-brand-200 bg-white px-2.5 text-[12px] text-brand hover:bg-brand-50"
+                        >
+                          {t.label}
+                        </button>
+                      ))
+                    ) : (
+                      <button
+                        onClick={() => setTones(true)}
+                        disabled={pending}
+                        className="flex h-6 items-center gap-1 rounded-full border border-brand-200 bg-white px-2.5 text-[12px] text-brand hover:bg-brand-50"
+                      >
+                        <Sparkles size={12} /> Draft with AI
+                      </button>
+                    )}
+                    <select
+                      value=""
+                      onChange={(e) => insertTemplate(e.target.value)}
+                      disabled={pending || templates.length === 0}
+                      className="h-6 rounded-full border border-line bg-white px-2 text-[12px] text-ink-2"
+                      aria-label="Insert a template"
+                    >
+                      <option value="">{templates.length ? "Insert template…" : "No templates"}</option>
+                      {templates.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
               {engine && (
-                <p className="mt-1 flex items-center gap-1.5 text-[12px] text-brand">
+                <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-brand">
                   <Sparkles size={13} /> {engine}. Review before sending.
                 </p>
               )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {!internal && (
-                <>
-                  <select
-                    value=""
-                    onChange={(e) => insertTemplate(e.target.value)}
-                    disabled={pending || templates.length === 0}
-                    className="h-9 rounded-full border border-line-strong bg-white px-3 text-[12.5px]"
-                    aria-label="Insert a template"
-                  >
-                    <option value="">{templates.length ? "Insert template…" : "No templates"}</option>
-                    {templates.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
-                  {tones ? (
-                    <span className="flex items-center gap-1 rounded-full bg-brand-50 p-0.5">
-                      {TONES.map((t) => (
-                        <button key={t.id} onClick={() => draft(t.id)} disabled={pending} className="rounded-full px-3 py-1.5 text-[12px] font-medium text-brand hover:bg-white">
-                          {t.label}
-                        </button>
-                      ))}
-                    </span>
-                  ) : (
-                    <Button size="sm" variant="soft" className="text-brand" onClick={() => setTones(true)} disabled={pending}>
-                      <Sparkles size={15} /> Draft with AI
-                    </Button>
-                  )}
-                </>
-              )}
-              {noEmail && <span className="text-[12px] text-warn">No email address on file</span>}
-              <Button variant="primary" size="sm" className="ml-auto" onClick={send} disabled={pending || !body.trim() || !!noEmail}>
-                <Send size={15} /> {pending ? "Working…" : internal ? "Post note" : "Send email"}
-              </Button>
+              {noEmail && <p className="mt-1.5 text-[12px] text-warn">No email address on file</p>}
             </div>
           </>
         )}
       </div>
-    </Dialog>
+    </SheetDialog>
   );
 }

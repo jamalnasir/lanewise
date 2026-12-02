@@ -1,13 +1,14 @@
 "use client";
 
+import clsx from "clsx";
 import { useState, useTransition } from "react";
 
-import { inputClass } from "@/components/forms";
+import { inlineInput } from "@/components/settings/ui";
 import { toast } from "@/components/shell/Toaster";
-import { Button } from "@/components/ui";
 
 import { renameOrgAction } from "../actions";
 
+/** "Company name" row: the workspace name, saved on its own (it isn't part of the company profile). */
 export function OrgNameForm({ name, canEdit }: { name: string; canEdit: boolean }) {
   const [value, setValue] = useState(name);
   const [error, setError] = useState<string | null>(null);
@@ -16,6 +17,7 @@ export function OrgNameForm({ name, canEdit }: { name: string; canEdit: boolean 
 
   return (
     <form
+      className="flex min-h-[43px] items-center justify-between gap-4 border-t border-line py-1.5 text-[13px]"
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
@@ -25,13 +27,15 @@ export function OrgNameForm({ name, canEdit }: { name: string; canEdit: boolean 
         });
       }}
     >
-      <label className="mb-1.5 block text-[12.5px] font-medium text-ink-2" htmlFor="org-name">
+      <label className="shrink-0 text-muted" htmlFor="org-name">
         Company name
       </label>
-      <div className="flex gap-2">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+        {error && <span className="truncate text-[12px] text-bad">{error}</span>}
+        {!canEdit && <span className="hidden text-[12px] text-faint 2xl:inline">Owners and admins can rename it</span>}
         <input
           id="org-name"
-          className={inputClass}
+          className={clsx(inlineInput, "max-w-[340px]")}
           value={value}
           maxLength={160}
           disabled={!canEdit}
@@ -40,14 +44,12 @@ export function OrgNameForm({ name, canEdit }: { name: string; canEdit: boolean 
             setError(null);
           }}
         />
-        {canEdit && (
-          <Button variant="primary" disabled={!dirty || pending} type="submit">
-            {pending ? "Saving…" : "Save"}
-          </Button>
+        {canEdit && dirty && (
+          <button type="submit" disabled={pending} className="h-7 shrink-0 rounded-full bg-brand px-3 text-[12px] font-medium text-white hover:bg-brand-600 disabled:opacity-50">
+            {pending ? "Saving…" : "Save name"}
+          </button>
         )}
       </div>
-      {!canEdit && <p className="mt-1.5 text-[12px] text-muted">Only owners and admins can rename the workspace.</p>}
-      {error && <p className="mt-1.5 text-[12px] text-bad">{error}</p>}
     </form>
   );
 }

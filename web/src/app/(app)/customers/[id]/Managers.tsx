@@ -118,7 +118,7 @@ export function SitesManager({ customerId, sites, canEdit }: { customerId: strin
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-[16px] font-medium">Addresses</p>
+        <h2 className="text-[15px] font-medium">Addresses</h2>
         {canEdit && (
           <Button size="sm" onClick={() => setEditing("new")}>
             <Plus size={15} /> Add location
@@ -252,7 +252,7 @@ export function ContractsManager({
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-[16px] font-medium">Contracts</p>
+        <h2 className="text-[15px] font-medium">Contracts</h2>
         {canEdit && (
           <Button size="sm" onClick={() => setEditing("new")}>
             <Plus size={15} /> Add contract

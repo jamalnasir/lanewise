@@ -1,9 +1,10 @@
-import { AlertTriangle, Check, KeyRound, LogIn, ShieldCheck } from "lucide-react";
-
-import { ApiErrorState } from "@/components/ApiErrorState";
-import { Pill } from "@/components/ui";
+import { AlertTriangle, ArrowRight, Check, Database, KeyRound, LogIn, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
+import { ApiErrorState } from "@/components/ApiErrorState";
+import { SettingsActions } from "@/components/settings/SettingsTopbar";
+import { DefRow, SettingsCard, SettingsHeader, TextLink } from "@/components/settings/ui";
+import { buttonClass, Pill } from "@/components/ui";
 import { api, getMe, type AuthEvent, type Me, type Member, type SessionInfo } from "@/lib/api";
 import { describeEvent, WARNING_EVENTS } from "@/lib/events";
 import { timeAgo } from "@/lib/format";
@@ -13,19 +14,8 @@ import { getTimeZone } from "@/lib/timezone";
 import { RequireTwoFactor } from "./RequireTwoFactor";
 import { SessionList } from "./SessionList";
 
-export const metadata = { title: "Security" };
 
-function Setting({ title, hint, value }: { title: string; hint: string; value: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-4 border-b border-line py-3.5 last:border-b-0">
-      <div className="flex-1">
-        <p className="text-[13px] font-medium">{title}</p>
-        <p className="text-[12px] text-muted">{hint}</p>
-      </div>
-      <div className="text-[13px]">{value}</div>
-    </div>
-  );
-}
+export const metadata = { title: "Security" };
 
 export default async function SecurityPage() {
   const tz = await getTimeZone();
@@ -39,101 +29,122 @@ export default async function SecurityPage() {
   } catch (e) {
     return <ApiErrorState error={e} />;
   }
+  const admin = isAdmin(me.role);
+  const enrolled = members.filter((m) => m.two_factor_enabled).length;
 
   return (
     <>
-      <div className="mb-5">
-        <h2 className="text-[18px] font-medium tracking-[-0.01em]">Security</h2>
-        <p className="text-[13px] text-muted">Sign-in, devices and account activity for {me.organization.name}.</p>
-      </div>
+      <SettingsActions>
+        <Link href="/settings/security/two-factor" className={buttonClass(me.two_factor_enabled ? "outline" : "primary", "md", "h-10")}>
+          <KeyRound size={16} /> {me.two_factor_enabled ? "Manage two-step" : "Set up two-step"}
+        </Link>
+      </SettingsActions>
+      <SettingsHeader
+        title="Security"
+        subtitle={`Sign in, devices and data protection for the ${me.organization.name} workspace.`}
+        badges={
+          <>
+            <Pill tone="ok" icon={<Database size={13} />}>
+              Dedicated database
+            </Pill>
+            <Pill tone={enrolled === members.length ? "ok" : "neutral"} icon={<ShieldCheck size={13} />}>
+              2-step {enrolled} of {members.length}
+            </Pill>
+          </>
+        }
+      />
 
-      <div className="grid grid-cols-2 gap-5">
-        <section className="rounded-3xl bg-panel p-6">
-          <p className="text-[15px] font-medium">Sign in</p>
-          <p className="text-[12px] text-muted">Applies to every member of this workspace</p>
-          <div className="mt-3">
-            <Setting
-              title="Email and password"
-              hint="At least 10 characters, stored with Argon2id hashing"
-              value={<Pill tone="ok" icon={<Check size={13} />}>On</Pill>}
-            />
-            <Setting
-              title="Two-step verification (you)"
-              hint={me.two_factor_enabled ? "Authenticator app codes after your password" : "Add a code from your phone after your password"}
-              value={
-                <Link
-                  href="/settings/security/two-factor"
-                  className={
-                    me.two_factor_enabled
-                      ? "inline-flex items-center gap-1.5 rounded-full bg-ok-bg px-3 py-1 text-[12px] font-medium text-ok"
-                      : "inline-flex rounded-full bg-brand px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-brand-600"
-                  }
-                >
-                  {me.two_factor_enabled ? (
-                    <>
-                      <Check size={13} /> On · Manage
-                    </>
-                  ) : (
-                    "Set up"
-                  )}
-                </Link>
-              }
-            />
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <SettingsCard title="Sign in" subtitle="Applies to every member of this workspace">
+          <div>
+            <DefRow label="Email and password" hint="At least 10 characters, stored with Argon2id hashing">
+              <Pill tone="ok" icon={<Check size={13} />}>
+                On
+              </Pill>
+            </DefRow>
+            <DefRow label="Two-step verification (you)" hint={me.two_factor_enabled ? "Authenticator app codes after your password" : "Add a code from your phone after your password"}>
+              <Link
+                href="/settings/security/two-factor"
+                className={
+                  me.two_factor_enabled
+                    ? "inline-flex items-center gap-1.5 rounded-full bg-ok-bg px-3 py-1 text-[12px] font-medium text-ok"
+                    : "inline-flex rounded-full bg-brand px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-brand-600"
+                }
+              >
+                {me.two_factor_enabled ? (
+                  <>
+                    <Check size={13} /> On · Manage
+                  </>
+                ) : (
+                  "Set up"
+                )}
+              </Link>
+            </DefRow>
             <RequireTwoFactor
               required={me.organization.require_two_factor ?? false}
-              enrolled={members.filter((m) => m.two_factor_enabled).length}
+              enrolled={enrolled}
               total={members.length}
-              canEdit={isAdmin(me.role)}
+              canEdit={admin}
               selfEnrolled={me.two_factor_enabled}
             />
-            <Setting title="Single sign-on" hint="Okta, Microsoft Entra ID, Google Workspace" value={<Pill tone="neutral">Planned</Pill>} />
-            <Setting title="Session length" hint="Each device stays signed in for up to 30 days" value="30 days" />
+            <DefRow label="Single sign-on" hint="Okta, Microsoft Entra ID, Google Workspace">
+              <Pill tone="neutral">Planned</Pill>
+            </DefRow>
+            <DefRow label="Session length">30 days</DefRow>
           </div>
-        </section>
+        </SettingsCard>
 
-        <section className="rounded-3xl bg-panel p-6">
-          <p className="text-[15px] font-medium">Data protection</p>
-          <p className="text-[12px] text-muted">How this workspace&apos;s data is kept apart</p>
-          <div className="mt-3">
-            <Setting title="Storage" hint="Shipments, customers and messages" value="Dedicated database" />
-            <Setting title="Shared directory" hint="Only sign-in accounts and workspace membership" value="Control database" />
-            <Setting title="Access tokens" hint="Short-lived, checked against your live session on every request" value="15 minutes" />
-            <Setting title="Stolen-token protection" hint="Copied sign-in tokens end the session" value={<Pill tone="ok" icon={<ShieldCheck size={13} />}>On</Pill>} />
+        <SettingsCard title="Data protection" subtitle="How this workspace's data is kept apart">
+          <div>
+            <DefRow label="Shipments, customers and messages">Dedicated database</DefRow>
+            <DefRow label="Sign-in accounts and membership">Shared control database</DefRow>
+            <DefRow label="Access tokens">Short-lived · 15 minutes</DefRow>
+            <DefRow label="Token checks">Against your live session, every request</DefRow>
+            <DefRow label="Stolen-token protection" hint="Copied sign-in tokens end the session">
+              <Pill tone="ok" icon={<ShieldCheck size={13} />}>
+                On
+              </Pill>
+            </DefRow>
           </div>
-        </section>
+        </SettingsCard>
       </div>
 
-      <div className="mt-5 grid grid-cols-[1fr_400px] gap-5">
+      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
         <SessionList sessions={sessions} />
 
-        <section className="rounded-3xl bg-panel p-6">
-          <p className="text-[15px] font-medium">Security events</p>
-          {!isAdmin(me.role) && <p className="mt-2 text-[12.5px] text-muted">Visible to owners and admins.</p>}
-          <ul className="mt-3 space-y-3.5">
+        <SettingsCard
+          title="Security events"
+          action={
+            admin && (
+              <TextLink href="/settings/audit?category=security">
+                Audit logs <ArrowRight size={13} />
+              </TextLink>
+            )
+          }
+        >
+          {!admin && <p className="text-[12.5px] text-muted">Visible to owners and admins.</p>}
+          <ul>
             {events.slice(0, 8).map((e, i) => {
               const warn = WARNING_EVENTS.has(e.kind);
               const Icon = warn ? AlertTriangle : e.kind === "login" ? LogIn : KeyRound;
               return (
-                <li key={i} className="flex gap-3">
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${warn ? "bg-warn-bg text-warn" : "bg-white text-ink-2"}`}
-                  >
-                    <Icon size={15} />
+                <li key={i} className="flex items-center gap-3 border-t border-line py-2.5">
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${warn ? "bg-warn-bg text-warn" : "bg-white text-ink-2 shadow-card"}`}>
+                    <Icon size={14} />
                   </span>
-                  <div className="leading-tight">
-                    <p className="text-[13px] font-medium">{describeEvent(e)}</p>
-                    <p className="text-[12px] text-muted">
-                      {e.actor_name ?? e.user_name ?? (typeof e.detail.email === "string" ? e.detail.email : "Unknown")} ·{" "}
-                      {timeAgo(e.created_at, tz)}
+                  <div className="min-w-0 leading-tight">
+                    <p className="truncate text-[13px] font-medium">{describeEvent(e)}</p>
+                    <p className="truncate text-[12px] text-muted">
+                      {e.actor_name ?? e.user_name ?? (typeof e.detail.email === "string" ? e.detail.email : "Unknown")} · {timeAgo(e.created_at, tz)}
                       {e.ip ? ` · ${e.ip}` : ""}
                     </p>
                   </div>
                 </li>
               );
             })}
-            {isAdmin(me.role) && events.length === 0 && <li className="text-[12.5px] text-muted">No events yet.</li>}
+            {admin && events.length === 0 && <li className="border-t border-line py-3 text-[12.5px] text-muted">No events yet.</li>}
           </ul>
-        </section>
+        </SettingsCard>
       </div>
     </>
   );

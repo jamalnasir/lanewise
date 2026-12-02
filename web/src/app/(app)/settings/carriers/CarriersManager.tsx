@@ -6,6 +6,8 @@ import { useEffect, useState, useTransition, type FormEvent } from "react";
 
 import { CarrierMark } from "@/components/carriers";
 import { inputClass, Notice, PasswordInput } from "@/components/forms";
+import { SettingsActions } from "@/components/settings/SettingsTopbar";
+import { SettingsCard, SettingsHeader } from "@/components/settings/ui";
 import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
@@ -266,7 +268,7 @@ function ConnectDialog({ initial, onClose }: { initial: CarrierCode; onClose: ()
   );
 }
 
-function AccountRow({ a, canManage }: { a: CarrierAccount; canManage: boolean }) {
+function AccountCard({ a, canManage }: { a: CarrierAccount; canManage: boolean }) {
   const tz = useTimeZone();
   const [pending, start] = useTransition();
   const run = (fn: () => ReturnType<typeof testCarrierAction>) =>
@@ -275,106 +277,131 @@ function AccountRow({ a, canManage }: { a: CarrierAccount; canManage: boolean })
       toast(r.ok ? r.message : "Couldn't do that", r.ok ? undefined : r.error);
     });
   return (
-    <li className={clsx("flex items-center gap-4 rounded-2xl bg-white p-4 shadow-card", pending && "opacity-60")}>
-      <CarrierMark carrier={a.carrier} size={44} />
-      <div className="min-w-0 flex-1 leading-tight">
-        <p className="flex items-center gap-2 text-[14px] font-medium">
-          {a.name}
-          <Pill tone={a.environment === "production" ? "ok" : "warn"}>{a.environment === "production" ? "Production" : "Sandbox"}</Pill>
-        </p>
-        <p className="mt-1 text-[12px] text-muted">
-          {a.carrier === "ups" ? "Shipper" : a.carrier === "usps" ? "EPS account" : "Account"} <span className="font-mono">{a.account_number_masked}</span> ·{" "}
-          {a.label_format} labels
-        </p>
+    <SettingsCard className={clsx(pending && "opacity-60")}>
+      <div className="flex items-start justify-between gap-3">
+        <CarrierMark carrier={a.carrier} size={40} className="!rounded-xl" />
         {a.last_error ? (
-          <p className="mt-1 flex items-center gap-1.5 text-[12px] text-bad">
-            <TriangleAlert size={14} /> {a.last_error}
-          </p>
+          <Pill tone="warn" icon={<TriangleAlert size={13} />}>
+            Needs attention
+          </Pill>
         ) : (
-          <p className="mt-1 flex items-center gap-1.5 text-[12px] text-ok">
-            <CheckCircle2 size={14} /> Connected · checked {timeAgo(a.last_verified_at, tz).toLowerCase()}
-          </p>
+          <Pill tone="ok" icon={<CheckCircle2 size={13} />}>
+            Connected
+          </Pill>
         )}
       </div>
-      {canManage && (
-        <div className="flex gap-2">
-          <Button size="sm" disabled={pending} onClick={() => run(() => testCarrierAction(a.id))}>
-            Test connection
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-bad hover:bg-bad-bg"
-            disabled={pending}
-            onClick={() => {
-              if (confirm(`Disconnect ${a.name}? Existing labels stay valid; new rates won't include it.`)) {
-                run(() => disconnectCarrierAction(a.id));
-              }
-            }}
-          >
-            Disconnect
-          </Button>
-        </div>
-      )}
-    </li>
+      <div className="leading-tight">
+        <p className="flex items-center gap-2 text-[13px] font-medium">
+          {a.name}
+          <span className={clsx("rounded-full px-2 py-0.5 text-[11px] font-medium", a.environment === "production" ? "bg-ok-bg text-ok" : "bg-warn-bg text-warn")}>
+            {a.environment === "production" ? "Production" : "Sandbox"}
+          </span>
+        </p>
+        <p className="mt-0.5 text-[12px] text-muted">{CARRIERS[a.carrier as CarrierCode]?.name ?? a.carrier.toUpperCase()} · live rates and labels</p>
+      </div>
+      <p className="text-[13px] text-ink-2">
+        {a.carrier === "ups" ? "Shipper" : a.carrier === "usps" ? "EPS account" : "Account"} <span className="font-mono text-[12px]">{a.account_number_masked}</span> ·{" "}
+        {a.label_format} labels
+      </p>
+      {a.last_error && <p className="text-[12px] text-bad">{a.last_error}</p>}
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-3 text-[12px]">
+        <span className={a.last_error ? "text-warn" : "text-muted"}>Checked {timeAgo(a.last_verified_at, tz).toLowerCase()}</span>
+        {canManage && (
+          <span className="flex items-center gap-3">
+            <button
+              type="button"
+              disabled={pending}
+              className="font-medium text-muted hover:text-bad disabled:opacity-50"
+              onClick={() => {
+                if (confirm(`Disconnect ${a.name}? Existing labels stay valid; new rates won't include it.`)) {
+                  run(() => disconnectCarrierAction(a.id));
+                }
+              }}
+            >
+              Disconnect
+            </button>
+            <button type="button" disabled={pending} className="font-medium text-ink hover:text-brand disabled:opacity-50" onClick={() => run(() => testCarrierAction(a.id))}>
+              {a.last_error ? "Test again" : "Test connection"}
+            </button>
+          </span>
+        )}
+      </div>
+    </SettingsCard>
+  );
+}
+
+function AvailableCard({ code, canManage, onConnect }: { code: CarrierCode; canManage: boolean; onConnect: () => void }) {
+  const c = CARRIERS[code];
+  return (
+    <SettingsCard>
+      <div className="flex items-start justify-between gap-3">
+        <CarrierMark carrier={code} size={40} className="!rounded-xl" />
+        <Pill tone="neutral" icon={<Plus size={13} />}>
+          Available
+        </Pill>
+      </div>
+      <div className="leading-tight">
+        <p className="text-[13px] font-medium">{c.name}</p>
+        <p className="mt-0.5 text-[12px] text-muted">Your own {c.name} account</p>
+      </div>
+      <p className="text-[13px] text-ink-2">Live rates on every shipment and labels billed to your account.</p>
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-3 text-[12px]">
+        <span className="text-muted">Not connected</span>
+        {canManage ? (
+          <button type="button" onClick={onConnect} className="font-medium text-brand hover:underline">
+            Connect
+          </button>
+        ) : (
+          <span className="text-faint">Owners and admins connect carriers</span>
+        )}
+      </div>
+    </SettingsCard>
   );
 }
 
 export function CarriersManager({ data, canManage }: { data: CarrierAccounts; canManage: boolean }) {
   const [connecting, setConnecting] = useState<CarrierCode | null>(null);
+  const connected = new Set(data.accounts.map((a) => a.carrier));
+  const available = CODES.filter((code) => !connected.has(code));
+  const attention = data.accounts.filter((a) => a.last_error).length;
   return (
     <>
-      <div className="mb-5 flex items-start justify-between gap-6">
-        <div>
-          <h2 className="text-[18px] font-medium tracking-[-0.01em]">Carriers</h2>
-          <p className="text-[13px] text-muted">
-            Your own carrier accounts. Their live rates appear on every shipment, and labels are billed to them.
-          </p>
-        </div>
-        {canManage && data.accounts.length > 0 && (
-          <Button variant="primary" className="shrink-0" onClick={() => setConnecting("ups")}>
-            <Plus size={17} /> Connect carrier
+      {canManage && (
+        <SettingsActions>
+          <Button variant="primary" className="h-10" onClick={() => setConnecting(available[0] ?? "ups")}>
+            <Plus size={16} /> Connect carrier
           </Button>
-        )}
+        </SettingsActions>
+      )}
+      <SettingsHeader
+        title="Carriers"
+        subtitle="Your own carrier accounts. Their live rates appear on every shipment, and labels are billed to them."
+        badges={
+          <>
+            <Pill tone={data.accounts.length ? "ok" : "neutral"} icon={<CheckCircle2 size={13} />}>
+              {data.accounts.length} connected
+            </Pill>
+            {attention > 0 && (
+              <Pill tone="warn" icon={<TriangleAlert size={13} />}>
+                {attention} need{attention === 1 ? "s" : ""} attention
+              </Pill>
+            )}
+          </>
+        }
+      />
+
+      <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+        {data.accounts.map((a) => (
+          <AccountCard key={a.id} a={a} canManage={canManage} />
+        ))}
+        {available.map((code) => (
+          <AvailableCard key={code} code={code} canManage={canManage} onConnect={() => setConnecting(code)} />
+        ))}
       </div>
 
-      <ul className="space-y-3">
-        {data.accounts.map((a) => (
-          <AccountRow key={a.id} a={a} canManage={canManage} />
-        ))}
-      </ul>
-      {data.accounts.length === 0 && (
-        <div className="flex flex-col items-center rounded-3xl bg-panel px-8 py-14 text-center">
-          <p className="text-[16px] font-medium">No carrier accounts yet</p>
-          <p className="mt-1 max-w-md text-[13px] text-muted">
-            Connect your own carrier accounts to compare live prices and print real labels.
-          </p>
-          {canManage ? (
-            <div className="mt-6 grid w-full max-w-[600px] grid-cols-2 gap-3 sm:grid-cols-4">
-              {CODES.map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setConnecting(code)}
-                  aria-label={`Connect ${CARRIERS[code].name}`}
-                  className="flex min-w-0 flex-col items-center gap-3 rounded-2xl bg-white px-3 py-5 shadow-card transition hover:-translate-y-0.5 hover:shadow-pop"
-                >
-                  <CarrierMark carrier={code} size={48} />
-                  <span className="flex items-center gap-1 text-[12.5px] font-medium">
-                    <Plug size={14} className="text-brand" /> {CARRIERS[code].name}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-4 text-[12px] text-muted">Ask an owner or admin to connect one.</p>
-          )}
-        </div>
-      )}
-
       {data.test_carriers_enabled && (
-        <p className="mt-5 flex items-start gap-2.5 rounded-2xl bg-panel px-5 py-4 text-[12.5px] text-ink-2">
-          <FlaskConical size={17} className="mt-0.5 shrink-0 text-brand" />
+        <p className="mt-5 flex items-start gap-2.5 rounded-3xl bg-panel px-5 py-4 text-[12.5px] text-ink-2">
+          <FlaskConical size={16} className="mt-0.5 shrink-0 text-brand" />
           <span>
             <span className="font-medium">Test carriers are on</span> (local development). Swiftline, BayLink and
             Pacific give made-up prices and print labels marked &quot;TEST LABEL&quot;. They&apos;re never available in
@@ -382,6 +409,10 @@ export function CarriersManager({ data, canManage }: { data: CarrierAccounts; ca
           </span>
         </p>
       )}
+
+      <p className="mt-4 flex items-center gap-1.5 text-[12px] text-muted">
+        <Lock size={13} className="text-ok" /> Credentials are checked with the carrier before saving and stored encrypted in your company&apos;s database.
+      </p>
 
       {connecting && <ConnectDialog initial={connecting} onClose={() => setConnecting(null)} />}
     </>

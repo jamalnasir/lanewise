@@ -1,6 +1,7 @@
-import { Database, ShieldCheck } from "lucide-react";
+import { Building2, Database, ShieldCheck } from "lucide-react";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
+import { DefRow, SettingsCard, SettingsHeader } from "@/components/settings/ui";
 import { Pill } from "@/components/ui";
 import { api, getMe, type Company, type Me, type OrgDetail } from "@/lib/api";
 import { fmtDateWith } from "@/lib/format";
@@ -8,19 +9,9 @@ import { isAdmin, roleLabel } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
 
 import { CompanyEditor } from "./CompanyEditor";
-import { LocationsPanel } from "./LocationsPanel";
 import { OrgNameForm } from "./OrgNameForm";
 
 export const metadata = { title: "Organization" };
-
-function Row({ k, v }: { k: string; v: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-6 border-b border-line py-3 text-[13px] last:border-b-0">
-      <span className="text-muted">{k}</span>
-      <span className="text-right font-medium">{v}</span>
-    </div>
-  );
-}
 
 export default async function OrganizationPage() {
   const tz = await getTimeZone();
@@ -37,41 +28,40 @@ export default async function OrganizationPage() {
 
   return (
     <>
-      <div className="mb-5 flex items-start justify-between">
-        <div>
-          <h2 className="text-[18px] font-medium tracking-[-0.01em]">Organization</h2>
-          <p className="text-[13px] text-muted">Company details shown on documents, invoices and customer messages.</p>
-        </div>
-        <div className="flex gap-2">
-          {company.usdot_number && (
-            <Pill tone="ok" icon={<ShieldCheck size={14} />}>
-              USDOT {company.usdot_number}
+      <SettingsHeader
+        title="Organization"
+        subtitle="Company details shown on documents, invoices and customer messages."
+        badges={
+          <>
+            {company.usdot_number && (
+              <Pill tone="ok" icon={<ShieldCheck size={13} />}>
+                USDOT {company.usdot_number}
+              </Pill>
+            )}
+            <Pill tone="neutral" icon={<Building2 size={13} />}>
+              Workspace · {org.slug}
             </Pill>
-          )}
-          <Pill tone="neutral">Workspace · {org.slug}</Pill>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <CompanyEditor
         company={company}
         canEdit={canEdit}
+        nameRow={<OrgNameForm name={org.name} canEdit={canEdit} />}
         aside={
-          <>
-            <section className="rounded-3xl bg-panel p-6">
-              <OrgNameForm name={org.name} canEdit={canEdit} />
-              <div className="mt-4">
-                <Row k="Workspace since" v={created} />
-                <Row k="Members" v={org.member_count} />
-                <Row k="Pending invitations" v={org.pending_invitations} />
-                <Row k="Your role" v={roleLabel(me.role)} />
-              </div>
-              <p className="mt-4 flex gap-2 text-[12px] leading-relaxed text-muted">
-                <Database size={15} className="mt-0.5 shrink-0 text-brand" />
-                {org.name}&apos;s data is stored in a database of its own, separate from every other company on Lanewise.
-              </p>
-            </section>
-            <LocationsPanel locations={company.locations} canEdit={canEdit} />
-          </>
+          <SettingsCard title="Workspace" subtitle="Who is in it and where its data lives">
+            <div>
+              <DefRow label="Workspace since">{created}</DefRow>
+              <DefRow label="Members">{org.member_count}</DefRow>
+              <DefRow label="Pending invitations">{org.pending_invitations}</DefRow>
+              <DefRow label="Your role">{roleLabel(me.role)}</DefRow>
+            </div>
+            <p className="flex gap-2 border-t border-line pt-3 text-[12px] leading-relaxed text-muted">
+              <Database size={14} className="mt-0.5 shrink-0 text-brand" />
+              {org.name}&apos;s data is stored in a database of its own, separate from every other company on Lanewise.
+            </p>
+          </SettingsCard>
         }
       />
     </>

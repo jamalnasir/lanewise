@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { AlertTriangle, ArrowLeft, Building2, Calendar, Check, FileText, Package, Truck, Users, Warehouse } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, Calendar, Check, FileText, MapPin, Package, Truck, Users, Warehouse } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
@@ -49,12 +49,12 @@ const tomorrow = () => {
 /* ---------- small form primitives ---------- */
 
 const inputCls =
-  "h-12 w-full rounded-xl border border-line bg-white px-3.5 text-[14px] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand-100";
+  "h-10 w-full rounded-[10px] border border-line-strong bg-white px-3 text-[13px] outline-none transition focus:border-brand focus:ring-3 focus:ring-brand-100";
 
 function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
     <label className={clsx("block", className)}>
-      <span className="mb-1.5 block text-[12.5px] text-muted">{label}</span>
+      <span className="mb-1.5 block text-[12px] font-medium text-ink-2">{label}</span>
       {children}
     </label>
   );
@@ -63,11 +63,11 @@ function Field({ label, children, className }: { label: string; children: ReactN
 function Select({ icon, value, onChange, options }: { icon?: ReactNode; value: string; onChange: (v: string) => void; options: string[] | { value: string; label: string }[] }) {
   return (
     <div className="relative">
-      {icon && <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-2">{icon}</span>}
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={clsx(inputCls, "appearance-none pr-10", icon && "pl-10")}>
+      {icon && <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-2">{icon}</span>}
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={clsx(inputCls, "appearance-none pr-9", icon && "pl-9")}>
         {options.map((o) => (typeof o === "string" ? <option key={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>))}
       </select>
-      <svg className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-muted" width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+      <svg className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" width="12" height="12" viewBox="0 0 12 12" aria-hidden>
         <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />
       </svg>
     </div>
@@ -76,12 +76,12 @@ function Select({ icon, value, onChange, options }: { icon?: ReactNode; value: s
 
 function Section({ n, title, hint, children, aside }: { n: string; title: string; hint: string; children: ReactNode; aside?: ReactNode }) {
   return (
-    <section className="rounded-3xl bg-panel p-6">
-      <div className="mb-5 flex items-start gap-3.5">
-        <span className="num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-[12px] font-semibold text-white">{n}</span>
+    <section className="rounded-3xl bg-panel p-5">
+      <div className="mb-4 flex items-start gap-3">
+        <span className="num flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink text-[11px] font-medium text-white">{n}</span>
         <div className="flex-1">
-          <h2 className="text-[16px] font-medium tracking-[-0.01em]">{title}</h2>
-          <p className="text-[12.5px] text-muted">{hint}</p>
+          <h2 className="text-[15px] leading-5 font-medium">{title}</h2>
+          <p className="text-[12px] text-muted">{hint}</p>
         </div>
         {aside}
       </div>
@@ -211,15 +211,15 @@ export function NewShipmentForm({
   };
 
   const stopFields = (s: Stop, set: (s: Stop) => void, kind: "Pickup" | "Delivery") => (
-    <div className="rounded-2xl bg-white p-5 shadow-card">
-      <p className="eyebrow mb-4 flex items-center gap-2">
-        <Package size={15} /> {kind}
+    <div className="rounded-2xl bg-white p-4">
+      <p className="eyebrow mb-3 flex items-center gap-2">
+        {kind === "Pickup" ? <Package size={14} /> : <MapPin size={14} />} {kind}
       </p>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-3">
         <Field label="Location name" className="col-span-2">
           <div className="relative">
-            <Warehouse size={17} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-2" />
-            <input className={clsx(inputCls, "pl-10")} value={s.name} placeholder={kind === "Delivery" ? "Store or dock" : ""} onChange={(e) => set({ ...s, name: e.target.value })} />
+            <Warehouse size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-2" />
+            <input className={clsx(inputCls, "pl-9")} value={s.name} placeholder={kind === "Delivery" ? "Store or dock" : ""} onChange={(e) => set({ ...s, name: e.target.value })} />
           </div>
         </Field>
         <Field label="Street address" className="col-span-2">
@@ -280,8 +280,8 @@ export function NewShipmentForm({
         </Field>
         <Field label="Date">
           <div className="relative">
-            <Calendar size={17} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-2" />
-            <input type="date" className={clsx(inputCls, "pl-10")} value={s.date} onChange={(e) => set({ ...s, date: e.target.value })} />
+            <Calendar size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-2" />
+            <input type="date" className={clsx(inputCls, "pl-9")} value={s.date} onChange={(e) => set({ ...s, date: e.target.value })} />
           </div>
         </Field>
         <Field label="Window" className="col-span-2">
@@ -293,7 +293,7 @@ export function NewShipmentForm({
         </Field>
       </div>
       {kind === "Delivery" && lateWindow && (
-        <p className="mt-3 flex items-start gap-2 text-[12.5px] text-warn">
+        <p className="mt-3 flex items-start gap-2 text-[12px] text-warn">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" /> Receiving at many stores closes at 2:30 PM. Ask for a window ending by 2:30?
         </p>
       )}
@@ -302,26 +302,28 @@ export function NewShipmentForm({
 
   return (
     <>
-      <header className="flex items-center gap-5 pb-5">
-        <Link href="/shipments" aria-label="Back" className="flex h-12 w-12 items-center justify-center rounded-full border border-line-strong text-ink-2 hover:bg-panel">
-          <ArrowLeft size={20} />
-        </Link>
-        <div className="flex-1">
-          <p className="eyebrow mb-2">Shipments / New</p>
-          <h1 className="display">New shipment</h1>
+      <header className="flex flex-wrap items-end gap-x-3 gap-y-3 pb-5">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <Link href="/shipments" aria-label="Back" className="mt-[22px] flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line-strong text-ink-2 hover:bg-panel">
+            <ArrowLeft size={16} />
+          </Link>
+          <div className="min-w-0">
+            <p className="eyebrow mb-1.5">Shipments / New</p>
+            <h1 className="display">New shipment</h1>
+          </div>
         </div>
-        <Button onClick={() => submit(false)} disabled={pending}>
-          <FileText size={17} /> Save draft
+        <Button onClick={() => submit(false)} disabled={pending} className="!h-10 !px-4">
+          <FileText size={15} /> Save draft
         </Button>
-        <Button variant="primary" onClick={() => submit(true)} disabled={pending}>
-          <Check size={18} strokeWidth={2.6} /> {pending ? "Creating…" : "Create shipment"}
+        <Button variant="primary" onClick={() => submit(true)} disabled={pending} className="!h-10 !px-4">
+          <Check size={16} strokeWidth={2.6} /> {pending ? "Creating…" : "Create shipment"}
         </Button>
         <span className="mx-1 h-8 w-px bg-line" />
         <NotificationsButton />
       </header>
 
-      <div className="grid grid-cols-12 gap-5">
-        <div className="col-span-12 space-y-5 xl:col-span-8">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="min-w-0 space-y-5">
           {error && (
             <div role="alert" className="flex items-center gap-2 rounded-2xl bg-bad-bg px-5 py-3.5 text-[13px] text-bad">
               <AlertTriangle size={17} /> {error}
@@ -329,7 +331,7 @@ export function NewShipmentForm({
           )}
 
           <Section n="01" title="Customer and reference" hint="Who is shipping and how they reference it">
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label="Customer">
                 <Select
                   icon={<Building2 size={17} />}
@@ -355,14 +357,14 @@ export function NewShipmentForm({
             title="Pickup and delivery"
             hint={`${dist} mi · about ${minutes} min`}
           >
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {stopFields(pickup, setPickup, "Pickup")}
               {stopFields(delivery, setDelivery, "Delivery")}
             </div>
           </Section>
 
           <Section n="03" title="Freight and equipment" hint="What is moving and what it needs">
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Field label="Pallets">
                 <input type="number" min={0} className={clsx(inputCls, "num")} value={pallets} onChange={(e) => setPallets(Number(e.target.value))} />
               </Field>
@@ -406,13 +408,13 @@ export function NewShipmentForm({
             <option key={c} value={c} />
           ))}
         </datalist>
-        <aside className="col-span-12 space-y-5 xl:col-span-4">
-          <section className="rounded-3xl bg-panel p-6">
+        <aside className="min-w-0 space-y-5">
+          <section className="rounded-3xl bg-panel p-5">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[13px] text-muted">New shipment</span>
+              <span className="text-[13px] font-medium">New shipment</span>
               <Pill tone="neutral">Draft</Pill>
             </div>
-            <ol className="relative mt-5 space-y-5 pl-7">
+            <ol className="relative mt-4 space-y-4 pl-7">
               <span className="absolute top-2 bottom-8 left-[7px] w-px bg-line-strong" />
               {[
                 { s: pickup, label: "Pickup", filled: true },
@@ -420,31 +422,31 @@ export function NewShipmentForm({
               ].map(({ s, label, filled }) => (
                 <li key={label} className="relative">
                   <span className={clsx("absolute top-1.5 -left-7 h-[15px] w-[15px] rounded-full border-[3px]", filled ? "border-ink bg-ink" : "border-brand bg-white")} />
-                  <p className="text-[14px] font-medium">{s.name || `${customer?.name ?? ""} · ${s.city}`}</p>
-                  <p className="num text-[12.5px] text-muted">
+                  <p className="text-[13px] font-medium">{s.name || `${customer?.name ?? ""} · ${s.city}`}</p>
+                  <p className="num text-[12px] text-muted">
                     {label} {new Date(`${s.date}T00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · {s.from} to {s.to}
                   </p>
                 </li>
               ))}
             </ol>
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-1.5">
               {[`${dist} mi`, `${minutes} min`, `${pallets} pallets`, equipment].map((t) => (
-                <span key={t} className="num rounded-full bg-white px-3 py-1.5 text-[12px] shadow-card">
+                <span key={t} className="num rounded-full bg-white px-2.5 py-1 text-[12px]">
                   {t}
                 </span>
               ))}
             </div>
           </section>
 
-          <section className="rounded-3xl bg-panel p-6">
-            <div className="rounded-2xl bg-white p-5">
+          <section className="rounded-3xl bg-panel p-5">
+            <div className="rounded-2xl bg-white p-4">
               <p className="eyebrow">Rough price</p>
-              <p className="num mt-1 text-[30px] tracking-[-0.02em] font-light">${rate.toLocaleString()}</p>
+              <p className="num mt-1 text-[28px] leading-8 font-light tracking-[-0.6px]">${rate.toLocaleString()}</p>
               <p className="mt-1 text-[12px] text-muted">
                 A rule of thumb from distance and pallets, not a quote. For parcel loads, use Get rates on the shipment.
               </p>
             </div>
-            <div className="mt-3 rounded-2xl bg-white p-5">
+            <div className="mt-3 rounded-2xl bg-white p-4">
               <p className="eyebrow">Driver (optional)</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <select
@@ -476,7 +478,7 @@ export function NewShipmentForm({
               <p className="mt-2 text-[12px] text-muted">Assigned when you create the shipment. Leave empty to assign later.</p>
             </div>
             {lateWindow && (
-              <p className="mt-4 flex gap-2 text-[12.5px] text-ink-2">
+              <p className="mt-4 flex gap-2 text-[12px] text-ink-2">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#f59e0b]" />
                 Deliveries after 2:30 PM are often tight. An earlier window leaves more room.
               </p>

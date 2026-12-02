@@ -1,14 +1,16 @@
 "use client";
 
 import clsx from "clsx";
-import { CheckCircle2, ExternalLink, Lock, Plug, RefreshCcw, ShoppingBag, TriangleAlert, X } from "lucide-react";
+import { CheckCircle2, ExternalLink, Lock, Plug, Plus, RefreshCcw, ShoppingBag, Store, Tag, TriangleAlert, Truck, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useTransition, type FormEvent, type ReactNode } from "react";
 
 import { inputClass, Notice, PasswordInput } from "@/components/forms";
+import { SettingsActions } from "@/components/settings/SettingsTopbar";
+import { SettingsCard, SettingsHeader } from "@/components/settings/ui";
 import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
-import { Button } from "@/components/ui";
+import { Button, Pill } from "@/components/ui";
 import type { ShopifyStore, ShopifyStores } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 
@@ -200,7 +202,72 @@ function ConnectDialog({
   );
 }
 
-function StoreRow({ s, canManage, canSync }: { s: ShopifyStore; canManage: boolean; canSync: boolean }) {
+function StatusPill({ tone }: { tone: "connected" | "attention" | "available" | "planned" }) {
+  if (tone === "connected")
+    return (
+      <Pill tone="ok" icon={<CheckCircle2 size={13} />}>
+        Connected
+      </Pill>
+    );
+  if (tone === "attention")
+    return (
+      <Pill tone="warn" icon={<TriangleAlert size={13} />}>
+        Needs attention
+      </Pill>
+    );
+  if (tone === "available")
+    return (
+      <Pill tone="neutral" icon={<Plus size={13} />}>
+        Available
+      </Pill>
+    );
+  return <Pill tone="neutral">Planned</Pill>;
+}
+
+/** One integration tile: mark and status, name and kind, what it does, then a footer with its state and action. */
+function Tile({
+  mark,
+  status,
+  name,
+  kind,
+  children,
+  footer,
+  action,
+  className,
+}: {
+  mark: ReactNode;
+  status: ReactNode;
+  name: ReactNode;
+  kind: string;
+  children: ReactNode;
+  footer: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <SettingsCard className={className}>
+      <div className="flex items-start justify-between gap-3">
+        {mark}
+        {status}
+      </div>
+      <div className="leading-tight">
+        <p className="truncate text-[13px] font-medium">{name}</p>
+        <p className="mt-0.5 text-[12px] text-muted">{kind}</p>
+      </div>
+      <div className="text-[13px] text-ink-2">{children}</div>
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-3 text-[12px]">
+        <span className="min-w-0 truncate text-muted">{footer}</span>
+        {action && <span className="flex shrink-0 items-center gap-3">{action}</span>}
+      </div>
+    </SettingsCard>
+  );
+}
+
+function Mark({ children, className }: { children: ReactNode; className?: string }) {
+  return <span className={clsx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-white", className)}>{children}</span>;
+}
+
+function StoreCard({ s, canManage, canSync }: { s: ShopifyStore; canManage: boolean; canSync: boolean }) {
   const tz = useTimeZone();
   const [pending, start] = useTransition();
   const run = (fn: () => ReturnType<typeof syncShopifyAction>) =>
@@ -210,116 +277,171 @@ function StoreRow({ s, canManage, canSync }: { s: ShopifyStore; canManage: boole
     });
   const from = s.ship_from;
   return (
-    <li className={clsx("flex items-center gap-4 rounded-2xl bg-white p-4 shadow-card", pending && "opacity-60")}>
-      <ChannelMark />
-      <div className="min-w-0 flex-1 leading-tight">
-        <p className="text-[14px] font-medium">
+    <Tile
+      className={clsx(pending && "opacity-60")}
+      mark={<ChannelMark size={40} />}
+      status={<StatusPill tone={s.last_error ? "attention" : "connected"} />}
+      name={
+        <>
           {s.name} <span className="font-mono text-[12px] font-normal text-muted">{s.shop_domain}</span>
-        </p>
-        <p className="mt-1 truncate text-[12px] text-muted">
-          For {s.customer_name} · ships from {from.city}, {from.region} {from.country} ·{" "}
-          <Link href="/orders" className="font-medium text-brand hover:underline">
-            {s.open_orders} open order{s.open_orders === 1 ? "" : "s"}
-          </Link>
-        </p>
-        {s.last_error ? (
-          <p className="mt-1 flex items-center gap-1.5 text-[12px] text-bad">
-            <TriangleAlert size={14} className="shrink-0" /> {s.last_error}
-          </p>
+        </>
+      }
+      kind="Shopify · sales channel"
+      footer={
+        s.last_error ? (
+          <span className="text-warn" title={s.last_error}>
+            {s.last_error}
+          </span>
         ) : (
-          <p className="mt-1 flex items-center gap-1.5 text-[12px] text-ok">
-            <CheckCircle2 size={14} /> Connected · synced {timeAgo(s.last_synced_at, tz).toLowerCase()}
-          </p>
-        )}
-      </div>
-      <div className="flex gap-2">
-        {canSync && (
-          <Button size="sm" disabled={pending} onClick={() => run(() => syncShopifyAction(s.id))}>
-            <RefreshCcw size={14} /> Sync now
-          </Button>
-        )}
-        {canManage && (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-bad hover:bg-bad-bg"
-            disabled={pending}
-            onClick={() => {
-              if (confirm(`Disconnect ${s.name}? Imported orders and shipments stay; no new orders come in.`)) {
-                run(() => disconnectShopifyAction(s.id));
-              }
-            }}
-          >
-            Disconnect
-          </Button>
-        )}
-      </div>
-    </li>
+          `Synced ${timeAgo(s.last_synced_at, tz).toLowerCase()}`
+        )
+      }
+      action={
+        <>
+          {canManage && (
+            <button
+              type="button"
+              disabled={pending}
+              className="font-medium text-muted hover:text-bad disabled:opacity-50"
+              onClick={() => {
+                if (confirm(`Disconnect ${s.name}? Imported orders and shipments stay; no new orders come in.`)) {
+                  run(() => disconnectShopifyAction(s.id));
+                }
+              }}
+            >
+              Disconnect
+            </button>
+          )}
+          {canSync && (
+            <button type="button" disabled={pending} className="inline-flex items-center gap-1 font-medium text-ink hover:text-brand disabled:opacity-50" onClick={() => run(() => syncShopifyAction(s.id))}>
+              <RefreshCcw size={12} /> Sync now
+            </button>
+          )}
+        </>
+      }
+    >
+      Orders for {s.customer_name}, shipped from {from.city}
+      {from.region ? `, ${from.region}` : ""} ·{" "}
+      <Link href="/orders" className="font-medium text-brand hover:underline">
+        {s.open_orders} open order{s.open_orders === 1 ? "" : "s"}
+      </Link>
+    </Tile>
   );
 }
 
 export function IntegrationsManager({
   data,
   customers,
+  carriers,
   canManage,
   canSync,
 }: {
   data: ShopifyStores;
   customers: CustomerOption[];
+  carriers: { connected: number; attention: number } | null;
   canManage: boolean;
   canSync: boolean;
 }) {
   const [connecting, setConnecting] = useState(false);
+  const attention = data.stores.filter((s) => s.last_error).length + (carriers?.attention ?? 0);
+  const connected = data.stores.length + (carriers?.connected ?? 0);
+  const canConnect = canManage && customers.length > 0;
   return (
     <>
-      <div className="mb-5 flex items-start justify-between gap-6">
-        <div>
-          <h2 className="text-[18px] font-medium tracking-[-0.01em]">Integrations</h2>
-          <p className="text-[13px] text-muted">
-            Sales channels whose orders become shipments. Buying the label sends the tracking number back to the store.
-          </p>
-        </div>
-        {canManage && data.stores.length > 0 && (
-          <Button variant="primary" className="shrink-0" onClick={() => setConnecting(true)}>
-            <Plug size={17} /> Connect store
+      {canConnect && (
+        <SettingsActions>
+          <Button variant="primary" className="h-10" onClick={() => setConnecting(true)}>
+            <Plus size={16} /> Connect store
           </Button>
+        </SettingsActions>
+      )}
+      <SettingsHeader
+        title="Integrations"
+        subtitle="Sales channels whose orders become shipments. Buying the label sends the tracking number back to the store."
+        badges={
+          <>
+            <Pill tone={connected ? "ok" : "neutral"} icon={<CheckCircle2 size={13} />}>
+              {connected} connected
+            </Pill>
+            {attention > 0 && (
+              <Pill tone="warn" icon={<TriangleAlert size={13} />}>
+                {attention} need{attention === 1 ? "s" : ""} attention
+              </Pill>
+            )}
+          </>
+        }
+      />
+
+      <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+        {data.stores.map((s) => (
+          <StoreCard key={s.id} s={s} canManage={canManage} canSync={canSync} />
+        ))}
+
+        <Tile
+          mark={<ChannelMark size={40} />}
+          status={<StatusPill tone="available" />}
+          name={data.stores.length ? "Another Shopify store" : "Shopify"}
+          kind="Sales channel"
+          footer={data.stores.length ? `${data.stores.length} store${data.stores.length === 1 ? "" : "s"} connected` : "Not connected"}
+          action={
+            canConnect ? (
+              <button type="button" onClick={() => setConnecting(true)} className="font-medium text-brand hover:underline">
+                Connect
+              </button>
+            ) : canManage ? (
+              <Link href="/customers" className="font-medium text-brand hover:underline">
+                Add a customer first
+              </Link>
+            ) : (
+              <span className="text-faint">Ask an owner or admin</span>
+            )
+          }
+        >
+          Import unfulfilled orders as shipments and send tracking numbers back automatically.
+        </Tile>
+
+        {carriers && (
+          <Tile
+            mark={
+              <Mark>
+                <Truck size={18} />
+              </Mark>
+            }
+            status={<StatusPill tone={carriers.attention ? "attention" : carriers.connected ? "connected" : "available"} />}
+            name="Carrier accounts"
+            kind="UPS, FedEx, USPS and DHL Express"
+            footer={`${carriers.connected} account${carriers.connected === 1 ? "" : "s"} connected`}
+            action={
+              <Link href="/settings/carriers" className="font-medium text-ink hover:text-brand">
+                Manage
+              </Link>
+            }
+          >
+            Live rates on every shipment and labels billed to your own accounts.
+          </Tile>
         )}
+
+        {[
+          { name: "WooCommerce", icon: <Store size={18} /> },
+          { name: "Amazon", icon: <ShoppingBag size={18} /> },
+          { name: "eBay", icon: <Tag size={18} /> },
+        ].map((p) => (
+          <Tile
+            key={p.name}
+            mark={<Mark className="bg-panel-2 text-ink-2">{p.icon}</Mark>}
+            status={<StatusPill tone="planned" />}
+            name={p.name}
+            kind="Sales channel"
+            footer="Not available yet"
+          >
+            Orders would become shipments the same way Shopify orders do.
+          </Tile>
+        ))}
       </div>
 
-      <ul className="space-y-3">
-        {data.stores.map((s) => (
-          <StoreRow key={s.id} s={s} canManage={canManage} canSync={canSync} />
-        ))}
-      </ul>
-
-      {data.stores.length === 0 && (
-        <div className="flex flex-col items-center rounded-3xl bg-panel px-8 py-14 text-center">
-          <ChannelMark size={56} />
-          <p className="mt-4 text-[16px] font-medium">No stores connected</p>
-          <p className="mt-1 max-w-md text-[13px] text-muted">
-            Connect a Shopify store to import its unfulfilled orders, turn them into shipments, and send tracking numbers
-            back automatically.
-          </p>
-          {canManage ? (
-            customers.length > 0 ? (
-              <Button variant="primary" className="mt-6" onClick={() => setConnecting(true)}>
-                <Plug size={17} /> Connect Shopify
-              </Button>
-            ) : (
-              <p className="mt-4 text-[12px] text-muted">
-                Add a <Link href="/customers" className="font-medium text-brand hover:underline">customer</Link> first:
-                store orders are booked for one.
-              </p>
-            )
-          ) : (
-            <p className="mt-4 text-[12px] text-muted">Ask an owner or admin to connect one.</p>
-          )}
-        </div>
-      )}
-
-      <p className="mt-5 text-[12px] text-muted">
-        More channels (WooCommerce, Amazon, eBay) are planned. Stores are checked for new orders every few minutes; use
-        Sync now to check right away.
+      <p className="mt-5 flex items-center gap-1.5 text-[12px] text-muted">
+        <Lock size={13} className="text-ok" /> Store keys are checked with Shopify before saving and stored encrypted. Stores are checked for new
+        orders every few minutes; use Sync now to check right away.
       </p>
 
       {connecting && <ConnectDialog customers={customers} scopes={data.required_scopes} onClose={() => setConnecting(false)} />}

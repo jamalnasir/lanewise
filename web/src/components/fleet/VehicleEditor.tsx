@@ -1,19 +1,21 @@
 "use client";
 
 import clsx from "clsx";
-import { CheckCircle2, Circle, Truck } from "lucide-react";
+import { Check, CheckCircle2, Circle } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type InputHTMLAttributes, type ReactNode } from "react";
+import { useState, useTransition, type InputHTMLAttributes } from "react";
 
-import { inputClass, Notice } from "@/components/forms";
+import { Notice } from "@/components/forms";
+import { Topbar } from "@/components/shell/Topbar";
 import { toast } from "@/components/shell/Toaster";
-import { Button, ButtonLink, Eyebrow, Panel, Pill } from "@/components/ui";
+import { TruckArt } from "@/components/tracking/TruckArt";
+import { Button, ButtonLink, Pill } from "@/components/ui";
 import type { Vehicle, VehicleIn } from "@/lib/api";
 import { dispatchChecklist, FUEL_TYPES, OWNERSHIP, serviceUrgency, URGENCY_CLASS, US_STATES, VEHICLE_KINDS, VEHICLE_STATUS } from "@/lib/fleet";
 
 import { createVehicleAction, updateVehicleAction } from "@/app/(app)/vehicles/actions";
 
-import { Field } from "./DriverForm";
+import { DotPill, fieldClass, FormField as Field, FormSection } from "./FleetUI";
 
 type DriverOption = { id: string; name: string; code: string };
 type Form = Required<Omit<VehicleIn, "status">>;
@@ -54,18 +56,6 @@ function initial(v?: Vehicle): Form {
   };
 }
 
-function Section({ n, title, children }: { n: string; title: string; children: ReactNode }) {
-  return (
-    <Panel className="p-6">
-      <div className="mb-5 flex items-center gap-3">
-        <span className="num flex h-8 w-8 items-center justify-center rounded-full bg-white text-[12px] font-semibold shadow-card">{n}</span>
-        <p className="text-[16px] font-medium">{title}</p>
-      </div>
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">{children}</div>
-    </Panel>
-  );
-}
-
 /** Full-page add / edit vehicle form with a live preview and a dispatch-readiness checklist. */
 export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehicle; drivers: DriverOption[]; terminals: string[] }) {
   const router = useRouter();
@@ -75,7 +65,7 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
   const [pending, start] = useTransition();
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((s) => ({ ...s, [k]: v }));
   const text = (k: keyof Form, max: number, props: Partial<InputHTMLAttributes<HTMLInputElement>> = {}) => (
-    <input value={(f[k] as string | null) ?? ""} maxLength={max} onChange={(e) => set(k, e.target.value as never)} className={inputClass} {...props} />
+    <input value={(f[k] as string | null) ?? ""} maxLength={max} onChange={(e) => set(k, e.target.value as never)} className={fieldClass} {...props} />
   );
   const num = (k: NumKey, props: Partial<InputHTMLAttributes<HTMLInputElement>> = {}) => (
     <input
@@ -83,11 +73,11 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
       min={0}
       value={f[k] ?? ""}
       onChange={(e) => set(k, (e.target.value === "" ? (k === "odometer_mi" ? 0 : null) : Number(e.target.value)) as never)}
-      className={inputClass}
+      className={fieldClass}
       {...props}
     />
   );
-  const date = (k: DateKey) => <input type="date" value={f[k] ?? ""} onChange={(e) => set(k, e.target.value || null)} className={inputClass} />;
+  const date = (k: DateKey) => <input type="date" value={f[k] ?? ""} onChange={(e) => set(k, e.target.value || null)} className={fieldClass} />;
   const terminalOptions = f.home_base && !terminals.includes(f.home_base) ? [...terminals, f.home_base] : terminals;
   const driver = drivers.find((d) => d.id === driverId);
   const checklist = dispatchChecklist(f);
@@ -125,29 +115,38 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
 
   return (
     <>
-      <header className="flex items-center gap-4 pb-5">
-        <div className="flex-1">
-          <p className="eyebrow mb-2">Network / Vehicles</p>
-          <h1 className="display">{vehicle ? `Edit ${vehicle.code}` : "Add vehicle"}</h1>
-        </div>
-        <ButtonLink href={vehicle ? `/vehicles/${vehicle.id}` : "/vehicles"}>Cancel</ButtonLink>
-        <Button variant="primary" onClick={save} disabled={pending}>
-          {pending ? "Saving…" : vehicle ? "Save changes" : "Add vehicle"}
-        </Button>
-      </header>
+      <Topbar
+        back={vehicle ? `/vehicles/${vehicle.id}` : "/vehicles"}
+        breadcrumb={vehicle ? `Vehicles / ${vehicle.code} / Edit` : "Vehicles / New"}
+        title={vehicle ? `Edit ${vehicle.code}` : "Add vehicle"}
+        actions={
+          <>
+            <ButtonLink href={vehicle ? `/vehicles/${vehicle.id}` : "/vehicles"}>Cancel</ButtonLink>
+            <Button variant="primary" onClick={save} disabled={pending}>
+              <Check size={16} /> {pending ? "Saving…" : vehicle ? "Save changes" : "Add vehicle"}
+            </Button>
+          </>
+        }
+      />
       {error && <Notice tone="bad">{error}</Notice>}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_360px] gap-5">
-        <div className="min-w-0 space-y-5">
-          <Section n="01" title="Vehicle">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <FormSection n="01" title="Vehicle" note="What it is and what your team calls it">
             {!vehicle && (
               <Field label="Fleet number">
                 {text("code", 20, {
                   placeholder: "Next V-number if empty",
-                  className: `${inputClass} uppercase`,
+                  className: `${fieldClass} uppercase placeholder:normal-case`,
                 })}
               </Field>
             )}
+            <Field label="VIN">
+              {text("vin", 17, {
+                className: `${fieldClass} font-mono uppercase`,
+              })}
+            </Field>
+            <Field label="Year">{num("year", { min: 1980, max: 2100 })}</Field>
             <Field label="Type">
               {text("kind", 60, {
                 list: "vehicle-kinds",
@@ -161,31 +160,9 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
             </Field>
             <Field label="Make">{text("make", 60, { placeholder: "Freightliner" })}</Field>
             <Field label="Model">{text("model", 60, { placeholder: "Cascadia" })}</Field>
-            <Field label="Year">{num("year", { min: 1980, max: 2100 })}</Field>
-            <Field label="VIN">
-              {text("vin", 17, {
-                className: `${inputClass} font-mono uppercase`,
-              })}
-            </Field>
-            <Field label="Odometer (mi)">{num("odometer_mi")}</Field>
-            <Field label="Fuel (%)">{num("fuel_pct", { max: 100 })}</Field>
-            <Field label="Capacity (pallets)">{num("capacity_pallets", { max: 100 })}</Field>
-          </Section>
-
-          <Section n="02" title="Registration & specs">
-            <Field label="Plate">{text("plate", 20, { className: `${inputClass} uppercase` })}</Field>
-            <Field label="Plate state">
-              <select value={f.plate_state} onChange={(e) => set("plate_state", e.target.value)} className={inputClass}>
-                <option value="">—</option>
-                {US_STATES.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Registration expires">{date("registration_expires_on")}</Field>
             <Field label="Engine">{text("engine", 80, { placeholder: "Detroit DD15" })}</Field>
             <Field label="Fuel type">
-              <select value={f.fuel_type} onChange={(e) => set("fuel_type", e.target.value as Form["fuel_type"])} className={inputClass}>
+              <select value={f.fuel_type} onChange={(e) => set("fuel_type", e.target.value as Form["fuel_type"])} className={fieldClass}>
                 {Object.entries(FUEL_TYPES).map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
@@ -193,10 +170,24 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
                 ))}
               </select>
             </Field>
+          </FormSection>
+
+          <FormSection n="02" title="Registration and specs" note="From the registration card">
+            <Field label="Plate">{text("plate", 20, { className: `${fieldClass} uppercase` })}</Field>
+            <Field label="Plate state">
+              <select value={f.plate_state} onChange={(e) => set("plate_state", e.target.value)} className={fieldClass}>
+                <option value="">—</option>
+                {US_STATES.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Registration expires">{date("registration_expires_on")}</Field>
             <Field label="GVWR (lb)">{num("gvwr_lb", { max: 200000 })}</Field>
+            <Field label="Odometer (mi)">{num("odometer_mi")}</Field>
             <Field label="Axles">{num("axles", { min: 1, max: 12 })}</Field>
             <Field label="Ownership">
-              <select value={f.ownership} onChange={(e) => set("ownership", e.target.value as Form["ownership"])} className={inputClass}>
+              <select value={f.ownership} onChange={(e) => set("ownership", e.target.value as Form["ownership"])} className={fieldClass}>
                 {Object.entries(OWNERSHIP).map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
@@ -205,11 +196,13 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
               </select>
             </Field>
             <Field label="In service since">{date("in_service_on")}</Field>
-          </Section>
+            <Field label="Fuel (%)">{num("fuel_pct", { max: 100 })}</Field>
+            <Field label="Capacity (pallets)">{num("capacity_pallets", { max: 100 })}</Field>
+          </FormSection>
 
-          <Section n="03" title="Assignment & maintenance">
+          <FormSection n="03" title="Assignment and maintenance" note="Where it lives and when it gets serviced">
             <Field label="Home terminal">
-              <select value={f.home_base} onChange={(e) => set("home_base", e.target.value)} className={inputClass}>
+              <select value={f.home_base} onChange={(e) => set("home_base", e.target.value)} className={fieldClass}>
                 <option value="">—</option>
                 {terminalOptions.map((t) => (
                   <option key={t}>{t}</option>
@@ -217,7 +210,7 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
               </select>
             </Field>
             <Field label="Assigned driver">
-              <select value={driverId} onChange={(e) => setDriverId(e.target.value)} className={inputClass}>
+              <select value={driverId} onChange={(e) => setDriverId(e.target.value)} className={fieldClass}>
                 <option value="">No regular driver</option>
                 {drivers.map((d) => (
                   <option key={d.id} value={d.id}>
@@ -243,55 +236,60 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
             <Field label="Insurance policy">{text("insurance_policy", 60)}</Field>
             <Field label="Insurance expires">{date("insurance_expires_on")}</Field>
             <Field label="Notes" className="col-span-full block">
-              <textarea rows={3} maxLength={2000} value={f.notes} onChange={(e) => set("notes", e.target.value)} className={`${inputClass} h-auto py-2`} />
+              <textarea rows={3} maxLength={2000} value={f.notes} onChange={(e) => set("notes", e.target.value)} className={`${fieldClass} h-auto py-2`} />
             </Field>
-          </Section>
+          </FormSection>
         </div>
 
-        <aside className="space-y-5 self-start">
-          <Panel className="p-5">
-            <div className="flex items-center justify-between">
-              <Pill tone={status.tone}>{status.label}</Pill>
+        <aside className="flex flex-col gap-5 self-start">
+          <section className="flex flex-col gap-3 rounded-3xl bg-panel p-4">
+            <div className="relative h-[130px] overflow-hidden rounded-2xl bg-[linear-gradient(180deg,#f3f2f7_0%,#e4e3ea_100%)] px-6 pt-5">
+              <TruckArt equipment={f.kind} />
+              <span className="absolute top-2.5 left-2.5">
+                <DotPill tone={status.tone} className="bg-white/90">
+                  {status.label}
+                </DotPill>
+              </span>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="text-[15px] font-medium uppercase">{vehicle?.code ?? (f.code || "New vehicle")}</p>
+                <p className="mt-0.5 truncate text-[11px] tracking-[0.04em] text-muted uppercase">{[f.year, f.make, f.model].filter(Boolean).join(" ") || "—"}</p>
+              </div>
               <span className="text-[12px] text-muted">Preview</span>
             </div>
-            <div className="mt-4 flex items-center gap-3">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-ink shadow-card">
-                <Truck size={22} />
-              </span>
-              <div className="min-w-0 flex-1 leading-tight">
-                <p className="text-[17px] font-medium uppercase">{vehicle?.code ?? (f.code || "New vehicle")}</p>
-                <p className="truncate text-[12px] text-muted">
-                  {[f.year, f.make, f.model].filter(Boolean).join(" ") || "—"} · {f.kind || "—"}
-                </p>
-              </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[f.kind, FUEL_TYPES[f.fuel_type], f.home_base, driver?.name].filter(Boolean).map((t) => (
+                <span key={t} className="rounded-full bg-white px-2.5 py-1 text-[12px] font-medium text-ink-2">
+                  {t}
+                </span>
+              ))}
             </div>
-            <dl className="mt-4 space-y-2 text-[12.5px]">
+            <dl className="rounded-2xl bg-white px-3 text-[12px]">
               {[
-                ["Driver", driver?.name ?? "—"],
-                ["Home terminal", f.home_base || "—"],
                 ["Plate", f.plate ? `${f.plate.toUpperCase()}${f.plate_state ? ` · ${f.plate_state}` : ""}` : "—"],
                 ["Odometer", f.odometer_mi ? `${f.odometer_mi.toLocaleString("en-US")} mi` : "—"],
               ].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3">
+                <div key={k} className="flex justify-between gap-3 border-b border-line py-2">
                   <dt className="text-muted">{k}</dt>
-                  <dd className="truncate font-medium">{v}</dd>
+                  <dd className="truncate">{v}</dd>
                 </div>
               ))}
-              <div className="flex justify-between gap-3">
+              <div className="flex justify-between gap-3 py-2">
                 <dt className="text-muted">Service</dt>
-                <dd className={clsx("truncate font-medium", URGENCY_CLASS[urgency.tone])}>{urgency.text}</dd>
+                <dd className={clsx("truncate", URGENCY_CLASS[urgency.tone])}>{urgency.text}</dd>
               </div>
             </dl>
-          </Panel>
+          </section>
 
-          <Panel className="p-5">
+          <section className="rounded-3xl bg-panel p-4">
             <div className="flex items-center justify-between">
-              <Eyebrow>Ready for dispatch</Eyebrow>
+              <h2 className="text-[15px] font-medium">Ready for dispatch</h2>
               <Pill tone={ready ? "ok" : "warn"}>{ready ? "Ready" : `${checklist.filter((c) => !c.ok).length} to do`}</Pill>
             </div>
-            <ul className="mt-3 space-y-3 text-[13px]">
+            <ul className="mt-3 flex flex-col rounded-2xl bg-white px-3 text-[13px]">
               {checklist.map((c) => (
-                <li key={c.label} className="flex items-start gap-2.5">
+                <li key={c.label} className="flex items-start gap-2.5 border-b border-line py-2.5 last:border-0">
                   {c.ok ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-ok" /> : <Circle size={16} className="mt-0.5 shrink-0 text-faint" />}
                   <span className="leading-tight">
                     <span className="block">{c.label}</span>
@@ -300,8 +298,8 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-[12px] text-muted">For information only: it doesn&apos;t block saving or dispatch.</p>
-          </Panel>
+            <p className="mt-3 text-[12px] text-muted">For information only: it doesn&apos;t block saving or dispatch.</p>
+          </section>
         </aside>
       </div>
     </>

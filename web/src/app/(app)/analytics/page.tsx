@@ -1,77 +1,51 @@
 import clsx from "clsx";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
+import { MixDonut } from "@/components/analytics/MixDonut";
+import { OnTimeLineChart } from "@/components/analytics/OnTimeLineChart";
+import { SparkCard } from "@/components/analytics/SparkCard";
+import { VolumeBarChart } from "@/components/analytics/VolumeBarChart";
 import { ApiErrorState } from "@/components/ApiErrorState";
-import { OnTimeChart } from "@/components/OnTimeChart";
+import { Kpi, KpiStrip, type KpiCompare } from "@/components/home/HomeWidgets";
 import { Topbar } from "@/components/shell/Topbar";
-import { Avatar, CompanyMark, Panel } from "@/components/ui";
+import { Avatar, CompanyMark } from "@/components/ui";
 import { api, type Analytics } from "@/lib/api";
 import { pct } from "@/lib/fleet";
 import { fmtDateWith, fmtInt, fmtMoney } from "@/lib/format";
+import { getTimeZone } from "@/lib/timezone";
 
 export const metadata = { title: "Analytics" };
 
 const PERIODS = [7, 30, 90] as const;
+const TARGET = 0.95;
 
-function delta(cur: number | null | undefined, prev: number | null | undefined, kind: "pts" | "pct") {
+function delta(cur: number | null | undefined, prev: number | null | undefined, kind: "pts" | "pct"): KpiCompare | null {
   if (cur == null || prev == null || prev === 0) return null;
   const d = kind === "pts" ? (cur - prev) * 100 : ((cur - prev) / prev) * 100;
-  return { text: `${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}${kind === "pts" ? " pts" : "%"}`, good: d >= 0 };
+  return { chip: `${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}${kind === "pts" ? " pts" : "%"}`, tone: d >= 0 ? "lime" : "bad", text: "" };
 }
 
-function Kpi({ label, value, note, change }: { label: string; value: string; note: string; change?: { text: string; good: boolean } | null }) {
+function Card({ title, sub, aside, className, children }: { title: string; sub?: ReactNode; aside?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <div className="flex-1 border-r border-line pr-6 last:border-0">
-      <p className="eyebrow">{label}</p>
-      <p className="mt-1 flex items-center gap-2">
-        <span className="num text-[26px] tracking-[-0.02em] font-light">{value}</span>
-        {change && <span className={clsx("num rounded-full px-2 py-0.5 text-[11.5px] font-medium", change.good ? "bg-[#ecfccb] text-[#3f6212]" : "bg-bad-bg text-bad")}>{change.text}</span>}
-      </p>
-      <p className="text-[12px] text-muted">{note}</p>
-    </div>
+    <section className={clsx("relative flex min-w-0 flex-col gap-3 overflow-hidden rounded-3xl bg-panel p-5", className)}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[15px] leading-5 font-medium">{title}</h2>
+          {sub && <p className="mt-1 truncate text-[12px] text-muted">{sub}</p>}
+        </div>
+        {aside}
+      </div>
+      {children}
+    </section>
   );
 }
 
-function VolumeChart({ data }: { data: Analytics["series"] }) {
-  const W = 820;
-  const H = 220;
-  const pad = { l: 40, r: 8, t: 10, b: 28 };
-  const max = Math.max(1, ...data.map((d) => d.delivered));
-  const bw = (W - pad.l - pad.r) / data.length;
-  const y = (v: number) => pad.t + (1 - v / max) * (H - pad.t - pad.b);
-  const every = Math.ceil(data.length / 8);
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Deliveries per day, late part in red">
-      {[0, Math.round(max / 2), max].map((v) => (
-        <g key={v}>
-          <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" className="fill-muted text-[11.5px]">
-            {v}
-          </text>
-          <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#efeff2" />
-        </g>
-      ))}
-      {data.map((d, i) => {
-        const x = pad.l + i * bw + bw * 0.18;
-        const w = bw * 0.64;
-        return (
-          <g key={d.day}>
-            <title>{`${d.day}: ${d.delivered} delivered, ${d.late} late`}</title>
-            <rect x={x} y={y(d.on_time)} width={w} height={H - pad.b - y(d.on_time)} rx={2} fill="#d4d4da" />
-            {d.late > 0 && <rect x={x} y={y(d.delivered)} width={w} height={y(d.on_time) - y(d.delivered)} rx={2} fill="#d92d20" />}
-            {i % every === 0 && (
-              <text x={x + w / 2} y={H - 8} textAnchor="middle" className="fill-muted text-[11.5px]">
-                {fmtDateWith(d.day, "UTC", { month: "short", day: "numeric" })}
-              </text>
-            )}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
+const fmtMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, "0")}m` : `${Math.round(m)} min`);
 
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const sp = await searchParams;
+  const tz = await getTimeZone();
   const days = PERIODS.find((p) => String(p) === sp.days) ?? 30;
   let a: Analytics;
   try {
@@ -84,23 +58,32 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       </>
     );
   }
-  // On-time per day; days without deliveries carry the previous day's value.
-  const series = a.series.reduce<number[]>((out, d) => {
-    const prev = out.length ? out[out.length - 1]! : a.on_time_rate !== null ? a.on_time_rate * 100 : 100;
-    return [...out, d.delivered ? (d.on_time / d.delivered) * 100 : prev];
-  }, []);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
+  const revenue = Number(a.revenue);
+  const top5 = a.by_customer.slice(0, 5).reduce((n, c) => n + Number(c.revenue), 0);
   const topRevenue = Math.max(1, ...a.by_customer.map((c) => Number(c.revenue)));
-  const mixTotal = Object.values(a.delay_mix).reduce((n, v) => n + v, 0);
+  const mix = Object.entries(a.delay_mix).map(([label, value]) => ({ label, value, short: label.replace(/ late$/, "").replace(/ delivery$/, "").toLowerCase() }));
+  const mixTotal = mix.reduce((n, m) => n + m.value, 0);
+  const late = a.series.reduce((n, d) => n + d.late, 0);
+  const onTimeChange = delta(a.on_time_rate, a.on_time_rate_prev, "pts");
+  const revenueChange = delta(revenue, Number(a.revenue_prev), "pct");
+  const range = `${fmtDateWith(a.start, "UTC", { month: "short", day: "numeric" })} to ${fmtDateWith(a.end, "UTC", { month: "short", day: "numeric" })}`;
+  const periodWord = days === 90 ? "quarter" : `${days} days`;
 
   return (
     <>
       <Topbar
-        breadcrumb={`Intelligence / Analytics · ${fmtDateWith(a.start, "UTC", { month: "short", day: "numeric" })} to ${fmtDateWith(a.end, "UTC", { month: "short", day: "numeric" })}`}
+        breadcrumb={`Intelligence / Analytics · ${range}`}
         title="Analytics"
         actions={
-          <nav className="flex h-11 items-center rounded-full bg-panel p-1 text-[13px]" aria-label="Period">
+          <nav className="flex h-10 items-center rounded-full bg-panel p-1 text-[12px]" aria-label="Period">
             {PERIODS.map((p) => (
-              <Link key={p} href={`/analytics?days=${p}`} aria-current={days === p ? "page" : undefined} className={clsx("rounded-full px-4 py-2", days === p ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}>
+              <Link
+                key={p}
+                href={`/analytics?days=${p}`}
+                aria-current={days === p ? "page" : undefined}
+                className={clsx("flex h-8 items-center rounded-full px-3.5", days === p ? "bg-white font-medium text-ink shadow-card" : "text-muted hover:text-ink")}
+              >
                 {p === 90 ? "Quarter" : `${p} days`}
               </Link>
             ))}
@@ -108,104 +91,184 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         }
       />
 
-      <div className="mb-7 flex gap-6">
-        <Kpi label="On-time delivery" value={pct(a.on_time_rate)} note="target 95%" change={delta(a.on_time_rate, a.on_time_rate_prev, "pts")} />
-        <Kpi label="Freight revenue" value={fmtMoney(Number(a.revenue), true)} note={`vs ${fmtMoney(Number(a.revenue_prev), true)} prior ${days} days`} change={delta(Number(a.revenue), Number(a.revenue_prev), "pct")} />
-        <Kpi label="Deliveries" value={fmtInt(a.delivered)} note="completed" />
-        <Kpi label="Revenue per mile" value={a.revenue_per_mile ? `$${Number(a.revenue_per_mile).toFixed(2)}` : "—"} note={a.revenue_per_shipment ? `$${Number(a.revenue_per_shipment).toFixed(0)} per shipment` : "—"} />
-        <Kpi label="Exceptions / 100 loads" value={a.exceptions_per_100 !== null ? a.exceptions_per_100.toFixed(1) : "—"} note="late or failed" />
-        <Kpi label="Fleet utilization" value={pct(a.fleet_utilization)} note="vehicles that delivered" />
+      <div className="mb-6">
+        <KpiStrip>
+          {[
+            <Kpi key="ot" label="On-time delivery" value={pct(a.on_time_rate)} compare={{ ...onTimeChange, text: `target ${TARGET * 100}%` }} />,
+            <Kpi
+              key="rpm"
+              label="Revenue per mile"
+              value={a.revenue_per_mile ? `$${Number(a.revenue_per_mile).toFixed(2)}` : "—"}
+              compare={{ text: a.revenue_per_shipment ? `$${Number(a.revenue_per_shipment).toFixed(0)} per shipment` : "No delivered miles yet" }}
+            />,
+            <Kpi key="rev" label="Freight revenue" value={fmtMoney(revenue, true)} compare={{ ...revenueChange, text: `vs ${fmtMoney(Number(a.revenue_prev), true)} prior ${periodWord}` }} />,
+            <Kpi
+              key="exc"
+              label="Exceptions / 100 loads"
+              value={a.exceptions_per_100 !== null ? a.exceptions_per_100.toFixed(1) : "—"}
+              href="/exceptions"
+              compare={{ text: "late or failed deliveries" }}
+            />,
+            <Kpi key="util" label="Fleet utilization" value={pct(a.fleet_utilization)} compare={{ text: "vehicles that delivered" }} />,
+            <Kpi key="del" label="Deliveries" value={fmtInt(a.delivered)} compare={{ text: `completed in ${periodWord}` }} />,
+          ]}
+        </KpiStrip>
       </div>
 
-      <div className="grid grid-cols-[1fr_380px] gap-5">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(300px,400px)]">
         <div className="min-w-0 space-y-5">
-          <Panel className="p-6">
-            <p className="text-[16px] font-medium">On-time delivery</p>
-            <p className="mb-2 text-[12px] text-muted">Share of each day&apos;s deliveries inside their window · dashed line is the 95% target</p>
-            {a.delivered ? <OnTimeChart series={series} start={new Date(`${a.start}T12:00:00Z`)} /> : <p className="py-10 text-center text-muted">No deliveries in this period.</p>}
-          </Panel>
-          <Panel className="p-6">
-            <p className="text-[16px] font-medium">Shipment volume</p>
-            <p className="mb-2 text-[12px] text-muted">Deliveries per day · late deliveries in red</p>
-            <VolumeChart data={a.series} />
-          </Panel>
-          <Panel className="p-6">
-            <p className="text-[16px] font-medium">Busiest lanes</p>
-            <table className="mt-3 w-full text-left text-[13px]">
-              <thead>
-                <tr className="eyebrow">
-                  <th className="pb-2 font-medium">Lane</th>
-                  <th className="pb-2 text-right font-medium">Shipments</th>
-                  <th className="pb-2 text-right font-medium">On-time</th>
-                  <th className="pb-2 text-right font-medium">Avg delay</th>
-                </tr>
-              </thead>
-              <tbody>
-                {a.lanes.map((l) => (
-                  <tr key={l.lane} className="border-t border-line">
-                    <td className="py-2.5">{l.lane}</td>
-                    <td className="num py-2.5 text-right">{l.shipments}</td>
-                    <td className={clsx("num py-2.5 text-right", l.on_time_rate !== null && l.on_time_rate < 0.95 && "text-warn")}>{pct(l.on_time_rate)}</td>
-                    <td className="num py-2.5 text-right text-muted">{l.avg_delay_minutes} min</td>
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <Card
+              title="On-time delivery"
+              sub={`Daily · dashed line is the ${TARGET * 100}% target`}
+              aside={
+                <span className="flex shrink-0 items-center gap-2 text-[12px] text-ink-2">
+                  <span className="h-0.5 w-4 rounded-full bg-ink" /> This period
+                </span>
+              }
+            >
+              {a.delivered ? <OnTimeLineChart days={a.series} target={TARGET * 100} /> : <p className="py-16 text-center text-[13px] text-muted">No deliveries in this period.</p>}
+            </Card>
+
+            <Card title="Revenue by customer" sub={a.by_customer.length > 5 && revenue ? `Last ${periodWord} · top 5 drive ${Math.round((top5 / revenue) * 100)}%` : `Last ${periodWord}`}>
+              <ul className="space-y-3.5">
+                {a.by_customer.slice(0, 5).map((c, i) => {
+                  const v = Number(c.revenue);
+                  return (
+                    <li key={c.customer_id}>
+                      <Link href={`/customers/${c.customer_id}`} className="group relative flex flex-col gap-2" title={`${c.name}: ${fmtMoney(v)} from ${c.shipments} shipments`}>
+                        <span className="pointer-events-none absolute -inset-x-2 -inset-y-1.5 rounded-[10px] bg-ink/5 opacity-0 transition-opacity group-hover:opacity-100" />
+                        <span className="relative flex items-center gap-2">
+                          <CompanyMark name={c.name} size={20} />
+                          <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{c.name}</span>
+                          <span className="num shrink-0 text-[13px] font-semibold">
+                            {fmtMoney(v, true)}
+                            {i === 0 && revenue ? ` · ${Math.round((v / revenue) * 100)}%` : ""}
+                          </span>
+                        </span>
+                        <span className="relative block h-1.5 overflow-hidden rounded-full bg-[#ebebe8]">
+                          <span className="block h-full rounded-full bg-ink" style={{ width: `${(v / topRevenue) * 100}%` }} />
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+                {a.by_customer.length === 0 && <li className="text-[13px] text-muted">No revenue yet.</li>}
+              </ul>
+            </Card>
+
+            <Card title="Shipment volume" sub={`Last ${periodWord} · late deliveries in red`}>
+              <VolumeBarChart days={a.series} today={today} />
+            </Card>
+
+            <Card title="Exception mix" sub="Late and failed deliveries, by how late">
+              {mixTotal ? (
+                <div className="flex flex-1 items-center">
+                  <MixDonut items={mix} />
+                </div>
+              ) : (
+                <p className="py-12 text-center text-[13px] text-muted">No late or failed deliveries.</p>
+              )}
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <SparkCard
+              label="Revenue per shipment"
+              value={a.revenue_per_shipment ? `$${Number(a.revenue_per_shipment).toFixed(0)}` : "—"}
+              note="per delivered load"
+              points={a.series.map((d) => (d.delivered ? Number(d.revenue) / d.delivered : null))}
+              pointLabel="Revenue per delivered load, per day"
+            />
+            <SparkCard label="Avg transit time" value={a.avg_transit_minutes !== null ? fmtMinutes(a.avg_transit_minutes) : "—"} note="pickup to delivery" />
+            <SparkCard
+              label="Deliveries per day"
+              value={(a.delivered / Math.max(1, a.series.length)).toFixed(1)}
+              note={`${fmtInt(a.delivered)} in ${periodWord}`}
+              points={a.series.map((d) => d.delivered)}
+              pointLabel="Deliveries per day"
+            />
+            <SparkCard
+              label="Late deliveries"
+              value={fmtInt(late)}
+              note={a.delivered ? `${((late / a.delivered) * 100).toFixed(1)}% of deliveries` : "no deliveries"}
+              tone={a.delivered && late / a.delivered > 1 - TARGET ? "bad" : "good"}
+              points={a.series.map((d) => d.late)}
+              pointLabel="Late deliveries per day"
+            />
+          </div>
+
+          <div className="overflow-hidden rounded-3xl border border-line bg-white">
+            <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
+              <h2 className="text-[15px] font-medium">Busiest lanes</h2>
+              <span className="text-[12px] text-muted">Top {a.lanes.length} by shipments</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-left text-[13px]">
+                <thead>
+                  <tr className="eyebrow h-10 bg-[#f6f6f4]">
+                    <th className="pl-5 font-medium">Lane</th>
+                    <th className="px-2 text-right font-medium">Shipments</th>
+                    <th className="px-2 text-right font-medium">On-time</th>
+                    <th className="pr-5 pl-2 text-right font-medium">Avg delay</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </Panel>
+                </thead>
+                <tbody>
+                  {a.lanes.map((l) => (
+                    <tr key={l.lane} className="h-12 border-t border-line">
+                      <td className="pl-5 font-medium">{l.lane}</td>
+                      <td className="num px-2 text-right">{l.shipments}</td>
+                      <td className={clsx("num px-2 text-right font-medium", l.on_time_rate !== null && l.on_time_rate < TARGET ? "text-warn" : "text-ink")}>{pct(l.on_time_rate)}</td>
+                      <td className="num pr-5 pl-2 text-right text-muted">{l.avg_delay_minutes} min</td>
+                    </tr>
+                  ))}
+                  {a.lanes.length === 0 && (
+                    <tr className="border-t border-line">
+                      <td colSpan={4} className="py-10 text-center text-muted">
+                        No shipments in this period.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
-        <aside className="space-y-5">
-          <Panel className="p-5">
-            <p className="text-[15px] font-medium">Revenue by customer</p>
-            <ul className="mt-3 space-y-3">
-              {a.by_customer.map((c) => (
-                <li key={c.customer_id}>
-                  <Link href={`/customers/${c.customer_id}`} className="flex items-center gap-2.5 text-[13px] hover:text-brand">
-                    <CompanyMark name={c.name} size={24} />
-                    <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                    <span className="num font-medium">{fmtMoney(Number(c.revenue), true)}</span>
-                  </Link>
-                  <div className="mt-1.5 h-1.5 rounded-full bg-panel-2">
-                    <div className="h-full rounded-full bg-ink" style={{ width: `${(Number(c.revenue) / topRevenue) * 100}%` }} />
-                  </div>
-                </li>
-              ))}
-              {a.by_customer.length === 0 && <li className="text-[13px] text-muted">No revenue yet.</li>}
+        <aside className="min-w-0">
+          <Card title="Drivers" sub={`Deliveries and on-time share, last ${periodWord}`} className="h-full">
+            <div className="flex items-center gap-2.5 text-[11px] font-medium tracking-[0.055em] text-muted uppercase">
+              <span className="flex-1">Driver</span>
+              <span className="w-10 text-right">Loads</span>
+              <span className="w-[108px] text-right">On-time</span>
+            </div>
+            <ul className="divide-y divide-line">
+              {a.drivers.map((d) => {
+                const low = d.on_time_rate !== null && d.on_time_rate < TARGET;
+                return (
+                  <li key={d.name} className="flex h-11 items-center gap-2.5 text-[13px]">
+                    <Avatar name={d.name} size={24} />
+                    {d.driver_id ? (
+                      <Link href={`/drivers/${d.driver_id}`} className="min-w-0 flex-1 truncate font-medium hover:text-brand">
+                        {d.name}
+                      </Link>
+                    ) : (
+                      <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
+                    )}
+                    <span className="num w-10 text-right text-muted">{d.deliveries}</span>
+                    <span className="flex w-[108px] items-center justify-end gap-2">
+                      <span className="block h-1.5 w-12 overflow-hidden rounded-full bg-[#ebebe8]">
+                        <span className={clsx("block h-full rounded-full", low ? "bg-[#f59e0b]" : "bg-ink")} style={{ width: `${(d.on_time_rate ?? 0) * 100}%` }} />
+                      </span>
+                      <span className={clsx("num w-12 text-right font-medium", low ? "text-warn" : "text-ink")}>{pct(d.on_time_rate)}</span>
+                    </span>
+                  </li>
+                );
+              })}
+              {a.drivers.length === 0 && <li className="py-6 text-center text-[13px] text-muted">No deliveries yet.</li>}
             </ul>
-          </Panel>
-          <Panel className="p-5">
-            <p className="text-[15px] font-medium">Exception mix</p>
-            <ul className="mt-3 space-y-2 text-[13px]">
-              {Object.entries(a.delay_mix).map(([k, v]) => (
-                <li key={k} className="flex items-center justify-between">
-                  <span>{k}</span>
-                  <span className="num text-muted">
-                    {v} · {mixTotal ? Math.round((v / mixTotal) * 100) : 0}%
-                  </span>
-                </li>
-              ))}
-              {mixTotal === 0 && <li className="text-muted">No late or failed deliveries.</li>}
-            </ul>
-          </Panel>
-          <Panel className="p-5">
-            <p className="text-[15px] font-medium">Drivers</p>
-            <ul className="mt-3 space-y-2.5">
-              {a.drivers.map((d) => (
-                <li key={d.name} className="flex items-center gap-2.5 text-[13px]">
-                  <Avatar name={d.name} size={26} />
-                  {d.driver_id ? (
-                    <Link href={`/drivers/${d.driver_id}`} className="min-w-0 flex-1 truncate hover:text-brand">
-                      {d.name}
-                    </Link>
-                  ) : (
-                    <span className="min-w-0 flex-1 truncate">{d.name}</span>
-                  )}
-                  <span className="num text-muted">{d.deliveries}</span>
-                  <span className={clsx("num w-14 text-right", d.on_time_rate !== null && d.on_time_rate < 0.95 && "text-warn")}>{pct(d.on_time_rate)}</span>
-                </li>
-              ))}
-            </ul>
-          </Panel>
+            <p className="mt-auto text-[12px] text-muted">Amber: below the {TARGET * 100}% target.</p>
+          </Card>
         </aside>
       </div>
     </>

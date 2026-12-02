@@ -1,11 +1,12 @@
 import clsx from "clsx";
-import { AlertTriangle, Download, LayoutGrid, List, Plus } from "lucide-react";
+import { AlertTriangle, Download, MapPin, Plus, Search, Truck } from "lucide-react";
 import Link from "next/link";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
+import { DotPill, KpiBadge, KpiRow, Meter, Segmented, TableFooter, TableFrame, tdClass, theadRowClass, thClass, trClass } from "@/components/fleet/FleetUI";
 import { Topbar } from "@/components/shell/Topbar";
-import { Avatar, ButtonLink, Pill, StatusPill, TabLink } from "@/components/ui";
-import { api, getMe, type Driver, type DriverPage, type Me } from "@/lib/api";
+import { AgentOrb, Avatar, ButtonLink, TabLink, type Tone } from "@/components/ui";
+import { api, getMe, type Driver, type DriverPage, type Me, type Suggestion } from "@/lib/api";
 import { DRIVER_STATUS, pct } from "@/lib/fleet";
 import { fmtTime } from "@/lib/format";
 import { canOperate } from "@/lib/roles";
@@ -18,43 +19,115 @@ const ROWS = [10, 25, 50];
 
 type SP = { status?: string; q?: string; view?: string; page?: string; rows?: string };
 
-function Kpi({ label, value, note }: { label: string; value: string; note: string }) {
+/** Status pill in the reference's style: a break is neutral, off duty has a hollow dot. */
+function DriverStatus({ status }: { status: string }) {
+  const st = DRIVER_STATUS[status] ?? { label: status, tone: "neutral" as Tone };
+  const tone: Tone = status === "on_break" ? "neutral" : st.tone;
   return (
-    <div className="flex-1 border-r border-line pr-6 last:border-0">
-      <p className="eyebrow">{label}</p>
-      <p className="num mt-1 text-[28px] tracking-[-0.02em] font-light">{value}</p>
-      <p className="text-[12px] text-muted">{note}</p>
-    </div>
+    <DotPill tone={tone} hollow={status === "off_duty"}>
+      {st.label}
+    </DotPill>
   );
 }
 
-function Load({ d, tz }: { d: Driver; tz: string }) {
+const onTimeTone = (v: number | null) => (v === null ? "ink" : v < 0.9 ? "bad" : v < 0.95 ? "warn" : "ok");
+
+/** Where the driver is in their work: the current load's lane and ETA, or their home terminal. */
+function Whereabouts({ d, tz }: { d: Driver; tz: string }) {
   const s = d.current_shipment;
-  if (!s) return <span className="text-[12.5px] text-muted">{d.home_base || "—"}</span>;
+  if (!s)
+    return (
+      <span className="block leading-tight">
+        <span className="block truncate">{d.home_base || "—"}</span>
+        <span className="text-[12px] text-muted">{d.onboarding ? "Onboarding" : "No load"}</span>
+      </span>
+    );
+  const late = s.delay_minutes > 0;
   return (
-    <Link href={`/shipments/${s.id}`} className="block leading-tight hover:text-brand">
-      <span className="flex items-center gap-2">
-        <span className="font-mono text-[12.5px] font-medium">{s.number}</span>
-        <StatusPill status={s.status} risk_level={s.risk_level} delay_minutes={s.delay_minutes} />
+    <span className="block leading-tight">
+      <span className="block truncate">
+        {s.origin_city} → {s.destination_city}
       </span>
-      <span className="text-[12px] text-muted">
-        {s.origin_city} → {s.destination_city} · ETA {fmtTime(s.eta, tz)}
+      <span className={clsx("text-[12px]", late ? "text-bad" : s.risk_level !== "low" ? "text-warn" : "text-muted")}>
+        {late ? `Late ${s.delay_minutes} min · ` : s.risk_level !== "low" ? "At risk · " : ""}
+        {s.eta ? `ETA ${fmtTime(s.eta, tz)}` : "ETA not tracked"}
       </span>
-    </Link>
+    </span>
   );
 }
 
 function Licence({ d }: { d: Driver }) {
   if (d.onboarding) {
     const done = d.checks.filter((c) => c.status === "done").length;
-    return <span className="text-[12px] text-warn">{done} of {d.checks.length} checks done</span>;
+    return (
+      <span className="block leading-tight">
+        <span className="block text-warn">
+          {done} of {d.checks.length} checks
+        </span>
+        <span className="text-[12px] text-muted">Onboarding</span>
+      </span>
+    );
   }
+  const cls = [d.license_class, ...(d.endorsements ?? []).map((e) => e[0]!.toUpperCase())].filter(Boolean).join(" · ") || "—";
   return d.alerts.length ? (
-    <span className="flex items-center gap-1.5 text-[12px] text-warn" title={d.alerts.join("\n")}>
-      <AlertTriangle size={14} /> {d.alerts[0]}
+    <span className="block leading-tight" title={d.alerts.join("\n")}>
+      <span className="block">{cls}</span>
+      <span className="flex items-center gap-1 truncate text-[12px] text-warn">
+        <AlertTriangle size={12} className="shrink-0" /> {d.alerts[0]}
+      </span>
     </span>
   ) : (
-    <span className="text-[12px] text-muted">{[d.license_class, ...(d.endorsements ?? []).map((e) => e[0]!.toUpperCase())].filter(Boolean).join(" · ") || "—"}</span>
+    <span className="block leading-tight">
+      <span className="block">{cls}</span>
+      <span className="text-[12px] text-muted">No alerts</span>
+    </span>
+  );
+}
+
+function DriverCard({ d }: { d: Driver }) {
+  const s = d.current_shipment;
+  return (
+    <Link href={`/drivers/${d.id}`} className="group flex w-full flex-col gap-3 rounded-[20px] bg-panel p-4 transition-shadow hover:shadow-pop">
+      <div className="flex items-center gap-3">
+        <Avatar name={d.name} size={44} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1 leading-tight">
+          <p className="truncate text-[14px] font-medium group-hover:text-brand">{d.name}</p>
+          <p className="truncate text-[12px] text-muted">
+            {d.code}
+            {d.license_class ? ` · ${d.license_class}` : ""}
+          </p>
+        </div>
+        <DriverStatus status={d.status} />
+      </div>
+      <dl className="flex w-full rounded-[10px] bg-white">
+        {[
+          ["On-time", pct(d.on_time_30d)],
+          ["Loads · 30 d", String(d.deliveries_30d)],
+          ["Vehicle", d.vehicle?.code ?? "—"],
+        ].map(([k, v]) => (
+          <div key={k} className="flex min-w-0 flex-1 flex-col-reverse gap-1 p-3">
+            <dt className="truncate text-[12px] text-muted">{k}</dt>
+            <dd className="num truncate text-[14px] font-medium">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="flex min-w-0 items-center gap-2 text-[12px] text-ink-2">
+        <MapPin size={14} className="shrink-0 text-muted" />
+        <span className="truncate">{s ? `${s.number} · ${s.origin_city} → ${s.destination_city}` : d.home_base || "No load"}</span>
+      </p>
+      <p className={clsx("flex min-w-0 items-center gap-2 text-[12px]", d.alerts.length || d.onboarding ? "text-warn" : "text-ink-2")}>
+        {d.alerts.length || d.onboarding ? <AlertTriangle size={14} className="shrink-0" /> : <Truck size={14} className="shrink-0 text-muted" />}
+        <span className="truncate">
+          {d.onboarding
+            ? `${d.checks.filter((c) => c.status === "done").length} of ${d.checks.length} onboarding checks done`
+            : d.alerts.length
+              ? d.alerts[0]
+              : d.vehicle
+                ? `${d.vehicle.code}${d.vehicle.kind ? ` · ${d.vehicle.kind}` : ""}`
+                : "No usual vehicle"}
+        </span>
+      </p>
+    </Link>
   );
 }
 
@@ -76,9 +149,17 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
       </>
     );
   }
+  // The Dispatch agent's top open suggestion, shown beside the tabs like the reference's hint.
+  const hint: Suggestion | undefined = await api
+    .suggestions({ agent: "dispatch", status: "open", limit: 1 })
+    .then((r) => r.items[0])
+    .catch(() => undefined);
   const c = data.counts;
   const onDuty = c.driving + c.assigned + c.available;
   const roster = c.all - c.onboarding;
+  // The KPI is fleet-wide, so a filtered list needs the whole roster for it.
+  const everyone = status === "all" && !sp.q ? data.items : ((await api.drivers().catch(() => null))?.items ?? data.items);
+  const withAlerts = everyone.filter((d) => d.alerts.length > 0).length;
   const pages = Math.max(1, Math.ceil(data.items.length / rows));
   const page = Math.min(Math.max(1, Number(sp.page) || 1), pages);
   const shown = data.items.slice((page - 1) * rows, page * rows);
@@ -96,26 +177,25 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
         title="Drivers"
         actions={
           <>
-            <form action="/drivers" className="relative hidden xl:block">
+            <form action="/drivers" className="relative hidden xl:block" role="search">
               {view === "cards" && <input type="hidden" name="view" value="cards" />}
+              {status !== "all" && <input type="hidden" name="status" value={status} />}
+              <Search size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
               <input
                 name="q"
                 defaultValue={sp.q}
                 placeholder="Search drivers…"
                 aria-label="Search drivers"
-                className="h-11 w-[240px] rounded-full bg-panel px-5 text-[13px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
+                className="h-11 w-[260px] rounded-full bg-panel pr-4 pl-11 text-[13px] outline-none placeholder:text-faint hover:bg-panel-2 focus:bg-white focus:ring-2 focus:ring-brand-200"
               />
             </form>
-            <nav className="flex h-11 items-center rounded-full bg-panel p-1" aria-label="View">
-              {[
-                { v: "table", icon: <List size={16} />, label: "Table" },
-                { v: "cards", icon: <LayoutGrid size={16} />, label: "Cards" },
-              ].map((o) => (
-                <Link key={o.v} href={href({ view: o.v === "table" ? undefined : o.v, page: undefined })} aria-current={view === o.v} className={clsx("flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px]", view === o.v ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}>
-                  {o.icon} {o.label}
-                </Link>
-              ))}
-            </nav>
+            <Segmented
+              label="View"
+              options={[
+                { key: "table", label: "Table", href: href({ view: undefined, page: undefined }), active: view === "table" },
+                { key: "cards", label: "Cards", href: href({ view: "cards", page: undefined }), active: view === "cards" },
+              ]}
+            />
             <a href={`/api/drivers/export?${exportQs}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-white px-5 text-[13px] font-medium hover:bg-panel">
               <Download size={16} /> Export
             </a>
@@ -128,158 +208,144 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
         }
       />
 
-      <div className="mb-7 flex gap-6">
-        <Kpi label="Drivers" value={String(roster)} note={c.onboarding ? `+${c.onboarding} onboarding` : "On the roster"} />
-        <Kpi label="On duty now" value={String(onDuty)} note={roster ? `${Math.round((onDuty / roster) * 100)}% of roster` : "—"} />
-        <Kpi label="Available" value={String(c.available)} note="Ready for a load" />
-        <Kpi label="On-time, 30 days" value={pct(data.on_time_30d)} note={`${data.deliveries_30d} deliveries`} />
-        <Kpi label="Driving" value={String(c.driving)} note="On a load right now" />
+      <KpiRow
+        items={[
+          { label: "Drivers", value: String(roster), badge: c.onboarding ? <KpiBadge>+{c.onboarding}</KpiBadge> : undefined, note: c.onboarding ? `${c.onboarding} onboarding` : "on the roster" },
+          { label: "On duty now", value: String(onDuty), badge: roster ? <KpiBadge tone="neutral">{Math.round((onDuty / roster) * 100)}%</KpiBadge> : undefined, note: "of roster" },
+          { label: "Available", value: String(c.available), note: "ready for loads" },
+          { label: "On-time, 30 days", value: pct(data.on_time_30d), note: `${data.deliveries_30d} deliveries` },
+          { label: "Driving", value: String(c.driving), note: "on a load right now" },
+          {
+            label: "Compliance alerts",
+            value: String(withAlerts),
+            badge: withAlerts ? <KpiBadge tone="warn">Needs action</KpiBadge> : undefined,
+            note: withAlerts ? "licence or medical expiring" : "nothing expiring",
+          },
+        ]}
+      />
+
+      <div className="mb-5 flex items-end justify-between gap-4 border-b border-line">
+        <nav className="flex gap-7" aria-label="Driver status">
+          {TABS.filter((t) => t !== "onboarding" || c.onboarding > 0).map((t) => (
+            <TabLink key={t} href={href({ status: t === "all" ? undefined : t, page: undefined })} active={status === t} count={c[t]}>
+              {t === "all" ? "All" : DRIVER_STATUS[t]!.label}
+            </TabLink>
+          ))}
+        </nav>
+        {hint && (
+          <Link
+            href={hint.href || "/dispatch"}
+            className="mb-2.5 flex h-7 max-w-[420px] min-w-0 items-center gap-2 rounded-full bg-brand-50 pr-3 pl-1 text-[12px] font-medium text-brand hover:bg-brand-100"
+            title={hint.body}
+          >
+            <AgentOrb size={20} />
+            <span className="truncate">Dispatch agent: {hint.title}</span>
+          </Link>
+        )}
       </div>
 
-      <nav className="mb-5 flex gap-8 border-b border-line" aria-label="Driver status">
-        {TABS.filter((t) => t !== "onboarding" || c.onboarding > 0).map((t) => (
-          <TabLink key={t} href={href({ status: t === "all" ? undefined : t, page: undefined })} active={status === t} count={c[t]}>
-            {t === "all" ? "All" : DRIVER_STATUS[t]!.label}
-          </TabLink>
-        ))}
-      </nav>
-
       {view === "cards" ? (
-        <div className="grid grid-cols-3 gap-4 2xl:grid-cols-4">
-          {shown.map((d) => {
-            const st = DRIVER_STATUS[d.status]!;
-            return (
-              <Link key={d.id} href={`/drivers/${d.id}`} className="group rounded-3xl bg-panel p-5 hover:bg-panel-2">
-                <div className="flex items-start gap-3">
-                  <Avatar name={d.name} size={44} />
-                  <div className="min-w-0 flex-1 leading-tight">
-                    <p className="truncate font-medium group-hover:text-brand">{d.name}</p>
-                    <p className="font-mono text-[12px] text-muted">
-                      {d.code}
-                      {d.license_class ? ` · ${d.license_class}` : ""}
-                    </p>
-                  </div>
-                  <Pill tone={st.tone}>{st.label}</Pill>
-                </div>
-                <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-white p-3 text-center">
-                  <div>
-                    <p className="eyebrow">On-time</p>
-                    <p className="num mt-0.5 text-[14px]">{pct(d.on_time_30d)}</p>
-                  </div>
-                  <div>
-                    <p className="eyebrow">Loads</p>
-                    <p className="num mt-0.5 text-[14px]">{d.deliveries_30d}</p>
-                  </div>
-                  <div>
-                    <p className="eyebrow">Vehicle</p>
-                    <p className="mt-0.5 text-[14px]">{d.vehicle?.code ?? "—"}</p>
-                  </div>
-                </div>
-                <p className="mt-3 truncate text-[12px] text-muted">
-                  {d.current_shipment ? `${d.current_shipment.number} · ${d.current_shipment.origin_city} → ${d.current_shipment.destination_city}` : d.home_base || "No load"}
-                </p>
-                <div className="mt-2">
-                  <Licence d={d} />
-                </div>
-              </Link>
-            );
-          })}
-          {shown.length === 0 && <p className="col-span-full rounded-3xl bg-panel py-14 text-center text-muted">No drivers here.</p>}
-        </div>
+        <>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {shown.map((d) => (
+              <DriverCard key={d.id} d={d} />
+            ))}
+            {shown.length === 0 && <p className="col-span-full rounded-3xl bg-panel py-14 text-center text-muted">No drivers here.</p>}
+          </div>
+          {pages > 1 && (
+            <TableFrame className="mt-4">
+              <TableFooter page={page} pages={pages} rows={rows} rowOptions={ROWS} total={data.items.length} noun="drivers" pageHref={(p) => href({ page: p === 1 ? undefined : String(p) })} rowsHref={(r) => href({ rows: r === 10 ? undefined : String(r), page: undefined })} />
+            </TableFrame>
+          )}
+        </>
       ) : (
-        <div className="overflow-hidden rounded-3xl bg-panel p-1.5">
-          <table className="w-full border-separate border-spacing-0 text-left text-[13px]">
-            <thead>
-              <tr className="eyebrow">
-                <th className="py-4 pl-5 font-medium">Driver</th>
-                <th className="py-4 pr-4 font-medium">Status</th>
-                <th className="py-4 pr-4 font-medium">Current load</th>
-                <th className="py-4 pr-4 font-medium">On-time · 30 d</th>
-                <th className="py-4 pr-4 font-medium">Vehicle</th>
-                <th className="py-4 pr-5 font-medium">Licence</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white">
-              {shown.map((d, i) => {
-                const st = DRIVER_STATUS[d.status]!;
-                const td = clsx("py-3.5 pr-4 align-middle", i > 0 && "border-t border-line");
-                return (
-                  <tr key={d.id} className="hover:bg-[#fafafb]">
-                    <td className={clsx(td, "pl-5")}>
-                      <Link href={`/drivers/${d.id}`} className="group flex items-center gap-3">
-                        <Avatar name={d.name} size={36} />
-                        <span className="leading-tight">
-                          <span className="block font-medium group-hover:text-brand">{d.name}</span>
-                          <span className="font-mono text-[12px] text-muted">{d.code}</span>
+        <TableFrame>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1080px] table-fixed border-collapse text-[13px]">
+              <colgroup>
+                <col className="w-[24%]" />
+                <col className="w-[110px]" />
+                <col />
+                <col className="w-[110px]" />
+                <col className="w-[120px]" />
+                <col className="w-[110px]" />
+                <col className="w-[22%]" />
+              </colgroup>
+              <thead>
+                <tr className={theadRowClass}>
+                  <th className={thClass}>Driver</th>
+                  <th className={thClass}>Status</th>
+                  <th className={thClass}>Current load</th>
+                  <th className={thClass}>Shipment</th>
+                  <th className={thClass}>On-time · 30 d</th>
+                  <th className={thClass}>Vehicle</th>
+                  <th className={thClass}>Licence</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((d) => (
+                  <tr key={d.id} className={clsx(trClass, "h-15")}>
+                    <td className={tdClass}>
+                      <Link href={`/drivers/${d.id}`} className="group flex min-w-0 items-center gap-3">
+                        <Avatar name={d.name} size={28} />
+                        <span className="min-w-0 leading-tight">
+                          <span className="block truncate font-medium group-hover:text-brand">{d.name}</span>
+                          <span className="text-[12px] text-muted">{d.code}</span>
                         </span>
                       </Link>
                     </td>
-                    <td className={td}>
-                      <Pill tone={st.tone}>{st.label}</Pill>
+                    <td className={tdClass}>
+                      <DriverStatus status={d.status} />
                     </td>
-                    <td className={td}>
-                      <Load d={d} tz={tz} />
+                    <td className={tdClass}>
+                      <Whereabouts d={d} tz={tz} />
                     </td>
-                    <td className={td}>
-                      <span className={clsx("num", d.on_time_30d !== null && d.on_time_30d < 0.95 && "text-warn")}>{pct(d.on_time_30d)}</span>
-                      <span className="block text-[12px] text-muted">{d.deliveries_30d} deliveries</span>
+                    <td className={tdClass}>
+                      {d.current_shipment ? (
+                        <Link href={`/shipments/${d.current_shipment.id}`} className="num text-brand hover:underline">
+                          {d.current_shipment.number}
+                        </Link>
+                      ) : (
+                        <span className="text-muted">None</span>
+                      )}
                     </td>
-                    <td className={td}>
+                    <td className={tdClass}>
+                      <span className="flex flex-col gap-2">
+                        <span className={clsx("num", d.on_time_30d === null ? "text-muted" : d.on_time_30d < 0.9 ? "text-bad" : d.on_time_30d < 0.95 ? "text-warn" : "")}>
+                          {pct(d.on_time_30d)}
+                          <span className="ml-1 text-[12px] text-muted">· {d.deliveries_30d}</span>
+                        </span>
+                        <Meter value={d.on_time_30d ?? 0} tone={onTimeTone(d.on_time_30d)} />
+                      </span>
+                    </td>
+                    <td className={tdClass}>
                       {d.vehicle ? (
-                        <Link href={`/vehicles/${d.vehicle.id}`} className="leading-tight hover:text-brand">
-                          <span className="block font-medium">{d.vehicle.code}</span>
-                          <span className="text-[12px] text-muted">{d.vehicle.kind}</span>
+                        <Link href={`/vehicles/${d.vehicle.id}`} className="block leading-tight hover:text-brand">
+                          <span className="block">{d.vehicle.code}</span>
+                          <span className="block truncate text-[12px] text-muted">{d.vehicle.kind || "—"}</span>
                         </Link>
                       ) : (
                         <span className="text-muted">—</span>
                       )}
                     </td>
-                    <td className={clsx(td, "pr-5")}>
+                    <td className={tdClass}>
                       <Licence d={d} />
                     </td>
                   </tr>
-                );
-              })}
-              {shown.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-14 text-center text-muted">
-                    No drivers here.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                ))}
+                {shown.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="py-14 text-center text-muted">
+                      No drivers here.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <TableFooter page={page} pages={pages} rows={rows} rowOptions={ROWS} total={data.items.length} noun="drivers" pageHref={(p) => href({ page: p === 1 ? undefined : String(p) })} rowsHref={(r) => href({ rows: r === 10 ? undefined : String(r), page: undefined })} />
+        </TableFrame>
       )}
-
-      <div className="mt-4 flex items-center justify-between px-2 text-[12.5px] text-muted">
-        <span>
-          Showing <span className="num font-medium text-ink">{data.items.length ? `${(page - 1) * rows + 1}–${Math.min(page * rows, data.items.length)}` : 0}</span> of {data.items.length} drivers
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="mr-2 flex items-center gap-1">
-            Rows
-            {ROWS.map((r) => (
-              <Link key={r} href={href({ rows: r === 10 ? undefined : String(r), page: undefined })} className={clsx("rounded-full px-2.5 py-1", r === rows ? "bg-panel font-medium text-ink" : "hover:bg-panel")}>
-                {r}
-              </Link>
-            ))}
-          </span>
-          {page > 1 && (
-            <Link href={href({ page: String(page - 1) })} className="rounded-full px-3 py-1.5 hover:bg-panel hover:text-ink">
-              Previous
-            </Link>
-          )}
-          <span className="px-2">
-            Page {page} of {pages}
-          </span>
-          {page < pages && (
-            <Link href={href({ page: String(page + 1) })} className="rounded-full px-3 py-1.5 font-medium text-ink hover:bg-panel">
-              Next
-            </Link>
-          )}
-        </span>
-      </div>
     </>
   );
 }

@@ -1,13 +1,13 @@
 "use client";
 
 import clsx from "clsx";
-import { Check, Download, FileText, Image as ImageIcon, Trash2, Upload, X } from "lucide-react";
-import { useState, useTransition, type FormEvent } from "react";
+import { AlertTriangle, Check, CheckCircle2, Clock3, Download, FileText, Image as ImageIcon, Trash2, Upload, X, XCircle } from "lucide-react";
+import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 
 import { inputClass, Notice } from "@/components/forms";
 import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
-import { Button, Pill, type Tone } from "@/components/ui";
+import { Avatar, Button, type Tone } from "@/components/ui";
 import type { DocumentItem } from "@/lib/api";
 import { DOC_KINDS } from "@/lib/documents";
 import { fmtDateWith } from "@/lib/format";
@@ -16,6 +16,14 @@ import { deleteDocumentAction, setDocumentStatusAction, uploadDocumentAction } f
 
 import { Dialog, Field } from "./DriverForm";
 
+
+const TONE_PILL: Partial<Record<Tone, string>> = {
+  ok: "bg-ok-bg text-ok",
+  warn: "bg-warn-bg text-warn",
+  bad: "bg-bad-bg text-bad",
+  neutral: "bg-panel-2 text-ink-2",
+  brand: "bg-brand-50 text-brand",
+};
 
 const STATUS: Record<string, { label: string; tone: Tone }> = {
   verified: { label: "Verified", tone: "ok" },
@@ -129,75 +137,140 @@ function RowActions({ d, canManage }: { d: DocumentItem; canManage: boolean }) {
   );
 }
 
-export function DocumentsTable({ items, canManage, compact }: { items: DocumentItem[]; canManage: boolean; compact?: boolean }) {
+const STATUS_ICON: Record<string, ReactNode> = {
+  verified: <CheckCircle2 size={12} />,
+  needs_review: <AlertTriangle size={12} />,
+  rejected: <XCircle size={12} />,
+};
+
+function kindOf(d: DocumentItem) {
+  const ext = d.filename.includes(".") ? d.filename.split(".").pop()!.toUpperCase() : "";
+  return d.content_type === "application/pdf" ? "PDF" : ext || (d.content_type.startsWith("image/") ? "Image" : "File");
+}
+
+export function DocumentsTable({
+  items,
+  canManage,
+  compact,
+  footer,
+  empty = "No documents yet.",
+}: {
+  items: DocumentItem[];
+  canManage: boolean;
+  compact?: boolean;
+  /** Rendered under the rows inside the frame, e.g. a pager. */
+  footer?: ReactNode;
+  empty?: string;
+}) {
   const tz = useTimeZone();
-  if (items.length === 0) return <p className="rounded-2xl bg-panel px-5 py-8 text-center text-[13px] text-muted">No documents yet.</p>;
+  if (items.length === 0 && !footer) return <p className="rounded-2xl bg-white px-5 py-8 text-center text-[13px] text-muted">{empty}</p>;
+  const th = "h-10 px-2 text-left text-[11px] font-medium tracking-[0.06em] text-faint uppercase first:pl-4 last:pr-4";
+  const td = "px-2 py-2.5 align-middle first:pl-4 last:pr-4";
   return (
-    <div className="overflow-hidden rounded-2xl bg-white shadow-card">
-      <table className="w-full text-left text-[13px]">
-        <thead>
-          <tr className="eyebrow border-b border-line">
-            <th className="py-3 pl-4 font-medium">File</th>
-            <th className="py-3 pr-3 font-medium">Type</th>
-            {!compact && <th className="py-3 pr-3 font-medium">Linked to</th>}
-            {!compact && <th className="py-3 pr-3 font-medium">Added by</th>}
-            <th className="py-3 pr-3 font-medium">Date</th>
-            <th className="py-3 pr-3 font-medium">Status</th>
-            <th className="py-3 pr-4" />
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((d) => {
-            const st = STATUS[d.status] ?? { label: d.status, tone: "neutral" as Tone };
-            const isImage = d.content_type.startsWith("image/");
-            return (
-              <tr key={d.id} className="border-b border-line last:border-0">
-                <td className="py-3 pl-4">
-                  <a href={d.download_path} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 hover:text-brand">
-                    {isImage ? <ImageIcon size={17} className="shrink-0 text-brand" /> : <FileText size={17} className="shrink-0 text-bad" />}
-                    <span className="leading-tight">
-                      <span className="block max-w-[280px] truncate font-medium">{d.filename}</span>
-                      <span className="text-[11.5px] text-muted">
-                        {d.size_bytes ? `${Math.max(1, Math.round(d.size_bytes / 1024))} KB` : "Generated"}
-                        {d.expires_on && ` · expires ${fmtDateWith(d.expires_on, "UTC", { month: "short", day: "numeric", year: "numeric" })}`}
+    <div className="overflow-hidden rounded-2xl border border-line bg-white">
+      <div className="overflow-x-auto">
+        <table className={clsx("w-full border-collapse text-left text-[13px]", !compact && "min-w-[980px]")}>
+          <thead>
+            <tr className="border-b border-line bg-panel">
+              <th className={th}>File</th>
+              <th className={th}>Type</th>
+              {!compact && <th className={th}>Linked to</th>}
+              {!compact && <th className={th}>Uploaded by</th>}
+              <th className={th}>Date</th>
+              <th className={th}>Status</th>
+              <th className={th} />
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((d) => {
+              const st = STATUS[d.status] ?? { label: d.status, tone: "neutral" as Tone };
+              const isImage = d.content_type.startsWith("image/");
+              const tone: Tone = d.expiring ? "warn" : st.tone;
+              return (
+                <tr key={d.id} className={clsx("border-b border-line transition-colors last:border-b-0 hover:bg-panel", !compact && "h-15")}>
+                  <td className={td}>
+                    <a href={d.download_path} target="_blank" rel="noreferrer" className="group flex items-center gap-3">
+                      <span className={clsx("flex size-7 shrink-0 items-center justify-center rounded-lg", isImage ? "bg-brand-50 text-brand" : "bg-bad-bg text-bad")}>
+                        {isImage ? <ImageIcon size={14} /> : <FileText size={14} />}
                       </span>
-                    </span>
-                  </a>
-                </td>
-                <td className="py-3 pr-3 text-ink-2">{DOC_KINDS[d.kind] ?? d.kind}</td>
-                {!compact && (
-                  <td className="py-3 pr-3 text-[12.5px]">
-                    {d.shipment_number && (
-                      <a href={`/shipments/${d.shipment_id}`} className="block font-mono text-brand hover:underline">
-                        {d.shipment_number}
-                      </a>
-                    )}
-                    {d.driver_name && (
-                      <a href={`/drivers/${d.driver_id}`} className="block hover:text-brand">
-                        {d.driver_name}
-                      </a>
-                    )}
-                    {d.vehicle_code && (
-                      <a href={`/vehicles/${d.vehicle_id}`} className="block hover:text-brand">
-                        {d.vehicle_code}
-                      </a>
-                    )}
-                    {!d.shipment_number && !d.driver_name && !d.vehicle_code && <span className="text-muted">—</span>}
+                      <span className="min-w-0 leading-tight">
+                        <span className="block max-w-[320px] truncate group-hover:text-brand">{d.filename}</span>
+                        <span className="text-[12px] text-muted">
+                          {kindOf(d)}
+                          {d.size_bytes ? ` · ${d.size_bytes >= 1024 * 1024 ? `${(d.size_bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(d.size_bytes / 1024))} KB`}` : d.source !== "upload" ? " · generated by Lanewise" : ""}
+                          {d.expires_on && (
+                            <span className={d.expiring ? "text-warn" : undefined}>
+                              {` · expires ${fmtDateWith(d.expires_on, "UTC", { month: "short", day: "numeric", year: "numeric" })}`}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                    </a>
                   </td>
-                )}
-                {!compact && <td className="py-3 pr-3 text-[12.5px] text-ink-2">{d.uploaded_by || "—"}</td>}
-                <td className="py-3 pr-3 text-[12.5px] text-muted">{fmtDateWith(d.created_at, tz, { month: "short", day: "numeric" })}</td>
-                <td className="py-3 pr-3">
-                  {d.expiring ? <Pill tone="warn">Expiring</Pill> : <Pill tone={st.tone}>{st.label}</Pill>}
-                </td>
-                <td className="py-3 pr-4">
-                  <RowActions d={d} canManage={canManage} />
+                  <td className={clsx(td, "text-ink-2")}>{DOC_KINDS[d.kind] ?? d.kind}</td>
+                  {!compact && (
+                    <td className={td}>
+                      <span className="flex flex-col leading-tight">
+                        {d.shipment_number && (
+                          <a href={`/shipments/${d.shipment_id}`} className="num text-brand hover:underline">
+                            {d.shipment_number}
+                          </a>
+                        )}
+                        {d.driver_name && (
+                          <a href={`/drivers/${d.driver_id}`} className={clsx("hover:text-brand", d.shipment_number && "text-[12px] text-muted")}>
+                            {d.driver_name}
+                          </a>
+                        )}
+                        {d.vehicle_code && (
+                          <a href={`/vehicles/${d.vehicle_id}`} className={clsx("hover:text-brand", (d.shipment_number || d.driver_name) && "text-[12px] text-muted")}>
+                            {d.vehicle_code}
+                          </a>
+                        )}
+                        {!d.shipment_number && !d.driver_name && !d.vehicle_code && <span className="text-muted">—</span>}
+                      </span>
+                    </td>
+                  )}
+                  {!compact && (
+                    <td className={td}>
+                      {d.uploaded_by ? (
+                        <span className="flex items-center gap-2">
+                          <Avatar name={d.uploaded_by} size={24} />
+                          <span className="truncate">{d.uploaded_by}</span>
+                        </span>
+                      ) : (
+                        <span className="text-muted">Lanewise</span>
+                      )}
+                    </td>
+                  )}
+                  <td className={td}>
+                    <span className="block leading-tight">
+                      <span className="block">{fmtDateWith(d.created_at, tz, { month: "short", day: "numeric", year: "numeric" })}</span>
+                      <span className="text-[12px] text-muted">{fmtDateWith(d.created_at, tz, { hour: "numeric", minute: "2-digit" })}</span>
+                    </span>
+                  </td>
+                  <td className={td}>
+                    <span className={clsx("inline-flex h-[22px] items-center gap-1.5 rounded-full px-2 text-[12px] font-medium whitespace-nowrap", TONE_PILL[tone])}>
+                      {d.expiring ? <Clock3 size={12} /> : STATUS_ICON[d.status]}
+                      {d.expiring ? "Expiring" : st.label}
+                    </span>
+                  </td>
+                  <td className={td}>
+                    <RowActions d={d} canManage={canManage} />
+                  </td>
+                </tr>
+              );
+            })}
+            {items.length === 0 && (
+              <tr>
+                <td colSpan={compact ? 5 : 7} className="py-12 text-center text-muted">
+                  {empty}
                 </td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {footer}
     </div>
   );
 }

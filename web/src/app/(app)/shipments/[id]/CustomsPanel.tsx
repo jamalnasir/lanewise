@@ -115,10 +115,10 @@ export function CustomsPanel({
   const cell = "h-10 w-full rounded-lg border border-line bg-white px-2.5 text-[13px] outline-none focus:border-brand disabled:bg-panel";
 
   return (
-    <Panel className="scroll-mt-24 p-6" id="customs">
+    <Panel className="scroll-mt-24 p-5" id="customs">
       <div className="mb-4 flex items-start gap-3">
         <div className="flex-1">
-          <p className="flex items-center gap-2 text-[16px] font-medium">
+          <p className="flex items-center gap-2 text-[15px] font-medium">
             Customs declaration
             {d ? <Pill tone="ok">Declared</Pill> : <Pill tone="warn">Needed</Pill>}
           </p>

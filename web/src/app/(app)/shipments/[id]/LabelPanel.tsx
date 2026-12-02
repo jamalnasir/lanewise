@@ -169,9 +169,9 @@ export function LabelPanel({
     });
 
   return (
-    <section className="rounded-3xl bg-panel p-6">
+    <section className="rounded-3xl bg-panel p-5">
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-[16px] font-medium">Shipping label</p>
+        <p className="text-[15px] font-medium">Shipping label</p>
         {active ? (
           <Pill tone="ok" icon={<Check size={13} />}>
             Active

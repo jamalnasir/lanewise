@@ -31,15 +31,15 @@ const items: { href: string; label: string; icon: LucideIcon; planned?: boolean 
 export function SettingsNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Settings" className="self-start rounded-3xl bg-panel p-2">
+    <nav aria-label="Settings" className="flex shrink-0 gap-1 overflow-x-auto rounded-3xl bg-panel p-2 lg:w-[232px] lg:flex-col lg:self-stretch">
       {items.map(({ href, label, icon: Icon, planned }) => {
-        const active = pathname === href;
+        const active = pathname === href || pathname.startsWith(`${href}/`);
         const cls = clsx(
-          "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px]",
+          "flex h-[42px] shrink-0 items-center gap-3 rounded-[14px] px-3 text-[13px] whitespace-nowrap transition-colors",
           active ? "bg-white font-medium text-ink shadow-card" : "text-ink-2 hover:bg-white/70",
           planned && "pointer-events-none opacity-45",
         );
-        const icon = <Icon size={17} className={active ? "text-brand" : "text-muted"} />;
+        const icon = <Icon size={18} className={active ? "text-brand" : "text-ink-2"} />;
         return planned ? (
           <span key={href} className={cls} aria-disabled title={`${label} · planned`}>
             {icon} {label}

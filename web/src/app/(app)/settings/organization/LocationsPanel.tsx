@@ -1,10 +1,11 @@
 "use client";
 
-import { MapPin, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState, useTransition, type FormEvent } from "react";
+import { Pencil, Plus, ShieldCheck, Trash2, Warehouse } from "lucide-react";
+import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 
 import { Dialog, Field } from "@/components/fleet/DriverForm";
 import { inputClass, Notice } from "@/components/forms";
+import { IconTile, SettingsCard, TextButton } from "@/components/settings/ui";
 import { toast } from "@/components/shell/Toaster";
 import { Button, Pill } from "@/components/ui";
 import type { CompanyLocation, LocationIn } from "@/lib/api";
@@ -96,38 +97,44 @@ function LocationDialog({ loc, onClose }: { loc: CompanyLocation | null; onClose
   );
 }
 
-export function LocationsPanel({ locations, canEdit }: { locations: CompanyLocation[]; canEdit: boolean }) {
+export function LocationsPanel({ locations, canEdit, children }: { locations: CompanyLocation[]; canEdit: boolean; children?: ReactNode }) {
   const [editing, setEditing] = useState<CompanyLocation | "new" | null>(null);
   const [pending, start] = useTransition();
   return (
-    <section className="rounded-3xl bg-panel p-6">
-      <div className="mb-4 flex items-center justify-between">
-        <p className="text-[15px] font-medium">Locations · {locations.length}</p>
-        {canEdit && (
-          <Button size="sm" onClick={() => setEditing("new")}>
-            <Plus size={14} /> Add location
-          </Button>
-        )}
-      </div>
-      <ul className={pending ? "space-y-2 opacity-60" : "space-y-2"}>
+    <SettingsCard
+      title={`Locations · ${locations.length}`}
+      action={
+        canEdit && (
+          <TextButton onClick={() => setEditing("new")}>
+            <Plus size={13} /> Add location
+          </TextButton>
+        )
+      }
+    >
+      <ul className={pending ? "opacity-60" : undefined}>
         {locations.map((l) => (
-          <li key={l.id} className="group flex items-start gap-3 rounded-2xl bg-white p-3.5">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand">
-              <MapPin size={16} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-2 text-[13px] font-medium">
-                {l.name}
-                {l.is_headquarters && <Pill tone="brand">Headquarters</Pill>}
-              </p>
-              <p className="truncate text-[12px] text-muted">{[l.line1, l.city].filter(Boolean).join(", ") || KINDS[l.kind]}</p>
-              <p className="text-[12px] text-muted">
-                {KINDS[l.kind]} · {l.docks} dock{l.docks === 1 ? "" : "s"} · {l.vehicles} vehicle{l.vehicles === 1 ? "" : "s"}
+          <li key={l.id} className="group flex items-center gap-3 border-t border-line py-2.5">
+            <IconTile>
+              <Warehouse size={15} />
+            </IconTile>
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate text-[13px] font-medium">{l.name}</p>
+              <p className="truncate text-[12px] text-muted">
+                {[l.line1, l.city].filter(Boolean).join(", ") || KINDS[l.kind]}
+                {[l.line1, l.city].some(Boolean) && ` · ${KINDS[l.kind]}`}
               </p>
             </div>
+            <span className="num shrink-0 text-[12px] text-ink-2">
+              {l.docks} dock{l.docks === 1 ? "" : "s"} · {l.vehicles} vehicle{l.vehicles === 1 ? "" : "s"}
+            </span>
+            {l.is_headquarters && (
+              <Pill tone="brand" icon={<ShieldCheck size={13} />} className="shrink-0">
+                Headquarters
+              </Pill>
+            )}
             {canEdit && (
               <span className="flex shrink-0 gap-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
-                <button onClick={() => setEditing(l)} className="rounded-full p-1.5 text-muted hover:bg-panel hover:text-ink" aria-label={`Edit ${l.name}`}>
+                <button onClick={() => setEditing(l)} className="rounded-full p-1.5 text-muted hover:bg-white hover:text-ink" aria-label={`Edit ${l.name}`}>
                   <Pencil size={14} />
                 </button>
                 <button
@@ -138,7 +145,7 @@ export function LocationsPanel({ locations, canEdit }: { locations: CompanyLocat
                       toast(r.ok ? (r.message ?? "Removed") : "Couldn't remove it", r.ok ? undefined : r.error);
                     })
                   }
-                  className="rounded-full p-1.5 text-muted hover:bg-panel hover:text-bad"
+                  className="rounded-full p-1.5 text-muted hover:bg-white hover:text-bad"
                   aria-label={`Remove ${l.name}`}
                 >
                   <Trash2 size={14} />
@@ -147,9 +154,12 @@ export function LocationsPanel({ locations, canEdit }: { locations: CompanyLocat
             )}
           </li>
         ))}
-        {locations.length === 0 && <li className="rounded-2xl bg-white p-4 text-center text-[12.5px] text-muted">Add your depots, hubs and yards. Vehicles are counted by their home base.</li>}
+        {locations.length === 0 && (
+          <li className="border-t border-line py-4 text-center text-[12.5px] text-muted">Add your depots, hubs and yards. Vehicles are counted by their home base.</li>
+        )}
       </ul>
+      {children}
       {editing && <LocationDialog loc={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
-    </section>
+    </SettingsCard>
   );
 }

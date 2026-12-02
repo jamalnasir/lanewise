@@ -20,6 +20,7 @@ import {
 } from "@/app/(app)/vehicles/actions";
 
 import { Dialog, Field } from "./DriverForm";
+import { fieldClass, FormField } from "./FleetUI";
 
 const OTHER = "__other__";
 
@@ -34,12 +35,14 @@ export function ScheduleServiceButton({
   shops,
   hasDriver,
   defaultShop,
+  variant = "outline",
 }: {
   vehicleId: string;
   vehicleCode: string;
   shops: string[];
   hasDriver: boolean;
   defaultShop: string;
+  variant?: "outline" | "primary";
 }) {
   const [open, setOpen] = useState(false);
   const [shop, setShop] = useState(shops.includes(defaultShop) ? defaultShop : (shops[0] ?? OTHER));
@@ -81,7 +84,7 @@ export function ScheduleServiceButton({
   };
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
+      <Button variant={variant} onClick={() => setOpen(true)}>
         <CalendarPlus size={16} /> Schedule service
       </Button>
       {open && (
@@ -318,22 +321,22 @@ export function AddFuelForm({ vehicleId, odometer }: { vehicleId: string; odomet
     <form onSubmit={submit} className="space-y-2">
       {error && <Notice tone="bad">{error}</Notice>}
       <div className="grid grid-cols-[1.1fr_0.8fr_0.8fr_1fr_1.3fr_auto] items-end gap-2">
-        <Field label="Date">
-          <input name="filled_on" type="date" required defaultValue={today} className={inputClass} />
-        </Field>
-        <Field label="Gallons">
-          <input name="gallons" type="number" required min={0.1} step="0.1" className={inputClass} />
-        </Field>
-        <Field label="Cost ($)">
-          <input name="cost" type="number" min={0} step="0.01" className={inputClass} />
-        </Field>
-        <Field label="Odometer">
-          <input name="odometer_mi" type="number" min={0} placeholder={String(odometer)} className={inputClass} />
-        </Field>
-        <Field label="Location">
-          <input name="location" maxLength={120} className={inputClass} />
-        </Field>
-        <Button type="submit" variant="primary" disabled={pending} className="h-12">
+        <FormField label="Date">
+          <input name="filled_on" type="date" required defaultValue={today} className={fieldClass} />
+        </FormField>
+        <FormField label="Gallons">
+          <input name="gallons" type="number" required min={0.1} step="0.1" className={fieldClass} />
+        </FormField>
+        <FormField label="Cost ($)">
+          <input name="cost" type="number" min={0} step="0.01" className={fieldClass} />
+        </FormField>
+        <FormField label="Odometer">
+          <input name="odometer_mi" type="number" min={0} placeholder={String(odometer)} className={fieldClass} />
+        </FormField>
+        <FormField label="Location">
+          <input name="location" maxLength={120} className={fieldClass} />
+        </FormField>
+        <Button type="submit" variant="primary" disabled={pending} className="h-10">
           <Fuel size={16} /> {pending ? "…" : "Add"}
         </Button>
       </div>

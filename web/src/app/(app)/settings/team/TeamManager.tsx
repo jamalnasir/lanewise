@@ -1,13 +1,15 @@
 "use client";
 
 import clsx from "clsx";
-import { Check, Mail, MoreHorizontal, Plus, ShieldCheck, UserMinus, X } from "lucide-react";
+import { ArrowRight, Check, Download, KeyRound, Mail, MoreHorizontal, Plus, ShieldCheck, UserMinus, X } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 
 import { inputClass } from "@/components/forms";
+import { SettingsActions } from "@/components/settings/SettingsTopbar";
+import { SettingsCard, SettingsHeader, tableFrame, TextLink, theadRow } from "@/components/settings/ui";
 import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
-import { Avatar, Button, Pill } from "@/components/ui";
+import { Avatar, Button, buttonClass, Pill } from "@/components/ui";
 import type { AuthEvent, Invitation, Member, Role } from "@/lib/api";
 import { fmtDateWith, timeAgo, timeUntil } from "@/lib/format";
 import { describeEvent } from "@/lib/events";
@@ -28,12 +30,14 @@ function useAction() {
   return { pending, run };
 }
 
+const roleColor = (role: string) => ROLES.find((x) => x.value === role)?.color ?? "#6c6c76";
+
 function RolePill({ role }: { role: string }) {
   const r = ROLES.find((x) => x.value === role);
   const solid = role === "owner" || role === "admin";
   return (
     <span
-      className={clsx("inline-flex rounded-full px-2.5 py-1 text-[12px] font-medium whitespace-nowrap", solid && "text-white")}
+      className={clsx("inline-flex h-6 items-center rounded-full px-3 text-[12px] font-medium whitespace-nowrap", solid && "text-white")}
       style={solid ? { background: r?.color } : { background: `${r?.color}22`, color: role === "viewer" ? "#5f5f69" : r?.color }}
     >
       {roleLabel(role)}
@@ -150,10 +154,10 @@ function MemberRow({ m, canManage }: { m: Member; canManage: boolean }) {
   const editable = canManage && !m.is_you && m.role !== "owner";
 
   return (
-    <tr className={clsx("text-[13px]", pending && "opacity-60")}>
-      <td className="border-b border-line py-3.5 pl-5">
+    <tr className={clsx("h-[60px] border-b border-line text-[13px] last:border-b-0 hover:bg-[#fafafb]", pending && "opacity-60")}>
+      <td className="py-2.5 pr-2 pl-4">
         <div className="flex items-center gap-3">
-          <Avatar name={m.name} size={38} />
+          <Avatar name={m.name} size={32} />
           <div className="leading-tight">
             <p className="font-medium">
               {m.name} {m.is_you && <span className="ml-1 text-[12px] font-normal text-muted">(you)</span>}
@@ -162,14 +166,15 @@ function MemberRow({ m, canManage }: { m: Member; canManage: boolean }) {
           </div>
         </div>
       </td>
-      <td className="border-b border-line py-3.5">
+      <td className="py-2.5 pr-2">
         {editable ? (
           <select
             aria-label={`Role for ${m.name}`}
             value={m.role}
             disabled={pending}
             onChange={(e) => run(() => changeRoleAction(m.user_id, e.target.value as Role))}
-            className="h-9 rounded-full border border-line bg-white px-3 text-[12.5px] font-medium outline-none hover:border-line-strong focus:border-brand"
+            className="h-6 cursor-pointer rounded-full border border-transparent pr-1 pl-2.5 text-[12px] font-medium outline-none hover:border-line-strong focus:border-brand"
+            style={{ background: `${roleColor(m.role)}22`, color: m.role === "viewer" ? "#5f5f69" : roleColor(m.role) }}
           >
             {ASSIGNABLE_ROLES.map((r) => (
               <option key={r.value} value={r.value}>
@@ -181,20 +186,20 @@ function MemberRow({ m, canManage }: { m: Member; canManage: boolean }) {
           <RolePill role={m.role} />
         )}
       </td>
-      <td className="border-b border-line py-3.5">
+      <td className="py-2.5 pr-2">
         {m.two_factor_enabled ? (
-          <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ok">
-            <ShieldCheck size={15} /> On
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ok">
+            <ShieldCheck size={14} /> On
           </span>
         ) : (
-          <span className="text-[12.5px] text-faint">Off</span>
+          <span className="text-[12px] text-faint">Off</span>
         )}
       </td>
-      <td className="border-b border-line py-3.5 text-muted">{timeAgo(m.last_active_at, tz)}</td>
-      <td className="border-b border-line py-3.5 text-muted">
+      <td className="py-2.5 pr-2 text-ink-2">{timeAgo(m.last_active_at, tz)}</td>
+      <td className="py-2.5 pr-2 text-ink-2">
         {fmtDateWith(m.joined_at, tz, { month: "short", day: "numeric", year: "numeric" })}
       </td>
-      <td className="relative border-b border-line py-3.5 pr-4 text-right">
+      <td className="relative py-2.5 pr-4 text-right">
         {editable && (
           <>
             <button
@@ -229,11 +234,11 @@ function MemberRow({ m, canManage }: { m: Member; canManage: boolean }) {
 function InviteRow({ inv, canManage }: { inv: Invitation; canManage: boolean }) {
   const { pending, run } = useAction();
   return (
-    <tr className={clsx("bg-[#fafafb] text-[13px]", pending && "opacity-60")}>
-      <td className="border-b border-line py-3 pl-5" colSpan={5}>
+    <tr className={clsx("border-b border-line bg-panel/60 text-[13px] last:border-b-0", pending && "opacity-60")}>
+      <td className="py-2.5 pl-4" colSpan={5}>
         <div className="flex items-center gap-3">
-          <span className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-dashed border-line-strong text-muted">
-            <Mail size={16} />
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-muted shadow-card">
+            <Mail size={14} />
           </span>
           <div className="leading-tight">
             <p className="font-medium">{inv.email}</p>
@@ -244,7 +249,7 @@ function InviteRow({ inv, canManage }: { inv: Invitation; canManage: boolean }) 
           </div>
         </div>
       </td>
-      <td className="border-b border-line py-3 pr-4 text-right whitespace-nowrap">
+      <td className="py-2.5 pr-4 text-right whitespace-nowrap">
         {canManage && (
           <>
             <button
@@ -287,86 +292,107 @@ export function TeamManager({
   const [inviting, setInviting] = useState(false);
   const counts = Object.fromEntries(ROLES.map((r) => [r.value, members.filter((m) => m.role === r.value).length]));
 
+  const enrolled = members.filter((m) => m.two_factor_enabled).length;
+
   return (
     <>
-      <div className="mb-5 flex items-start justify-between gap-6">
-        <div>
-          <h2 className="text-[18px] font-medium tracking-[-0.01em]">Team & roles</h2>
-          <p className="text-[13px] text-muted">
+      {canManage && (
+        <SettingsActions>
+          <a href="/api/audit/export?days=30&actor=person" className={buttonClass("outline", "md", "h-10")}>
+            <Download size={16} /> Export audit log
+          </a>
+          <Button variant="primary" className="h-10" onClick={() => setInviting(true)}>
+            <Plus size={16} /> Invite member
+          </Button>
+        </SettingsActions>
+      )}
+      <SettingsHeader
+        title="Team & roles"
+        subtitle={
+          <>
             {members.length} member{members.length === 1 ? "" : "s"}
-            {invitations.length > 0 && ` and ${invitations.length} pending invite${invitations.length === 1 ? "" : "s"}`}{" "}
-            in {workspaceName}. Roles decide what people can see and change.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Pill tone="ok" icon={<ShieldCheck size={14} />}>
-            Password sign-in
-          </Pill>
-          {canManage && (
-            <Button variant="primary" onClick={() => setInviting(true)}>
-              <Plus size={17} /> Invite member
-            </Button>
-          )}
+            {invitations.length > 0 && ` and ${invitations.length} pending invite${invitations.length === 1 ? "" : "s"}`} in {workspaceName}.
+            Roles decide what people can see and change.
+          </>
+        }
+        badges={
+          <>
+            <Pill tone="ok" icon={<KeyRound size={13} />}>
+              Password sign-in
+            </Pill>
+            <Pill tone={enrolled === members.length ? "ok" : "neutral"} icon={<ShieldCheck size={13} />}>
+              2-step {members.length ? Math.round((enrolled / members.length) * 100) : 0}%
+            </Pill>
+          </>
+        }
+      />
+
+      <div className={tableFrame}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left">
+            <thead>
+              <tr className={theadRow}>
+                <th className="pl-4 font-medium">Member</th>
+                <th className="w-[200px] font-medium">Role</th>
+                <th className="w-[110px] font-medium">2-step</th>
+                <th className="w-[140px] font-medium">Last active</th>
+                <th className="w-[140px] font-medium">Joined</th>
+                <th className="w-[150px] pr-4" />
+              </tr>
+            </thead>
+            <tbody>
+              {members.map((m) => (
+                <MemberRow key={m.user_id} m={m} canManage={canManage} />
+              ))}
+              {invitations.map((inv) => (
+                <InviteRow key={inv.id} inv={inv} canManage={canManage} />
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-3xl bg-panel p-1.5">
-        <table className="w-full border-separate border-spacing-0 text-left">
-          <thead>
-            <tr className="eyebrow">
-              <th className="py-3.5 pl-5 font-medium">Member</th>
-              <th className="py-3.5 font-medium">Role</th>
-              <th className="py-3.5 font-medium">2-step</th>
-              <th className="py-3.5 font-medium">Last active</th>
-              <th className="py-3.5 font-medium">Joined</th>
-              <th className="w-40 py-3.5 pr-4" />
-            </tr>
-          </thead>
-          <tbody className="bg-white [&>tr:first-child>td:first-child]:rounded-tl-2xl [&>tr:first-child>td:last-child]:rounded-tr-2xl [&>tr:last-child>td]:border-b-0 [&>tr:last-child>td:first-child]:rounded-bl-2xl [&>tr:last-child>td:last-child]:rounded-br-2xl">
-            {members.map((m) => (
-              <MemberRow key={m.user_id} m={m} canManage={canManage} />
-            ))}
-            {invitations.map((inv) => (
-              <InviteRow key={inv.id} inv={inv} canManage={canManage} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="mt-5 grid grid-cols-[1fr_380px] gap-5">
-        <section className="rounded-3xl bg-panel p-5">
-          <p className="text-[15px] font-medium">Roles</p>
-          <div className="mt-3 grid grid-cols-2 gap-2.5">
+      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <SettingsCard title="Roles" subtitle="What each role can see and change">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             {ROLES.map((r) => (
               <div key={r.value} className="flex items-center gap-3 rounded-2xl bg-white p-3.5">
-                <span className="h-9 w-1 shrink-0 rounded-full" style={{ background: r.color }} />
-                <div className="flex-1 leading-tight">
+                <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: r.color }} />
+                <div className="min-w-0 flex-1 leading-tight">
                   <p className="text-[13px] font-medium">{r.label}</p>
-                  <p className="text-[12px] text-muted">{r.description}</p>
+                  <p className="truncate text-[12px] text-muted">{r.description}</p>
                 </div>
-                <span className="num rounded-full bg-panel px-2 py-0.5 text-[12px] text-muted">{counts[r.value]}</span>
+                <span className="num flex h-6 min-w-6 items-center justify-center rounded-full bg-panel px-1.5 text-[12px] text-muted">{counts[r.value]}</span>
               </div>
             ))}
           </div>
-        </section>
-        <section className="rounded-3xl bg-panel p-5">
-          <p className="text-[15px] font-medium">Recent team activity</p>
-          {!canManage && <p className="mt-2 text-[12.5px] text-muted">Visible to owners and admins.</p>}
-          <ul className="mt-3 space-y-3">
+        </SettingsCard>
+        <SettingsCard
+          title="Recent team activity"
+          action={
+            canManage && (
+              <TextLink href="/settings/audit?actor=person">
+                Full audit log <ArrowRight size={13} />
+              </TextLink>
+            )
+          }
+        >
+          {!canManage && <p className="text-[12.5px] text-muted">Visible to owners and admins.</p>}
+          <ul>
             {events.slice(0, 6).map((e, i) => (
-              <li key={i} className="flex gap-3">
+              <li key={i} className="flex items-center gap-3 border-t border-line py-2.5">
                 <Avatar name={e.actor_name ?? e.user_name ?? "?"} size={30} />
                 <div className="min-w-0 leading-tight">
-                  <p className="text-[12.5px]">
+                  <p className="truncate text-[13px]">
                     <span className="font-medium">{e.actor_name ?? e.user_name ?? "Someone"}</span> · {describeEvent(e)}
                   </p>
                   <p className="text-[12px] text-muted">{timeAgo(e.created_at, tz)}</p>
                 </div>
               </li>
             ))}
-            {canManage && events.length === 0 && <li className="text-[12.5px] text-muted">No activity yet.</li>}
+            {canManage && events.length === 0 && <li className="border-t border-line py-3 text-[12.5px] text-muted">No activity yet.</li>}
           </ul>
-        </section>
+        </SettingsCard>
       </div>
 
       {inviting && <InviteDialog onClose={() => setInviting(false)} />}

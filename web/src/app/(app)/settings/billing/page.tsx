@@ -1,6 +1,8 @@
-import { Bot, Box, Info, Mail, Tag, Truck, Users } from "lucide-react";
+import { Bot, Box, CalendarDays, Info, Mail, Tag, Truck, Users } from "lucide-react";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
+import { DefRow, SettingsCard, SettingsHeader, tableFrame, theadRow } from "@/components/settings/ui";
+import { Pill } from "@/components/ui";
 import { api, getMe, type Billing, type Me } from "@/lib/api";
 import { fmtDateWith, fmtInt } from "@/lib/format";
 import { isAdmin } from "@/lib/roles";
@@ -10,12 +12,12 @@ import { BillingDetailsForm } from "./BillingDetailsForm";
 export const metadata = { title: "Billing" };
 
 const ICONS: Record<string, React.ReactNode> = {
-  vehicles: <Truck size={17} />,
-  seats: <Users size={17} />,
-  shipments: <Box size={17} />,
-  labels: <Tag size={17} />,
-  ai: <Bot size={17} />,
-  emails: <Mail size={17} />,
+  vehicles: <Truck size={15} />,
+  seats: <Users size={15} />,
+  shipments: <Box size={15} />,
+  labels: <Tag size={15} />,
+  ai: <Bot size={15} />,
+  emails: <Mail size={15} />,
 };
 
 type Month = { month: string; shipments: number; labels: number; ai_suggestions: number; customer_emails: number };
@@ -38,61 +40,109 @@ export default async function BillingPage() {
   }
   const history = b.history as unknown as Month[];
   const peak = Math.max(1, ...history.map((h) => h.shipments));
-  const period = `${fmtDateWith(b.period_start, "UTC", { month: "short", day: "numeric" })} to ${fmtDateWith(
-    new Date(new Date(b.period_end).getTime() - 86400000).toISOString(),
-    "UTC",
-    { month: "short", day: "numeric" },
-  )}`;
+  const lastDay = new Date(new Date(b.period_end).getTime() - 86400000).toISOString();
+  const period = `${fmtDateWith(b.period_start, "UTC", { month: "short", day: "numeric" })} to ${fmtDateWith(lastDay, "UTC", { month: "short", day: "numeric" })}`;
 
   return (
     <>
-      <div className="mb-5">
-        <h2 className="text-[18px] font-medium tracking-[-0.01em]">Billing</h2>
-        <p className="text-[13px] text-muted">Plan, usage and billing details for {me.organization.name}.</p>
-      </div>
+      <SettingsHeader
+        title="Billing"
+        subtitle={`Plan, usage and invoices for ${me.organization.name}.`}
+        badges={
+          <>
+            <Pill tone="neutral" icon={<CalendarDays size={13} />}>
+              Cycle {period}
+            </Pill>
+            <Pill tone="brand" icon={<Info size={13} />}>
+              Billing not connected
+            </Pill>
+          </>
+        }
+      />
 
-      <p className="mb-5 flex gap-2.5 rounded-2xl bg-info-bg px-5 py-3.5 text-[13px] text-brand">
-        <Info size={17} className="mt-0.5 shrink-0" />
-        {b.plan_note}
-      </p>
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2.15fr)]">
+        <section className="flex min-w-0 flex-col gap-3 rounded-3xl bg-ink p-5 text-white">
+          <p className="text-[11px] leading-[14px] font-medium tracking-[0.055em] text-white/60 uppercase">Current plan</p>
+          <div>
+            <p className="text-[18px] font-medium tracking-[-0.01em]">No plan yet</p>
+            <p className="mt-1 text-[13px] leading-snug text-white/70">{b.plan_note}</p>
+          </div>
+          <ul className="space-y-2 text-[13px] text-white/90">
+            {b.usage
+              .filter((u) => u.key === "vehicles" || u.key === "seats")
+              .map((u) => (
+                <li key={u.key} className="flex items-center gap-2">
+                  <span className="text-lime">{ICONS[u.key]}</span>
+                  {fmtInt(u.used)} {u.label.toLowerCase()} in use today
+                </li>
+              ))}
+          </ul>
+          <p className="mt-auto border-t border-white/15 pt-3 text-[12px] text-white/60">Usage is counted from your own data, so it&apos;s ready when billing is.</p>
+        </section>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_380px] gap-5">
-        <div className="min-w-0 space-y-5">
-          <section className="rounded-3xl bg-panel p-6">
-            <p className="text-[15px] font-medium">Usage this month</p>
-            <p className="mb-4 text-[12px] text-muted">{period} · counted from your own data</p>
-            <div className="grid grid-cols-3 gap-3">
-              {b.usage.map((u) => (
-                <div key={u.key} className="rounded-2xl bg-white p-4">
-                  <p className="flex items-center gap-2 text-[12.5px] text-muted">
+        <SettingsCard title="Usage this cycle" subtitle={`${period} · counted from your own data`}>
+          <div className="grid gap-x-8 sm:grid-cols-2">
+            {b.usage.map((u) => (
+              <DefRow
+                key={u.key}
+                label={
+                  <span className="flex items-center gap-2 text-ink">
                     <span className="text-brand">{ICONS[u.key]}</span>
                     {u.label}
-                  </p>
-                  <p className="num mt-1 text-[24px] tracking-[-0.02em] font-light">{fmtInt(u.used)}</p>
-                  <p className="text-[12px] text-muted">{u.note}</p>
-                </div>
-              ))}
-            </div>
-          </section>
+                  </span>
+                }
+              >
+                <span className="leading-tight">
+                  <span className="num block text-[15px] font-light">{fmtInt(u.used)}</span>
+                  <span className="block text-[11.5px] text-muted">{u.note}</span>
+                </span>
+              </DefRow>
+            ))}
+          </div>
+        </SettingsCard>
+      </div>
 
-          <section className="rounded-3xl bg-panel p-6">
-            <p className="mb-4 text-[15px] font-medium">Usage history</p>
-            <div className="overflow-hidden rounded-2xl bg-white">
+      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="min-w-0 space-y-5">
+          <SettingsCard title="Invoices">
+            <div className={tableFrame}>
               <table className="w-full text-left text-[13px]">
                 <thead>
-                  <tr className="eyebrow border-b border-line">
-                    <th className="py-3 pl-4 font-medium">Month</th>
-                    <th className="py-3 font-medium">Shipments</th>
-                    <th className="py-3 text-right font-medium">Labels</th>
-                    <th className="py-3 text-right font-medium">AI actions</th>
-                    <th className="py-3 pr-4 text-right font-medium">Customer emails</th>
+                  <tr className={theadRow}>
+                    <th className="pl-4 font-medium">Invoice</th>
+                    <th className="font-medium">Date</th>
+                    <th className="font-medium">Amount</th>
+                    <th className="pr-4 font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-muted">
+                      No invoices yet. They appear here once billing is connected.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </SettingsCard>
+
+          <SettingsCard title="Usage history" subtitle="Month by month, from your own data">
+            <div className={tableFrame}>
+              <table className="w-full text-left text-[13px]">
+                <thead>
+                  <tr className={theadRow}>
+                    <th className="pl-4 font-medium">Month</th>
+                    <th className="font-medium">Shipments</th>
+                    <th className="text-right font-medium">Labels</th>
+                    <th className="text-right font-medium">AI actions</th>
+                    <th className="pr-4 text-right font-medium">Customer emails</th>
                   </tr>
                 </thead>
                 <tbody>
                   {history.map((h) => (
-                    <tr key={h.month} className="border-b border-line last:border-0">
-                      <td className="py-3 pl-4">{fmtDateWith(`${h.month}-15T12:00:00Z`, "UTC", { month: "long", year: "numeric" })}</td>
-                      <td className="py-3">
+                    <tr key={h.month} className="h-11 border-b border-line last:border-0">
+                      <td className="pl-4">{fmtDateWith(`${h.month}-15T12:00:00Z`, "UTC", { month: "long", year: "numeric" })}</td>
+                      <td>
                         <span className="flex items-center gap-3">
                           <span className="h-1.5 w-28 rounded-full bg-panel-2">
                             <span className="block h-full rounded-full bg-ink" style={{ width: `${(h.shipments / peak) * 100}%` }} />
@@ -100,27 +150,25 @@ export default async function BillingPage() {
                           <span className="num">{fmtInt(h.shipments)}</span>
                         </span>
                       </td>
-                      <td className="num py-3 text-right">{fmtInt(h.labels)}</td>
-                      <td className="num py-3 text-right">{fmtInt(h.ai_suggestions)}</td>
-                      <td className="num py-3 pr-4 text-right">{fmtInt(h.customer_emails)}</td>
+                      <td className="num text-right">{fmtInt(h.labels)}</td>
+                      <td className="num text-right">{fmtInt(h.ai_suggestions)}</td>
+                      <td className="num pr-4 text-right">{fmtInt(h.customer_emails)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </section>
-
-          <section className="rounded-3xl bg-panel p-6">
-            <p className="text-[15px] font-medium">Invoices</p>
-            <p className="mt-3 rounded-2xl bg-white p-5 text-center text-[13px] text-muted">No invoices yet. They appear here once billing is connected.</p>
-          </section>
+          </SettingsCard>
         </div>
 
-        <section className="self-start rounded-3xl bg-panel p-6">
-          <p className="text-[15px] font-medium">Billing details</p>
-          <p className="mb-4 text-[12px] text-muted">Printed on invoices once billing is connected.</p>
-          <BillingDetailsForm details={b.details} canEdit />
-        </section>
+        <SettingsCard title="Payment and billing details" subtitle="Printed on invoices once billing is connected">
+          <div>
+            <DefRow label="Payment method">
+              <span className="text-muted">Not connected</span>
+            </DefRow>
+            <BillingDetailsForm details={b.details} canEdit />
+          </div>
+        </SettingsCard>
       </div>
     </>
   );

@@ -59,14 +59,14 @@ export function VehicleStatusSelect({ vehicleId, value }: { vehicleId: string; v
 type Open = { id: string; number: string; lane: string; pickup: string };
 
 /** Pick an unassigned shipment for this driver; their usual vehicle goes with them. */
-export function AssignLoadButton({ driverId, driverName, open }: { driverId: string; driverName: string; open: Open[] }) {
+export function AssignLoadButton({ driverId, driverName, open, variant = "primary" }: { driverId: string; driverName: string; open: Open[]; variant?: "primary" | "dark" }) {
   const router = useRouter();
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
     <>
-      <Button variant="primary" onClick={() => setShow(true)}>
+      <Button variant={variant} onClick={() => setShow(true)}>
         <Plus size={17} /> Assign load
       </Button>
       {show && (

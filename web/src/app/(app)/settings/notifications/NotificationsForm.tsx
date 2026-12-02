@@ -1,10 +1,11 @@
 "use client";
 
 import clsx from "clsx";
-import { Laptop, Mail, Moon, Send, Smartphone } from "lucide-react";
-import { useState, useTransition } from "react";
+import { Check, Info, Laptop, Lock, Mail, Moon, Send, Smartphone } from "lucide-react";
+import { Fragment, useState, useTransition } from "react";
 
-import { inputClass } from "@/components/forms";
+import { SettingsActions } from "@/components/settings/SettingsTopbar";
+import { DefRow, IconTile, inlineInput, SettingsCard, SettingsHeader, Switch, TextButton } from "@/components/settings/ui";
 import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
@@ -22,18 +23,21 @@ const CHANNELS = [
 ] as const;
 type Ch = (typeof CHANNELS)[number]["id"];
 
-function Toggle({ on, onChange, disabled, label }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
+function Tick({ on, onChange, disabled, label }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
   return (
     <button
       type="button"
-      role="switch"
+      role="checkbox"
       aria-checked={on}
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={clsx("relative h-6 w-10 shrink-0 rounded-full transition disabled:cursor-not-allowed", on ? "bg-brand" : "bg-line-strong", disabled && "opacity-45")}
+      className={clsx(
+        "inline-flex h-4 w-4 items-center justify-center rounded-[4px] border transition-colors disabled:cursor-not-allowed",
+        on ? "border-brand bg-brand text-white" : "border-line-strong bg-white hover:border-brand",
+      )}
     >
-      <span className={clsx("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", on ? "left-[18px]" : "left-0.5")} />
+      {on && <Check size={11} strokeWidth={3} />}
     </button>
   );
 }
@@ -59,172 +63,175 @@ export function NotificationsForm({ prefs, sessions, roleName }: { prefs: Notifi
   const setCh = (event: string, ch: Ch, v: boolean) => setChannels((c) => ({ ...c, [event]: { ...c[event]!, [ch]: v } }));
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {quiet && (
-            <Pill tone="neutral" icon={<Moon size={13} />}>
-              Quiet hours {qs} to {qe}
-            </Pill>
-          )}
-          {digest && <Pill tone="brand">Routine updates bundled every 2 hours</Pill>}
-          {prefs.queued > 0 && <Pill tone="warn">{prefs.queued} update{prefs.queued === 1 ? "" : "s"} waiting for the next digest</Pill>}
-        </div>
-        <div className="flex gap-2">
-          <Button size="sm" disabled={pending} onClick={() => act(testNotificationAction)}>
-            <Send size={14} /> Send test email
-          </Button>
-          <Button size="sm" variant="primary" disabled={pending} onClick={() => act(() => saveNotificationPrefsAction(body()))}>
-            Save changes
-          </Button>
-        </div>
-      </div>
+    <>
+      <SettingsActions>
+        <Button className="h-10" disabled={pending} onClick={() => act(testNotificationAction)}>
+          <Send size={15} /> Send test email
+        </Button>
+        <Button variant="primary" className="h-10" disabled={pending} onClick={() => act(() => saveNotificationPrefsAction(body()))}>
+          <Check size={16} /> Save changes
+        </Button>
+      </SettingsActions>
 
-      <section className="rounded-3xl bg-panel p-6">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <p className="text-[15px] font-medium">What you get notified about</p>
-            <p className="text-[12px] text-muted">
-              Your own settings · defaults follow your role ({roleName}) · emails go to {prefs.email}
-            </p>
-          </div>
-          <button
-            className="text-[12.5px] font-medium text-brand hover:underline disabled:opacity-50"
-            disabled={pending}
-            onClick={() =>
-              start(async () => {
-                const r = await resetNotificationPrefsAction();
-                toast(r.ok ? (r.message ?? "Reset") : "Couldn't reset", r.ok ? undefined : r.error);
-                if (r.ok) window.location.reload();
-              })
-            }
-          >
-            Reset to role defaults
-          </button>
-        </div>
-        <div className="overflow-hidden rounded-2xl bg-white">
-          <table className="w-full text-left text-[13px]">
-            <thead>
-              <tr className="eyebrow border-b border-line">
-                <th className="py-3 pl-4 font-medium">Event</th>
-                {CHANNELS.map((c) => (
-                  <th key={c.id} className="w-[90px] py-3 text-center font-medium">
-                    {c.label}
-                    {!live.has(c.id) && <span className="block text-[10.5px] font-normal tracking-normal normal-case text-faint">not connected</span>}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            {groups.map((g) => (
-              <tbody key={g}>
-                <tr>
-                  <td colSpan={5} className="bg-panel/60 px-4 py-2 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
-                    {g}
-                  </td>
-                </tr>
-                {prefs.events
-                  .filter((e) => e.group === g)
-                  .map((e) => (
-                    <tr key={e.id} className="border-b border-line last:border-0">
-                      <td className="py-3 pl-4">
-                        <p className="font-medium">{e.label}</p>
-                        <p className="text-[12px] text-muted">{e.description}</p>
-                      </td>
-                      {CHANNELS.map((c) => {
-                        const available = live.has(c.id) && (c.id !== "in_app" || e.in_app_available);
-                        const locked = c.id === "in_app" && e.in_app_locked;
-                        return (
-                          <td key={c.id} className="py-3 text-center">
-                            {available ? (
-                              <span className="inline-flex justify-center">
-                                <Toggle
-                                  on={channels[e.id]?.[c.id] ?? false}
-                                  disabled={locked}
-                                  label={`${e.label} by ${c.label}`}
-                                  onChange={(v) => setCh(e.id, c.id, v)}
-                                />
-                              </span>
-                            ) : (
-                              <span className="text-faint">—</span>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
+      <SettingsHeader
+        title="Notifications"
+        subtitle="Choose what reaches you and where. Quiet hours and digests keep routine updates from drowning out what's urgent."
+        badges={
+          <>
+            {quiet && (
+              <Pill tone="neutral" icon={<Moon size={13} />}>
+                Quiet hours {qs} to {qe}
+              </Pill>
+            )}
+            {digest && <Pill tone="brand">Routine updates bundled</Pill>}
+            {prefs.queued > 0 && <Pill tone="warn">{prefs.queued} waiting for the digest</Pill>}
+          </>
+        }
+      />
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <SettingsCard
+          title="What you get notified about"
+          subtitle={`Your own settings · defaults follow your role (${roleName}) · emails go to ${prefs.email}`}
+          action={
+            <TextButton
+              disabled={pending}
+              onClick={() =>
+                start(async () => {
+                  const r = await resetNotificationPrefsAction();
+                  toast(r.ok ? (r.message ?? "Reset") : "Couldn't reset", r.ok ? undefined : r.error);
+                  if (r.ok) window.location.reload();
+                })
+              }
+            >
+              Reset to role defaults
+            </TextButton>
+          }
+        >
+          <div className="overflow-hidden rounded-2xl bg-white">
+            <table className="w-full text-left text-[13px]">
+              <thead>
+                <tr className="eyebrow h-10 border-b border-line">
+                  <th className="pl-4 font-medium">Event</th>
+                  {CHANNELS.map((c) => (
+                    <th key={c.id} className="w-[76px] text-center font-medium">
+                      {c.label}
+                      {!live.has(c.id) && <span className="block text-[10px] font-normal tracking-normal normal-case text-faint">not connected</span>}
+                    </th>
                   ))}
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((g) => (
+                  <Fragment key={g}>
+                    <tr className="border-b border-line bg-panel/60">
+                      <td colSpan={5} className="eyebrow h-8 px-4">
+                        {g}
+                      </td>
+                    </tr>
+                    {prefs.events
+                      .filter((e) => e.group === g)
+                      .map((e) => (
+                        <tr key={e.id} className="border-b border-line last:border-0">
+                          <td className="py-2.5 pl-4 leading-tight">
+                            <p className="font-medium">{e.label}</p>
+                            <p className="mt-0.5 text-[12px] text-muted">{e.description}</p>
+                          </td>
+                          {CHANNELS.map((c) => {
+                            const available = live.has(c.id) && (c.id !== "in_app" || e.in_app_available);
+                            const locked = c.id === "in_app" && e.in_app_locked;
+                            return (
+                              <td key={c.id} className="py-2.5 text-center">
+                                {!available ? (
+                                  <span className="text-faint">—</span>
+                                ) : locked ? (
+                                  <span className="inline-flex text-muted" title="Always on">
+                                    <Lock size={14} aria-label={`${e.label} in app is always on`} />
+                                  </span>
+                                ) : (
+                                  <Tick on={channels[e.id]?.[c.id] ?? false} label={`${e.label} by ${c.label}`} onChange={(v) => setCh(e.id, c.id, v)} />
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                  </Fragment>
+                ))}
               </tbody>
-            ))}
-          </table>
-        </div>
-        <p className="mt-3 text-[12px] text-muted">
-          Failed deliveries always email you, even during quiet hours. AI approval requests always show under the bell. You
-          aren&apos;t emailed about changes you made yourself.
-        </p>
-      </section>
+            </table>
+          </div>
+          <p className="flex items-start gap-2 text-[12px] text-muted">
+            <Info size={14} className="mt-px shrink-0" />
+            Failed deliveries always email you, even during quiet hours. AI approval requests always show under the bell. You aren&apos;t emailed
+            about changes you made yourself.
+          </p>
+        </SettingsCard>
 
-      <div className="grid grid-cols-2 gap-5">
-        <section className="rounded-3xl bg-panel p-6">
-          <p className="mb-4 text-[15px] font-medium">Delivery rules</p>
-          <div className="space-y-3">
-            <div className="rounded-2xl bg-white p-4">
-              <div className="flex items-center gap-3">
-                <div className="flex-1">
-                  <p className="font-medium">Quiet hours</p>
-                  <p className="text-[12px] text-muted">Routine emails wait until the morning (company time, {prefs.time_zone.replace(/_/g, " ")}).</p>
-                </div>
-                <Toggle on={quiet} onChange={setQuiet} label="Quiet hours" />
-              </div>
+        <div className="min-w-0 space-y-5">
+          <SettingsCard title="Delivery rules">
+            <div>
+              <DefRow label="Quiet hours" hint={`Routine emails wait until morning (${prefs.time_zone.replace(/_/g, " ")}). Failed deliveries still come through.`}>
+                <Switch on={quiet} onChange={setQuiet} label="Quiet hours" />
+              </DefRow>
               {quiet && (
-                <div className="mt-3 flex items-center gap-2">
-                  <input type="time" value={qs} onChange={(e) => setQs(e.target.value)} className={clsx(inputClass, "h-10 text-[13px]")} aria-label="Quiet from" />
+                <div className="flex items-center justify-end gap-2 pb-2.5 text-[13px]">
+                  <input type="time" value={qs} onChange={(e) => setQs(e.target.value)} className={clsx(inlineInput, "w-[104px] bg-white")} aria-label="Quiet from" />
                   <span className="text-muted">to</span>
-                  <input type="time" value={qe} onChange={(e) => setQe(e.target.value)} className={clsx(inputClass, "h-10 text-[13px]")} aria-label="Quiet until" />
+                  <input type="time" value={qe} onChange={(e) => setQe(e.target.value)} className={clsx(inlineInput, "w-[104px] bg-white")} aria-label="Quiet until" />
                 </div>
               )}
+              <DefRow label="Bundle routine updates" hint="One digest email every 2 hours instead of single alerts">
+                <Switch on={digest} onChange={setDigest} label="Bundle routine updates" />
+              </DefRow>
             </div>
-            <div className="flex items-center gap-3 rounded-2xl bg-white p-4">
-              <div className="flex-1">
-                <p className="font-medium">Bundle routine updates</p>
-                <p className="text-[12px] text-muted">One digest email every 2 hours instead of one email per update.</p>
-              </div>
-              <Toggle on={digest} onChange={setDigest} label="Bundle routine updates" />
-            </div>
-            {prefs.last_digest_at && (
-              <p className="px-1 text-[12px] text-muted">
-                Last digest {fmtDateWith(prefs.last_digest_at, tz, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
-              </p>
-            )}
-          </div>
-        </section>
+          </SettingsCard>
 
-        <section className="rounded-3xl bg-panel p-6">
-          <p className="mb-4 text-[15px] font-medium">Where you&apos;re signed in</p>
-          <ul className="space-y-2">
-            <li className="flex items-center gap-3 rounded-2xl bg-white p-3.5">
-              <Mail size={18} className="text-brand" />
-              <div className="flex-1">
-                <p className="font-medium">{prefs.email}</p>
-                <p className="text-[12px] text-muted">Email · on</p>
-              </div>
-            </li>
-            {sessions.slice(0, 4).map((s) => {
-              const mobile = /iphone|android|ipad/i.test(s.user_agent);
-              return (
-                <li key={s.id} className="flex items-center gap-3 rounded-2xl bg-white p-3.5">
-                  {mobile ? <Smartphone size={18} className="text-muted" /> : <Laptop size={18} className="text-muted" />}
-                  <div className="flex-1">
-                    <p className="font-medium">{deviceName(s.user_agent)}</p>
-                    <p className="text-[12px] text-muted">
-                      In-app alerts · {s.current ? "this device" : `seen ${timeAgo(s.last_used_at, tz)}`}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-3 text-[12px] text-muted">Push and SMS arrive once the mobile apps and an SMS provider are connected.</p>
-        </section>
+          <SettingsCard title="Devices" subtitle="Where your alerts arrive">
+            <ul>
+              <li className="flex items-center gap-3 border-t border-line py-2.5">
+                <IconTile>
+                  <Mail size={15} />
+                </IconTile>
+                <div className="min-w-0 flex-1 leading-tight">
+                  <p className="truncate text-[13px] font-medium">{prefs.email}</p>
+                  <p className="text-[12px] text-muted">Email · on</p>
+                </div>
+              </li>
+              {sessions.slice(0, 4).map((s) => {
+                const mobile = /iphone|android|ipad/i.test(s.user_agent);
+                return (
+                  <li key={s.id} className="flex items-center gap-3 border-t border-line py-2.5">
+                    <IconTile>{mobile ? <Smartphone size={15} /> : <Laptop size={15} />}</IconTile>
+                    <div className="min-w-0 flex-1 leading-tight">
+                      <p className="truncate text-[13px] font-medium">{deviceName(s.user_agent)}</p>
+                      <p className="text-[12px] text-muted">In-app alerts · {s.current ? "this device" : `seen ${timeAgo(s.last_used_at, tz).toLowerCase()}`}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="text-[12px] text-muted">Push and SMS arrive once the mobile apps and an SMS provider are connected.</p>
+          </SettingsCard>
+
+          {(digest || prefs.last_digest_at) && (
+            <SettingsCard
+              title={`Digest · ${prefs.queued} queued`}
+              subtitle={
+                prefs.last_digest_at
+                  ? `Last sent ${fmtDateWith(prefs.last_digest_at, tz, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`
+                  : "Nothing sent yet"
+              }
+            >
+              <p className="border-t border-line pt-3 text-[12px] text-muted">
+                {digest
+                  ? `${prefs.queued} routine update${prefs.queued === 1 ? "" : "s"} will go out together in the next digest.`
+                  : "Bundling is off, so routine updates arrive one at a time."}
+              </p>
+            </SettingsCard>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

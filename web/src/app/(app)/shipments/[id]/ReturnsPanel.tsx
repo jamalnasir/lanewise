@@ -163,8 +163,8 @@ export function ReturnsPanel({
   if (r) {
     const st = RETURN_STATUS[r.status]!;
     return (
-      <Panel className="p-6">
-        <p className="flex items-center gap-2 text-[14px] font-medium">
+      <Panel className="p-5">
+        <p className="flex items-center gap-2 text-[15px] font-medium">
           <Undo2 size={16} /> Return {r.number}
           <Pill tone={st.tone}>{st.label}</Pill>
         </p>
@@ -194,9 +194,9 @@ export function ReturnsPanel({
   if (data.returns.length === 0 && !data.can_return) return null;
 
   return (
-    <Panel className="p-6">
+    <Panel className="p-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-[14px] font-medium">
+        <p className="flex items-center gap-2 text-[15px] font-medium">
           <Undo2 size={16} /> Returns
         </p>
         {canManage && data.can_return && (

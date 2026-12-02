@@ -1,17 +1,22 @@
 import clsx from "clsx";
-import { AlertTriangle, CheckCircle2, Clock, Download, Pencil, Truck, XCircle } from "lucide-react";
+import { AlertTriangle, Check, Clock, Download, Pencil, XCircle } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
+import { Recommendation } from "@/components/dispatch/Recommendation";
 import { DocumentsTable, UploadButton } from "@/components/fleet/Documents";
+import { CurrentLoadCard } from "@/components/fleet/FleetCards";
 import { RemoveButton, VehicleStatusSelect } from "@/components/fleet/FleetControls";
+import { DotPill, tdClass, theadRowClass, thClass, trClass } from "@/components/fleet/FleetUI";
 import { AddFuelForm, DeleteFuelButton, ReassignDriverButton, ScheduleServiceButton, ServiceActions } from "@/components/fleet/VehicleMaintenance";
 import { Topbar } from "@/components/shell/Topbar";
-import { Avatar, ButtonLink, buttonClass, Eyebrow, Panel, Pill, StatusPill } from "@/components/ui";
-import { api, ApiError, getMe, type Company, type DocumentsPage, type DriverPage, type Me, type VehicleDetail } from "@/lib/api";
+import { TruckArt } from "@/components/tracking/TruckArt";
+import { AgentOrb, Avatar, ButtonLink, buttonClass, CompanyMark, StatusPill } from "@/components/ui";
+import { api, ApiError, getMe, type Company, type DocumentsPage, type DriverPage, type Me, type Suggestion, type VehicleDetail } from "@/lib/api";
 import { FUEL_TYPES, OWNERSHIP, serviceUrgency, URGENCY_CLASS, VEHICLE_STATUS } from "@/lib/fleet";
-import { fmtDateWith, fmtDay, fmtInt, fmtTime } from "@/lib/format";
+import { fmtDateWith, fmtDay, fmtInt } from "@/lib/format";
 import { canOperate } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
 
@@ -33,9 +38,9 @@ const money = (n: number, cents = false) =>
   });
 
 const SERVICE_ICON = {
-  done: <CheckCircle2 size={17} className="text-ok" />,
-  scheduled: <Clock size={17} className="text-brand" />,
-  cancelled: <XCircle size={17} className="text-faint" />,
+  done: <Check size={15} className="text-ok" />,
+  scheduled: <Clock size={15} className="text-warn" />,
+  cancelled: <XCircle size={15} className="text-faint" />,
 };
 
 export default async function VehiclePage({ params }: { params: Promise<{ id: string }> }) {
@@ -68,8 +73,11 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
   const s = v.current_shipment;
   const urgency = serviceUrgency(v);
   const shops = (company?.locations ?? []).map((l) => l.name);
-  const vehicleCodes = new Map<string, string>();
-  for (const d of drivers?.items ?? []) if (d.vehicle) vehicleCodes.set(d.id, d.vehicle.code);
+  // Fleet-agent suggestions about this vehicle (matched by its code or its page link).
+  const agentTips: Suggestion[] = await api
+    .suggestions({ agent: "fleet", status: "open", limit: 50 })
+    .then((r) => r.items.filter((x) => x.ref === v.code || x.href.includes(v.id)))
+    .catch(() => []);
 
   const tiles: { k: string; v: string; n: string; tone?: string }[] = [
     {
@@ -84,43 +92,64 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
       tone: v.low_fuel ? "text-warn" : undefined,
     },
     {
-      k: "Utilization · 30 d",
+      k: "Utilization · 30d",
       v: v.utilization_30d !== null ? `${Math.round(v.utilization_30d * 100)}%` : "—",
       n: v.utilization_30d ? `${Math.round(v.utilization_30d * 30)} of 30 days on a load` : "no loads in 30 days",
     },
     {
-      k: "Fuel economy · 30 d",
+      k: "Fuel economy · 30d",
       v: v.mpg_30d !== null ? `${v.mpg_30d.toFixed(1)} mpg` : "—",
       n: v.mpg_30d !== null ? `from ${v.fuel_fills_30d} fills` : v.fuel_fills_30d < 2 ? "needs 2+ fills in 30 days" : "fills need odometer readings",
     },
     {
-      k: "Cost per mile · 30 d",
+      k: "Cost per mile",
       v: v.cost_per_mile_30d !== null ? money(v.cost_per_mile_30d, true) : "—",
-      n: v.cost_per_mile_30d !== null ? "fuel + completed service" : "needs 2+ odometer readings",
+      n: v.cost_per_mile_30d !== null ? "fuel + service, 30 days" : "needs 2+ odometer readings",
     },
     {
       k: "Next service",
-      v: v.next_service_on ? day(v.next_service_on) : v.next_service_mi !== null ? `${fmtInt(v.next_service_mi)} mi` : "—",
+      v: v.next_service_on ? fmtDateWith(v.next_service_on, "UTC", { month: "short", day: "numeric" }) : v.next_service_mi !== null ? `${fmtInt(v.next_service_mi)} mi` : "—",
       n: urgency.text,
       tone: urgency.tone === "bad" || urgency.tone === "warn" ? URGENCY_CLASS[urgency.tone] : undefined,
     },
   ];
 
+  const facts: [string, ReactNode][] = [
+    [
+      "Assigned driver",
+      v.driver ? (
+        <Link href={`/drivers/${v.driver.id}`} className="inline-flex items-center gap-2 hover:text-brand">
+          <Avatar name={v.driver.name} size={22} /> {v.driver.name}
+        </Link>
+      ) : (
+        <span className="text-muted">No regular driver</span>
+      ),
+    ],
+    [
+      "Current load",
+      s ? (
+        <Link href={`/shipments/${s.id}`} className="hover:text-brand">
+          <span className="num">{s.number}</span> · {s.origin_city} → {s.destination_city}
+        </Link>
+      ) : (
+        <span className="text-muted">Not on a load</span>
+      ),
+    ],
+    ["Plate · VIN", [v.plate ? `${v.plate_state ? `${v.plate_state} ` : ""}${v.plate}` : "", v.vin].filter(Boolean).join(" · ") || "—"],
+    ["Model year · make", [v.year, [v.make, v.model].filter(Boolean).join(" ")].filter(Boolean).join(" · ") || "—"],
+    ["Home base", v.home_base || "—"],
+  ];
+
   const details: [string, string][] = [
     ["Type", v.kind],
-    ["Make / model", [v.make, v.model].filter(Boolean).join(" ")],
-    ["Year", v.year ? String(v.year) : ""],
     ["Engine", v.engine],
     ["Fuel type", FUEL_TYPES[v.fuel_type] ?? v.fuel_type],
-    ["Plate", v.plate ? `${v.plate}${v.plate_state ? ` · ${v.plate_state}` : ""}` : ""],
     ["Registration expires", v.registration_expires_on ? day(v.registration_expires_on) : ""],
-    ["VIN", v.vin],
     ["GVWR", v.gvwr_lb ? `${fmtInt(v.gvwr_lb)} lb` : ""],
     ["Axles", v.axles ? String(v.axles) : ""],
     ["Capacity", v.capacity_pallets ? `${v.capacity_pallets} pallets` : ""],
     ["Ownership", OWNERSHIP[v.ownership] ?? v.ownership],
     ["In service since", v.in_service_on ? day(v.in_service_on) : ""],
-    ["Home terminal", v.home_base],
     ["Trailer", v.trailer],
     ["ELD device", v.eld_device],
     ["PM interval", v.pm_interval_mi ? `${fmtInt(v.pm_interval_mi)} mi` : ""],
@@ -134,14 +163,8 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
     <>
       <Topbar
         back="/vehicles"
-        leading={
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-panel">
-            <Truck size={26} />
-          </span>
-        }
-        breadcrumb={`Vehicles / ${[v.year, v.make, v.model].filter(Boolean).join(" ") || "Vehicle"}`}
-        title={v.code}
-        titleAddon={<Pill tone={st.tone}>{st.label}</Pill>}
+        breadcrumb={`Vehicles / ${v.code}`}
+        title={v.kind ? `${v.kind} · ${v.code}` : v.code}
         actions={
           <>
             <a href={`/api/vehicles/${v.id}/report`} className={buttonClass("outline")} download>
@@ -159,197 +182,208 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
                     vehicle: d.vehicle && d.vehicle.id !== v.id ? d.vehicle.code : null,
                   }))}
                 />
-                <ScheduleServiceButton vehicleId={v.id} vehicleCode={v.code} shops={shops} hasDriver={!!v.driver} defaultShop={v.home_base} />
                 <ButtonLink href={`/vehicles/${v.id}/edit`}>
                   <Pencil size={16} /> Edit
                 </ButtonLink>
                 <VehicleStatusSelect vehicleId={v.id} value={v.status} />
+                <ScheduleServiceButton vehicleId={v.id} vehicleCode={v.code} shops={shops} hasDriver={!!v.driver} defaultShop={v.home_base} variant="primary" />
               </>
             )}
           </>
         }
       />
 
-      <div className="grid grid-cols-[1fr_360px] gap-5">
-        <div className="min-w-0 space-y-5">
-          <div className="grid grid-cols-3 gap-4 2xl:grid-cols-6">
+      <div className="flex flex-col gap-5 xl:flex-row">
+        <div className="flex min-w-0 flex-1 flex-col gap-5">
+          <section className="grid gap-5 rounded-3xl bg-panel p-4 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+            <div className="flex aspect-[42/26] items-end justify-center overflow-hidden rounded-2xl bg-[linear-gradient(180deg,#f3f2f7_0%,#e4e3ea_100%)] px-8 pb-6">
+              <TruckArt equipment={v.kind} vehicle={v} />
+            </div>
+            <div className="flex min-w-0 flex-col">
+              <div className="flex items-center gap-3 pb-2">
+                <DotPill tone={st.tone}>{st.label}</DotPill>
+                {v.alerts.length > 0 && (
+                  <span className="flex min-w-0 items-center gap-1 truncate text-[12px] text-warn" title={v.alerts.join("\n")}>
+                    <AlertTriangle size={13} className="shrink-0" /> {v.alerts[0]}
+                    {v.alerts.length > 1 && ` +${v.alerts.length - 1}`}
+                  </span>
+                )}
+              </div>
+              <dl>
+                {facts.map(([k, val]) => (
+                  <div key={k} className="flex items-center justify-between gap-4 border-b border-line py-2.5 text-[13px] last:border-0">
+                    <dt className="shrink-0 text-[12px] text-muted">{k}</dt>
+                    <dd className="min-w-0 truncate text-right">{val}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-auto pt-2 text-[11px] text-faint">The picture is an illustration of the vehicle class, not a photo.</p>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
             {tiles.map((t) => (
-              <div key={t.k} className="rounded-2xl bg-white p-4 shadow-card">
-                <Eyebrow>{t.k}</Eyebrow>
-                <p className={clsx("num mt-1 text-[20px] tracking-[-0.02em]", t.tone)}>{t.v}</p>
-                <p className="truncate text-[12px] text-muted">{t.n}</p>
+              <div key={t.k} className="flex min-w-0 flex-col gap-1 rounded-[20px] bg-panel p-4">
+                <p className="eyebrow truncate">{t.k}</p>
+                <p className={clsx("num truncate text-[24px] leading-7 tracking-[-0.02em]", t.tone)}>{t.v}</p>
+                <p className="truncate text-[12px] text-muted" title={t.n}>
+                  {t.n}
+                </p>
               </div>
             ))}
           </div>
 
-          <Panel className="p-6">
-            <Eyebrow>Current load</Eyebrow>
-            {s ? (
-              <Link href={`/shipments/${s.id}`} className="mt-2 flex items-center justify-between gap-4 hover:text-brand">
-                <span>
-                  <span className="flex items-center gap-3 text-[17px]">
-                    {s.origin_city} → {s.destination_city}
-                    <StatusPill status={s.status} risk_level={s.risk_level} delay_minutes={s.delay_minutes} />
-                  </span>
-                  <span className="font-mono text-[12px] text-muted">{s.number}</span>
-                </span>
-                <span className="text-right">
-                  <span className="eyebrow block">ETA</span>
-                  <span className="num text-[20px]">{fmtTime(s.eta, tz)}</span>
-                </span>
-              </Link>
-            ) : (
-              <p className="mt-2 text-[13px] text-muted">Not on a load.</p>
-            )}
-          </Panel>
+          <CurrentLoadCard s={s} tz={tz} lead={<span className="eyebrow">Current load</span>} extra={s ? (v.driver?.name ?? undefined) : "Not on a load."} />
 
-          <Panel className="p-6">
+          <section className="flex flex-col gap-3 rounded-3xl bg-panel p-5">
             <div className="flex items-center justify-between">
-              <p className="text-[16px] font-medium">Service history</p>
-              <p className="text-[12.5px] text-muted">
-                Lifetime cost <span className="num font-medium text-ink">{money(v.lifetime_service_cost)}</span>
-              </p>
-            </div>
-            <ul className="mt-2 divide-y divide-line">
-              {v.service_records.map((r) => (
-                <li key={r.id} className="flex items-center gap-3 py-3">
-                  {SERVICE_ICON[r.status]}
-                  <span className="min-w-0 flex-1 leading-tight">
-                    <span className={clsx("block font-medium", r.status === "cancelled" && "text-muted line-through")}>
-                      {r.title}
-                      {r.shop && <span className="font-normal text-muted"> · {r.shop}</span>}
-                    </span>
-                    <span className="text-[12px] text-muted">
-                      {r.status === "done"
-                        ? [
-                            r.cost !== null ? money(r.cost) : null,
-                            r.odometer_mi !== null ? `${fmtInt(r.odometer_mi)} mi` : null,
-                            r.completed_on ? day(r.completed_on) : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")
-                        : `${r.status === "scheduled" ? "Booked for" : "Was booked for"} ${fmtDay(r.scheduled_for, tz)} · ${fmtTime(r.scheduled_for, tz)}`}
-                      {r.extra_items.length > 0 && ` · also ${r.extra_items.join(", ").toLowerCase()}`}
-                    </span>
-                  </span>
-                  {manage && r.status === "scheduled" && <ServiceActions vehicleId={v.id} recordId={r.id} title={r.title} odometer={v.odometer_mi} />}
-                </li>
-              ))}
-              {v.service_records.length === 0 && <li className="py-6 text-[13px] text-muted">No service recorded yet.</li>}
-            </ul>
-          </Panel>
-
-          <Panel className="p-6">
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-[16px] font-medium">Fuel log</p>
-              {v.mpg_30d !== null && <p className="text-[12.5px] text-muted">{v.mpg_30d.toFixed(1)} mpg over 30 days</p>}
+              <h2 className="text-[15px] font-medium">Fuel log</h2>
+              {v.mpg_30d !== null && <p className="text-[12px] text-muted">{v.mpg_30d.toFixed(1)} mpg over 30 days</p>}
             </div>
             {manage && <AddFuelForm vehicleId={v.id} odometer={v.odometer_mi} />}
-            <table className="mt-3 w-full text-[13px]">
-              <thead>
-                <tr className="text-left text-[12px] text-muted">
-                  <th className="py-2 font-medium">Date</th>
-                  <th className="py-2 text-right font-medium">Gallons</th>
-                  <th className="py-2 text-right font-medium">Cost</th>
-                  <th className="py-2 text-right font-medium">$/gal</th>
-                  <th className="py-2 text-right font-medium">Odometer</th>
-                  <th className="py-2 pl-4 font-medium">Location</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {v.fuel_logs.map((f) => (
-                  <tr key={f.id}>
-                    <td className="py-2.5">{day(f.filled_on)}</td>
-                    <td className="num py-2.5 text-right">{f.gallons.toFixed(1)}</td>
-                    <td className="num py-2.5 text-right">{f.cost !== null ? money(f.cost, true) : "—"}</td>
-                    <td className="num py-2.5 text-right text-muted">{f.cost !== null && f.gallons ? money(f.cost / f.gallons, true) : "—"}</td>
-                    <td className="num py-2.5 text-right">{f.odometer_mi !== null ? fmtInt(f.odometer_mi) : "—"}</td>
-                    <td className="truncate py-2.5 pl-4 text-muted">{f.location || "—"}</td>
-                    <td className="w-8 py-2.5 text-right">{manage && <DeleteFuelButton vehicleId={v.id} fill={f} />}</td>
+            <div className="overflow-hidden rounded-2xl border border-line bg-white">
+              <table className="w-full border-collapse text-[13px]">
+                <thead>
+                  <tr className={theadRowClass}>
+                    <th className={thClass}>Date</th>
+                    <th className={clsx(thClass, "text-right")}>Gallons</th>
+                    <th className={clsx(thClass, "text-right")}>Cost</th>
+                    <th className={clsx(thClass, "text-right")}>$/gal</th>
+                    <th className={clsx(thClass, "text-right")}>Odometer</th>
+                    <th className={thClass}>Location</th>
+                    <th className={thClass} />
                   </tr>
-                ))}
-                {v.fuel_logs.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="py-6 text-muted">
-                      No fills logged yet.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </Panel>
+                </thead>
+                <tbody>
+                  {v.fuel_logs.map((f) => (
+                    <tr key={f.id} className={trClass}>
+                      <td className={tdClass}>{day(f.filled_on)}</td>
+                      <td className={clsx(tdClass, "num text-right")}>{f.gallons.toFixed(1)}</td>
+                      <td className={clsx(tdClass, "num text-right")}>{f.cost !== null ? money(f.cost, true) : "—"}</td>
+                      <td className={clsx(tdClass, "num text-right text-muted")}>{f.cost !== null && f.gallons ? money(f.cost / f.gallons, true) : "—"}</td>
+                      <td className={clsx(tdClass, "num text-right")}>{f.odometer_mi !== null ? fmtInt(f.odometer_mi) : "—"}</td>
+                      <td className={clsx(tdClass, "truncate text-muted")}>{f.location || "—"}</td>
+                      <td className={clsx(tdClass, "w-10 text-right")}>{manage && <DeleteFuelButton vehicleId={v.id} fill={f} />}</td>
+                    </tr>
+                  ))}
+                  {v.fuel_logs.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-6 text-muted">
+                        No fills logged yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
-          <Panel className="p-6">
-            <p className="text-[16px] font-medium">Recent loads</p>
-            <ul className="mt-2 divide-y divide-line">
+          <section className="flex flex-col rounded-3xl bg-panel px-5 pt-4 pb-2">
+            <h2 className="pb-2 text-[15px] font-medium">Recent loads</h2>
+            <ul>
               {v.recent_shipments.map((r) => (
-                <li key={r.id}>
-                  <Link href={`/shipments/${r.id}`} className="flex items-center gap-4 py-3 hover:bg-white/60">
+                <li key={r.id} className="border-t border-line">
+                  <Link href={`/shipments/${r.id}`} className="flex items-center gap-3 py-2.5 hover:text-brand">
+                    <CompanyMark name={r.customer_name} size={24} />
                     <span className="min-w-0 flex-1 leading-tight">
-                      <span className="block font-medium">
-                        {r.origin_city} → {r.destination_city} · {r.driver_name || "no driver"}
+                      <span className="block truncate text-[13px] font-medium">
+                        {r.customer_name} · {r.origin_city} → {r.destination_city}
                       </span>
-                      <span className="font-mono text-[12px] text-muted">
-                        {r.number} · {fmtDay(r.delivery_window_start, tz)}
+                      <span className="text-[12px] text-muted">
+                        {r.number} · {fmtDay(r.delivery_window_start, tz)} · {r.driver_name || "no driver"}
                       </span>
                     </span>
                     <StatusPill {...r} />
                   </Link>
                 </li>
               ))}
-              {v.recent_shipments.length === 0 && <li className="py-6 text-[13px] text-muted">No loads yet.</li>}
+              {v.recent_shipments.length === 0 && <li className="border-t border-line py-6 text-[13px] text-muted">No loads yet.</li>}
             </ul>
-          </Panel>
+          </section>
 
-          <Panel className="p-6">
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-[16px] font-medium">Documents</p>
+          <section className="flex flex-col gap-3 rounded-3xl bg-panel p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[15px] font-medium">Documents</h2>
               {manage && <UploadButton link={{ vehicle_id: v.id }} defaultKind="vehicle_document" size="sm" />}
             </div>
             <DocumentsTable items={docs.items} canManage={manage} compact />
-          </Panel>
+          </section>
         </div>
 
-        <aside className="space-y-5">
-          {v.alerts.length > 0 && (
-            <div className="rounded-2xl bg-warn-bg p-4 text-[13px] text-warn">
-              {v.alerts.map((a) => (
-                <p key={a} className="flex items-center gap-2">
-                  <AlertTriangle size={15} /> {a}
-                </p>
-              ))}
-            </div>
-          )}
-          <Panel className="p-5">
-            <Eyebrow>Driver</Eyebrow>
-            {v.driver ? (
-              <Link href={`/drivers/${v.driver.id}`} className="mt-2 flex items-center gap-3 hover:text-brand">
-                <Avatar name={v.driver.name} size={38} />
-                <span className="leading-tight">
-                  <span className="block font-medium">{v.driver.name}</span>
-                  <span className="font-mono text-[12px] text-muted">{v.driver.code}</span>
-                </span>
-              </Link>
-            ) : (
-              <p className="mt-2 text-[13px] text-muted">
-                No regular driver.
-                {manage ? " Use Reassign driver to set one." : ""}
+        <aside className="flex w-full shrink-0 flex-col gap-5 xl:w-[360px]">
+          {agentTips.length > 0 ? (
+            <section className="flex flex-col gap-3 rounded-3xl bg-brand-50 p-4">
+              <p className="flex items-center gap-2 text-[11px] font-medium tracking-[0.055em] text-brand uppercase">
+                <AgentOrb size={22} /> Fleet agent · maintenance
               </p>
-            )}
-          </Panel>
-          <Panel className="p-5">
-            <Eyebrow>Details</Eyebrow>
-            <dl className="mt-3 space-y-2.5 text-[13px]">
+              {agentTips.slice(0, 2).map((t, i) => (
+                <Recommendation key={t.id} s={t} index={i + 1} canAct={manage} />
+              ))}
+            </section>
+          ) : (
+            v.alerts.length > 0 && (
+              <section className="flex flex-col gap-2 rounded-3xl bg-warn-bg p-4 text-[13px] text-warn">
+                {v.alerts.map((a) => (
+                  <p key={a} className="flex items-center gap-2">
+                    <AlertTriangle size={15} className="shrink-0" /> {a}
+                  </p>
+                ))}
+              </section>
+            )
+          )}
+
+          <section className="flex flex-col rounded-3xl bg-panel px-5 pt-4 pb-2">
+            <div className="flex items-center justify-between pb-2">
+              <h2 className="text-[15px] font-medium">Service history</h2>
+              <p className="text-[12px] text-muted">
+                Lifetime <span className="num">{money(v.lifetime_service_cost)}</span>
+              </p>
+            </div>
+            <ul>
+              {v.service_records.map((r) => (
+                <li key={r.id} className="flex flex-col gap-2 border-t border-line py-2.5">
+                  <div className="flex items-center gap-3">
+                    <span className={clsx("flex size-7 shrink-0 items-center justify-center rounded-lg", r.status === "done" ? "bg-ok-bg" : r.status === "scheduled" ? "bg-warn-bg" : "bg-panel-2")}>
+                      {SERVICE_ICON[r.status]}
+                    </span>
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <span className={clsx("block truncate text-[13px] font-medium", r.status === "cancelled" && "text-muted line-through")}>{r.title}</span>
+                      <span className="block truncate text-[12px] text-muted">
+                        {r.status === "done"
+                          ? [r.cost !== null ? money(r.cost) : null, r.odometer_mi !== null ? `${fmtInt(r.odometer_mi)} mi` : null, r.shop || null].filter(Boolean).join(" · ")
+                          : `${r.status === "scheduled" ? "Scheduled" : "Cancelled"}${r.shop ? ` · ${r.shop}` : ""}`}
+                        {r.extra_items.length > 0 && ` · also ${r.extra_items.join(", ").toLowerCase()}`}
+                      </span>
+                    </span>
+                    <span className="num shrink-0 text-[12px] text-muted">
+                      {r.status === "done" && r.completed_on ? fmtDateWith(r.completed_on, "UTC", { month: "short", day: "numeric" }) : fmtDay(r.scheduled_for, tz)}
+                    </span>
+                  </div>
+                  {manage && r.status === "scheduled" && (
+                    <div className="pl-10">
+                      <ServiceActions vehicleId={v.id} recordId={r.id} title={r.title} odometer={v.odometer_mi} />
+                    </div>
+                  )}
+                </li>
+              ))}
+              {v.service_records.length === 0 && <li className="border-t border-line py-6 text-[13px] text-muted">No service recorded yet.</li>}
+            </ul>
+          </section>
+
+          <section className="flex flex-col rounded-3xl bg-panel px-5 pt-4 pb-2">
+            <p className="eyebrow">Details</p>
+            <dl className="mt-1">
               {details.map(([k, val]) => (
-                <div key={k} className="flex justify-between gap-3">
-                  <dt className="shrink-0 text-muted">{k}</dt>
-                  <dd className="truncate text-right font-medium">{val || "—"}</dd>
+                <div key={k} className="flex items-center justify-between gap-3 border-b border-line py-2.5 last:border-0">
+                  <dt className="shrink-0 text-[12px] text-muted">{k}</dt>
+                  <dd className="truncate text-right text-[13px]" title={val || undefined}>
+                    {val || "—"}
+                  </dd>
                 </div>
               ))}
             </dl>
-            {v.notes && <p className="mt-3 rounded-xl bg-white px-3 py-2 text-[12.5px] text-ink-2">{v.notes}</p>}
-          </Panel>
+            {v.notes && <p className="mb-3 rounded-xl bg-white px-3 py-2 text-[12px] text-ink-2">{v.notes}</p>}
+          </section>
           {manage && <RemoveButton kind="vehicle" id={v.id} name={v.code} />}
         </aside>
       </div>
