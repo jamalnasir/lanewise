@@ -29,6 +29,7 @@ from app.modules.insights.reported import router as reported_router
 from app.modules.insights.rules import router as exception_rules_router
 from app.modules.orders.api import orders_router, stores_router
 from app.modules.rating.api import router as rating_router
+from app.modules.reports.api import router as reports_router
 from app.modules.returns.api import public_router as public_returns_router
 from app.modules.returns.api import router as returns_router
 from app.modules.routeplans.api import router as route_plans_router
@@ -109,6 +110,7 @@ def create_app() -> FastAPI:
         webhooks_router,
         telematics_router,
         shipping_rules_router,
+        reports_router,
     ):
         app.include_router(router)
     return app

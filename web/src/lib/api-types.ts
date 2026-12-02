@@ -3155,6 +3155,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reports/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Options */
+        get: operations["options_v1_reports_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description What the next report would say, and when the first one goes out.
+         */
+        post: operations["preview_v1_reports_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/scheduled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Schedules */
+        get: operations["list_schedules_v1_reports_scheduled_get"];
+        put?: never;
+        /** Create Schedule */
+        post: operations["create_schedule_v1_reports_scheduled_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/scheduled/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Schedule */
+        delete: operations["delete_schedule_v1_reports_scheduled__report_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Schedule */
+        patch: operations["update_schedule_v1_reports_scheduled__report_id__patch"];
+        trace?: never;
+    };
+    "/v1/reports/scheduled/{report_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Now
+         * @description Sends this report to its recipients now; the schedule is unchanged.
+         */
+        post: operations["send_now_v1_reports_scheduled__report_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8223,6 +8316,22 @@ export interface components {
             /** Photos */
             photos?: components["schemas"]["PhotoIn"][];
         };
+        /** ReportOptionsOut */
+        ReportOptionsOut: {
+            /** Reports */
+            reports: {
+                [key: string]: string;
+            };
+            /** Time Zone */
+            time_zone: string;
+            /** Members */
+            members: components["schemas"]["ReportRecipientOut"][];
+            /**
+             * Me
+             * Format: uuid
+             */
+            me: string;
+        };
         /** ReportOut */
         ReportOut: {
             /**
@@ -8256,6 +8365,190 @@ export interface components {
             done: string[];
             /** Suggestion Id */
             suggestion_id?: string | null;
+        };
+        /** ReportPreviewOut */
+        ReportPreviewOut: {
+            /** Name */
+            name: string;
+            /** Period */
+            period: string;
+            /** Days */
+            days: number;
+            /** Schedule */
+            schedule: string;
+            /**
+             * First Run At
+             * Format: date-time
+             */
+            first_run_at: string;
+            /** Summary */
+            summary: string;
+        };
+        /** ReportRecipientOut */
+        ReportRecipientOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+        };
+        /** ReportScheduleFields */
+        ReportScheduleFields: {
+            /**
+             * Report
+             * @default operations
+             * @enum {string}
+             */
+            report: "operations" | "on_time" | "revenue";
+            /**
+             * Frequency
+             * @default weekly
+             * @enum {string}
+             */
+            frequency: "daily" | "weekly" | "monthly";
+            /**
+             * Weekday
+             * @default 0
+             */
+            weekday: number;
+            /**
+             * Month Day
+             * @default 1
+             */
+            month_day: number;
+            /**
+             * Send Time
+             * @default 07:00
+             */
+            send_time: string;
+            /**
+             * Time Zone
+             * @default
+             */
+            time_zone: string;
+        };
+        /** ReportScheduleIn */
+        ReportScheduleIn: {
+            /**
+             * Report
+             * @default operations
+             * @enum {string}
+             */
+            report: "operations" | "on_time" | "revenue";
+            /**
+             * Frequency
+             * @default weekly
+             * @enum {string}
+             */
+            frequency: "daily" | "weekly" | "monthly";
+            /**
+             * Weekday
+             * @default 0
+             */
+            weekday: number;
+            /**
+             * Month Day
+             * @default 1
+             */
+            month_day: number;
+            /**
+             * Send Time
+             * @default 07:00
+             */
+            send_time: string;
+            /**
+             * Time Zone
+             * @default
+             */
+            time_zone: string;
+            /** Recipients */
+            recipients: string[];
+            /**
+             * Format
+             * @default pdf
+             * @enum {string}
+             */
+            format: "pdf" | "csv" | "link";
+            /**
+             * Include Summary
+             * @default true
+             */
+            include_summary: boolean;
+        };
+        /** ReportScheduleOut */
+        ReportScheduleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Report */
+            report: string;
+            /** Frequency */
+            frequency: string;
+            /** Weekday */
+            weekday: number;
+            /** Month Day */
+            month_day: number;
+            /** Send Time */
+            send_time: string;
+            /** Time Zone */
+            time_zone: string;
+            /** Schedule */
+            schedule: string;
+            /** Recipients */
+            recipients: components["schemas"]["ReportRecipientOut"][];
+            /** Format */
+            format: string;
+            /** Include Summary */
+            include_summary: boolean;
+            /** Active */
+            active: boolean;
+            /**
+             * Next Run At
+             * Format: date-time
+             */
+            next_run_at: string;
+            /** Last Sent At */
+            last_sent_at: string | null;
+            /** Last Error */
+            last_error: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Can Edit */
+            can_edit: boolean;
+        };
+        /** ReportSchedulePatch */
+        ReportSchedulePatch: {
+            /** Report */
+            report?: ("operations" | "on_time" | "revenue") | null;
+            /** Frequency */
+            frequency?: ("daily" | "weekly" | "monthly") | null;
+            /** Weekday */
+            weekday?: number | null;
+            /** Month Day */
+            month_day?: number | null;
+            /** Send Time */
+            send_time?: string | null;
+            /** Recipients */
+            recipients?: string[] | null;
+            /** Format */
+            format?: ("pdf" | "csv" | "link") | null;
+            /** Include Summary */
+            include_summary?: boolean | null;
+            /** Active */
+            active?: boolean | null;
+        };
+        /** ReportSentOut */
+        ReportSentOut: {
+            /** Sent */
+            sent: number;
         };
         /** ResetIn */
         ResetIn: {
@@ -17548,6 +17841,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShippingRulePreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    options_v1_reports_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOptionsOut"];
+                };
+            };
+        };
+    };
+    preview_v1_reports_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportScheduleFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_schedules_v1_reports_scheduled_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportScheduleOut"][];
+                };
+            };
+        };
+    };
+    create_schedule_v1_reports_scheduled_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportScheduleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportScheduleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_schedule_v1_reports_scheduled__report_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_schedule_v1_reports_scheduled__report_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportSchedulePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportScheduleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_now_v1_reports_scheduled__report_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSentOut"];
                 };
             };
             /** @description Validation Error */

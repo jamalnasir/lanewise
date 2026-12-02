@@ -141,6 +141,28 @@ async def sync_shopify_once() -> int:
     return total
 
 
+async def send_reports_once() -> int:
+    """Emails the scheduled reports that are due, in every company."""
+    from app.modules.reports.service import send_due
+
+    async with control_sessionmaker()() as control:
+        rows = (
+            await control.execute(
+                select(TenantDatabase.db_name, TenantDatabase.tenant_id, Organization.name)
+                .join(Organization, Organization.id == TenantDatabase.tenant_id)
+                .where(TenantDatabase.status == TenantDbStatus.ACTIVE)
+            )
+        ).all()
+        total = 0
+        for db_name, tenant_id, company in rows:
+            try:
+                async with open_tenant_session(db_name) as session:
+                    total += await send_due(session, control, tenant_id, company)
+            except Exception:  # one company's failure must not stop the others
+                log.exception("scheduled reports failed for %s", db_name)
+        return total
+
+
 async def scheduled_notifications_once() -> None:
     """Held digests, the daily operations brief and customers' weekly on-time reports."""
     from app.modules.crm.reports import send_weekly_reports
@@ -194,6 +216,7 @@ async def run_agents_once() -> int:
 TRACKING_CHECK_SECONDS = 300
 WEBHOOK_CHECK_SECONDS = 5
 TELEMATICS_SYNC_SECONDS = 120  # Samsara and Motive allow far more; two minutes is plenty
+REPORTS_CHECK_SECONDS = 60  # scheduled reports go out within a minute of their time
 AGENTS_CHECK_SECONDS = 900  # 15 minutes  # how often to look for shipments due a tracking refresh
 
 
@@ -204,6 +227,7 @@ async def main() -> None:
     last_agents = 0.0
     last_webhooks = 0.0
     last_telematics = 0.0
+    last_reports = 0.0
     loop = asyncio.get_running_loop()
     while True:
         if loop.time() - last_tracking >= TRACKING_CHECK_SECONDS:
@@ -220,6 +244,11 @@ async def main() -> None:
             made = await run_agents_once()
             if made:
                 log.info("agents made %d suggestions", made)
+        if loop.time() - last_reports >= REPORTS_CHECK_SECONDS:
+            last_reports = loop.time()
+            sent = await send_reports_once()
+            if sent:
+                log.info("sent %d scheduled report emails", sent)
         if loop.time() - last_telematics >= TELEMATICS_SYNC_SECONDS:
             last_telematics = loop.time()
             await sync_telematics_once()

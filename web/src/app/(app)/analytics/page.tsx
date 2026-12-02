@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { CalendarClock, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -11,6 +11,7 @@ import { ApiErrorState } from "@/components/ApiErrorState";
 import { Kpi, KpiStrip, type KpiCompare } from "@/components/home/HomeWidgets";
 import { Topbar } from "@/components/shell/Topbar";
 import { AnalystPanel } from "@/components/analytics/AnalystPanel";
+import { ScheduleReportButton } from "@/components/analytics/ScheduleReport";
 import { Avatar, CompanyMark } from "@/components/ui";
 import { api, getMe, type AnalystInsight, type Analytics, type Me, type Suggestion } from "@/lib/api";
 import { canOperate } from "@/lib/roles";
@@ -111,13 +112,9 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
             >
               <Download size={16} /> Export report
             </a>
-            <Link
-              href="/agents/briefing"
-              title="The Operations analyst writes an on-time report every operating day"
-              className="flex h-10 items-center gap-2 rounded-full bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-600"
-            >
-              <CalendarClock size={16} /> Daily report
-            </Link>
+            {me && canOperate(me.role) && (
+              <ScheduleReportButton className="flex h-10 items-center gap-2 rounded-full bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-600" />
+            )}
           </>
         }
       />

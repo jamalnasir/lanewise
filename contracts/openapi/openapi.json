@@ -11348,6 +11348,299 @@
           }
         ]
       }
+    },
+    "/v1/reports/options": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Options",
+        "operationId": "options_v1_reports_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOptionsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/reports/preview": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Preview",
+        "description": "What the next report would say, and when the first one goes out.",
+        "operationId": "preview_v1_reports_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportScheduleFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/reports/scheduled": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "List Schedules",
+        "operationId": "list_schedules_v1_reports_scheduled_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReportScheduleOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Schedules V1 Reports Scheduled Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Create Schedule",
+        "operationId": "create_schedule_v1_reports_scheduled_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportScheduleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportScheduleOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/reports/scheduled/{report_id}": {
+      "patch": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Update Schedule",
+        "operationId": "update_schedule_v1_reports_scheduled__report_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportSchedulePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportScheduleOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Delete Schedule",
+        "operationId": "delete_schedule_v1_reports_scheduled__report_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports/scheduled/{report_id}/send": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Send Now",
+        "description": "Sends this report to its recipients now; the schedule is unchanged.",
+        "operationId": "send_now_v1_reports_scheduled__report_id__send_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportSentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -23660,6 +23953,41 @@
         ],
         "title": "ReportIn"
       },
+      "ReportOptionsOut": {
+        "properties": {
+          "reports": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Reports"
+          },
+          "time_zone": {
+            "type": "string",
+            "title": "Time Zone"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ReportRecipientOut"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "me": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Me"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reports",
+          "time_zone",
+          "members",
+          "me"
+        ],
+        "title": "ReportOptionsOut"
+      },
       "ReportOut": {
         "properties": {
           "id": {
@@ -23735,6 +24063,456 @@
           "done"
         ],
         "title": "ReportOut"
+      },
+      "ReportPreviewOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "schedule": {
+            "type": "string",
+            "title": "Schedule"
+          },
+          "first_run_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Run At"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "period",
+          "days",
+          "schedule",
+          "first_run_at",
+          "summary"
+        ],
+        "title": "ReportPreviewOut"
+      },
+      "ReportRecipientOut": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "name",
+          "email"
+        ],
+        "title": "ReportRecipientOut"
+      },
+      "ReportScheduleFields": {
+        "properties": {
+          "report": {
+            "type": "string",
+            "enum": [
+              "operations",
+              "on_time",
+              "revenue"
+            ],
+            "title": "Report",
+            "default": "operations"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ],
+            "title": "Frequency",
+            "default": "weekly"
+          },
+          "weekday": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Weekday",
+            "default": 0
+          },
+          "month_day": {
+            "type": "integer",
+            "maximum": 28.0,
+            "minimum": 1.0,
+            "title": "Month Day",
+            "default": 1
+          },
+          "send_time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Send Time",
+            "default": "07:00"
+          },
+          "time_zone": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Time Zone",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "ReportScheduleFields"
+      },
+      "ReportScheduleIn": {
+        "properties": {
+          "report": {
+            "type": "string",
+            "enum": [
+              "operations",
+              "on_time",
+              "revenue"
+            ],
+            "title": "Report",
+            "default": "operations"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ],
+            "title": "Frequency",
+            "default": "weekly"
+          },
+          "weekday": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Weekday",
+            "default": 0
+          },
+          "month_day": {
+            "type": "integer",
+            "maximum": 28.0,
+            "minimum": 1.0,
+            "title": "Month Day",
+            "default": 1
+          },
+          "send_time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Send Time",
+            "default": "07:00"
+          },
+          "time_zone": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Time Zone",
+            "default": ""
+          },
+          "recipients": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Recipients"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "pdf",
+              "csv",
+              "link"
+            ],
+            "title": "Format",
+            "default": "pdf"
+          },
+          "include_summary": {
+            "type": "boolean",
+            "title": "Include Summary",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipients"
+        ],
+        "title": "ReportScheduleIn"
+      },
+      "ReportScheduleOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "report": {
+            "type": "string",
+            "title": "Report"
+          },
+          "frequency": {
+            "type": "string",
+            "title": "Frequency"
+          },
+          "weekday": {
+            "type": "integer",
+            "title": "Weekday"
+          },
+          "month_day": {
+            "type": "integer",
+            "title": "Month Day"
+          },
+          "send_time": {
+            "type": "string",
+            "title": "Send Time"
+          },
+          "time_zone": {
+            "type": "string",
+            "title": "Time Zone"
+          },
+          "schedule": {
+            "type": "string",
+            "title": "Schedule"
+          },
+          "recipients": {
+            "items": {
+              "$ref": "#/components/schemas/ReportRecipientOut"
+            },
+            "type": "array",
+            "title": "Recipients"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "include_summary": {
+            "type": "boolean",
+            "title": "Include Summary"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "next_run_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Next Run At"
+          },
+          "last_sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sent At"
+          },
+          "last_error": {
+            "type": "string",
+            "title": "Last Error"
+          },
+          "created_by_name": {
+            "type": "string",
+            "title": "Created By Name"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "report",
+          "frequency",
+          "weekday",
+          "month_day",
+          "send_time",
+          "time_zone",
+          "schedule",
+          "recipients",
+          "format",
+          "include_summary",
+          "active",
+          "next_run_at",
+          "last_sent_at",
+          "last_error",
+          "created_by_name",
+          "can_edit"
+        ],
+        "title": "ReportScheduleOut"
+      },
+      "ReportSchedulePatch": {
+        "properties": {
+          "report": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "operations",
+                  "on_time",
+                  "revenue"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "daily",
+                  "weekly",
+                  "monthly"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency"
+          },
+          "weekday": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekday"
+          },
+          "month_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 28.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month Day"
+          },
+          "send_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send Time"
+          },
+          "recipients": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 50,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipients"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pdf",
+                  "csv",
+                  "link"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
+          "include_summary": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include Summary"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "title": "ReportSchedulePatch"
+      },
+      "ReportSentOut": {
+        "properties": {
+          "sent": {
+            "type": "integer",
+            "title": "Sent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent"
+        ],
+        "title": "ReportSentOut"
       },
       "ResetIn": {
         "properties": {

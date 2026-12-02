@@ -30,6 +30,7 @@ from app.modules.identity.models import (
 from app.modules.inbox.models import Conversation, Message, MessageTemplate
 from app.modules.insights.models import ExceptionRule, ReportedException
 from app.modules.orders.models import ChannelOrder, ShopifyStore
+from app.modules.reports.models import ScheduledReport
 from app.modules.returns.models import ReturnRequest
 from app.modules.routeplans.models import RoutePlan, RouteStop
 from app.modules.shipments.models import Shipment, ShipmentEvent
@@ -91,6 +92,7 @@ TENANT_MODELS = [
     VehiclePosition,
     DriverHos,
     ShippingRule,
+    ScheduledReport,
 ]
 
 __all__ = ["CONTROL_MODELS", "TENANT_MODELS", "ControlBase", "TenantBase"]
