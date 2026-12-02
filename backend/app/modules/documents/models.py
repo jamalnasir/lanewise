@@ -27,6 +27,7 @@ class DocumentStatus(StrEnum):
     NEEDS_REVIEW = "needs_review"
     VERIFIED = "verified"
     REJECTED = "rejected"
+    REQUESTED = "requested"  # asked from a driver; no file yet
 
 
 class Document(TenantMixin, TimestampMixin, TenantBase):

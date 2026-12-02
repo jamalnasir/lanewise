@@ -35,6 +35,7 @@ export async function uploadDocumentAction(form: FormData): Promise<Result> {
     vehicle_id: opt("vehicle_id"),
     expires_on: opt("expires_on"),
     notes: String(form.get("notes") ?? ""),
+    fulfils_id: opt("fulfils_id"),
   };
   return attempt(() => api.uploadDocument(body));
 }
@@ -45,4 +46,28 @@ export async function setDocumentStatusAction(id: string, status: "verified" | "
 
 export async function deleteDocumentAction(id: string) {
   return attempt(() => api.deleteDocument(id));
+}
+
+export async function requestDocumentAction(body: {
+  kind: DocumentIn["kind"];
+  driver_id: string;
+  shipment_id: string | null;
+  message: string;
+  email_driver: boolean;
+}): Promise<{ ok: true; emailed: boolean; note: string } | { ok: false; error: string }> {
+  try {
+    const r = await api.requestDocument(body);
+    revalidatePath("/documents");
+    revalidatePath("/inbox");
+    return { ok: true, emailed: r.emailed, note: r.note };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, error: e.message };
+    throw e;
+  }
+}
+
+/** The driver's recent and current loads, for the request form. */
+export async function driverShipmentsAction(driverId: string): Promise<{ id: string; label: string }[]> {
+  const page = await api.shipments({ driver_id: driverId, limit: 30, sort: "pickup", order: "desc" });
+  return page.items.map((s) => ({ id: s.id, label: `${s.number} · ${s.origin_city} → ${s.destination_city}` }));
 }

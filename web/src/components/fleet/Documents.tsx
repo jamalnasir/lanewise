@@ -29,6 +29,7 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   verified: { label: "Verified", tone: "ok" },
   needs_review: { label: "Needs review", tone: "warn" },
   rejected: { label: "Rejected", tone: "bad" },
+  requested: { label: "Missing", tone: "bad" },
 };
 
 export function UploadButton({
@@ -36,11 +37,14 @@ export function UploadButton({
   kinds = Object.keys(DOC_KINDS).filter((k) => !["shipping_label", "commercial_invoice"].includes(k)),
   defaultKind = "other",
   size,
+  fulfils,
 }: {
   link?: { shipment_id?: string; driver_id?: string; vehicle_id?: string };
   kinds?: string[];
   defaultKind?: string;
   size?: "sm";
+  /** A requested (missing) document this upload completes. */
+  fulfils?: { id: string; filename: string };
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +53,7 @@ export function UploadButton({
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     for (const [k, v] of Object.entries(link ?? {})) if (v) form.set(k, v);
+    if (fulfils) form.set("fulfils_id", fulfils.id);
     setError(null);
     start(async () => {
       const r = await uploadDocumentAction(form);
@@ -63,7 +68,7 @@ export function UploadButton({
         <Upload size={size ? 14 : 17} /> Upload
       </Button>
       {open && (
-        <Dialog title="Upload a document" onClose={() => setOpen(false)}>
+        <Dialog title={fulfils ? `Upload ${fulfils.filename}` : "Upload a document"} onClose={() => setOpen(false)}>
           <form onSubmit={submit} className="space-y-4">
             {error && <Notice tone="bad">{error}</Notice>}
             <Field label="File (PDF or photo, up to 10 MB)">
@@ -108,6 +113,23 @@ function RowActions({ d, canManage }: { d: DocumentItem; canManage: boolean }) {
       const r = await fn();
       toast(r.ok ? done : "Couldn't do that", r.ok ? undefined : r.error);
     });
+  if (d.status === "requested") {
+    return (
+      <span className="flex items-center justify-end gap-1">
+        {canManage && <UploadButton size="sm" defaultKind={d.kind} fulfils={{ id: d.id, filename: d.filename }} />}
+        {canManage && (
+          <button
+            onClick={() => confirm(`Cancel the request for ${d.filename}?`) && run(() => deleteDocumentAction(d.id), "Request cancelled")}
+            className="rounded-full p-1.5 text-muted hover:bg-panel hover:text-bad"
+            title="Cancel the request"
+            aria-label={`Cancel the request for ${d.filename}`}
+          >
+            <Trash2 size={15} />
+          </button>
+        )}
+      </span>
+    );
+  }
   return (
     <span className={clsx("flex items-center justify-end gap-1", pending && "opacity-50")}>
       {canManage && d.source === "upload" && d.status === "needs_review" && (
@@ -141,6 +163,7 @@ const STATUS_ICON: Record<string, ReactNode> = {
   verified: <CheckCircle2 size={12} />,
   needs_review: <AlertTriangle size={12} />,
   rejected: <XCircle size={12} />,
+  requested: <XCircle size={12} />,
 };
 
 function kindOf(d: DocumentItem) {
@@ -185,17 +208,29 @@ export function DocumentsTable({
             {items.map((d) => {
               const st = STATUS[d.status] ?? { label: d.status, tone: "neutral" as Tone };
               const isImage = d.content_type.startsWith("image/");
+              const missing = d.status === "requested";
               const tone: Tone = d.expiring ? "warn" : st.tone;
               return (
                 <tr key={d.id} className={clsx("border-b border-line transition-colors last:border-b-0 hover:bg-panel", !compact && "h-15")}>
                   <td className={td}>
+                    {missing ? (
+                      <span className="flex items-center gap-3">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-panel-2 text-faint">
+                          <FileText size={14} />
+                        </span>
+                        <span className="min-w-0 leading-tight">
+                          <span className="block max-w-[320px] truncate text-muted">{d.filename}</span>
+                          <span className="block max-w-[320px] truncate text-[12px] text-bad">{d.notes || "Not uploaded yet"}</span>
+                        </span>
+                      </span>
+                    ) : (
                     <a href={d.download_path} target="_blank" rel="noreferrer" className="group flex items-center gap-3">
                       <span className={clsx("flex size-7 shrink-0 items-center justify-center rounded-lg", isImage ? "bg-brand-50 text-brand" : "bg-bad-bg text-bad")}>
                         {isImage ? <ImageIcon size={14} /> : <FileText size={14} />}
                       </span>
                       <span className="min-w-0 leading-tight">
                         <span className="block max-w-[320px] truncate group-hover:text-brand">{d.filename}</span>
-                        <span className="text-[12px] text-muted">
+                        <span className="block max-w-[360px] truncate text-[12px] text-muted">
                           {kindOf(d)}
                           {d.size_bytes ? ` · ${d.size_bytes >= 1024 * 1024 ? `${(d.size_bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(d.size_bytes / 1024))} KB`}` : d.source !== "upload" ? " · generated by Lanewise" : ""}
                           {d.expires_on && (
@@ -203,9 +238,11 @@ export function DocumentsTable({
                               {` · expires ${fmtDateWith(d.expires_on, "UTC", { month: "short", day: "numeric", year: "numeric" })}`}
                             </span>
                           )}
+                          {d.notes && <span className={d.status === "needs_review" ? "text-brand" : undefined}>{` · ${d.notes}`}</span>}
                         </span>
                       </span>
                     </a>
+                    )}
                   </td>
                   <td className={clsx(td, "text-ink-2")}>{DOC_KINDS[d.kind] ?? d.kind}</td>
                   {!compact && (
@@ -232,7 +269,9 @@ export function DocumentsTable({
                   )}
                   {!compact && (
                     <td className={td}>
-                      {d.uploaded_by ? (
+                      {missing ? (
+                        <span className="text-muted">Not uploaded yet</span>
+                      ) : d.uploaded_by ? (
                         <span className="flex items-center gap-2">
                           <Avatar name={d.uploaded_by} size={24} />
                           <span className="truncate">{d.uploaded_by}</span>

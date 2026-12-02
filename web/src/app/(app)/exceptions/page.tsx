@@ -7,6 +7,8 @@ import { FilterChip } from "@/components/exceptions/FilterChip";
 import { RecommendationCell } from "@/components/exceptions/RecommendationCell";
 import { RowLink } from "@/components/exceptions/RowLink";
 import { RulesButton } from "@/components/exceptions/RulesDialog";
+import { LogExceptionButton, type LoadOption } from "@/components/exceptions/LogExceptionDialog";
+import { ResolveButton } from "@/components/exceptions/ResolveButton";
 import { SeverityBadge } from "@/components/exceptions/SeverityBadge";
 import { Kpi, KpiStrip } from "@/components/home/HomeWidgets";
 import { SearchBox, Topbar } from "@/components/shell/Topbar";
@@ -34,6 +36,7 @@ const KIND: Record<string, string> = {
   return_request: "Return",
   vehicle: "Vehicle",
   driver_document: "Driver papers",
+  reported: "Logged",
 };
 const SORTS = [
   { v: "impact", label: "Severity" },
@@ -143,11 +146,18 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
   let data: ExceptionsPage;
   let canAct = false;
   let rules: ExceptionRules | null = null;
+  let loads: LoadOption[] = [];
   try {
     // Always the full list: the KPIs, owner counts and kind filter need every item.
-    const [d, me, r] = await Promise.all([api.exceptions({ tz }), getMe(), api.exceptionRules().catch(() => null)]);
+    const [d, me, r, l] = await Promise.all([
+      api.exceptions({ tz }),
+      getMe(),
+      api.exceptionRules().catch(() => null),
+      api.shipments({ view: "active", limit: 200 }).catch(() => null),
+    ]);
     data = d;
     rules = r;
+    loads = (l?.items ?? []).map((x) => ({ id: x.id, number: x.number, customer: x.customer_name, status: x.status }));
     canAct = canOperate(me.role);
   } catch (e) {
     return (
@@ -230,6 +240,7 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
               </span>
             </Link>
             {rules && <RulesButton data={rules} canWrite={canAct} />}
+            {canAct && <LogExceptionButton loads={loads} />}
           </>
         }
       />
@@ -394,6 +405,11 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
                       <td className="px-2 py-2.5">
                         {e.recommendation ? (
                           <RecommendationCell rec={e.recommendation} canAct={canAct} />
+                        ) : e.reported_id ? (
+                          <div className="text-[12px]">
+                            <p className="text-muted">Logged by hand · no agent acts on it</p>
+                            {canAct && <ResolveButton id={e.reported_id} label={e.ref} />}
+                          </div>
                         ) : (
                           <span className="text-[12px] text-faint">No agent suggestion yet</span>
                         )}

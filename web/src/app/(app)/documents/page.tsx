@@ -1,13 +1,14 @@
 import clsx from "clsx";
-import { ArrowUpRight, FileCheck2, FileText, Receipt, Search, SlidersHorizontal, Tag, UserRound } from "lucide-react";
+import { ArrowUpRight, FileCheck2, FileText, Receipt, Search, SlidersHorizontal, UserRound } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { DocumentsTable, UploadButton } from "@/components/fleet/Documents";
+import { RequestDocumentButton } from "@/components/fleet/RequestDocument";
 import { Chip, TableFooter } from "@/components/fleet/FleetUI";
 import { Topbar } from "@/components/shell/Topbar";
-import { api, getMe, type DocumentItem, type DocumentsPage, type Me } from "@/lib/api";
+import { api, getMe, type DocumentItem, type DocumentsPage, type DriverPage, type Me } from "@/lib/api";
 import { DOC_KINDS } from "@/lib/documents";
 import { canOperate } from "@/lib/roles";
 
@@ -18,13 +19,13 @@ const CARDS: { kind: string; icon: ReactNode }[] = [
   { kind: "proof_of_delivery", icon: <FileCheck2 size={15} /> },
   { kind: "invoice", icon: <Receipt size={15} /> },
   { kind: "rate_confirmation", icon: <SlidersHorizontal size={15} /> },
-  { kind: "shipping_label", icon: <Tag size={15} /> },
   { kind: "driver_document", icon: <UserRound size={15} /> },
 ];
 
 const STATUSES = [
   { key: "all", label: "All" },
   { key: "needs_review", label: "Needs review" },
+  { key: "requested", label: "Missing" },
   { key: "verified", label: "Verified" },
   { key: "expiring", label: "Expiring" },
   { key: "rejected", label: "Rejected" },
@@ -37,8 +38,20 @@ type SP = { kind?: string; status?: string; q?: string; page?: string; rows?: st
 const matches = (d: DocumentItem, status: string) =>
   status === "all" ? true : status === "expiring" ? d.expiring : d.status === status;
 
-/** The caption under a document-type card: what needs attention there, from the documents themselves. */
-function cardNote(items: DocumentItem[]): { text: string; tone?: "warn" } {
+/** The caption under a document-type card: what needs attention there, from the documents and
+ *  (for bills of lading, PODs and invoices) from the loads they should cover. */
+function cardNote(kind: string, items: DocumentItem[], cov: NonNullable<DocumentsPage["coverage"]>): { text: string; tone?: "warn" | "bad" } {
+  const missing = items.filter((d) => d.status === "requested").length;
+  if (kind === "bill_of_lading" && cov.active_loads) {
+    const short = cov.active_loads - cov.active_with_bol;
+    return short ? { text: `${short} of ${cov.active_loads} loads on the road without one`, tone: "warn" } : { text: `All ${cov.active_loads} loads on the road covered` };
+  }
+  if (kind === "proof_of_delivery" && cov.delivered_7d) {
+    if (cov.delivered_7d_without_pod) return { text: `${cov.delivered_7d_without_pod} missing from this week's deliveries`, tone: "bad" };
+    return { text: `All ${cov.delivered_7d} deliveries this week covered` };
+  }
+  if (kind === "invoice" && cov.invoices_this_month) return { text: `${cov.invoices_this_month} uploaded this month` };
+  if (missing) return { text: `${missing} requested, not uploaded yet`, tone: "bad" };
   const review = items.filter((d) => d.status === "needs_review").length;
   const expiring = items.filter((d) => d.expiring).length;
   if (review) return { text: `${review} to review`, tone: "warn" };
@@ -55,8 +68,9 @@ export default async function DocumentsRoute({ searchParams }: { searchParams: P
   const q = sp.q?.trim().toLowerCase().slice(0, 100) || "";
   let all: DocumentsPage;
   let me: Me;
+  let driverPage: DriverPage | null;
   try {
-    [all, me] = await Promise.all([api.documents(), getMe()]);
+    [all, me, driverPage] = await Promise.all([api.documents(), getMe(), api.drivers().catch(() => null)]);
   } catch (e) {
     return (
       <>
@@ -80,6 +94,7 @@ export default async function DocumentsRoute({ searchParams }: { searchParams: P
     return `/documents${p.size ? `?${p}` : ""}`;
   };
   const manage = canOperate(me.role);
+  const drivers = (driverPage?.items ?? []).map((d) => ({ id: d.id, name: d.name, email: d.email ?? "" }));
 
   return (
     <>
@@ -100,15 +115,16 @@ export default async function DocumentsRoute({ searchParams }: { searchParams: P
                 className="h-11 w-[280px] rounded-full bg-panel pr-4 pl-11 text-[13px] outline-none placeholder:text-faint hover:bg-panel-2 focus:bg-white focus:ring-2 focus:ring-brand-200"
               />
             </form>
+            {manage && <RequestDocumentButton drivers={drivers} />}
             {manage && <UploadButton />}
           </>
         }
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
+      <div className="mb-5 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         {CARDS.map(({ kind, icon }) => {
           const items = all.items.filter((d) => d.kind === kind);
-          const note = cardNote(items);
+          const note = cardNote(kind, items, all.coverage ?? { active_loads: 0, active_with_bol: 0, delivered_7d: 0, delivered_7d_without_pod: 0, invoices_this_month: 0 });
           const active = sp.kind === kind;
           return (
             <Link
@@ -123,19 +139,31 @@ export default async function DocumentsRoute({ searchParams }: { searchParams: P
               </div>
               <p className={clsx("text-[13px]", active ? "text-white/80" : "text-ink-2")}>{DOC_KINDS[kind]}</p>
               <p className="num mt-0.5 text-[24px] leading-8 tracking-[-0.02em]">{counts[kind] ?? 0}</p>
-              <p className={clsx("truncate text-[12px]", active ? "text-white/70" : note.tone === "warn" ? "text-warn" : "text-muted")}>{note.text}</p>
+              <p className={clsx("truncate text-[12px]", active ? "text-white/70" : note.tone === "warn" ? "text-warn" : note.tone === "bad" ? "text-bad" : "text-muted")}>{note.text}</p>
             </Link>
           );
         })}
       </div>
 
-      {(all.needs_review > 0 || all.expiring > 0) && (
-        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-warn-bg px-4 py-3 text-[13px] text-ink">
-          <span className="min-w-0 flex-1">
-            {all.needs_review > 0 && `${all.needs_review} uploaded document${all.needs_review === 1 ? " needs" : "s need"} a review before it counts as verified`}
-            {all.needs_review > 0 && all.expiring > 0 && " · "}
-            {all.expiring > 0 && `${all.expiring} expiring within 30 days`}
+      {(all.needs_review > 0 || all.expiring > 0 || (all.requested ?? 0) > 0) && (
+        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-brand-50 px-4 py-3 text-[13px] text-ink">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-white">
+            <FileCheck2 size={13} />
           </span>
+          <span className="min-w-0 flex-1">
+            {[
+              all.needs_review > 0 && `${all.needs_review} uploaded document${all.needs_review === 1 ? " needs" : "s need"} a review before ${all.needs_review === 1 ? "it counts" : "they count"} as verified`,
+              (all.requested ?? 0) > 0 && `${all.requested} requested from drivers and not uploaded yet`,
+              all.expiring > 0 && `${all.expiring} expiring within 30 days`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          {(all.requested ?? 0) > 0 && (
+            <Link href={href({ status: "requested", page: undefined })} className="flex h-8 items-center rounded-full border border-line-strong bg-white px-3.5 text-[12px] font-medium hover:bg-panel">
+              Show missing
+            </Link>
+          )}
           {all.needs_review > 0 && (
             <Link href={href({ status: "needs_review", page: undefined })} className="flex h-8 items-center rounded-full bg-ink px-3.5 text-[12px] font-medium text-white hover:bg-ink-2">
               Review {all.needs_review}

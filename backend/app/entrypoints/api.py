@@ -21,6 +21,7 @@ from app.modules.identity.api import include_routers as include_identity_routers
 from app.modules.inbox.api import router as inbox_router
 from app.modules.insights.analyst import router as analyst_router
 from app.modules.insights.api import router as insights_router
+from app.modules.insights.reported import router as reported_router
 from app.modules.insights.rules import router as exception_rules_router
 from app.modules.orders.api import orders_router, stores_router
 from app.modules.rating.api import router as rating_router
@@ -83,6 +84,7 @@ def create_app() -> FastAPI:
         insights_router,
         exception_rules_router,
         analyst_router,
+        reported_router,
         documents_router,
         tracking_router,
         public_tracking_router,

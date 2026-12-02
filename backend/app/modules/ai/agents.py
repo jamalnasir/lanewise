@@ -1221,7 +1221,13 @@ async def run(
         )
         open_keys = {s.dedupe_key for s in existing if s.status == SuggestionStatus.OPEN}
         for s in existing:
-            if s.status == SuggestionStatus.OPEN and s.dedupe_key not in keys:
+            # "logged:" drafts come from a person logging an exception, not from a finder; they
+            # stay until someone sends or dismisses them.
+            if (
+                s.status == SuggestionStatus.OPEN
+                and s.dedupe_key not in keys
+                and not s.dedupe_key.startswith("logged:")
+            ):
                 result.expired += 1
                 if not dry_run:
                     s.status = SuggestionStatus.EXPIRED

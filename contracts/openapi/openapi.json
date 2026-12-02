@@ -7434,6 +7434,103 @@
         ]
       }
     },
+    "/v1/exceptions/reported": {
+      "post": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Log Exception",
+        "operationId": "log_exception_v1_exceptions_reported_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/exceptions/reported/{report_id}/resolve": {
+      "post": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Resolve",
+        "operationId": "resolve_v1_exceptions_reported__report_id__resolve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/documents": {
       "get": {
         "tags": [
@@ -7599,6 +7696,53 @@
             }
           }
         }
+      }
+    },
+    "/v1/documents/request": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Request From Driver",
+        "description": "Records a missing document (status \"requested\") and, by default, emails the driver\nthrough Communication. Uploading the file later with `fulfils_id` completes it.",
+        "operationId": "request_from_driver_v1_documents_request_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentRequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentRequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/v1/documents/{doc_id}/file": {
@@ -12695,6 +12839,38 @@
         "type": "object",
         "title": "ConversationPatch"
       },
+      "Coverage": {
+        "properties": {
+          "active_loads": {
+            "type": "integer",
+            "title": "Active Loads",
+            "default": 0
+          },
+          "active_with_bol": {
+            "type": "integer",
+            "title": "Active With Bol",
+            "default": 0
+          },
+          "delivered_7d": {
+            "type": "integer",
+            "title": "Delivered 7D",
+            "default": 0
+          },
+          "delivered_7d_without_pod": {
+            "type": "integer",
+            "title": "Delivered 7D Without Pod",
+            "default": 0
+          },
+          "invoices_this_month": {
+            "type": "integer",
+            "title": "Invoices This Month",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "Coverage",
+        "description": "How well the paperwork covers the loads, from the shipments themselves."
+      },
       "CreateShipmentIn": {
         "properties": {
           "weight_lb": {
@@ -14748,6 +14924,19 @@
             "maxLength": 500,
             "title": "Notes",
             "default": ""
+          },
+          "fulfils_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfils Id",
+            "description": "A requested document this file is the answer to"
           }
         },
         "type": "object",
@@ -14973,12 +15162,76 @@
         "type": "object",
         "title": "DocumentPatch"
       },
+      "DocumentRequestIn": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/DocumentKind"
+          },
+          "driver_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Driver Id"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Message",
+            "default": ""
+          },
+          "email_driver": {
+            "type": "boolean",
+            "title": "Email Driver",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "driver_id"
+        ],
+        "title": "DocumentRequestIn"
+      },
+      "DocumentRequestOut": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/DocumentOut"
+          },
+          "emailed": {
+            "type": "boolean",
+            "title": "Emailed"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "emailed",
+          "note"
+        ],
+        "title": "DocumentRequestOut"
+      },
       "DocumentStatus": {
         "type": "string",
         "enum": [
           "needs_review",
           "verified",
-          "rejected"
+          "rejected",
+          "requested"
         ],
         "title": "DocumentStatus"
       },
@@ -15005,6 +15258,14 @@
           "expiring": {
             "type": "integer",
             "title": "Expiring"
+          },
+          "requested": {
+            "type": "integer",
+            "title": "Requested",
+            "default": 0
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage"
           }
         },
         "type": "object",
@@ -16632,7 +16893,8 @@
               "tracking_update",
               "return_request",
               "vehicle",
-              "driver_document"
+              "driver_document",
+              "reported"
             ],
             "title": "Kind"
           },
@@ -16716,6 +16978,18 @@
               }
             ],
             "title": "Value"
+          },
+          "reported_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported Id"
           },
           "delay_minutes": {
             "anyOf": [
@@ -19310,6 +19584,31 @@
         ],
         "title": "PersonRef"
       },
+      "PhotoIn": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Filename"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "data_base64": {
+            "type": "string",
+            "title": "Data Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "content_type",
+          "data_base64"
+        ],
+        "title": "PhotoIn"
+      },
       "PlanIn": {
         "properties": {
           "name": {
@@ -20621,6 +20920,150 @@
         ],
         "title": "ReplyIn"
       },
+      "ReportIn": {
+        "properties": {
+          "shipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Shipment Id"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "delay",
+              "temperature",
+              "damage",
+              "shortage",
+              "breakdown",
+              "other"
+            ],
+            "title": "Type"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "title": "Severity"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Description"
+          },
+          "add_to_timeline": {
+            "type": "boolean",
+            "title": "Add To Timeline",
+            "default": true
+          },
+          "mark_at_risk": {
+            "type": "boolean",
+            "title": "Mark At Risk",
+            "default": false
+          },
+          "draft_customer_update": {
+            "type": "boolean",
+            "title": "Draft Customer Update",
+            "default": false
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoIn"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Photos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shipment_id",
+          "type",
+          "severity",
+          "description"
+        ],
+        "title": "ReportIn"
+      },
+      "ReportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "shipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Shipment Id"
+          },
+          "shipment_number": {
+            "type": "string",
+            "title": "Shipment Number"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reported_by": {
+            "type": "string",
+            "title": "Reported By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "done": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Done"
+          },
+          "suggestion_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "shipment_id",
+          "shipment_number",
+          "type",
+          "severity",
+          "description",
+          "status",
+          "reported_by",
+          "created_at",
+          "done"
+        ],
+        "title": "ReportOut"
+      },
       "ResetIn": {
         "properties": {
           "token": {
@@ -20642,6 +21085,18 @@
           "password"
         ],
         "title": "ResetIn"
+      },
+      "ResolveIn": {
+        "properties": {
+          "resolution": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Resolution",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "ResolveIn"
       },
       "ResolvedOut": {
         "properties": {

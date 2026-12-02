@@ -26,7 +26,7 @@ from app.modules.identity.models import (
     User,
 )
 from app.modules.inbox.models import Conversation, Message, MessageTemplate
-from app.modules.insights.models import ExceptionRule
+from app.modules.insights.models import ExceptionRule, ReportedException
 from app.modules.orders.models import ChannelOrder, ShopifyStore
 from app.modules.returns.models import ReturnRequest
 from app.modules.routeplans.models import RoutePlan, RouteStop
@@ -64,6 +64,7 @@ TENANT_MODELS = [
     Document,
     Driver,
     ExceptionRule,
+    ReportedException,
     FuelLog,
     IdempotencyRecord,
     Message,

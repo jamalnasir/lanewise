@@ -17,6 +17,8 @@ from app.core.db import utcnow
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session
 from app.modules.crm.queries import customer_names
 from app.modules.fleet import service as fleet
+from app.modules.insights.models import ReportedException
+from app.modules.insights.reported import type_label
 from app.modules.insights.rules import Rules, load_rules
 from app.modules.orders.models import ChannelOrder, FulfillmentStatus, ShopifyStore
 from app.modules.returns.models import ReturnRequest, ReturnStatus
@@ -54,6 +56,7 @@ class ExceptionOut(BaseModel):
         "return_request",
         "vehicle",
         "driver_document",
+        "reported",
     ]
     severity: Severity
     title: str
@@ -67,6 +70,7 @@ class ExceptionOut(BaseModel):
     window_start: datetime | None = None
     window_end: datetime | None = None
     value: Decimal | None = None
+    reported_id: uuid.UUID | None = None  # logged by a person; can be resolved
     delay_minutes: int | None = None  # late loads
     hours_to_pickup: float | None = None  # loads with no driver
     # The newest agent suggestion about the same thing (matched by ref), if any.
@@ -198,7 +202,7 @@ async def exceptions(
         if r.ref and r.ref not in by_ref:
             by_ref[r.ref] = r
     for e in out.items:
-        r = by_ref.get(e.ref)
+        r = None if e.reported_id else by_ref.get(e.ref)  # logged by hand: a person owns it
         if r is None:
             continue
         d = reporting.decision(r)
@@ -385,6 +389,34 @@ async def collect_exceptions(session: AsyncSession, t: uuid.UUID) -> ExceptionsO
                     **ship_extra(s),
                 )
             )
+    by_id = {s.id: s for s in shipments}
+    for r in await session.scalars(
+        select(ReportedException).where(
+            ReportedException.tenant_id == t, ReportedException.status == "open"
+        )
+    ):
+        s = by_id.get(r.shipment_id) or await session.get(Shipment, r.shipment_id)
+        if s is None:
+            continue
+        who = names.get(s.customer_id) or (await customer_names(session, t, {s.customer_id})).get(
+            s.customer_id, ""
+        )
+        items.append(
+            ExceptionOut(
+                id=f"reported:{r.id}",
+                kind="reported",
+                severity=r.severity,
+                title=type_label(r.type) + " · logged",
+                detail=f"{who} · {r.description}",
+                impact=f"Logged by {r.reported_by}" if r.reported_by else "Logged by hand",
+                href=f"/shipments/{s.id}",
+                ref=s.number,
+                owner=s.driver_name,
+                occurred_at=r.created_at,
+                reported_id=r.id,
+                **ship_extra(s),
+            )
+        )
     for store in await session.scalars(
         select(ShopifyStore).where(ShopifyStore.tenant_id == t, ShopifyStore.is_active.is_(True))
     ):

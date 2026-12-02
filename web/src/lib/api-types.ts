@@ -2100,6 +2100,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/exceptions/reported": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log Exception */
+        post: operations["log_exception_v1_exceptions_reported_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exceptions/reported/{report_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve */
+        post: operations["resolve_v1_exceptions_reported__report_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/documents": {
         parameters: {
             query?: never;
@@ -2115,6 +2149,27 @@ export interface paths {
         put?: never;
         /** Upload */
         post: operations["upload_v1_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/documents/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request From Driver
+         * @description Records a missing document (status "requested") and, by default, emails the driver
+         *     through Communication. Uploading the file later with `fulfils_id` completes it.
+         */
+        post: operations["request_from_driver_v1_documents_request_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3953,6 +4008,37 @@ export interface components {
             /** Status */
             status?: ("open" | "archived") | null;
         };
+        /**
+         * Coverage
+         * @description How well the paperwork covers the loads, from the shipments themselves.
+         */
+        Coverage: {
+            /**
+             * Active Loads
+             * @default 0
+             */
+            active_loads: number;
+            /**
+             * Active With Bol
+             * @default 0
+             */
+            active_with_bol: number;
+            /**
+             * Delivered 7D
+             * @default 0
+             */
+            delivered_7d: number;
+            /**
+             * Delivered 7D Without Pod
+             * @default 0
+             */
+            delivered_7d_without_pod: number;
+            /**
+             * Invoices This Month
+             * @default 0
+             */
+            invoices_this_month: number;
+        };
         /** CreateShipmentIn */
         CreateShipmentIn: {
             /**
@@ -4788,6 +4874,11 @@ export interface components {
              * @default
              */
             notes: string;
+            /**
+             * Fulfils Id
+             * @description A requested document this file is the answer to
+             */
+            fulfils_id?: string | null;
         };
         /**
          * DocumentKind
@@ -4853,11 +4944,40 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /** DocumentRequestIn */
+        DocumentRequestIn: {
+            kind: components["schemas"]["DocumentKind"];
+            /**
+             * Driver Id
+             * Format: uuid
+             */
+            driver_id: string;
+            /** Shipment Id */
+            shipment_id?: string | null;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /**
+             * Email Driver
+             * @default true
+             */
+            email_driver: boolean;
+        };
+        /** DocumentRequestOut */
+        DocumentRequestOut: {
+            document: components["schemas"]["DocumentOut"];
+            /** Emailed */
+            emailed: boolean;
+            /** Note */
+            note: string;
+        };
         /**
          * DocumentStatus
          * @enum {string}
          */
-        DocumentStatus: "needs_review" | "verified" | "rejected";
+        DocumentStatus: "needs_review" | "verified" | "rejected" | "requested";
         /** DocumentsOut */
         DocumentsOut: {
             /** Items */
@@ -4870,6 +4990,12 @@ export interface components {
             needs_review: number;
             /** Expiring */
             expiring: number;
+            /**
+             * Requested
+             * @default 0
+             */
+            requested: number;
+            coverage?: components["schemas"]["Coverage"];
         };
         /** DraftIn */
         DraftIn: {
@@ -5469,7 +5595,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "failed_delivery" | "late" | "at_risk" | "unassigned" | "store_sync" | "tracking_update" | "return_request" | "vehicle" | "driver_document";
+            kind: "failed_delivery" | "late" | "at_risk" | "unassigned" | "store_sync" | "tracking_update" | "return_request" | "vehicle" | "driver_document" | "reported";
             /**
              * Severity
              * @enum {string}
@@ -5495,6 +5621,8 @@ export interface components {
             window_end?: string | null;
             /** Value */
             value?: string | null;
+            /** Reported Id */
+            reported_id?: string | null;
             /** Delay Minutes */
             delay_minutes?: number | null;
             /** Hours To Pickup */
@@ -6615,6 +6743,15 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /** PhotoIn */
+        PhotoIn: {
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Data Base64 */
+            data_base64: string;
+        };
         /** PlanIn */
         PlanIn: {
             /** Name */
@@ -7152,12 +7289,91 @@ export interface components {
             /** Template Id */
             template_id?: string | null;
         };
+        /** ReportIn */
+        ReportIn: {
+            /**
+             * Shipment Id
+             * Format: uuid
+             */
+            shipment_id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "delay" | "temperature" | "damage" | "shortage" | "breakdown" | "other";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "low" | "medium" | "high" | "critical";
+            /** Description */
+            description: string;
+            /**
+             * Add To Timeline
+             * @default true
+             */
+            add_to_timeline: boolean;
+            /**
+             * Mark At Risk
+             * @default false
+             */
+            mark_at_risk: boolean;
+            /**
+             * Draft Customer Update
+             * @default false
+             */
+            draft_customer_update: boolean;
+            /** Photos */
+            photos?: components["schemas"]["PhotoIn"][];
+        };
+        /** ReportOut */
+        ReportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Shipment Id
+             * Format: uuid
+             */
+            shipment_id: string;
+            /** Shipment Number */
+            shipment_number: string;
+            /** Type */
+            type: string;
+            /** Severity */
+            severity: string;
+            /** Description */
+            description: string;
+            /** Status */
+            status: string;
+            /** Reported By */
+            reported_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Done */
+            done: string[];
+            /** Suggestion Id */
+            suggestion_id?: string | null;
+        };
         /** ResetIn */
         ResetIn: {
             /** Token */
             token: string;
             /** Password */
             password: string;
+        };
+        /** ResolveIn */
+        ResolveIn: {
+            /**
+             * Resolution
+             * @default
+             */
+            resolution: string;
         };
         /**
          * ResolvedOut
@@ -13855,6 +14071,72 @@ export interface operations {
             };
         };
     };
+    log_exception_v1_exceptions_reported_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_v1_exceptions_reported__report_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_documents_v1_documents_get: {
         parameters: {
             query?: {
@@ -13910,6 +14192,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_from_driver_v1_documents_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentRequestOut"];
                 };
             };
             /** @description Validation Error */

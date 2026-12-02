@@ -329,6 +329,8 @@ export const api = {
   applyRoutePlan: (id: string) => request<RoutePlan>(`/v1/route-plans/${id}/apply`, json("POST")),
   dismissRoutePlan: (id: string) => request<RoutePlan>(`/v1/route-plans/${id}/dismiss`, json("POST")),
   // Insights and documents
+  logException: (body: S["ReportIn"]) => request<S["ReportOut"]>("/v1/exceptions/reported", json("POST", body)),
+  resolveReportedException: (id: string) => request<void>(`/v1/exceptions/reported/${id}/resolve`, json("POST", {})),
   exceptionRules: () => request<ExceptionRules>("/v1/exception-rules"),
   saveExceptionRules: (rules: ExceptionRuleIn[]) => request<ExceptionRules>("/v1/exception-rules", json("PUT", { rules })),
   exceptions: (params: { severity?: string; tz?: string } = {}) => {
@@ -345,6 +347,7 @@ export const api = {
     return request<DocumentsPage>(`/v1/documents?${qs}`);
   },
   uploadDocument: (body: DocumentIn) => request<DocumentItem>("/v1/documents", json("POST", body)),
+  requestDocument: (body: S["DocumentRequestIn"]) => request<S["DocumentRequestOut"]>("/v1/documents/request", json("POST", body)),
   updateDocument: (id: string, body: S["DocumentPatch"]) => request<void>(`/v1/documents/${id}`, json("PATCH", body)),
   deleteDocument: (id: string) => request<void>(`/v1/documents/${id}`, json("DELETE")),
   // AI agents

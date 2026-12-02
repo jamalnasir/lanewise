@@ -52,6 +52,7 @@ from app.modules.tracking.api import register_tracking_number
 from app.modules.tracking.models import TrackingIndex
 from app.modules.workspace.models import CompanyProfile, Location
 from app.modules.workspace.service import get_profile
+from app.scripts.seed_documents import seed_documents
 
 # One account per role; the password is DEMO_PASSWORD in app/modules/identity/demo.py.
 DEMO_USERS = DEMO_ACCOUNTS
@@ -611,9 +612,7 @@ async def seed_driver_profiles(session: AsyncSession) -> None:
     """Licence, pay and onboarding details for the demo drivers, plus one new hire who is still
     onboarding. Only fills drivers that have no CDL number yet."""
     today = date.today()
-    drivers = list(
-        await session.scalars(select(Driver).where(Driver.tenant_id == DEMO_TENANT_ID))
-    )
+    drivers = list(await session.scalars(select(Driver).where(Driver.tenant_id == DEMO_TENANT_ID)))
     for d in drivers:
         if d.cdl_number:
             continue
@@ -1097,8 +1096,14 @@ CUSTOMER_PROFILES: dict[str, dict] = {
         notes="Store deliveries need a 30-minute call-ahead.",
         contacts=[("Dana Liu", "Accounts Payable", "billing")],
         locations=[
-            ("Harborline DC", "1 Harbor Way", "Oakland", "94607", "Mon–Sat 5:00–15:00",
-             "Doors 4–9"),
+            (
+                "Harborline DC",
+                "1 Harbor Way",
+                "Oakland",
+                "94607",
+                "Mon–Sat 5:00–15:00",
+                "Doors 4–9",
+            ),
             ("Store 12", "865 Market St", "San Francisco", "94103", "Mon–Fri 6:00–10:00", ""),
             ("Store 31", "1 Stoneridge Mall Rd", "Pleasanton", "94588", "Daily 6:00–11:00", ""),
         ],
@@ -1115,8 +1120,14 @@ CUSTOMER_PROFILES: dict[str, dict] = {
         owner="Omar Siddiqui",
         contacts=[("Luis Ortega", "Shipping Supervisor", "operations")],
         locations=[
-            ("Sacramento plant", "3801 Industrial Blvd", "Sacramento", "95814",
-             "Mon–Fri 7:00–16:00", "Forklift on site; 2 docks"),
+            (
+                "Sacramento plant",
+                "3801 Industrial Blvd",
+                "Sacramento",
+                "95814",
+                "Mon–Fri 7:00–16:00",
+                "Forklift on site; 2 docks",
+            ),
             ("Tracy DC", "2900 W Grant Line Rd", "Tracy", "95304", "Mon–Fri 6:00–14:00", ""),
         ],
         contracts=[("Dedicated lane agreement", 30, 300)],
@@ -1130,8 +1141,14 @@ CUSTOMER_PROFILES: dict[str, dict] = {
         credit_limit=75000,
         owner="Marcus Webb",
         locations=[
-            ("Fremont fulfillment", "44700 Industrial Dr", "Fremont", "94538",
-             "Mon–Fri 8:00–17:00", "Appointment required"),
+            (
+                "Fremont fulfillment",
+                "44700 Industrial Dr",
+                "Fremont",
+                "94538",
+                "Mon–Fri 8:00–17:00",
+                "Appointment required",
+            ),
         ],
         contracts=[],
     ),
@@ -1146,8 +1163,14 @@ CUSTOMER_PROFILES: dict[str, dict] = {
         notes="Two late deliveries flagged in October; review on-time weekly.",
         contacts=[("Mia Torres", "Billing Specialist", "billing")],
         locations=[
-            ("Stockton DC", "2120 Navy Dr", "Stockton", "95206", "Mon–Fri 6:00–13:00",
-             "Liftgate needed at door 2"),
+            (
+                "Stockton DC",
+                "2120 Navy Dr",
+                "Stockton",
+                "95206",
+                "Mon–Fri 6:00–13:00",
+                "Liftgate needed at door 2",
+            ),
             ("Store 4", "5130 Pacific Ave", "Stockton", "95207", "Tue/Thu 7:00–10:00", ""),
         ],
         contracts=[("Service agreement", 14, 25)],
@@ -1180,12 +1203,23 @@ CUSTOMER_PROFILES: dict[str, dict] = {
             ("Ava Brooks", "AP Lead", "billing"),
         ],
         locations=[
-            ("SF clinic hub", "2000 Cesar Chavez", "San Francisco", "94124",
-             "Mon–Fri 7:00–15:00", "Temperature log at handoff"),
-            ("Oakland clinic", "300 Frank H Ogawa Plz", "Oakland", "94612",
-             "Mon–Fri 8:00–12:00", ""),
-            ("Fremont clinic", "39100 Argonaut Way", "Fremont", "94538",
-             "Mon–Fri 8:00–12:00", ""),
+            (
+                "SF clinic hub",
+                "2000 Cesar Chavez",
+                "San Francisco",
+                "94124",
+                "Mon–Fri 7:00–15:00",
+                "Temperature log at handoff",
+            ),
+            (
+                "Oakland clinic",
+                "300 Frank H Ogawa Plz",
+                "Oakland",
+                "94612",
+                "Mon–Fri 8:00–12:00",
+                "",
+            ),
+            ("Fremont clinic", "39100 Argonaut Way", "Fremont", "94538", "Mon–Fri 8:00–12:00", ""),
         ],
         contracts=[("Master services agreement", 36, 120), ("Cold-chain addendum", 8, 18)],
     ),
@@ -1199,8 +1233,14 @@ CUSTOMER_PROFILES: dict[str, dict] = {
         owner="Elena Ruiz",
         notes="Reefer units only; pre-cool to 34°F.",
         locations=[
-            ("Tracy cold store", "1100 N Tracy Blvd", "Tracy", "95376", "Daily 4:00–12:00",
-             "Reefer plug-in at doors 1–3"),
+            (
+                "Tracy cold store",
+                "1100 N Tracy Blvd",
+                "Tracy",
+                "95376",
+                "Daily 4:00–12:00",
+                "Reefer plug-in at doors 1–3",
+            ),
         ],
         contracts=[("Cold-chain service agreement", 10, 33)],
     ),
@@ -1213,8 +1253,7 @@ CUSTOMER_PROFILES: dict[str, dict] = {
         credit_limit=None,
         owner="Marcus Webb",
         locations=[
-            ("Sacramento warehouse", "500 J St", "Sacramento", "95814", "Mon–Fri 6:00–14:00",
-             ""),
+            ("Sacramento warehouse", "500 J St", "Sacramento", "95814", "Mon–Fri 6:00–14:00", ""),
             ("Store 7", "1300 1st St", "Napa", "94559", "Mon–Sat 7:00–10:00", ""),
         ],
         contracts=[],
@@ -1470,6 +1509,11 @@ async def seed_ai_settings(session: AsyncSession) -> None:
 
 
 async def main() -> None:
+    if "--documents" in sys.argv:  # demo documents only; keeps sign-ins and other data
+        async with open_tenant_session(tenant_db_name(DEMO_TENANT_ID)) as session:
+            await seed_documents(session, DEMO_TENANT_ID)
+        await reset_engines()
+        return
     if "--accounts" in sys.argv:  # add missing demo accounts only; keep all data
         async with control_sessionmaker()() as control:
             print(f"added {await ensure_demo_accounts(control)} demo accounts")
@@ -1487,6 +1531,7 @@ async def main() -> None:
         await seed_company(session)
         await seed_vehicle_maintenance(session)
         await seed_inbox(session)
+        await seed_documents(session, DEMO_TENANT_ID)
         await seed_ai_settings(session)
     async with control_sessionmaker()() as control:
         for s in shipments:
