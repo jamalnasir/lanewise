@@ -220,6 +220,19 @@ REPORTS_CHECK_SECONDS = 60  # scheduled reports go out within a minute of their 
 AGENTS_CHECK_SECONDS = 900  # 15 minutes  # how often to look for shipments due a tracking refresh
 
 
+REQUEST_LOG_PRUNE_SECONDS = 3600  # API request log rows older than 30 days are deleted hourly
+
+
+async def prune_request_log_once() -> int:
+    from app.modules.identity.api_usage import prune_request_log
+
+    try:
+        return await prune_request_log()
+    except Exception:
+        log.exception("pruning the API request log failed")
+        return 0
+
+
 async def main() -> None:
     logging.basicConfig(level=logging.INFO)
     platform.apply()  # before any outbound TLS connection is created
@@ -228,6 +241,7 @@ async def main() -> None:
     last_webhooks = 0.0
     last_telematics = 0.0
     last_reports = 0.0
+    last_prune = 0.0
     loop = asyncio.get_running_loop()
     while True:
         if loop.time() - last_tracking >= TRACKING_CHECK_SECONDS:
@@ -252,6 +266,11 @@ async def main() -> None:
         if loop.time() - last_telematics >= TELEMATICS_SYNC_SECONDS:
             last_telematics = loop.time()
             await sync_telematics_once()
+        if loop.time() - last_prune >= REQUEST_LOG_PRUNE_SECONDS:
+            last_prune = loop.time()
+            pruned = await prune_request_log_once()
+            if pruned:
+                log.info("pruned %d API request log rows", pruned)
         relayed = await relay_once()
         if loop.time() - last_webhooks >= WEBHOOK_CHECK_SECONDS:
             last_webhooks = loop.time()

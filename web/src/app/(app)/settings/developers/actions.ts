@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { ApiError, api } from "@/lib/api";
+import { ApiError, api, type ApiRequestFilter, type ApiRequestLog } from "@/lib/api";
 
 type R<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -11,6 +11,16 @@ async function run<T>(fn: () => Promise<T>): Promise<R<T>> {
     const data = await fn();
     revalidatePath("/settings/developers");
     return { ok: true, data };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, error: e.message };
+    throw e;
+  }
+}
+
+/** Reads a page of the API request log (no revalidation: nothing changed). */
+export async function apiRequestLogAction(filter: ApiRequestFilter): Promise<R<ApiRequestLog>> {
+  try {
+    return { ok: true, data: await api.apiRequestLog(filter) };
   } catch (e) {
     if (e instanceof ApiError) return { ok: false, error: e.message };
     throw e;

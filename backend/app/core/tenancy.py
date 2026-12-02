@@ -161,6 +161,7 @@ async def _apply_quota(request: Request, key) -> None:
     limit = key_limit(key.mode)
     count, reset = await api_quota.hit(str(key.id))
     request.state.api_key_id = key.id
+    request.state.api_tenant_id = key.tenant_id
     request.state.rate_limit = (limit, max(0, limit - count), reset)
     if count > limit:
         raise HTTPException(

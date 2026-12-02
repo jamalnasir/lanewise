@@ -9,7 +9,7 @@ import { SettingsCard, SettingsHeader, tableFrame, theadRow } from "@/components
 import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
-import type { ApiKey, WebhookDelivery, WebhookEndpoint, WebhookTopic } from "@/lib/api";
+import type { ApiKey, ApiRequestLog, WebhookDelivery, WebhookEndpoint, WebhookTopic } from "@/lib/api";
 import { fmtDateWith, fmtInt, timeAgo } from "@/lib/format";
 
 import {
@@ -23,6 +23,7 @@ import {
   updateWebhookAction,
   webhookDeliveriesAction,
 } from "./actions";
+import { RequestLog } from "./RequestLog";
 
 const field = "h-10 w-full rounded-xl border border-line bg-white px-3 text-[13px] outline-none focus:border-brand focus:ring-4 focus:ring-brand-100";
 
@@ -71,7 +72,7 @@ function UsageBars({ usage }: { usage: ApiKey["usage"] }) {
   );
 }
 
-function ApiKeys({ keys }: { keys: ApiKey[] }) {
+function ApiKeys({ keys, onShowLog }: { keys: ApiKey[]; onShowLog: (keyId: string) => void }) {
   const tz = useTimeZone();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
@@ -180,7 +181,14 @@ function ApiKeys({ keys }: { keys: ApiKey[] }) {
                 </td>
                 <td className="num pr-3 whitespace-nowrap text-ink-2">{k.rate_limit}/min</td>
                 <td className="pr-3 whitespace-nowrap text-ink-2">{k.last_used_at ? timeAgo(k.last_used_at, tz) : "Never"}</td>
-                <td className="pr-4 text-right">
+                <td className="pr-4 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => onShowLog(k.id)}
+                    className="rounded-full px-3 py-1.5 text-[12px] font-medium text-brand hover:bg-brand-50"
+                  >
+                    Log
+                  </button>
                   <button
                     type="button"
                     disabled={pending}
@@ -438,7 +446,22 @@ function Webhooks({ endpoints, topics }: { endpoints: WebhookEndpoint[]; topics:
   );
 }
 
-export function DevelopersManager({ keys, endpoints, topics }: { keys: ApiKey[]; endpoints: WebhookEndpoint[]; topics: WebhookTopic[] }) {
+export function DevelopersManager({
+  keys,
+  endpoints,
+  topics,
+  requests,
+}: {
+  keys: ApiKey[];
+  endpoints: WebhookEndpoint[];
+  topics: WebhookTopic[];
+  requests: ApiRequestLog | null;
+}) {
+  const [logKey, setLogKey] = useState<string | undefined>();
+  const showLog = (keyId: string) => {
+    setLogKey(keyId);
+    requestAnimationFrame(() => document.getElementById("request-log")?.scrollIntoView({ behavior: "smooth" }));
+  };
   return (
     <>
       <SettingsHeader
@@ -463,7 +486,8 @@ export function DevelopersManager({ keys, endpoints, topics }: { keys: ApiKey[];
         }
       />
       <div className="flex flex-col gap-5">
-        <ApiKeys keys={keys} />
+        <ApiKeys keys={keys} onShowLog={showLog} />
+        <RequestLog key={logKey ?? "all"} keys={keys} initial={requests} initialKey={logKey} />
         <Webhooks endpoints={endpoints} topics={topics} />
         <SettingsCard title="Verifying a webhook" subtitle="Each request carries a Lanewise-Signature header: t=<unix time>,v1=<HMAC-SHA256>.">
           <pre className="overflow-x-auto rounded-2xl bg-ink p-4 font-mono text-[12px] leading-5 text-white">

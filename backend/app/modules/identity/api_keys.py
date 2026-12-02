@@ -16,7 +16,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,7 +32,7 @@ from app.core.tenancy import (
     require_role,
 )
 from app.modules.identity import api_usage
-from app.modules.identity.models import ADMIN_ROLES, ApiKey, ApiKeyUsage, Role, User
+from app.modules.identity.models import ADMIN_ROLES, ApiKey, ApiKeyUsage, ApiRequest, Role, User
 
 router = APIRouter(prefix="/v1/api-keys", tags=["api keys"])
 admin_only = require_role(ADMIN_ROLES)
@@ -172,6 +172,90 @@ async def create_key(
     )
     await session.commit()
     return ApiKeyCreated(**_out(k, user.name if user else "").model_dump(), secret=secret)
+
+
+class ApiRequestOut(BaseModel):
+    id: uuid.UUID
+    key_id: uuid.UUID
+    key_name: str
+    key_mode: Mode
+    key_revoked: bool
+    created_at: datetime
+    request_id: str = Field(description="Sent back as the Lanewise-Request-Id header")
+    method: str
+    path: str
+    query: str
+    status: int
+    duration_ms: int
+    ip: str
+    user_agent: str
+    error: str = Field(description="The error message, for 4xx and 5xx answers")
+
+
+class ApiRequestPage(BaseModel):
+    items: list[ApiRequestOut]
+    next_before: datetime | None = Field(
+        description="Pass as `before` for the next (older) page; null when there are no more"
+    )
+    retention_days: int
+
+
+@router.get("/requests", response_model=ApiRequestPage)
+async def request_log(
+    key_id: uuid.UUID | None = None,
+    outcome: Literal["all", "errors"] = "all",
+    request_id: str | None = Query(default=None, max_length=64),
+    before: datetime | None = None,
+    limit: int = Query(default=50, ge=1, le=100),
+    tenant: TenantContext = Depends(admin_only),
+    control: AsyncSession = Depends(get_control_session),
+) -> ApiRequestPage:
+    """Recent requests made with this company's API keys, newest first (kept 30 days)."""
+    q = (
+        select(ApiRequest, ApiKey)
+        .join(ApiKey, ApiKey.id == ApiRequest.key_id)
+        .where(ApiRequest.tenant_id == tenant.tenant_id, ApiKey.tenant_id == tenant.tenant_id)
+    )
+    if key_id is not None:
+        q = q.where(ApiRequest.key_id == key_id)
+    if outcome == "errors":
+        q = q.where(ApiRequest.status >= 400)
+    if request_id:
+        q = q.where(ApiRequest.request_id == request_id.strip().lower().replace("-", ""))
+    if before is not None:
+        q = q.where(ApiRequest.created_at < before)
+    rows = list(
+        await control.execute(
+            q.order_by(ApiRequest.created_at.desc(), ApiRequest.id.desc()).limit(limit + 1)
+        )
+    )
+    more = len(rows) > limit
+    rows = rows[:limit]
+    items = [
+        ApiRequestOut(
+            id=r.id,
+            key_id=r.key_id,
+            key_name=k.name,
+            key_mode="test" if k.mode == "test" else "live",
+            key_revoked=k.revoked_at is not None,
+            created_at=r.created_at,
+            request_id=r.request_id,
+            method=r.method,
+            path=r.path,
+            query=r.query,
+            status=r.status,
+            duration_ms=r.duration_ms,
+            ip=r.ip,
+            user_agent=r.user_agent,
+            error=r.error,
+        )
+        for r, k in rows
+    ]
+    return ApiRequestPage(
+        items=items,
+        next_before=items[-1].created_at if more and items else None,
+        retention_days=api_usage.REQUEST_LOG_DAYS,
+    )
 
 
 @router.delete("/{key_id}", status_code=status.HTTP_204_NO_CONTENT)

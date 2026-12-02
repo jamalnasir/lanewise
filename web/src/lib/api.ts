@@ -101,6 +101,9 @@ export type AccountBrief = S["AccountBrief"];
 export type FeedbackSummary = S["FeedbackSummary"];
 export type ApiKey = S["ApiKeyOut"];
 export type ApiKeyCreated = S["ApiKeyCreated"];
+export type ApiRequestLog = S["ApiRequestPage"];
+export type ApiRequestEntry = S["ApiRequestOut"];
+export type ApiRequestFilter = { key_id?: string; outcome?: "all" | "errors"; request_id?: string; before?: string; limit?: number };
 export type WebhookEndpoint = S["EndpointOut"];
 export type WebhookEndpointCreated = S["EndpointCreated"];
 export type WebhookDelivery = S["DeliveryOut"];
@@ -460,6 +463,10 @@ export const api = {
   apiKeys: () => request<ApiKey[]>("/v1/api-keys"),
   createApiKey: (body: { name: string; access: "read" | "write"; mode: "live" | "test" }) => request<ApiKeyCreated>("/v1/api-keys", json("POST", body)),
   revokeApiKey: (id: string) => request<void>(`/v1/api-keys/${id}`, json("DELETE")),
+  apiRequestLog: (f: ApiRequestFilter = {}) =>
+    request<ApiRequestLog>(
+      `/v1/api-keys/requests?${new URLSearchParams(Object.entries(f).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]))}`,
+    ),
   webhooks: () => request<WebhookEndpoint[]>("/v1/webhooks"),
   webhookTopics: () => request<WebhookTopic[]>("/v1/webhooks/topics"),
   createWebhook: (body: { url: string; description: string; events: string[] }) => request<WebhookEndpointCreated>("/v1/webhooks", json("POST", body)),

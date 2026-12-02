@@ -234,3 +234,27 @@ class ApiKeyUsage(ControlBase):
     requests: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     errors: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     limited: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class ApiRequest(ControlBase):
+    """One request made with an API key, kept 30 days for debugging (Settings › Developers).
+    Never the request or response body: only what's needed to find and explain a call."""
+
+    __tablename__ = "api_requests"
+    __table_args__ = (Index("ix_api_requests_tenant_created", "tenant_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    key_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("api_keys.id", ondelete="CASCADE"), index=True
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow, index=True)
+    request_id: Mapped[str] = mapped_column(String(32), index=True)  # Lanewise-Request-Id
+    method: Mapped[str] = mapped_column(String(8))
+    path: Mapped[str] = mapped_column(String(300))
+    query: Mapped[str] = mapped_column(String(500), default="")
+    status: Mapped[int] = mapped_column(Integer)
+    duration_ms: Mapped[int] = mapped_column(Integer)
+    ip: Mapped[str] = mapped_column(String(64), default="")
+    user_agent: Mapped[str] = mapped_column(String(200), default="")
+    error: Mapped[str] = mapped_column(String(300), default="")  # the message, for 4xx/5xx

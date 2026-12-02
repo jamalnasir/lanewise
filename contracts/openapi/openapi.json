@@ -10407,6 +10407,122 @@
         ]
       }
     },
+    "/v1/api-keys/requests": {
+      "get": {
+        "tags": [
+          "api keys"
+        ],
+        "summary": "Request Log",
+        "description": "Recent requests made with this company's API keys, newest first (kept 30 days).",
+        "operationId": "request_log_v1_api_keys_requests_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Key Id"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "errors"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Outcome"
+            }
+          },
+          {
+            "name": "request_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiRequestPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/api-keys/{key_id}": {
       "delete": {
         "tags": [
@@ -13437,6 +13553,133 @@
           "days"
         ],
         "title": "ApiKeyUsageOut"
+      },
+      "ApiRequestOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "key_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Key Id"
+          },
+          "key_name": {
+            "type": "string",
+            "title": "Key Name"
+          },
+          "key_mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ],
+            "title": "Key Mode"
+          },
+          "key_revoked": {
+            "type": "boolean",
+            "title": "Key Revoked"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "Sent back as the Lanewise-Request-Id header"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "ip": {
+            "type": "string",
+            "title": "Ip"
+          },
+          "user_agent": {
+            "type": "string",
+            "title": "User Agent"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "description": "The error message, for 4xx and 5xx answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "key_id",
+          "key_name",
+          "key_mode",
+          "key_revoked",
+          "created_at",
+          "request_id",
+          "method",
+          "path",
+          "query",
+          "status",
+          "duration_ms",
+          "ip",
+          "user_agent",
+          "error"
+        ],
+        "title": "ApiRequestOut"
+      },
+      "ApiRequestPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApiRequestOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before",
+            "description": "Pass as `before` for the next (older) page; null when there are no more"
+          },
+          "retention_days": {
+            "type": "integer",
+            "title": "Retention Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_before",
+          "retention_days"
+        ],
+        "title": "ApiRequestPage"
       },
       "AppliedRuleOut": {
         "properties": {

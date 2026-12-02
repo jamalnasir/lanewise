@@ -19,6 +19,7 @@ from app.modules.fleet.models import Driver, Vehicle
 from app.modules.identity.models import (
     ApiKey,
     ApiKeyUsage,
+    ApiRequest,
     AuthEvent,
     AuthSession,
     Invitation,
@@ -45,6 +46,7 @@ from app.modules.workspace.models import CompanyProfile, Location, NotificationP
 CONTROL_MODELS = [
     ApiKey,
     ApiKeyUsage,
+    ApiRequest,
     AuthEvent,
     AuthSession,
     Invitation,

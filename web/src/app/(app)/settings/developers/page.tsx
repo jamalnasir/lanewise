@@ -1,6 +1,6 @@
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { SettingsHeader } from "@/components/settings/ui";
-import { api, getMe, type ApiKey, type WebhookEndpoint, type WebhookTopic } from "@/lib/api";
+import { api, getMe, type ApiKey, type ApiRequestLog, type WebhookEndpoint, type WebhookTopic } from "@/lib/api";
 import { isAdmin } from "@/lib/roles";
 
 import { DevelopersManager } from "./DevelopersManager";
@@ -24,5 +24,7 @@ export default async function DevelopersPage() {
     return <ApiErrorState error={e} />;
   }
   const [keys, endpoints, topics] = data;
-  return <DevelopersManager keys={keys} endpoints={endpoints} topics={topics} />;
+  // The log is extra: if it can't load, the page still works and the card offers Refresh.
+  const requests: ApiRequestLog | null = await api.apiRequestLog().catch(() => null);
+  return <DevelopersManager keys={keys} endpoints={endpoints} topics={topics} requests={requests} />;
 }

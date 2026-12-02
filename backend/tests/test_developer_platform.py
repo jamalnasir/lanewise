@@ -1,14 +1,20 @@
 """Developer platform: test and live keys, per-key rate limits and usage, the API reference."""
 
+import uuid
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from app.core.config import get_settings
+from app.core.db import control_sessionmaker, utcnow
 from app.core.ratelimit import api_quota
 from app.modules.carrier_gateway.adapters.ups import UpsAdapter
 from app.modules.carrier_gateway.base import RateQuote
+from app.modules.identity.api_usage import prune_request_log
+from app.modules.identity.models import ApiRequest
 from tests.test_labels import UPS_ACCOUNT, addressed_shipment, buy, cheapest_test_quote
 
 
@@ -139,3 +145,59 @@ def test_api_reference_lists_key_endpoints_with_their_access():
     assert not any(p.startswith(("/v1/auth", "/v1/api-keys", "/v1/billing")) for p in paths)
     assert all("__" not in name for name in data["models"])
     assert {t["type"] for t in data["webhook_topics"]} >= {"shipment.created"}
+
+
+async def test_request_log_records_calls_with_errors_and_ids(
+    client: AsyncClient, other_client: AsyncClient, anon: AsyncClient
+):
+    await _key(client, anon, "test", access="read")
+    anon.headers["User-Agent"] = "warehouse-sync/2.1"
+    ok = await anon.get("/v1/shipments", params={"limit": 2})
+    assert ok.status_code == 200 and len(ok.headers["Lanewise-Request-Id"]) == 32
+    missing = await anon.get(f"/v1/shipments/{uuid.uuid4()}")
+    assert missing.status_code == 404
+    bad = await anon.get("/v1/shipments", params={"limit": "lots"})
+    assert bad.status_code == 422
+    # The error body still reaches the caller unchanged.
+    assert missing.json()["error"]["code"] == "not_found"
+
+    page = (await client.get("/v1/api-keys/requests")).json()
+    assert page["retention_days"] == 30 and page["next_before"] is None
+    newest, middle, oldest = page["items"]
+    assert oldest["request_id"] == ok.headers["Lanewise-Request-Id"]
+    assert oldest["status"] == 200 and oldest["query"] == "limit=2" and oldest["error"] == ""
+    assert oldest["user_agent"] == "warehouse-sync/2.1" and oldest["duration_ms"] >= 0
+    assert oldest["key_name"] == "test key" and oldest["key_mode"] == "test"
+    assert middle["status"] == 404 and middle["error"].endswith("not found")
+    assert newest["status"] == 422 and newest["error"].startswith("query.limit:")
+
+    errors = (await client.get("/v1/api-keys/requests", params={"outcome": "errors"})).json()
+    assert [r["status"] for r in errors["items"]] == [422, 404]
+    found = await client.get("/v1/api-keys/requests", params={"request_id": middle["request_id"]})
+    assert [r["id"] for r in found.json()["items"]] == [middle["id"]]
+
+    first = (await client.get("/v1/api-keys/requests", params={"limit": 2})).json()
+    assert len(first["items"]) == 2 and first["next_before"]
+    rest = await client.get(
+        "/v1/api-keys/requests", params={"limit": 2, "before": first["next_before"]}
+    )
+    assert [r["id"] for r in rest.json()["items"]] == [oldest["id"]]
+
+    # Admins only, and only their own company's requests.
+    assert (await anon.get("/v1/api-keys/requests")).status_code == 403
+    assert (await other_client.get("/v1/api-keys/requests")).json()["items"] == []
+    # People using the app aren't logged.
+    await client.get("/v1/shipments")
+    assert len((await client.get("/v1/api-keys/requests")).json()["items"]) == 4  # + the 403
+
+
+async def test_request_log_is_pruned_after_30_days(client: AsyncClient, anon: AsyncClient):
+    await _key(client, anon, "live", access="read")
+    await anon.get("/v1/shipments")
+    async with control_sessionmaker()() as session:
+        row = await session.scalar(select(ApiRequest))
+        row.created_at = utcnow() - timedelta(days=31)
+        await session.commit()
+    await anon.get("/v1/shipments")
+    assert await prune_request_log() == 1
+    assert len((await client.get("/v1/api-keys/requests")).json()["items"]) == 1

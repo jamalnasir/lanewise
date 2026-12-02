@@ -24,6 +24,7 @@ const NAV: NavGroup[] = [
       { href: "#test-mode", label: "Test and live keys" },
       { href: "#rate-limits", label: "Rate limits" },
       { href: "#errors", label: "Errors" },
+      { href: "#request-ids", label: "Request IDs and the log" },
       { href: "#idempotency", label: "Idempotency" },
       { href: "#pagination", label: "Pagination" },
     ],
@@ -238,7 +239,7 @@ export default function DevelopersGuide() {
           code={`{
   "error": {
     "code": "not_found",
-    "message": "Shipment not found"
+    "message": "shipment 0b6c1f2e-… not found"
   }
 }`}
         />
@@ -256,6 +257,25 @@ export default function DevelopersGuide() {
             ["502", "The carrier failed or didn't answer"],
           ]}
         />
+      </Section>
+
+      <Section id="request-ids" title="Request IDs and the log">
+        <p>
+          Every response to a key carries a <C>Lanewise-Request-Id</C> header. Log it next to your own errors: an owner or admin can paste it into the
+          request log in Settings › Developers to see that exact call, with its status, timing, caller IP, user agent and error message.
+        </p>
+        <CodeBlock
+          lang="http"
+          code={`HTTP/1.1 404 Not Found
+Lanewise-Request-Id: 3f9c2b7e8a1d4c6f9e0b5a7d2c4e6f81
+X-RateLimit-Limit: 120
+X-RateLimit-Remaining: 117
+X-RateLimit-Reset: 42`}
+        />
+        <p>
+          The log keeps every call made with your keys for 30 days, newest first, and can be narrowed to one key or to errors. It never stores request
+          or response bodies.
+        </p>
       </Section>
 
       <Section id="idempotency" title="Idempotency">

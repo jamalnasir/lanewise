@@ -2858,6 +2858,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/api-keys/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Request Log
+         * @description Recent requests made with this company's API keys, newest first (kept 30 days).
+         */
+        get: operations["request_log_v1_api_keys_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/api-keys/{key_id}": {
         parameters: {
             query?: never;
@@ -3976,6 +3996,69 @@ export interface components {
              * @description The last 14 days, oldest first (UTC)
              */
             days: components["schemas"]["ApiKeyDayOut"][];
+        };
+        /** ApiRequestOut */
+        ApiRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Key Id
+             * Format: uuid
+             */
+            key_id: string;
+            /** Key Name */
+            key_name: string;
+            /**
+             * Key Mode
+             * @enum {string}
+             */
+            key_mode: "live" | "test";
+            /** Key Revoked */
+            key_revoked: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Request Id
+             * @description Sent back as the Lanewise-Request-Id header
+             */
+            request_id: string;
+            /** Method */
+            method: string;
+            /** Path */
+            path: string;
+            /** Query */
+            query: string;
+            /** Status */
+            status: number;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Ip */
+            ip: string;
+            /** User Agent */
+            user_agent: string;
+            /**
+             * Error
+             * @description The error message, for 4xx and 5xx answers
+             */
+            error: string;
+        };
+        /** ApiRequestPage */
+        ApiRequestPage: {
+            /** Items */
+            items: components["schemas"]["ApiRequestOut"][];
+            /**
+             * Next Before
+             * @description Pass as `before` for the next (older) page; null when there are no more
+             */
+            next_before: string | null;
+            /** Retention Days */
+            retention_days: number;
         };
         /** AppliedRuleOut */
         AppliedRuleOut: {
@@ -17457,6 +17540,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiKeyCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_log_v1_api_keys_requests_get: {
+        parameters: {
+            query?: {
+                key_id?: string | null;
+                outcome?: "all" | "errors";
+                request_id?: string | null;
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiRequestPage"];
                 };
             };
             /** @description Validation Error */
