@@ -1,0 +1,5422 @@
+{
+  "info": {
+    "name": "Lanewise API",
+    "description": "Every endpoint an API key can call. Set the `apiKey` variable to a key from Settings › Developers (start with a test key), and `baseUrl` to your Lanewise API. Docs: /developers",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "apiKey",
+      "value": "lw_test_…"
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('No server error', () => pm.expect(pm.response.code).to.be.below(500));",
+          "pm.test('Has a request ID', () => pm.response.to.have.header('Lanewise-Request-Id'));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Ai",
+      "item": [
+        {
+          "name": "Get Ai Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/ai/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "ai",
+                "settings"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Get Ai Settings.\n\nGET /v1/ai/settings · needs any key."
+          }
+        },
+        {
+          "name": "Get Policy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/ai/policy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "ai",
+                "policy"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Get Policy.\n\nAutonomy levels, the workspace maximum per capability, approvers and policies.\n\nGET /v1/ai/policy · needs any key."
+          }
+        },
+        {
+          "name": "List Agents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/agents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "agents"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "List Agents.\n\nGET /v1/agents · needs any key."
+          }
+        },
+        {
+          "name": "List Suggestions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/agents/suggestions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "agents",
+                "suggestions"
+              ],
+              "query": [
+                {
+                  "key": "agent",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"dispatch\" | \"customer\" | \"fleet\" | \"route\" | \"exception\" | \"briefing\" | null"
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"open\" | \"resolved\" | \"all\""
+                },
+                {
+                  "key": "actionable",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Only ones with an action to approve"
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Suggestions.\n\nGET /v1/agents/suggestions · needs any key."
+          }
+        },
+        {
+          "name": "Run Agents",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/agents/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "agents",
+                "run"
+              ],
+              "query": [
+                {
+                  "key": "agent",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"dispatch\" | \"customer\" | \"fleet\" | \"route\" | \"exception\" | \"briefing\" | null"
+                }
+              ],
+              "variable": []
+            },
+            "description": "Run Agents.\n\nRuns the enabled agents now (the worker also runs them every 15 minutes). Refused while\nthe workspace has paused its agents.\n\nPOST /v1/agents/run · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Approve Suggestion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/agents/suggestions/:suggestion_id/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "agents",
+                "suggestions",
+                ":suggestion_id",
+                "approve"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "suggestion_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Approve Suggestion.\n\nCarries out the suggestion: assigns the driver, sends the email, or books the truck in.\n\nPOST /v1/agents/suggestions/{suggestion_id}/approve · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"…\",\n  \"body\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dismiss Suggestion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/agents/suggestions/:suggestion_id/dismiss",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "agents",
+                "suggestions",
+                ":suggestion_id",
+                "dismiss"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "suggestion_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Dismiss Suggestion.\n\nDismisses it. The reason is required when the workspace policy asks for one.\n\nPOST /v1/agents/suggestions/{suggestion_id}/dismiss · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Agents Overview",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/agents/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "agents",
+                "overview"
+              ],
+              "query": [
+                {
+                  "key": "tz",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string"
+                }
+              ],
+              "variable": []
+            },
+            "description": "Agents Overview.\n\nThe /agents page: what the agents did today, decisions over 30 days, policy and cards.\n\nGET /v1/agents/overview · needs any key."
+          }
+        },
+        {
+          "name": "Approve All",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/agents/suggestions/approve-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "agents",
+                "suggestions",
+                "approve-all"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Approve All.\n\nApproves each suggestion in turn, as written. One failing doesn't stop the others.\n\nPOST /v1/agents/suggestions/approve-all · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Agent Activity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/agents/activity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "agents",
+                "activity"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "",
+                  "disabled": true,
+                  "description": "1 = today in `tz`"
+                },
+                {
+                  "key": "agent",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"dispatch\" | \"customer\" | \"fleet\" | \"route\" | \"exception\" | \"briefing\" | null"
+                },
+                {
+                  "key": "decision",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"automatic\" | \"approved\" | \"dismissed\" | \"waiting\" | \"expired\" | \"failed\" | null"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Searches the title and reference"
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                },
+                {
+                  "key": "tz",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string"
+                }
+              ],
+              "variable": []
+            },
+            "description": "Agent Activity.\n\nEvery suggestion the agents made and what happened to it. `days=1` is today in `tz`.\n\nGET /v1/agents/activity · needs any key."
+          }
+        },
+        {
+          "name": "Agent Activity Export",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/agents/activity/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "agents",
+                "activity",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                },
+                {
+                  "key": "agent",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"dispatch\" | \"customer\" | \"fleet\" | \"route\" | \"exception\" | \"briefing\" | null"
+                },
+                {
+                  "key": "decision",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"automatic\" | \"approved\" | \"dismissed\" | \"waiting\" | \"expired\" | \"failed\" | null"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string"
+                },
+                {
+                  "key": "tz",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string"
+                }
+              ],
+              "variable": []
+            },
+            "description": "Agent Activity Export.\n\nGET /v1/agents/activity/export · needs any key."
+          }
+        },
+        {
+          "name": "Agent Detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/agents/:agent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "agents",
+                ":agent"
+              ],
+              "query": [
+                {
+                  "key": "tz",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "agent",
+                  "value": "",
+                  "description": "\"dispatch\" | \"customer\" | \"fleet\" | \"route\" | \"exception\" | \"briefing\""
+                }
+              ]
+            },
+            "description": "Agent Detail.\n\nOne agent: today's numbers, capabilities and levels, 30 days of actions, guardrails.\n\nGET /v1/agents/{agent} · needs any key."
+          }
+        },
+        {
+          "name": "Test Run Agent",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/agents/:agent/test-run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "agents",
+                ":agent",
+                "test-run"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "agent",
+                  "value": "",
+                  "description": "\"dispatch\" | \"customer\" | \"fleet\" | \"route\" | \"exception\" | \"briefing\""
+                }
+              ]
+            },
+            "description": "Test Run Agent.\n\nWhat the agent would suggest right now, with today's levels and guardrails. Nothing is\nsaved or sent, and the LLM isn't called: the text is the rules engine's.\n\nPOST /v1/agents/{agent}/test-run · needs a read-and-write key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Carriers",
+      "item": [
+        {
+          "name": "List Accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/carrier-accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "carrier-accounts"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "List Accounts.\n\nGET /v1/carrier-accounts · needs any key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Company",
+      "item": [
+        {
+          "name": "Get Company",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/company",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "company"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Get Company.\n\nGET /v1/company · needs any key."
+          }
+        },
+        {
+          "name": "Get Logo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/company/logo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "company",
+                "logo"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Get Logo.\n\nGET /v1/company/logo · needs any key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crm",
+      "item": [
+        {
+          "name": "List Customers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string"
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "CustomerStatus"
+                },
+                {
+                  "key": "sort",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"name\" | \"active\" | \"on_time\" | \"health\""
+                },
+                {
+                  "key": "order",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"asc\" | \"desc\""
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Customers.\n\nGET /v1/customers · needs any key."
+          }
+        },
+        {
+          "name": "Export Customers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/export.csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                "export.csv"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string"
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "CustomerStatus"
+                }
+              ],
+              "variable": []
+            },
+            "description": "Export Customers.\n\nGET /v1/customers/export.csv · needs any key."
+          }
+        },
+        {
+          "name": "Preview Import",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/import/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                "import",
+                "preview"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Preview Import.\n\nColumns with a suggested field each, and how many rows are new, existing or need a fix.\n\nPOST /v1/customers/import/preview · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data_base64\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Import Customers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                "import"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Import Customers.\n\nCreates new customers and fills empty fields of existing ones (matched by name).\n\nPOST /v1/customers/import · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data_base64\": \"…\",\n  \"mapping\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Customer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Get Customer.\n\nGET /v1/customers/{customer_id} · needs any key."
+          }
+        },
+        {
+          "name": "Create Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Create Customer.\n\nPOST /v1/customers · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Customer",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Update Customer.\n\nPATCH /v1/customers/{customer_id} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\",\n  \"tier\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "On Time",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/on-time",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "on-time"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "",
+                  "disabled": true,
+                  "description": "30, 90 or 365"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "On Time.\n\nDelivered and on-time counts per day (30 days) or per week (90 and 365 days).\n\nGET /v1/customers/{customer_id}/on-time · needs any key."
+          }
+        },
+        {
+          "name": "Send Test Report",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/weekly-report/test",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "weekly-report",
+                "test"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Send Test Report.\n\nSends the weekly on-time report to the primary contact now (doesn't change the schedule).\n\nPOST /v1/customers/{customer_id}/weekly-report/test · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Add Contact",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/contacts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "contacts"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Add Contact.\n\nPOST /v1/customers/{customer_id}/contacts · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Contact",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/contacts/:contact_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "contacts",
+                ":contact_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "contact_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Update Contact.\n\nPATCH /v1/customers/{customer_id}/contacts/{contact_id} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\",\n  \"title\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Contact",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/contacts/:contact_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "contacts",
+                ":contact_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "contact_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Delete Contact.\n\nDELETE /v1/customers/{customer_id}/contacts/{contact_id} · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Add Location",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/locations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "locations"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Add Location.\n\nPOST /v1/customers/{customer_id}/locations · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Location",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/locations/:location_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "locations",
+                ":location_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "location_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Update Location.\n\nPUT /v1/customers/{customer_id}/locations/{location_id} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Location",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/locations/:location_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "locations",
+                ":location_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "location_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Delete Location.\n\nDELETE /v1/customers/{customer_id}/locations/{location_id} · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Add Contract",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/contracts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "contracts"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Add Contract.\n\nPOST /v1/customers/{customer_id}/contracts · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Contract",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/contracts/:contract_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "contracts",
+                ":contract_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "contract_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Update Contract.\n\nPUT /v1/customers/{customer_id}/contracts/{contract_id} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Contract",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/contracts/:contract_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "contracts",
+                ":contract_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "contract_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Delete Contract.\n\nDELETE /v1/customers/{customer_id}/contracts/{contract_id} · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Email Contact",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "email"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Email Contact.\n\nEmail one of the customer's contacts (the inbox's Send).\n\nPOST /v1/customers/{customer_id}/email · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Account Brief",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/brief",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "brief"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Account Brief.\n\nGET /v1/customers/{customer_id}/brief · needs any key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customs",
+      "item": [
+        {
+          "name": "Get Customs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/customs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "customs"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Get Customs.\n\nWhether this route needs a customs declaration, and the one on file.\n\nGET /v1/shipments/{shipment_id}/customs · needs any key."
+          }
+        },
+        {
+          "name": "Save Customs",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/customs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "customs"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Save Customs.\n\nCreate or replace the declaration (contents, terms and invoice lines). Locked while\nthe shipment has an active label: void it first to change what was filed.\n\nPUT /v1/shipments/{shipment_id}/customs · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"description\": \"…\",\n      \"quantity\": 1,\n      \"unit_value\": 1.5,\n      \"weight_lb\": 1.5,\n      \"origin_country\": \"…\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Download Invoice",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/customs/invoice",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "customs",
+                "invoice"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Download Invoice.\n\nCommercial invoice PDF: the carrier's copy once a label exists, otherwise a draft\nprinted from the declaration.\n\nGET /v1/shipments/{shipment_id}/customs/invoice · needs any key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/dashboard/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "dashboard",
+                "summary"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Summary.\n\nGET /v1/dashboard/summary · needs any key."
+          }
+        },
+        {
+          "name": "Home",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/dashboard/home",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "dashboard",
+                "home"
+              ],
+              "query": [
+                {
+                  "key": "tz",
+                  "value": "",
+                  "disabled": true,
+                  "description": "IANA zone of the viewer"
+                }
+              ],
+              "variable": []
+            },
+            "description": "Home.\n\nEverything the Overview page needs beyond /summary. \"Today\" is the viewer's day in `tz`\n(the company's time zone when it's missing or unknown).\n\nGET /v1/dashboard/home · needs any key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Documents",
+      "item": [
+        {
+          "name": "List Documents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "documents"
+              ],
+              "query": [
+                {
+                  "key": "kind",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string | null"
+                },
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string (uuid) | null"
+                },
+                {
+                  "key": "driver_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string (uuid) | null"
+                },
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string (uuid) | null"
+                },
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string (uuid) | null"
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Documents.\n\nUploaded documents plus the labels and commercial invoices Lanewise generated.\n\nGET /v1/documents · needs any key."
+          }
+        },
+        {
+          "name": "Request From Driver",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/documents/request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "documents",
+                "request"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Request From Driver.\n\nRecords a missing document (status \"requested\") and, by default, emails the driver\nthrough Communication. Uploading the file later with `fulfils_id` completes it.\n\nPOST /v1/documents/request · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"…\",\n  \"driver_id\": \"00000000-0000-0000-0000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "documents"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Upload.\n\nPOST /v1/documents · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"…\",\n  \"filename\": \"…\",\n  \"content_type\": \"…\",\n  \"data_base64\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Download",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/documents/:doc_id/file",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "documents",
+                ":doc_id",
+                "file"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "doc_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Download.\n\nGET /v1/documents/{doc_id}/file · needs any key."
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/documents/:doc_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "documents",
+                ":doc_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "doc_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Update.\n\nPATCH /v1/documents/{doc_id} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"…\",\n  \"kind\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/documents/:doc_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "documents",
+                ":doc_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "doc_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Delete.\n\nDELETE /v1/documents/{doc_id} · needs a read-and-write key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fleet",
+      "item": [
+        {
+          "name": "List Drivers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/drivers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "drivers"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string | null"
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"driving\" | \"onboarding\" | \"assigned\" | \"available\" | \"on_break\" | \"off_duty\" | null"
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Drivers.\n\nGET /v1/drivers · needs any key."
+          }
+        },
+        {
+          "name": "Export Drivers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/drivers/export.csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "drivers",
+                "export.csv"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string | null"
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"driving\" | \"onboarding\" | \"assigned\" | \"available\" | \"on_break\" | \"off_duty\" | null"
+                }
+              ],
+              "variable": []
+            },
+            "description": "Export Drivers.\n\nThe roster as CSV (same filters as the list).\n\nGET /v1/drivers/export.csv · needs any key."
+          }
+        },
+        {
+          "name": "Set Driver Check",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/drivers/:driver_id/checks/:key",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "drivers",
+                ":driver_id",
+                "checks",
+                ":key"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "driver_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "key",
+                  "value": "",
+                  "description": "string"
+                }
+              ]
+            },
+            "description": "Set Driver Check.\n\nMark an onboarding check done, pending or needing attention. The driver joins the\nroster once every check they need is done.\n\nPUT /v1/drivers/{driver_id}/checks/{key} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"pending\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create Driver",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/drivers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "drivers"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Create Driver.\n\nPOST /v1/drivers · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Driver",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/drivers/:driver_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "drivers",
+                ":driver_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "driver_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Get Driver.\n\nGET /v1/drivers/{driver_id} · needs any key."
+          }
+        },
+        {
+          "name": "Update Driver",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/drivers/:driver_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "drivers",
+                ":driver_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "driver_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Update Driver.\n\nPATCH /v1/drivers/{driver_id} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\",\n  \"phone\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Remove Driver",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/drivers/:driver_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "drivers",
+                ":driver_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "driver_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Remove Driver.\n\nDELETE /v1/drivers/{driver_id} · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Upload Driver Photo",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/drivers/:driver_id/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "drivers",
+                ":driver_id",
+                "photo"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "driver_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Upload Driver Photo.\n\nPUT /v1/drivers/{driver_id}/photo · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content_type\": \"…\",\n  \"data_base64\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Driver Photo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/drivers/:driver_id/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "drivers",
+                ":driver_id",
+                "photo"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "driver_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Delete Driver Photo.\n\nDELETE /v1/drivers/{driver_id}/photo · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Get Driver Photo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/drivers/:driver_id/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "drivers",
+                ":driver_id",
+                "photo"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "driver_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Get Driver Photo.\n\nGET /v1/drivers/{driver_id}/photo · needs any key."
+          }
+        },
+        {
+          "name": "List Vehicles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string | null"
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "VehicleStatus"
+                },
+                {
+                  "key": "service_due",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Service due within 7 days"
+                },
+                {
+                  "key": "low_fuel",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Fuel under 25%"
+                },
+                {
+                  "key": "kind",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string | null"
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Vehicles.\n\nVehicles sorted by attention (alerts, then in the shop, then by code). Counts and KPIs\ncover the whole fleet (or the search), before the status/service/fuel/type filters.\n\nGET /v1/vehicles · needs any key."
+          }
+        },
+        {
+          "name": "Create Vehicle",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Create Vehicle.\n\nPOST /v1/vehicles · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"…\",\n  \"kind\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Vehicle",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Get Vehicle.\n\nGET /v1/vehicles/{vehicle_id} · needs any key."
+          }
+        },
+        {
+          "name": "Update Vehicle",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Update Vehicle.\n\nPATCH /v1/vehicles/{vehicle_id} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"…\",\n  \"make\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upload Vehicle Photo",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "photo"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Upload Vehicle Photo.\n\nPUT /v1/vehicles/{vehicle_id}/photo · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content_type\": \"…\",\n  \"data_base64\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Vehicle Photo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "photo"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Delete Vehicle Photo.\n\nDELETE /v1/vehicles/{vehicle_id}/photo · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Get Vehicle Photo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "photo"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Get Vehicle Photo.\n\nGET /v1/vehicles/{vehicle_id}/photo · needs any key."
+          }
+        },
+        {
+          "name": "Remove Vehicle",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Remove Vehicle.\n\nDELETE /v1/vehicles/{vehicle_id} · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Reassign Vehicle Driver",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/driver",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "driver"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Reassign Vehicle Driver.\n\nSet which driver regularly uses this vehicle (any other driver who had it loses it).\n\nPUT /v1/vehicles/{vehicle_id}/driver · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driver_id\": \"00000000-0000-0000-0000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List Service",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "service"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "List Service.\n\nGET /v1/vehicles/{vehicle_id}/service · needs any key."
+          }
+        },
+        {
+          "name": "Schedule Service",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "service"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Schedule Service.\n\nBook a service visit. Optionally email the vehicle's regular driver and put the vehicle\nin the shop now (it goes back in service when the visit is completed or cancelled).\n\nPOST /v1/vehicles/{vehicle_id}/service · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scheduled_for\": \"2026-12-03T09:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Service",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/service/:record_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "service",
+                ":record_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "record_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Update Service.\n\nPATCH /v1/vehicles/{vehicle_id}/service/{record_id} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"…\",\n  \"title\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Complete Service",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/service/:record_id/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "service",
+                ":record_id",
+                "complete"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "record_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Complete Service.\n\nPOST /v1/vehicles/{vehicle_id}/service/{record_id}/complete · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"completed_on\": \"2026-12-03\",\n  \"odometer_mi\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cancel Service",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/service/:record_id/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "service",
+                ":record_id",
+                "cancel"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "record_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Cancel Service.\n\nPOST /v1/vehicles/{vehicle_id}/service/{record_id}/cancel · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Delete Service",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/service/:record_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "service",
+                ":record_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "record_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Delete Service.\n\nDELETE /v1/vehicles/{vehicle_id}/service/{record_id} · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "List Fuel",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/fuel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "fuel"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "List Fuel.\n\nGET /v1/vehicles/{vehicle_id}/fuel · needs any key."
+          }
+        },
+        {
+          "name": "Add Fuel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/fuel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "fuel"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Add Fuel.\n\nLog a fill. A higher odometer reading also moves the vehicle's odometer up.\n\nPOST /v1/vehicles/{vehicle_id}/fuel · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filled_on\": \"2026-12-03\",\n  \"gallons\": 1.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Fuel",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/fuel/:fuel_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "fuel",
+                ":fuel_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "fuel_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Delete Fuel.\n\nDELETE /v1/vehicles/{vehicle_id}/fuel/{fuel_id} · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Vehicle Report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicles/:vehicle_id/report.csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                ":vehicle_id",
+                "report.csv"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "vehicle_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Vehicle Report.\n\nThe vehicle's details, service history and fuel log as one CSV.\n\nGET /v1/vehicles/{vehicle_id}/report.csv · needs any key."
+          }
+        },
+        {
+          "name": "Service Schedule",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vehicle-service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicle-service"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Service Schedule.\n\nEvery booked service visit across the fleet, and the vehicles due by date, mileage or\nDOT inspection.\n\nGET /v1/vehicle-service · needs any key."
+          }
+        },
+        {
+          "name": "Dispatch Timeline",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/dispatch/timeline",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "dispatch",
+                "timeline"
+              ],
+              "query": [
+                {
+                  "key": "day",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Defaults to today in `tz`"
+                },
+                {
+                  "key": "tz",
+                  "value": "",
+                  "disabled": true,
+                  "description": "IANA zone of the viewer"
+                }
+              ],
+              "variable": []
+            },
+            "description": "Dispatch Timeline.\n\nGET /v1/dispatch/timeline · needs any key."
+          }
+        },
+        {
+          "name": "Assign Shipment",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/assignment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "assignment"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Assign Shipment.\n\nAssign (or clear) the shipment's driver and vehicle.\n\nPUT /v1/shipments/{shipment_id}/assignment · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driver_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"vehicle_id\": \"00000000-0000-0000-0000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inbox",
+      "item": [
+        {
+          "name": "List Conversations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "conversations"
+              ],
+              "query": [
+                {
+                  "key": "kind",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"customer\" | \"driver\" | \"internal\" | null"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string"
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"open\" | \"archived\" | \"all\""
+                },
+                {
+                  "key": "unread",
+                  "value": "",
+                  "disabled": true,
+                  "description": "boolean | null"
+                },
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string (uuid) | null"
+                },
+                {
+                  "key": "driver_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string (uuid) | null"
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Conversations.\n\nThreads, most recent first. `counts` are per tab (open threads) for the whole inbox.\n\nGET /v1/inbox/conversations · needs any key."
+          }
+        },
+        {
+          "name": "Inbox Counts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/counts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "counts"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Inbox Counts.\n\nGET /v1/inbox/counts · needs any key."
+          }
+        },
+        {
+          "name": "Get Conversation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/conversations/:conversation_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "conversations",
+                ":conversation_id"
+              ],
+              "query": [
+                {
+                  "key": "mark_read",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Opening the thread marks it read"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "conversation_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Get Conversation.\n\nGET /v1/inbox/conversations/{conversation_id} · needs any key."
+          }
+        },
+        {
+          "name": "Create Conversation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "conversations"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Create Conversation.\n\nNew message. Email is sent now; SMS is refused (not connected); internal is a note.\n\nPOST /v1/inbox/conversations · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"customer\",\n  \"body\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reply",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/conversations/:conversation_id/reply",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "conversations",
+                ":conversation_id",
+                "reply"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "conversation_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Reply.\n\nPOST /v1/inbox/conversations/{conversation_id}/reply · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Add Note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/conversations/:conversation_id/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "conversations",
+                ":conversation_id",
+                "notes"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "conversation_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Add Note.\n\nAn internal note on the thread. Only the team sees it; nothing is sent.\n\nPOST /v1/inbox/conversations/{conversation_id}/notes · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Conversation",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/conversations/:conversation_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "conversations",
+                ":conversation_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "conversation_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Update Conversation.\n\nMark read or unread; archive or unarchive.\n\nPATCH /v1/inbox/conversations/{conversation_id} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unread\": true,\n  \"status\": \"open\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Draft Reply",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/conversations/:conversation_id/draft",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "conversations",
+                ":conversation_id",
+                "draft"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "conversation_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Draft Reply.\n\nA reply to review, from the configured LLM (if AI settings use it) or from rules and the\nshipment's real ETA and status. Never sent automatically.\n\nPOST /v1/inbox/conversations/{conversation_id}/draft · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tone\": \"professional\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Draft New Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/draft",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "draft"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Draft New Message.\n\nA first message for New message, like /conversations/{id}/draft. Never sent.\n\nPOST /v1/inbox/draft · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tone\": \"professional\",\n  \"contact_id\": \"00000000-0000-0000-0000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ai Drafts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/ai-drafts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "ai-drafts"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Ai Drafts.\n\nThe customer agent's pending emails. Approve (optionally edited) or dismiss them with\nPOST /v1/agents/suggestions/{id}/approve or /dismiss.\n\nGET /v1/inbox/ai-drafts · needs any key."
+          }
+        },
+        {
+          "name": "List Templates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "templates"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "List Templates.\n\nGET /v1/inbox/templates · needs any key."
+          }
+        },
+        {
+          "name": "Create Template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "templates"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Create Template.\n\nPOST /v1/inbox/templates · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\",\n  \"body\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Template",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/templates/:template_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "templates",
+                ":template_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "template_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Update Template.\n\nPUT /v1/inbox/templates/{template_id} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\",\n  \"body\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Template",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/templates/:template_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "templates",
+                ":template_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "template_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Delete Template.\n\nDELETE /v1/inbox/templates/{template_id} · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Render Template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbox/templates/render",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbox",
+                "templates",
+                "render"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Render Template.\n\nFills {first name}, {shipment}, {eta}, {window}, {link} and {driver} from real data.\nA value that isn't known stays visible as its {token} and is listed in `missing`.\n\nPOST /v1/inbox/templates/render · needs any key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"template_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"subject\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Insights",
+      "item": [
+        {
+          "name": "Exceptions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/exceptions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "exceptions"
+              ],
+              "query": [
+                {
+                  "key": "severity",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"critical\" | \"high\" | \"medium\" | \"low\" | null"
+                },
+                {
+                  "key": "tz",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string"
+                }
+              ],
+              "variable": []
+            },
+            "description": "Exceptions.\n\nGET /v1/exceptions · needs any key."
+          }
+        },
+        {
+          "name": "Analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/analytics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "analytics"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                }
+              ],
+              "variable": []
+            },
+            "description": "Analytics.\n\nGET /v1/analytics · needs any key."
+          }
+        },
+        {
+          "name": "Get Rules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/exception-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "exception-rules"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Get Rules.\n\nGET /v1/exception-rules · needs any key."
+          }
+        },
+        {
+          "name": "Save Rules",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/exception-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "exception-rules"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Save Rules.\n\nPUT /v1/exception-rules · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rules\": [\n    {\n      \"trigger\": \"…\",\n      \"severity\": \"critical\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Insight",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/analytics/insight",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "analytics",
+                "insight"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                }
+              ],
+              "variable": []
+            },
+            "description": "Insight.\n\nGET /v1/analytics/insight · needs any key."
+          }
+        },
+        {
+          "name": "Ask",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/analytics/ask",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "analytics",
+                "ask"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Ask.\n\nPOST /v1/analytics/ask · needs any key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Log Exception",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/exceptions/reported",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "exceptions",
+                "reported"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Log Exception.\n\nPOST /v1/exceptions/reported · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipment_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"type\": \"delay\",\n  \"severity\": \"low\",\n  \"description\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Resolve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/exceptions/reported/:report_id/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "exceptions",
+                "reported",
+                ":report_id",
+                "resolve"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "report_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Resolve.\n\nPOST /v1/exceptions/reported/{report_id}/resolve · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolution\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "List Orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "OrderStatus"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string | null"
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Orders.\n\nGET /v1/orders · needs any key."
+          }
+        },
+        {
+          "name": "Create Shipment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/orders/:order_id/shipment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "orders",
+                ":order_id",
+                "shipment"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "order_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Create Shipment.\n\nA draft shipment from the order (ship-from: the store's address). International orders\nget a customs declaration from the order's lines when Shopify has what it needs.\n\nPOST /v1/orders/{order_id}/shipment · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weight_lb\": 1,\n  \"length_in\": 1.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Retry Fulfillment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/orders/:order_id/fulfillment/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "orders",
+                ":order_id",
+                "fulfillment",
+                "retry"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "order_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Retry Fulfillment.\n\nPOST /v1/orders/{order_id}/fulfillment/retry · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "List Stores",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shopify-stores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shopify-stores"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "List Stores.\n\nGET /v1/shopify-stores · needs any key."
+          }
+        },
+        {
+          "name": "Sync Store",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shopify-stores/:store_id/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shopify-stores",
+                ":store_id",
+                "sync"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "store_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Sync Store.\n\nPOST /v1/shopify-stores/{store_id}/sync · needs a read-and-write key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rating",
+      "item": [
+        {
+          "name": "Rate Shop",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/rates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "rates"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Rate Shop.\n\nPOST /v1/rates · needs any key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": {\n    \"city\": \"…\",\n    \"region\": \"…\",\n    \"postal_code\": \"…\"\n  },\n  \"destination\": {\n    \"city\": \"…\",\n    \"region\": \"…\",\n    \"postal_code\": \"…\"\n  },\n  \"parcels\": [\n    {\n      \"weight_lb\": 1.5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Options",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/reports/options",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "options"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Options.\n\nGET /v1/reports/options · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Export Report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/reports/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                },
+                {
+                  "key": "format",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"xlsx\" | \"csv\""
+                }
+              ],
+              "variable": []
+            },
+            "description": "Export Report.\n\nThe Analytics page as a download: the operations summary for the chosen period, with\nthe analyst's summary, as a styled Excel workbook or a sectioned CSV.\n\nGET /v1/reports/export · needs any key."
+          }
+        },
+        {
+          "name": "Preview",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/reports/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "preview"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Preview.\n\nWhat the next report would say, and when the first one goes out.\n\nPOST /v1/reports/preview · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"report\": \"operations\",\n  \"frequency\": \"daily\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List Schedules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/reports/scheduled",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "scheduled"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "List Schedules.\n\nGET /v1/reports/scheduled · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Create Schedule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/reports/scheduled",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "scheduled"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Create Schedule.\n\nPOST /v1/reports/scheduled · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipients\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Schedule",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/reports/scheduled/:report_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "scheduled",
+                ":report_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "report_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Update Schedule.\n\nPATCH /v1/reports/scheduled/{report_id} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"report\": \"operations\",\n  \"frequency\": \"daily\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Schedule",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/reports/scheduled/:report_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "scheduled",
+                ":report_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "report_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Delete Schedule.\n\nDELETE /v1/reports/scheduled/{report_id} · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Send Now",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/reports/scheduled/:report_id/send",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "scheduled",
+                ":report_id",
+                "send"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "report_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Send Now.\n\nSends this report to its recipients now; the schedule is unchanged.\n\nPOST /v1/reports/scheduled/{report_id}/send · needs a read-and-write key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Returns",
+      "item": [
+        {
+          "name": "List Returns",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/returns",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "returns"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "ReturnStatus"
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Returns.\n\nGET /v1/returns · needs any key."
+          }
+        },
+        {
+          "name": "Shipment Returns",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/returns",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "returns"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Shipment Returns.\n\nGET /v1/shipments/{shipment_id}/returns · needs any key."
+          }
+        },
+        {
+          "name": "Create Return",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/returns",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "returns"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Create Return.\n\nStart a return from the team: approved right away, with a return shipment to label.\n\nPOST /v1/shipments/{shipment_id}/returns · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Approve Return",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/returns/:return_id/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "returns",
+                ":return_id",
+                "approve"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "return_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Approve Return.\n\nPOST /v1/returns/{return_id}/approve · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Reject Return",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/returns/:return_id/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "returns",
+                ":return_id",
+                "reject"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "return_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Reject Return.\n\nPOST /v1/returns/{return_id}/reject · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mark Received",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/returns/:return_id/received",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "returns",
+                ":return_id",
+                "received"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "return_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Mark Received.\n\nPOST /v1/returns/{return_id}/received · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Email Label",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/returns/:return_id/email-label",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "returns",
+                ":return_id",
+                "email-label"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "return_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Email Label.\n\nPOST /v1/returns/{return_id}/email-label · needs a read-and-write key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Routes",
+      "item": [
+        {
+          "name": "List Plans",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/route-plans?from=2026-12-03",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "route-plans"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-03",
+                  "disabled": false,
+                  "description": "string (date)"
+                },
+                {
+                  "key": "to",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string (date) | null"
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Plans.\n\nGET /v1/route-plans · needs any key."
+          }
+        },
+        {
+          "name": "Create Plan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/route-plans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "route-plans"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Create Plan.\n\nPOST /v1/route-plans · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\",\n  \"plan_date\": \"2026-12-03\",\n  \"depart_time\": \"…\",\n  \"depot\": {\n    \"name\": \"…\",\n    \"lat\": 1.5,\n    \"lng\": 1.5\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Plan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/route-plans/:plan_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "route-plans",
+                ":plan_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "plan_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Get Plan.\n\nGET /v1/route-plans/{plan_id} · needs any key."
+          }
+        },
+        {
+          "name": "Update Plan",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/route-plans/:plan_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "route-plans",
+                ":plan_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "plan_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Update Plan.\n\nPATCH /v1/route-plans/{plan_id} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\",\n  \"plan_date\": \"2026-12-03\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Replace Stops",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/route-plans/:plan_id/stops",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "route-plans",
+                ":plan_id",
+                "stops"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "plan_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Replace Stops.\n\nEdit stops: send the full list in its new order; stops with an id are kept.\n\nPUT /v1/route-plans/{plan_id}/stops · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stops\": [\n    {\n      \"name\": \"…\",\n      \"lat\": 1.5,\n      \"lng\": 1.5,\n      \"window_start\": \"…\",\n      \"window_end\": \"…\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Optimize",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/route-plans/:plan_id/optimize",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "route-plans",
+                ":plan_id",
+                "optimize"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "plan_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Optimize.\n\nFind a better stop order (road travel times, delivery windows). It's a proposal until\napplied.\n\nPOST /v1/route-plans/{plan_id}/optimize · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Apply",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/route-plans/:plan_id/apply",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "route-plans",
+                ":plan_id",
+                "apply"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "plan_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Apply.\n\nPOST /v1/route-plans/{plan_id}/apply · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Dismiss",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/route-plans/:plan_id/dismiss",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "route-plans",
+                ":plan_id",
+                "dismiss"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "plan_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Dismiss.\n\nPOST /v1/route-plans/{plan_id}/dismiss · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Manifest",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/route-plans/:plan_id/manifest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "route-plans",
+                ":plan_id",
+                "manifest"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "plan_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Manifest.\n\nGET /v1/route-plans/{plan_id}/manifest · needs any key."
+          }
+        },
+        {
+          "name": "Delete Plan",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/route-plans/:plan_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "route-plans",
+                ":plan_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "plan_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Delete Plan.\n\nDELETE /v1/route-plans/{plan_id} · needs a read-and-write key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Routing",
+      "item": [
+        {
+          "name": "Routes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/routes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "routes"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Routes.\n\nRoad geometry, distance and drive time through each path's waypoints.\n\nPOST /v1/routes · needs any key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paths\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search",
+      "item": [
+        {
+          "name": "Search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string"
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Items per group"
+                },
+                {
+                  "key": "tz",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string"
+                }
+              ],
+              "variable": []
+            },
+            "description": "Search.\n\nGET /v1/search · needs any key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shipments",
+      "item": [
+        {
+          "name": "List Shipments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments"
+              ],
+              "query": [
+                {
+                  "key": "view",
+                  "value": "",
+                  "disabled": true,
+                  "description": "ShipmentView"
+                },
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string (uuid) | null"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string | null"
+                },
+                {
+                  "key": "driver_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string (uuid) | null"
+                },
+                {
+                  "key": "unassigned",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Only loads with no driver"
+                },
+                {
+                  "key": "risk",
+                  "value": "",
+                  "disabled": true,
+                  "description": "RiskLevel"
+                },
+                {
+                  "key": "lane",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Origin|Destination"
+                },
+                {
+                  "key": "day",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Delivery window overlaps this day/range (viewer's zone)"
+                },
+                {
+                  "key": "tz",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string"
+                },
+                {
+                  "key": "sort",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"priority\" | \"number\" | \"status\" | \"eta\" | \"risk\" | \"pickup\""
+                },
+                {
+                  "key": "order",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"asc\" | \"desc\""
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Shipments.\n\nGET /v1/shipments · needs any key."
+          }
+        },
+        {
+          "name": "Shipment Lanes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/lanes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                "lanes"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Shipment Lanes.\n\nThe busiest origin → destination lanes, for the lane filter.\n\nGET /v1/shipments/lanes · needs any key."
+          }
+        },
+        {
+          "name": "Get Shipment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Get Shipment.\n\nGET /v1/shipments/{shipment_id} · needs any key."
+          }
+        },
+        {
+          "name": "Create Shipment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "A retry with the same key never repeats the action"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Create Shipment.\n\nPOST /v1/shipments · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"pickup\": {\n    \"name\": \"…\",\n    \"city\": \"…\",\n    \"region\": \"…\",\n    \"window_start\": \"2026-12-03T09:00:00Z\",\n    \"window_end\": \"2026-12-03T09:00:00Z\"\n  },\n  \"delivery\": {\n    \"name\": \"…\",\n    \"city\": \"…\",\n    \"region\": \"…\",\n    \"window_start\": \"2026-12-03T09:00:00Z\",\n    \"window_end\": \"2026-12-03T09:00:00Z\"\n  },\n  \"weight_lb\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Transition Shipment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/transitions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "transitions"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Transition Shipment.\n\nPOST /v1/shipments/{shipment_id}/transitions · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Shipment Rates",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/rates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "rates"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Shipment Rates.\n\nLive prices from every connected carrier account (and the test carriers locally).\n\nPOST /v1/shipments/{shipment_id}/rates · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Buy Label",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "A retry with the same key never repeats the action"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/label",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "label"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Buy Label.\n\nBuy a label. Send an Idempotency-Key: a retried request never buys a second label.\n\nPOST /v1/shipments/{shipment_id}/label · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"carrier\": \"…\",\n  \"service_code\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Download Label",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/label",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "label"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Download Label.\n\nGET /v1/shipments/{shipment_id}/label · needs any key."
+          }
+        },
+        {
+          "name": "Void Label",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/label/void",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "label",
+                "void"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Void Label.\n\nPOST /v1/shipments/{shipment_id}/label/void · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Refresh Tracking",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/tracking/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "tracking",
+                "refresh"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Refresh Tracking.\n\nPOST /v1/shipments/{shipment_id}/tracking/refresh · needs any key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shipping rules",
+      "item": [
+        {
+          "name": "Catalog",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipping-rules/catalog",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipping-rules",
+                "catalog"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Catalog.\n\nGET /v1/shipping-rules/catalog · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Get Rules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipping-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipping-rules"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Get Rules.\n\nGET /v1/shipping-rules · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Create Rule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipping-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipping-rules"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Create Rule.\n\nPOST /v1/shipping-rules · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\",\n  \"action\": {\n    \"select\": \"cheapest\",\n    \"carriers\": []\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Rule",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipping-rules/:rule_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipping-rules",
+                ":rule_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "rule_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Update Rule.\n\nPATCH /v1/shipping-rules/{rule_id} · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"…\",\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Rule",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipping-rules/:rule_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipping-rules",
+                ":rule_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "rule_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Delete Rule.\n\nDELETE /v1/shipping-rules/{rule_id} · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Reorder",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipping-rules/reorder",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipping-rules",
+                "reorder"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Reorder.\n\nPOST /v1/shipping-rules/reorder · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Preview",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipping-rules/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipping-rules",
+                "preview"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Preview.\n\nWhich rule a shipment matches, condition by condition, without asking any carrier.\n\nPOST /v1/shipping-rules/preview · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipment_id\": \"00000000-0000-0000-0000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Telematics",
+      "item": [
+        {
+          "name": "Live",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/telematics/live",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "telematics",
+                "live"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Live.\n\nGET /v1/telematics/live · needs any key."
+          }
+        }
+      ]
+    }
+  ]
+}

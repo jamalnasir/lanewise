@@ -1,0 +1,25 @@
+{
+  "name": "@lanewise/sdk",
+  "version": "0.1.0",
+  "description": "TypeScript client for the Lanewise shipping and logistics API",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "engines": { "node": ">=20.3" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test tests/client.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^5.9"
+  },
+  "license": "UNLICENSED"
+}

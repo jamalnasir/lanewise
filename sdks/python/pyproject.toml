@@ -1,0 +1,19 @@
+[project]
+name = "lanewise"
+version = "0.1.0"
+description = "Python client for the Lanewise shipping and logistics API"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["httpx>=0.25"]
+license = { text = "Proprietary" }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lanewise"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

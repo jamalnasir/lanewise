@@ -1,4 +1,4 @@
-import { FlaskConical, KeyRound, Radio, ShieldCheck } from "lucide-react";
+import { Download, FlaskConical, KeyRound, Radio, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CodeBlock } from "@/components/docs/CodeBlock";
@@ -15,6 +15,7 @@ const NAV: NavGroup[] = [
     items: [
       { href: "#overview", label: "Overview" },
       { href: "#quickstart", label: "Quickstart" },
+      { href: "#sdks", label: "SDKs and Postman" },
     ],
   },
   {
@@ -171,6 +172,65 @@ export default function DevelopersGuide() {
         <p>
           The answer is the shipment, now with a tracking number. Download the label from <C>GET /v1/shipments/&#123;id&#125;/label</C>.
         </p>
+      </Section>
+
+      <Section id="sdks" title="SDKs and Postman">
+        <p>
+          The Python and Node.js libraries wrap every endpoint in the reference as a method, such as <C>shipments.buy_label</C> /{" "}
+          <C>shipments.buyLabel</C>. They read the key from <C>LANEWISE_KEY</C> and retry rate limits for you, and they add an idempotency key to
+          every label purchase. Errors come back typed, with the request ID. Both are generated from the same API contract as this reference.
+        </p>
+        <CodeTabs
+          samples={{
+            python: `from lanewise import Lanewise, NotFoundError
+
+client = Lanewise()  # LANEWISE_KEY, and LANEWISE_BASE_URL="${base}"
+
+page = client.shipments.list_shipments(limit=5)
+rates = client.shipments.shipment_rates(shipment_id)
+quote = min(rates["quotes"], key=lambda q: float(q["amount"]))
+shipment = client.shipments.buy_label(
+    shipment_id,
+    carrier=quote["carrier"],
+    carrier_account_id=quote["carrier_account_id"],
+    service_code=quote["service_code"],
+)
+
+try:
+    client.shipments.get_shipment("missing")
+except NotFoundError as err:
+    print(err.code, err.message, err.request_id)`,
+            node: `import { Lanewise, NotFoundError } from "@lanewise/sdk";
+
+const lanewise = new Lanewise(); // LANEWISE_KEY, and LANEWISE_BASE_URL="${base}"
+
+const page = await lanewise.shipments.listShipments({ limit: 5 });
+const { quotes } = await lanewise.shipments.shipmentRates(shipmentId);
+const quote = quotes.reduce((a, b) => (Number(b.amount) < Number(a.amount) ? b : a));
+const shipment = await lanewise.shipments.buyLabel(shipmentId, {
+  carrier: quote.carrier,
+  carrier_account_id: quote.carrier_account_id,
+  service_code: quote.service_code,
+});
+
+try {
+  await lanewise.shipments.getShipment("missing");
+} catch (err) {
+  if (err instanceof NotFoundError) console.log(err.code, err.detail, err.requestId);
+}`,
+          }}
+        />
+        <p>
+          The packages aren&apos;t on PyPI or npm yet: ask your Lanewise contact for them (<C>lanewise</C> for Python 3.11+, <C>@lanewise/sdk</C> for
+          Node.js 20.3+). The Postman collection is ready now: import it, then set <C>baseUrl</C> and <C>apiKey</C> (start with a test key).
+        </p>
+        <a
+          href="/lanewise.postman_collection.json"
+          download
+          className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-medium text-white hover:bg-ink-2"
+        >
+          <Download size={15} /> Download the Postman collection
+        </a>
       </Section>
 
       <Section id="authentication" title="Authentication">
