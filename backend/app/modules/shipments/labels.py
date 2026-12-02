@@ -166,6 +166,7 @@ async def get_rates(
             for q in result
         ]
     quotes.sort(key=lambda q: (q.test_carrier, q.amount))  # real carriers first, cheapest first
+    await _predict_quotes(session, tenant_id, shipment, quotes)
     credit = None
     fee = billing.label_fee()
     if fee > 0 and not test_mode:
@@ -179,6 +180,23 @@ async def get_rates(
         rule=await _apply_rule(session, tenant_id, shipment, quotes),
         credit=credit,
     )
+
+
+async def _predict_quotes(
+    session: AsyncSession, tenant_id: uuid.UUID, shipment: Shipment, quotes: list[ShipmentQuoteOut]
+) -> None:
+    """On-time chance per quote from the company's late model (carriers it has history for),
+    and with a late-delivery cost set, the quote with the lowest expected cost."""
+    from app.modules.predictions.scoring import score_quotes
+
+    scores = await score_quotes(
+        session, tenant_id, shipment, [(q.carrier, q.service, q.amount) for q in quotes]
+    )
+    for q, sc in zip(quotes, scores, strict=True):
+        q.on_time_probability, q.expected_cost = sc.on_time_probability, sc.expected_cost
+    costed = [q for q in quotes if q.expected_cost is not None]
+    if len(costed) > 1:
+        min(costed, key=lambda q: q.expected_cost).best_value = True
 
 
 async def _apply_rule(

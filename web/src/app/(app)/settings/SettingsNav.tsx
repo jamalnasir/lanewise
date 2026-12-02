@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import {
+  BrainCircuit,
   Bell,
   Building2,
   CreditCard,
@@ -27,6 +28,7 @@ const items: { href: string; label: string; icon: LucideIcon; planned?: boolean 
   { href: "/settings/integrations", label: "Integrations", icon: Plug },
   { href: "/settings/developers", label: "API and webhooks", icon: KeyRound },
   { href: "/settings/ai", label: "AI & automation", icon: Sparkles },
+  { href: "/settings/predictions", label: "Predictions", icon: BrainCircuit },
   { href: "/settings/billing", label: "Billing", icon: CreditCard },
   { href: "/settings/security", label: "Security", icon: ShieldCheck },
   { href: "/settings/audit", label: "Audit logs", icon: FileClock },

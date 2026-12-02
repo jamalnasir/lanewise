@@ -146,6 +146,7 @@ async def log_exception(
     if body.mark_at_risk:
         if s.status in ACTIVE_STATUSES:
             s.risk_level = RiskLevel.HIGH
+            s.risk_source = "exception"
             done.append(f"{s.number} marked at high risk")
         else:
             done.append(f"{s.number} isn't active, so its risk wasn't changed")

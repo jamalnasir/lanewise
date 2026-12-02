@@ -224,6 +224,32 @@ REPORTS_CHECK_SECONDS = 60  # scheduled reports go out within a minute of their 
 AGENTS_CHECK_SECONDS = 900  # 15 minutes  # how often to look for shipments due a tracking refresh
 
 
+PREDICTIONS_TRAIN_SECONDS = 24 * 3600  # retrain every company's delivery-time models daily
+PREDICTIONS_SCORE_SECONDS = 900  # and update active shipments' predictions every 15 minutes
+
+
+async def predictions_once(train: bool) -> None:
+    """Retrains (daily) and re-scores shipments on their way, in every company."""
+    from app.modules.predictions import scoring, training
+
+    async with control_sessionmaker()() as control:
+        companies = (
+            await control.execute(
+                select(TenantDatabase.tenant_id, TenantDatabase.db_name).where(
+                    TenantDatabase.status == TenantDbStatus.ACTIVE
+                )
+            )
+        ).all()
+    for tenant_id, db_name in companies:
+        try:
+            async with open_tenant_session(db_name) as session:
+                if train:
+                    await training.train(session, tenant_id)
+                await scoring.score_shipments(session, tenant_id)
+        except Exception:  # one company's failure must not stop the others
+            log.exception("predictions failed for %s", db_name)
+
+
 REQUEST_LOG_PRUNE_SECONDS = 3600  # API request log rows older than 30 days are deleted hourly
 
 
@@ -246,6 +272,8 @@ async def main() -> None:
     last_telematics = 0.0
     last_reports = 0.0
     last_prune = 0.0
+    last_train = 0.0
+    last_score = 0.0
     loop = asyncio.get_running_loop()
     while True:
         if loop.time() - last_tracking >= TRACKING_CHECK_SECONDS:
@@ -270,6 +298,12 @@ async def main() -> None:
         if loop.time() - last_telematics >= TELEMATICS_SYNC_SECONDS:
             last_telematics = loop.time()
             await sync_telematics_once()
+        if loop.time() - last_score >= PREDICTIONS_SCORE_SECONDS:
+            train = loop.time() - last_train >= PREDICTIONS_TRAIN_SECONDS
+            last_score = loop.time()
+            if train:
+                last_train = loop.time()
+            await predictions_once(train)
         if loop.time() - last_prune >= REQUEST_LOG_PRUNE_SECONDS:
             last_prune = loop.time()
             pruned = await prune_request_log_once()

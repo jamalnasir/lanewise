@@ -120,7 +120,14 @@ class ShipmentOut(BaseModel):
     tracking_checked_at: datetime | None
     status: ShipmentStatus
     risk_level: RiskLevel
+    risk_source: str = Field(default="rules", description="rules, model (predictions) or exception")
     delay_minutes: int
+    predicted_delivery_at: datetime | None = Field(
+        default=None, description="From the company's delivery-time model, when it's active"
+    )
+    late_probability: Decimal | None = Field(
+        default=None, description="Chance of delivering after the window (0-1), when active"
+    )
     status_note: str
     events: list[ShipmentEventOut] = []
     share_url: str = Field(
@@ -163,6 +170,12 @@ class ShipmentQuoteOut(BaseModel):
     # Set by the first shipping rule that matches the shipment.
     recommended: bool = False
     excluded_reason: str = ""  # why the rule set this quote aside ("" = allowed)
+    # From the company's late-delivery model, for carriers and services it has history for.
+    on_time_probability: float | None = None
+    expected_cost: Decimal | None = Field(
+        default=None, description="Price + chance of lateness x the company's late-delivery cost"
+    )
+    best_value: bool = Field(default=False, description="Lowest expected cost of the quotes")
 
 
 class ShipmentQuoteFailureOut(BaseModel):

@@ -102,6 +102,10 @@ export type AccountBrief = S["AccountBrief"];
 export type FeedbackSummary = S["FeedbackSummary"];
 export type ApiKey = S["ApiKeyOut"];
 export type WarehouseT = S["WarehouseOut"];
+export type AddressCheckT = S["AddressCheckOut"];
+export type PredictionModelsT = S["ModelsOut"];
+export type PredictionModelT = S["ModelOut"];
+export type TrainT = S["TrainOut"];
 export type BinT = S["BinOut"];
 export type ProductT = S["ProductOut"];
 export type ProductPageT = S["ProductPage"];
@@ -317,6 +321,12 @@ export const api = {
   connectCarrier: (body: CarrierAccountIn) => request<CarrierAccount>("/v1/carrier-accounts", json("POST", body)),
   testCarrier: (id: string) => request<CarrierAccount>(`/v1/carrier-accounts/${id}/test`, json("POST")),
   disconnectCarrier: (id: string) => request<void>(`/v1/carrier-accounts/${id}`, json("DELETE")),
+  // Predictions (delivery-time models, quote scoring, address checks)
+  predictionModels: () => request<PredictionModelsT>("/v1/predictions/models"),
+  trainPredictions: () => request<TrainT>("/v1/predictions/train", json("POST")),
+  updatePredictionSettings: (lateCost: string | null) => request<PredictionModelsT>("/v1/predictions/settings", json("PUT", { late_cost: lateCost })),
+  shipmentAddressCheck: (id: string) => request<AddressCheckT>(`/v1/shipments/${id}/address-check`),
+
   // Warehouse
   warehouses: () => request<WarehouseT[]>("/v1/warehouses"),
   createWarehouse: (body: { location_id: string; code: string; count_every_days?: number }) =>

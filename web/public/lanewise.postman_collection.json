@@ -4578,6 +4578,112 @@
       ]
     },
     {
+      "name": "Predictions",
+      "item": [
+        {
+          "name": "List Models",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/predictions/models",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "predictions",
+                "models"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "List Models.\n\nGET /v1/predictions/models · needs any key."
+          }
+        },
+        {
+          "name": "Check Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/predictions/address-check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "predictions",
+                "address-check"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Check Address.\n\nChecks an address against the company's own delivery history.\n\nPOST /v1/predictions/address-check · needs any key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"line1\": \"…\",\n  \"city\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Check Shipment Address",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/address-check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "address-check"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Check Shipment Address.\n\nThe shipment's delivery address, checked against earlier deliveries (not itself).\n\nGET /v1/shipments/{shipment_id}/address-check · needs any key."
+          }
+        }
+      ]
+    },
+    {
       "name": "Rating",
       "item": [
         {

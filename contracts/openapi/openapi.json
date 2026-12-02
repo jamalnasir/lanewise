@@ -14208,6 +14208,201 @@
           }
         }
       }
+    },
+    "/v1/predictions/models": {
+      "get": {
+        "tags": [
+          "predictions"
+        ],
+        "summary": "List Models",
+        "operationId": "list_models_v1_predictions_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/predictions/train": {
+      "post": {
+        "tags": [
+          "predictions"
+        ],
+        "summary": "Train Now",
+        "description": "Train new versions on everything delivered so far, then update active shipments.",
+        "operationId": "train_now_v1_predictions_train_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/predictions/settings": {
+      "put": {
+        "tags": [
+          "predictions"
+        ],
+        "summary": "Update Settings",
+        "operationId": "update_settings_v1_predictions_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/predictions/address-check": {
+      "post": {
+        "tags": [
+          "predictions"
+        ],
+        "summary": "Check Address",
+        "description": "Checks an address against the company's own delivery history.",
+        "operationId": "check_address_v1_predictions_address_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__predictions__api__AddressIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/shipments/{shipment_id}/address-check": {
+      "get": {
+        "tags": [
+          "predictions"
+        ],
+        "summary": "Check Shipment Address",
+        "description": "The shipment's delivery address, checked against earlier deliveries (not itself).",
+        "operationId": "check_shipment_address_v1_shipments__shipment_id__address_check_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -14852,33 +15047,37 @@
         ],
         "title": "ActivityOut"
       },
-      "AddressIn": {
+      "AddressCheckOut": {
         "properties": {
-          "city": {
+          "risk": {
             "type": "string",
-            "title": "City"
+            "title": "Risk",
+            "description": "low, medium or high"
           },
-          "region": {
-            "type": "string",
-            "title": "Region"
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingOut"
+            },
+            "type": "array",
+            "title": "Findings"
           },
-          "postal_code": {
-            "type": "string",
-            "title": "Postal Code"
+          "delivered_here": {
+            "type": "integer",
+            "title": "Delivered Here"
           },
-          "country": {
-            "type": "string",
-            "title": "Country",
-            "default": "US"
+          "failed_here": {
+            "type": "integer",
+            "title": "Failed Here"
           }
         },
         "type": "object",
         "required": [
-          "city",
-          "region",
-          "postal_code"
+          "risk",
+          "findings",
+          "delivered_here",
+          "failed_here"
         ],
-        "title": "AddressIn"
+        "title": "AddressCheckOut"
       },
       "AdjustIn": {
         "properties": {
@@ -23729,6 +23928,38 @@
         ],
         "title": "FeedbackSummary"
       },
+      "FindingOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "zip_city, missing_zip, missing_unit, failed or near_match"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "suggestion": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Suggestion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "message",
+          "suggestion"
+        ],
+        "title": "FindingOut"
+      },
       "ForgotIn": {
         "properties": {
           "email": {
@@ -25353,6 +25584,112 @@
         ],
         "title": "MfaChallengeOut",
         "description": "Password accepted; a second factor is needed. Send the token and a code to\n/v1/auth/login/verify within 5 minutes."
+      },
+      "ModelKind": {
+        "type": "string",
+        "enum": [
+          "transit",
+          "late"
+        ],
+        "title": "ModelKind"
+      },
+      "ModelOut": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ModelKind"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "trained_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Trained At"
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples",
+            "description": "Delivered shipments it learned from"
+          },
+          "tested_on": {
+            "type": "integer",
+            "title": "Tested On",
+            "description": "Newest shipments held back to test it on"
+          },
+          "metrics": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metrics"
+          },
+          "baseline": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Baseline",
+            "description": "What it had to beat, on the same shipments"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "version",
+          "trained_at",
+          "samples",
+          "tested_on",
+          "metrics",
+          "baseline",
+          "active",
+          "note"
+        ],
+        "title": "ModelOut"
+      },
+      "ModelsOut": {
+        "properties": {
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelOut"
+            },
+            "type": "array",
+            "title": "Models",
+            "description": "Newest first; the newest active one of each kind is used"
+          },
+          "history": {
+            "type": "integer",
+            "title": "History",
+            "description": "Delivered shipments available to learn from"
+          },
+          "min_history": {
+            "type": "integer",
+            "title": "Min History"
+          },
+          "late_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "models",
+          "history",
+          "min_history",
+          "late_cost"
+        ],
+        "title": "ModelsOut"
       },
       "MovementKind": {
         "type": "string",
@@ -28047,10 +28384,10 @@
       "RateShopIn": {
         "properties": {
           "origin": {
-            "$ref": "#/components/schemas/AddressIn"
+            "$ref": "#/components/schemas/app__modules__rating__api__AddressIn"
           },
           "destination": {
-            "$ref": "#/components/schemas/AddressIn"
+            "$ref": "#/components/schemas/app__modules__rating__api__AddressIn"
           },
           "parcels": {
             "items": {
@@ -30994,6 +31331,29 @@
         ],
         "title": "SessionOut"
       },
+      "SettingsIn": {
+        "properties": {
+          "late_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Cost",
+            "description": "USD; null: compare quotes by price only"
+          }
+        },
+        "type": "object",
+        "title": "SettingsIn"
+      },
       "ShipFromIn": {
         "properties": {
           "name": {
@@ -31683,9 +32043,40 @@
           "risk_level": {
             "$ref": "#/components/schemas/RiskLevel"
           },
+          "risk_source": {
+            "type": "string",
+            "title": "Risk Source",
+            "description": "rules, model (predictions) or exception",
+            "default": "rules"
+          },
           "delay_minutes": {
             "type": "integer",
             "title": "Delay Minutes"
+          },
+          "predicted_delivery_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Delivery At",
+            "description": "From the company's delivery-time model, when it's active"
+          },
+          "late_probability": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Probability",
+            "description": "Chance of delivering after the window (0-1), when active"
           },
           "status_note": {
             "type": "string",
@@ -31878,6 +32269,35 @@
             "type": "string",
             "title": "Excluded Reason",
             "default": ""
+          },
+          "on_time_probability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time Probability"
+          },
+          "expected_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Cost",
+            "description": "Price + chance of lateness x the company's late-delivery cost"
+          },
+          "best_value": {
+            "type": "boolean",
+            "title": "Best Value",
+            "description": "Lowest expected cost of the quotes",
+            "default": false
           }
         },
         "type": "object",
@@ -33588,6 +34008,37 @@
           "unknown"
         ],
         "title": "TrackingStatus"
+      },
+      "TrainOut": {
+        "properties": {
+          "history": {
+            "type": "integer",
+            "title": "History"
+          },
+          "trained": {
+            "items": {
+              "$ref": "#/components/schemas/ModelOut"
+            },
+            "type": "array",
+            "title": "Trained"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "shipments_scored": {
+            "type": "integer",
+            "title": "Shipments Scored"
+          }
+        },
+        "type": "object",
+        "required": [
+          "history",
+          "trained",
+          "note",
+          "shipments_scored"
+        ],
+        "title": "TrainOut"
       },
       "TransferIn": {
         "properties": {
@@ -35995,6 +36446,81 @@
           "role"
         ],
         "title": "WorkspaceOut"
+      },
+      "app__modules__predictions__api__AddressIn": {
+        "properties": {
+          "line1": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Line1"
+          },
+          "line2": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Line2",
+            "default": ""
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "City"
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Region",
+            "default": ""
+          },
+          "postal_code": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Postal Code",
+            "default": ""
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country",
+            "default": "US"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line1",
+          "city"
+        ],
+        "title": "AddressIn"
+      },
+      "app__modules__rating__api__AddressIn": {
+        "properties": {
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "postal_code": {
+            "type": "string",
+            "title": "Postal Code"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country",
+            "default": "US"
+          }
+        },
+        "type": "object",
+        "required": [
+          "city",
+          "region",
+          "postal_code"
+        ],
+        "title": "AddressIn"
       },
       "app__modules__routeplans__api__StopIn": {
         "properties": {

@@ -122,6 +122,15 @@ function RatesPicker({ shipmentId, canBuy, customsMissing }: { shipmentId: strin
                   </span>
                   {q.excluded_reason && <span className="block truncate text-[11.5px] text-muted">Set aside: {q.excluded_reason.toLowerCase()}</span>}
                 </span>
+                {q.on_time_probability != null && (
+                  <span
+                    className={clsx("num shrink-0 text-[11.5px] font-medium", q.on_time_probability >= 0.8 ? "text-ok" : q.on_time_probability >= 0.6 ? "text-warn" : "text-bad")}
+                    title={q.expected_cost != null ? `Expected cost with lateness: ${money(q.expected_cost, q.currency)}` : "From this carrier's on-time record on similar shipments"}
+                  >
+                    {Math.round(q.on_time_probability * 100)}% on time
+                  </span>
+                )}
+                {q.best_value && <Pill tone="brand">Best value</Pill>}
                 {q.recommended && <Pill tone="ok">Recommended</Pill>}
                 {q.test_carrier && <Pill tone="neutral">Test</Pill>}
                 <span className="num text-[14px] font-semibold">{money(q.amount, q.currency)}</span>

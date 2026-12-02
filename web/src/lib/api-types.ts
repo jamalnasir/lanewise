@@ -3899,6 +3899,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/predictions/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Models */
+        get: operations["list_models_v1_predictions_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/predictions/train": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Train Now
+         * @description Train new versions on everything delivered so far, then update active shipments.
+         */
+        post: operations["train_now_v1_predictions_train_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/predictions/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Settings */
+        put: operations["update_settings_v1_predictions_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/predictions/address-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Address
+         * @description Checks an address against the company's own delivery history.
+         */
+        post: operations["check_address_v1_predictions_address_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shipments/{shipment_id}/address-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check Shipment Address
+         * @description The shipment's delivery address, checked against earlier deliveries (not itself).
+         */
+        get: operations["check_shipment_address_v1_shipments__shipment_id__address_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4166,19 +4260,19 @@ export interface components {
             total: number;
             counts: components["schemas"]["ActivityCounts"];
         };
-        /** AddressIn */
-        AddressIn: {
-            /** City */
-            city: string;
-            /** Region */
-            region: string;
-            /** Postal Code */
-            postal_code: string;
+        /** AddressCheckOut */
+        AddressCheckOut: {
             /**
-             * Country
-             * @default US
+             * Risk
+             * @description low, medium or high
              */
-            country: string;
+            risk: string;
+            /** Findings */
+            findings: components["schemas"]["FindingOut"][];
+            /** Delivered Here */
+            delivered_here: number;
+            /** Failed Here */
+            failed_here: number;
         };
         /** AdjustIn */
         AdjustIn: {
@@ -7777,6 +7871,22 @@ export interface components {
             /** Recent */
             recent: components["schemas"]["FeedbackItem"][];
         };
+        /** FindingOut */
+        FindingOut: {
+            /**
+             * Code
+             * @description zip_city, missing_zip, missing_unit, failed or near_match
+             */
+            code: string;
+            /** Severity */
+            severity: string;
+            /** Message */
+            message: string;
+            /** Suggestion */
+            suggestion: {
+                [key: string]: string;
+            };
+        };
         /** ForgotIn */
         ForgotIn: {
             /**
@@ -8508,6 +8618,64 @@ export interface components {
              *     ]
              */
             methods: ("totp" | "recovery_code")[];
+        };
+        /**
+         * ModelKind
+         * @enum {string}
+         */
+        ModelKind: "transit" | "late";
+        /** ModelOut */
+        ModelOut: {
+            kind: components["schemas"]["ModelKind"];
+            /** Version */
+            version: number;
+            /**
+             * Trained At
+             * Format: date-time
+             */
+            trained_at: string;
+            /**
+             * Samples
+             * @description Delivered shipments it learned from
+             */
+            samples: number;
+            /**
+             * Tested On
+             * @description Newest shipments held back to test it on
+             */
+            tested_on: number;
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            };
+            /**
+             * Baseline
+             * @description What it had to beat, on the same shipments
+             */
+            baseline: {
+                [key: string]: unknown;
+            };
+            /** Active */
+            active: boolean;
+            /** Note */
+            note: string;
+        };
+        /** ModelsOut */
+        ModelsOut: {
+            /**
+             * Models
+             * @description Newest first; the newest active one of each kind is used
+             */
+            models: components["schemas"]["ModelOut"][];
+            /**
+             * History
+             * @description Delivered shipments available to learn from
+             */
+            history: number;
+            /** Min History */
+            min_history: number;
+            /** Late Cost */
+            late_cost: string | null;
         };
         /**
          * MovementKind
@@ -9613,8 +9781,8 @@ export interface components {
         };
         /** RateShopIn */
         RateShopIn: {
-            origin: components["schemas"]["AddressIn"];
-            destination: components["schemas"]["AddressIn"];
+            origin: components["schemas"]["app__modules__rating__api__AddressIn"];
+            destination: components["schemas"]["app__modules__rating__api__AddressIn"];
             /** Parcels */
             parcels: components["schemas"]["ParcelIn"][];
         };
@@ -10812,6 +10980,14 @@ export interface components {
             /** Current */
             current: boolean;
         };
+        /** SettingsIn */
+        SettingsIn: {
+            /**
+             * Late Cost
+             * @description USD; null: compare quotes by price only
+             */
+            late_cost?: number | string | null;
+        };
         /** ShipFromIn */
         ShipFromIn: {
             /** Name */
@@ -11136,8 +11312,24 @@ export interface components {
             tracking_checked_at: string | null;
             status: components["schemas"]["ShipmentStatus"];
             risk_level: components["schemas"]["RiskLevel"];
+            /**
+             * Risk Source
+             * @description rules, model (predictions) or exception
+             * @default rules
+             */
+            risk_source: string;
             /** Delay Minutes */
             delay_minutes: number;
+            /**
+             * Predicted Delivery At
+             * @description From the company's delivery-time model, when it's active
+             */
+            predicted_delivery_at?: string | null;
+            /**
+             * Late Probability
+             * @description Chance of delivering after the window (0-1), when active
+             */
+            late_probability?: string | null;
             /** Status Note */
             status_note: string;
             /**
@@ -11205,6 +11397,19 @@ export interface components {
              * @default
              */
             excluded_reason: string;
+            /** On Time Probability */
+            on_time_probability?: number | null;
+            /**
+             * Expected Cost
+             * @description Price + chance of lateness x the company's late-delivery cost
+             */
+            expected_cost?: string | null;
+            /**
+             * Best Value
+             * @description Lowest expected cost of the quotes
+             * @default false
+             */
+            best_value: boolean;
         };
         /** ShipmentReturnsOut */
         ShipmentReturnsOut: {
@@ -11900,6 +12105,17 @@ export interface components {
          * @enum {string}
          */
         TrackingStatus: "label_created" | "picked_up" | "in_transit" | "out_for_delivery" | "delivered" | "exception" | "returned" | "unknown";
+        /** TrainOut */
+        TrainOut: {
+            /** History */
+            history: number;
+            /** Trained */
+            trained: components["schemas"]["ModelOut"][];
+            /** Note */
+            note: string;
+            /** Shipments Scored */
+            shipments_scored: number;
+        };
         /** TransferIn */
         TransferIn: {
             /**
@@ -12718,6 +12934,47 @@ export interface components {
             /** Name */
             name: string;
             role: components["schemas"]["Role"];
+        };
+        /** AddressIn */
+        app__modules__predictions__api__AddressIn: {
+            /** Line1 */
+            line1: string;
+            /**
+             * Line2
+             * @default
+             */
+            line2: string;
+            /** City */
+            city: string;
+            /**
+             * Region
+             * @default
+             */
+            region: string;
+            /**
+             * Postal Code
+             * @default
+             */
+            postal_code: string;
+            /**
+             * Country
+             * @default US
+             */
+            country: string;
+        };
+        /** AddressIn */
+        app__modules__rating__api__AddressIn: {
+            /** City */
+            city: string;
+            /** Region */
+            region: string;
+            /** Postal Code */
+            postal_code: string;
+            /**
+             * Country
+             * @default US
+             */
+            country: string;
         };
         /** StopIn */
         app__modules__routeplans__api__StopIn: {
@@ -21218,6 +21475,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StockSyncOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_models_v1_predictions_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelsOut"];
+                };
+            };
+        };
+    };
+    train_now_v1_predictions_train_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainOut"];
+                };
+            };
+        };
+    };
+    update_settings_v1_predictions_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_address_v1_predictions_address_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__predictions__api__AddressIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_shipment_address_v1_shipments__shipment_id__address_check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressCheckOut"];
                 };
             };
             /** @description Validation Error */

@@ -4673,6 +4673,62 @@
    "response": "StockSyncOut",
    "deprecated": null,
    "response_type": "application/json"
+  },
+  {
+   "id": "list_models_v1_predictions_models_get",
+   "method": "GET",
+   "path": "/v1/predictions/models",
+   "tag": "predictions",
+   "summary": "List Models",
+   "description": "",
+   "access": "read",
+   "params": [],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "ModelsOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "check_address_v1_predictions_address_check_post",
+   "method": "POST",
+   "path": "/v1/predictions/address-check",
+   "tag": "predictions",
+   "summary": "Check Address",
+   "description": "Checks an address against the company's own delivery history.",
+   "access": "read",
+   "params": [],
+   "body": "predictions.AddressIn",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "AddressCheckOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "check_shipment_address_v1_shipments__shipment_id__address_check_get",
+   "method": "GET",
+   "path": "/v1/shipments/{shipment_id}/address-check",
+   "tag": "predictions",
+   "summary": "Check Shipment Address",
+   "description": "The shipment's delivery address, checked against earlier deliveries (not itself).",
+   "access": "read",
+   "params": [
+    {
+     "name": "shipment_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "AddressCheckOut",
+   "deprecated": null,
+   "response_type": "application/json"
   }
  ],
  "models": {
@@ -5149,31 +5205,31 @@
     }
    ]
   },
-  "AddressIn": {
+  "AddressCheckOut": {
    "description": "",
    "fields": [
     {
-     "name": "city",
+     "name": "risk",
      "type": "string",
+     "required": true,
+     "description": "low, medium or high"
+    },
+    {
+     "name": "findings",
+     "type": "FindingOut[]",
      "required": true,
      "description": ""
     },
     {
-     "name": "region",
-     "type": "string",
+     "name": "delivered_here",
+     "type": "integer",
      "required": true,
      "description": ""
     },
     {
-     "name": "postal_code",
-     "type": "string",
+     "name": "failed_here",
+     "type": "integer",
      "required": true,
-     "description": ""
-    },
-    {
-     "name": "country",
-     "type": "string",
-     "required": false,
      "description": ""
     }
    ]
@@ -10558,6 +10614,35 @@
     }
    ]
   },
+  "FindingOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "code",
+     "type": "string",
+     "required": true,
+     "description": "zip_city, missing_zip, missing_unit, failed or near_match"
+    },
+    {
+     "name": "severity",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "message",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "suggestion",
+     "type": "object",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
   "FuelIn": {
    "description": "",
    "fields": [
@@ -11529,6 +11614,94 @@
     {
      "name": "finish",
      "type": "string",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "ModelOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "kind",
+     "type": "ModelKind",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "version",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "trained_at",
+     "type": "string (date-time)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "samples",
+     "type": "integer",
+     "required": true,
+     "description": "Delivered shipments it learned from"
+    },
+    {
+     "name": "tested_on",
+     "type": "integer",
+     "required": true,
+     "description": "Newest shipments held back to test it on"
+    },
+    {
+     "name": "metrics",
+     "type": "object",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "baseline",
+     "type": "object",
+     "required": true,
+     "description": "What it had to beat, on the same shipments"
+    },
+    {
+     "name": "active",
+     "type": "boolean",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "note",
+     "type": "string",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "ModelsOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "models",
+     "type": "ModelOut[]",
+     "required": true,
+     "description": "Newest first; the newest active one of each kind is used"
+    },
+    {
+     "name": "history",
+     "type": "integer",
+     "required": true,
+     "description": "Delivered shipments available to learn from"
+    },
+    {
+     "name": "min_history",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "late_cost",
+     "type": "string | null",
      "required": true,
      "description": ""
     }
@@ -13088,13 +13261,13 @@
    "fields": [
     {
      "name": "origin",
-     "type": "AddressIn",
+     "type": "rating.AddressIn",
      "required": true,
      "description": ""
     },
     {
      "name": "destination",
-     "type": "AddressIn",
+     "type": "rating.AddressIn",
      "required": true,
      "description": ""
     },
@@ -15716,10 +15889,28 @@
      "description": ""
     },
     {
+     "name": "risk_source",
+     "type": "string",
+     "required": false,
+     "description": "rules, model (predictions) or exception"
+    },
+    {
      "name": "delay_minutes",
      "type": "integer",
      "required": true,
      "description": ""
+    },
+    {
+     "name": "predicted_delivery_at",
+     "type": "string (date-time) | null",
+     "required": false,
+     "description": "From the company's delivery-time model, when it's active"
+    },
+    {
+     "name": "late_probability",
+     "type": "string | null",
+     "required": false,
+     "description": "Chance of delivering after the window (0-1), when active"
     },
     {
      "name": "status_note",
@@ -15861,6 +16052,24 @@
      "type": "string",
      "required": false,
      "description": ""
+    },
+    {
+     "name": "on_time_probability",
+     "type": "number | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "expected_cost",
+     "type": "string | null",
+     "required": false,
+     "description": "Price + chance of lateness x the company's late-delivery cost"
+    },
+    {
+     "name": "best_value",
+     "type": "boolean",
+     "required": false,
+     "description": "Lowest expected cost of the quotes"
     }
    ]
   },
@@ -18335,6 +18544,76 @@
      "type": "integer",
      "required": true,
      "description": "Bins due for a cycle count"
+    }
+   ]
+  },
+  "predictions.AddressIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "line1",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "line2",
+     "type": "string",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "city",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "region",
+     "type": "string",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "postal_code",
+     "type": "string",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "country",
+     "type": "string",
+     "required": false,
+     "description": ""
+    }
+   ]
+  },
+  "rating.AddressIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "city",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "region",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "postal_code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "country",
+     "type": "string",
+     "required": false,
+     "description": ""
     }
    ]
   },

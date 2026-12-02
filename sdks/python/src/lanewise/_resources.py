@@ -2571,6 +2571,71 @@ class Orders(Resource):
         )
 
 
+class Predictions(Resource):
+    """Predictions endpoints."""
+
+    def list_models(
+        self,
+    ) -> Any:
+        """List Models.
+
+        GET /v1/predictions/models · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/predictions/models",
+            expect="json",
+        )
+
+    def check_address(
+        self,
+        *,
+        line1: str,
+        city: str,
+        line2: str | NotGiven = NOT_GIVEN,
+        region: str | NotGiven = NOT_GIVEN,
+        postal_code: str | NotGiven = NOT_GIVEN,
+        country: str | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Check Address.
+
+        Checks an address against the company's own delivery history.
+
+        POST /v1/predictions/address-check · needs any key.
+        """
+        return self._client.request(
+            "POST",
+            "/v1/predictions/address-check",
+            json=body(
+                {
+                    "line1": line1,
+                    "city": city,
+                    "line2": line2,
+                    "region": region,
+                    "postal_code": postal_code,
+                    "country": country,
+                }
+            ),
+            expect="json",
+        )
+
+    def check_shipment_address(
+        self,
+        shipment_id: str,
+    ) -> Any:
+        """Check Shipment Address.
+
+        The shipment's delivery address, checked against earlier deliveries (not itself).
+
+        GET /v1/shipments/{shipment_id}/address-check · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            f"/v1/shipments/{path(shipment_id)}/address-check",
+            expect="json",
+        )
+
+
 class Rating(Resource):
     """Rating endpoints."""
 
@@ -4114,6 +4179,7 @@ class Resources:
         self.inbox = Inbox(client)
         self.insights = Insights(client)
         self.orders = Orders(client)
+        self.predictions = Predictions(client)
         self.rating = Rating(client)
         self.reports = Reports(client)
         self.returns = Returns(client)

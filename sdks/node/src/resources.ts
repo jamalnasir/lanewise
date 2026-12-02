@@ -1048,6 +1048,38 @@ export class Orders extends Resource {
   }
 }
 
+/** Predictions endpoints. */
+export class Predictions extends Resource {
+  /**
+   * List Models.
+   *
+   * GET /v1/predictions/models · needs any key.
+   */
+  listModels(options?: RequestOptions): Promise<ResultOf<"list_models_v1_predictions_models_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/predictions/models`, expect: "json", ...options });
+  }
+  /**
+   * Check Address.
+   *
+   * Checks an address against the company's own delivery history.
+   *
+   * POST /v1/predictions/address-check · needs any key.
+   */
+  checkAddress(body: BodyOf<"check_address_v1_predictions_address_check_post">, options?: RequestOptions): Promise<ResultOf<"check_address_v1_predictions_address_check_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/predictions/address-check`, expect: "json", body, ...options });
+  }
+  /**
+   * Check Shipment Address.
+   *
+   * The shipment's delivery address, checked against earlier deliveries (not itself).
+   *
+   * GET /v1/shipments/{shipment_id}/address-check · needs any key.
+   */
+  checkShipmentAddress(shipmentId: string, options?: RequestOptions): Promise<ResultOf<"check_shipment_address_v1_shipments__shipment_id__address_check_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/shipments/${p(shipmentId)}/address-check`, expect: "json", ...options });
+  }
+}
+
 /** Rating endpoints. */
 export class Rating extends Resource {
   /**
@@ -1738,6 +1770,7 @@ export function resources(client: Client) {
     inbox: new Inbox(client),
     insights: new Insights(client),
     orders: new Orders(client),
+    predictions: new Predictions(client),
     rating: new Rating(client),
     reports: new Reports(client),
     returns: new Returns(client),

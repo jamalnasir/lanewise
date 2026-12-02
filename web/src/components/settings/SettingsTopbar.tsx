@@ -15,6 +15,7 @@ const SECTIONS: Record<string, string> = {
   integrations: "Integrations",
   developers: "API and webhooks",
   ai: "AI & automation",
+  predictions: "Predictions",
   billing: "Billing",
   security: "Security",
   audit: "Audit logs",

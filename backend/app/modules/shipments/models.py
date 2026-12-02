@@ -111,6 +111,13 @@ class Shipment(TenantMixin, TimestampMixin, TenantBase):
         String(24), default=ShipmentStatus.DRAFT, index=True
     )
     risk_level: Mapped[RiskLevel] = mapped_column(String(10), default=RiskLevel.LOW, index=True)
+    # Who set risk_level: "rules" (the default), "model" (predictions) or "exception" (someone
+    # reported a problem). Predictions never lower a risk an exception raised.
+    risk_source: Mapped[str] = mapped_column(String(12), default="rules", server_default="rules")
+    # From the company's delivery-time models (app.modules.predictions), when they're active.
+    predicted_delivery_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    late_probability: Mapped[Decimal | None] = mapped_column(Numeric(5, 4), nullable=True)
+    predicted_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     delay_minutes: Mapped[int] = mapped_column(Integer, default=0)
     status_note: Mapped[str] = mapped_column(String(200), default="")
 

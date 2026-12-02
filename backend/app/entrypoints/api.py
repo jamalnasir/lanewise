@@ -30,6 +30,8 @@ from app.modules.insights.api import router as insights_router
 from app.modules.insights.reported import router as reported_router
 from app.modules.insights.rules import router as exception_rules_router
 from app.modules.orders.api import channels_router, orders_router, stores_router
+from app.modules.predictions.api import router as predictions_router
+from app.modules.predictions.api import shipment_router as prediction_shipment_router
 from app.modules.rating.api import router as rating_router
 from app.modules.reports.api import router as reports_router
 from app.modules.returns.api import public_router as public_returns_router
@@ -119,6 +121,8 @@ def create_app() -> FastAPI:
         reports_router,
         wallet_router,
         *warehouse_routers,
+        predictions_router,
+        prediction_shipment_router,
     ):
         app.include_router(router)
     return app

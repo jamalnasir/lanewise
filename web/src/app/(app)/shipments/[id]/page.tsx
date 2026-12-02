@@ -32,6 +32,7 @@ import { getTimeZone } from "@/lib/timezone";
 
 import { CustomsPanel } from "./CustomsPanel";
 import { LabelPanel } from "./LabelPanel";
+import { PredictionPanel } from "./PredictionPanel";
 import { ReturnsPanel } from "./ReturnsPanel";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -113,6 +114,8 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
   }
   // The newest open agent suggestion about this load, if any (suggestions name it in `ref`);
   // actionable proposals before information-only notes.
+  // The delivery address against the company's history (before a label is bought).
+  const addressCheck = await api.shipmentAddressCheck(s.id).catch(() => null);
   const [suggestion, docs] = await Promise.all([
     api
       .suggestions({ status: "open", limit: 100 })
@@ -346,6 +349,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
                 </dl>
               )}
             </Panel>
+            <PredictionPanel s={s} check={addressCheck} tz={tz} />
             <LabelPanel shipment={s} canBuy={canAct} customs={{ required: customs.required, declared: !!customs.declaration }} />
           </div>
           <ReturnsPanel shipmentId={s.id} data={returns} canManage={canAct} />
