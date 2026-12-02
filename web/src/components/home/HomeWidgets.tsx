@@ -147,7 +147,7 @@ function Callout({
     <div
       data-callout={side}
       className={clsx(
-        "flex items-center self-stretch",
+        "flex max-w-full items-center",
         side === "left" ? "flex-row" : "flex-row-reverse",
       )}
     >
@@ -166,7 +166,7 @@ function Callout({
           {sub && <dd className="truncate text-[12px] text-muted">{sub}</dd>}
         </dl>
       </div>
-      <span aria-hidden className="hidden h-px min-w-8 flex-1 bg-ink/25 @4xl:block" />
+      <span aria-hidden data-line className="hidden h-px w-10 shrink-0 bg-ink/25 @4xl:block" />
       <span
         aria-hidden
         data-dot
@@ -351,7 +351,7 @@ export function FlaggedShipment({ f, tz }: { f: HomeFeatured; tz: string }) {
       {/* Truck with the facts we actually hold about this load: no live telemetry is shown. */}
       <div className="@container flex flex-1 flex-col justify-center py-2">
         <TruckCallouts className="grid grid-cols-2 items-center gap-3 @4xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @4xl:gap-x-0">
-          <div className="relative z-[1] order-2 flex min-w-0 flex-col items-start gap-3 @4xl:order-1">
+          <div className="relative z-[1] order-2 flex min-w-0 flex-col items-start gap-3 @4xl:order-1 @4xl:items-end">
             <Callout
               side="left"
               avatar={s.driver_name || undefined}
@@ -370,16 +370,16 @@ export function FlaggedShipment({ f, tz }: { f: HomeFeatured; tz: string }) {
               />
             )}
           </div>
-          <div data-truck-slot className="order-1 col-span-2 flex justify-center @4xl:order-2 @4xl:col-span-1 @4xl:max-w-[500px]">
+          <div data-truck-slot className="order-1 col-span-2 flex justify-center @4xl:order-2 @4xl:col-span-1 @4xl:max-w-[44cqw]">
             {f.vehicle_id && f.vehicle_photo_version ? (
               <VehiclePhoto
                 id={f.vehicle_id}
                 version={f.vehicle_photo_version}
                 label={f.vehicle_code || "the truck"}
-                className="h-[190px] w-auto max-w-full rounded-2xl object-contain @4xl:h-[230px]"
+                className="h-[190px] w-auto max-w-full rounded-2xl object-contain @4xl:h-[clamp(230px,24cqw,380px)]"
               />
             ) : (
-              <TractorPicture label={s.equipment || "Tractor-trailer"} className="h-[190px] w-auto max-w-full object-contain @4xl:h-[230px]" />
+              <TractorPicture label={s.equipment || "Tractor-trailer"} className="h-[190px] w-auto max-w-full object-contain @4xl:h-[clamp(230px,24cqw,380px)]" />
             )}
           </div>
           <div className="relative z-[1] order-3 flex min-w-0 flex-col items-start gap-3">

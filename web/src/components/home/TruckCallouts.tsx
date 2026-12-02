@@ -4,6 +4,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 /** How far past the truck's outline a dot sits, so it reads as touching the truck. */
 const INSET = 8;
+/** The least space between a card and any part of the truck. */
+const GAP = 12;
 
 /**
  * The featured truck and its callouts. Once the picture has loaded, each callout's leader line
@@ -83,20 +85,52 @@ export function TruckCallouts({ className, children }: { className?: string; chi
         return first < 0 ? null : [first, last];
       };
 
+      // The truck's outermost pixel (any, not only solid) across rows top..bottom, so a card
+      // laid over that band never covers a mirror or a corner of the truck.
+      const bandEdge = (top: number, bottom: number, left: boolean): number | null => {
+        let edge: number | null = null;
+        for (let y = Math.max(0, top); y <= Math.min(h - 1, bottom); y++) {
+          if (left) {
+            for (let x = 0; x < (edge ?? w); x++) {
+              if (isTruck(x, y)) {
+                edge = x;
+                break;
+              }
+            }
+          } else {
+            for (let x = w - 1; x > (edge ?? -1); x--) {
+              if (isTruck(x, y)) {
+                edge = x;
+                break;
+              }
+            }
+          }
+        }
+        return edge;
+      };
+
       for (const row of rows) {
         const dot = row.querySelector<HTMLElement>("[data-dot]");
-        if (!dot || getComputedStyle(dot).display === "none") continue; // stacked layout: no leaders
+        const line = row.querySelector<HTMLElement>("[data-line]");
+        const card = row.firstElementChild as HTMLElement | null;
+        if (!dot || !card || getComputedStyle(dot).display === "none") continue; // stacked: no leaders
+        if (line) line.style.width = "";
         const d = dot.getBoundingClientRect();
         const y = Math.round(d.top + d.height / 2 - box.top - dy);
         const edges = y >= 0 && y < h ? span(y) : null;
         const dotX = d.left + d.width / 2;
-        if (row.dataset.callout === "left") {
-          const target = box.left + dx + (edges ? edges[0] + INSET : 0);
-          row.style.marginRight = `${-Math.round(target - dotX)}px`;
-        } else {
-          const target = box.left + dx + (edges ? edges[1] - INSET : w);
-          row.style.marginLeft = `${-Math.round(dotX - target)}px`;
-        }
+        const left = row.dataset.callout === "left";
+        const target = box.left + dx + (edges ? (left ? edges[0] + INSET : edges[1] - INSET) : left ? 0 : w);
+        if (left) row.style.marginRight = `${-Math.round(target - dotX)}px`;
+        else row.style.marginLeft = `${-Math.round(dotX - target)}px`;
+
+        // Keep the card itself off the truck: lengthen its line until it clears.
+        const c = card.getBoundingClientRect();
+        const edge = bandEdge(Math.floor(c.top - box.top - dy), Math.ceil(c.bottom - box.top - dy), left);
+        if (edge == null || !line) continue;
+        const clearAt = box.left + dx + edge + (left ? -GAP : GAP);
+        const over = left ? c.right - clearAt : clearAt - c.left;
+        if (over > 0) line.style.width = `${Math.round(line.getBoundingClientRect().width + over)}px`;
       }
     };
 
