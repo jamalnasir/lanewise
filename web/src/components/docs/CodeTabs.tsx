@@ -32,7 +32,7 @@ function useLang(): [Lang | null, (l: Lang) => void] {
 }
 
 /** One sample in several languages, with tabs and a copy button. */
-export function CodeTabs({ samples }: { samples: Samples }) {
+export function CodeTabs({ samples, scroll = false }: { samples: Samples; scroll?: boolean }) {
   const [chosen, setLang] = useLang();
   const [copied, setCopied] = useState(false);
   const available = LANGS.filter((l) => samples[l.id]);
@@ -70,7 +70,7 @@ export function CodeTabs({ samples }: { samples: Samples }) {
           {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-[12.5px] leading-[1.65]">
+      <pre className={`overflow-x-auto p-4 font-mono text-[12.5px] leading-[1.65] ${scroll ? "max-h-[460px] overflow-y-auto" : ""}`}>
         <code>{code}</code>
       </pre>
     </div>

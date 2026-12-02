@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 
-import { CodeBlock } from "@/components/docs/CodeBlock";
+import { EndpointCode } from "@/components/docs/EndpointCode";
+import { exampleBody } from "@/components/docs/endpointSamples";
 import { API_BASE, DocsShell, type NavGroup } from "@/components/docs/DocsShell";
 import data from "@/lib/api-reference.json";
 
@@ -100,15 +101,6 @@ function Fields({ fields, empty }: { fields: Field[]; empty?: string }) {
   );
 }
 
-function curl(e: Endpoint) {
-  const path = e.path.replace(/\{(\w+)\}/g, (_, n: string) => `$${n.toUpperCase()}`);
-  const lines = [`curl -X ${e.method} "${API_BASE}${path}"`, `  -H "Authorization: Bearer $LANEWISE_KEY"`];
-  if (e.body_type === "application/json") lines.push(`  -H "Content-Type: application/json"`, `  -d @body.json`);
-  else if (e.body_type?.startsWith("multipart")) lines.push(`  -F "file=@./document.pdf"`);
-  if (e.params.some((p) => p.name === "Idempotency-Key")) lines.push(`  -H "Idempotency-Key: $(uuidgen)"`);
-  return lines.join(" \\\n");
-}
-
 function EndpointCard({ e }: { e: Endpoint }) {
   const body = e.body ? MODELS[e.body] : undefined;
   const resName = e.response?.replace(/\[\]$/, "");
@@ -128,7 +120,7 @@ function EndpointCard({ e }: { e: Endpoint }) {
       <h3 className="mt-3 text-[17px] font-semibold tracking-[-0.01em]">{e.summary}</h3>
       {e.description && <p className="mt-1 max-w-[760px] text-[14px] leading-relaxed whitespace-pre-line text-ink-2">{e.description}</p>}
 
-      <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+      <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
           {e.params.length > 0 && (
             <div>
@@ -169,7 +161,7 @@ function EndpointCard({ e }: { e: Endpoint }) {
           </div>
         </div>
         <div className="min-w-0">
-          <CodeBlock lang="curl" code={curl(e)} wrap />
+          <EndpointCode endpoint={e} body={exampleBody(e, MODELS)} base={API_BASE} />
         </div>
       </div>
     </article>
