@@ -17,15 +17,18 @@ import { canOperate } from "@/lib/roles";
 import { roadPaths } from "@/lib/routing";
 import { getTimeZone } from "@/lib/timezone";
 
+import { hourLabel, timelineWindow } from "@/lib/timeline";
+
 import { AgentPanel } from "./AgentPanel";
 
 export const metadata = { title: "Dispatch" };
 
 const QUEUES = [
-  { key: "priority", label: "Priority", title: "Needs a decision: at risk, unassigned or failed" },
-  { key: "at_risk", label: "At risk", title: "Medium or high risk of missing the window" },
   { key: "all", label: "All", title: "Every active load" },
+  { key: "at_risk", label: "At risk", title: "Medium or high risk of missing the window" },
+  { key: "priority", label: "Priority", title: "Needs a decision: at risk, unassigned or failed" },
 ] as const;
+const DISPATCH_AGENTS = ["dispatch", "route", "exception"];
 type QueueKey = (typeof QUEUES)[number]["key"];
 
 const MAP_ROUTES = 8;
@@ -210,9 +213,13 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
   }
   const me = await getMe();
   const canAct = canOperate(me.role);
-  const [timelineRes, openRes] = await Promise.allSettled([api.dispatchTimeline(tz), api.suggestions({ agent: "dispatch", status: "open", limit: 6 })]);
+  // The panel shows every agent action that moves loads: driver assignments (Dispatch agent),
+  // stop re-orders (Route agent) and rebookings (Exception agent), oldest first.
+  const [timelineRes, openRes] = await Promise.allSettled([api.dispatchTimeline(tz), api.suggestions({ status: "open", actionable: true, limit: 50 })]);
   const timeline = timelineRes.status === "fulfilled" ? timelineRes.value : null;
-  const open: Suggestion[] | null = openRes.status === "fulfilled" ? openRes.value.items : null;
+  const hours = timeline ? timelineWindow(timeline) : null;
+  const open: Suggestion[] | null =
+    openRes.status === "fulfilled" ? openRes.value.items.filter((s) => DISPATCH_AGENTS.includes(s.agent)).slice(0, 8) : null;
   const assignIds = (open ?? []).filter((s) => s.kind === "assign_driver").map((s) => s.id);
   const aiRefs = new Set((open ?? []).map((s) => s.ref).filter(Boolean));
 
@@ -222,8 +229,9 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
     .filter((s) => s.risk_level !== "low" || s.status === "booked" || s.status === "failed")
     .sort((a, b) => Number(moving(b)) - Number(moving(a)));
   const atRisk = queue.filter((s) => s.risk_level !== "low");
-  const lists = { priority: needDecision, at_risk: atRisk, all: queue };
-  const queueKey: QueueKey = QUEUES.find((q) => q.key === sp.queue)?.key ?? (needDecision.length ? "priority" : "all");
+  // "All" leads with the loads that need a decision, like the reference's AI-priority order.
+  const lists = { priority: needDecision, at_risk: atRisk, all: [...needDecision, ...queue.filter((s) => !needDecision.includes(s))] };
+  const queueKey: QueueKey = QUEUES.find((q) => q.key === sp.queue)?.key ?? "all";
   const shownQueue = lists[queueKey];
   // The selected shipment (?selected=), else the first in this queue; "none" closes the card.
   const selected =
@@ -345,7 +353,7 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
               <div className="min-w-0 leading-tight">
                 <h2 className="text-[15px] leading-5 font-medium">Driver timeline</h2>
                 <p className="truncate text-[12px] leading-4 text-muted">
-                  Today{timeline ? ` · ${String(timeline.start_hour).padStart(2, "0")}:00 to ${String(timeline.end_hour % 24).padStart(2, "0")}:00` : ""} · {timeline ? `${timeline.rows.length} drivers · ` : ""}AI suggestions are dashed
+                  Today{hours ? ` · ${hourLabel(hours[0])} to ${hourLabel(hours[1])}` : ""} · {timeline ? `${timeline.rows.length} drivers · ` : ""}AI suggestions are dashed
                 </p>
               </div>
               <Link href="/drivers?status=available" className="flex shrink-0 items-center gap-1 text-[12px] font-medium text-brand hover:underline">
@@ -355,7 +363,7 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
             {timeline ? (
               <div className="min-h-0 flex-1 overflow-auto px-3">
                 <div className="min-w-[640px]">
-                  <DriverTimeline data={timeline} focus="today" legend={false} headerClassName="sticky top-0 z-30 bg-panel" />
+                  <DriverTimeline data={timeline} focus="today" legend={false} headerClassName="sticky top-0 z-30 bg-panel" window={hours ?? undefined} />
                 </div>
               </div>
             ) : (

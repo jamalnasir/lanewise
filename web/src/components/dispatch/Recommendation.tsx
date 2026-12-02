@@ -24,7 +24,10 @@ export function Recommendation({ s, index, canAct }: { s: Suggestion; index: num
     <article className={clsx("flex flex-col gap-3 rounded-3xl bg-white p-4", pending && "opacity-60")} aria-label={`Recommendation ${index}`}>
       <div className="flex items-start gap-2">
         <span className="num flex h-6 shrink-0 items-center rounded-full bg-brand px-2 text-[12px] font-medium text-white">{String(index).padStart(2, "0")}</span>
-        <h3 className="mt-[3px] min-w-0 text-[13px] leading-[18px] font-semibold">{s.title}</h3>
+        <div className="mt-[3px] min-w-0">
+          <h3 className="text-[13px] leading-[18px] font-semibold">{s.title}</h3>
+          {s.agent_label && <p className="text-[11px] font-medium tracking-[0.04em] text-brand uppercase">{s.agent_label}</p>}
+        </div>
       </div>
       {s.body && <p className="line-clamp-3 text-[12px] leading-4 whitespace-pre-line text-[#55565c]">{s.body}</p>}
       {s.impact && (

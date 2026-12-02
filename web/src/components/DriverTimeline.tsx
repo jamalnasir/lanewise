@@ -70,6 +70,7 @@ export function DriverTimeline({
   focus = "all",
   legend = true,
   headerClassName,
+  window,
 }: {
   data: DispatchTimeline;
   maxRows?: number;
@@ -79,8 +80,10 @@ export function DriverTimeline({
   legend?: boolean;
   /** Extra classes for the hour header, e.g. to make it sticky inside a scrolling box. */
   headerClassName?: string;
+  /** [start, end] hours to show instead of the data's full range (bars outside are clipped). */
+  window?: [number, number];
 }) {
-  const { start_hour: START, end_hour: END } = data;
+  const [START, END] = window ?? [data.start_hour, data.end_hour];
   const span = END - START;
   const left = (h: number) => `${((Math.min(Math.max(h, START), END) - START) / span) * 100}%`;
   const width = (a: number, b: number) => `${((Math.min(Math.max(b, START), END) - Math.min(Math.max(a, START), END)) / span) * 100}%`;

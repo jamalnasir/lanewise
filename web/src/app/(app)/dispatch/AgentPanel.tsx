@@ -26,9 +26,16 @@ const DECISION_ICON = {
  */
 export async function AgentPanel({ open, canAct }: { open: Suggestion[] | null; canAct: boolean }) {
   const tz = await getTimeZone();
-  const [agentsRes, resolvedRes] = await Promise.allSettled([api.agents(), api.suggestions({ agent: "dispatch", status: "resolved", limit: 4 })]);
+  const [agentsRes, resolvedRes] = await Promise.allSettled([api.agents(), api.suggestions({ status: "all", limit: 60 })]);
   const agents: AgentsPage | null = agentsRes.status === "fulfilled" ? agentsRes.value : null;
-  const resolved = resolvedRes.status === "fulfilled" ? resolvedRes.value.items : [];
+  // "Auto-handled": what the agents did or posted on their own, newest first (no approval needed).
+  const auto = (resolvedRes.status === "fulfilled" ? resolvedRes.value.items : [])
+    .filter((s) => s.decision === "automatic")
+    .slice(0, 5);
+  const decided = (resolvedRes.status === "fulfilled" ? resolvedRes.value.items : [])
+    .filter((s) => ["dispatch", "route", "exception"].includes(s.agent) && ["approved", "dismissed", "failed"].includes(s.decision))
+    .slice(0, 3);
+  const resolved = [...auto, ...decided];
   const dispatch = agents?.agents.find((a) => a.id === "dispatch");
   const off = dispatch?.enabled === false;
   const n = open?.length ?? 0;
@@ -55,7 +62,9 @@ export async function AgentPanel({ open, canAct }: { open: Suggestion[] | null; 
           <p className="rounded-3xl bg-white p-5 text-center text-[13px] text-muted">The agent&apos;s suggestions couldn&apos;t load.</p>
         ) : n === 0 ? (
           <p className="rounded-3xl bg-white p-5 text-center text-[13px] text-muted">
-            {off ? "The Dispatch agent is turned off in Settings." : "No open recommendations. The agent proposes drivers for loads picking up in the next 24 hours."}
+            {off
+              ? "The Dispatch agent is turned off in Settings."
+              : "Nothing needs you. The agents propose drivers for unassigned loads, faster stop orders and rebookings for failed deliveries."}
           </p>
         ) : (
           <ol className="flex flex-col gap-3">
@@ -69,7 +78,7 @@ export async function AgentPanel({ open, canAct }: { open: Suggestion[] | null; 
 
         {resolved.length > 0 && (
           <section className="flex flex-col gap-2 rounded-3xl bg-white p-4">
-            <h3 className="eyebrow">Recently resolved</h3>
+            <h3 className="eyebrow">{auto.length ? "Auto-handled · no approval needed" : "Recently resolved"}</h3>
             <ul className="flex flex-col gap-2">
               {resolved.map((s) => {
                 const d = DECISION_ICON[s.decision] ?? DECISION_ICON.approved;
@@ -94,7 +103,7 @@ export async function AgentPanel({ open, canAct }: { open: Suggestion[] | null; 
         <Link href="/agents/dispatch" className="text-[12px] font-medium text-brand hover:underline">
           Agent settings and history
         </Link>
-        {canAct && !off && <RunButton agent="dispatch" label="Run now" size="sm" />}
+        {canAct && !off && <RunButton label="Run now" size="sm" />}
       </div>
     </section>
   );

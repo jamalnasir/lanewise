@@ -30,6 +30,7 @@ from app.core.db import (
     utcnow,
 )
 from app.core.security import hash_password
+from app.modules.ai.models import AgentSuggestion
 from app.modules.crm.models import Contact, Customer, CustomerStatus, CustomerTier
 from app.modules.fleet.backfill import backfill_fleet
 from app.modules.fleet.models import Driver, Vehicle
@@ -419,6 +420,9 @@ async def seed_business(session: AsyncSession) -> list[Shipment]:
     """Customers and shipments, written into the demo company's own database."""
     rng = random.Random(42)
     for model in (
+        # Agent suggestions point at the shipments, drivers and vehicles replaced below; the
+        # agents write fresh ones on their next run.
+        AgentSuggestion,
         Location,
         CompanyProfile,
         RouteStop,
