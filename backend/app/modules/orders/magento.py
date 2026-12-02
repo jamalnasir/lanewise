@@ -22,6 +22,7 @@ from the shipment; buying a new label adds the new tracking number to the same s
 import asyncio
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -31,6 +32,7 @@ from app.modules.orders.channels import (
     ChannelError,
     OrderLine,
     RemoteOrder,
+    SkuNotFound,
     money,
     to_lb,
 )
@@ -198,6 +200,23 @@ class MagentoClient:
         if not track_id or track_id == "0":
             raise ChannelError("Lanewise doesn't know which Magento tracking number to remove")
         await self._call("DELETE", f"/shipment/track/{track_id}")
+
+    # ---------------------------------------------------------------- stock
+
+    async def set_stock(self, sku: str, quantity: int) -> None:
+        """Sets the product's quantity (single-source inventory: Magento's default source)."""
+        path_sku = quote(sku, safe="")
+        try:
+            item = await self._call("GET", f"/stockItems/{path_sku}")
+        except ChannelError as exc:
+            if "HTTP 404" in exc.message or "doesn't exist" in exc.message.lower():
+                raise SkuNotFound(f"No Magento product has SKU {sku}") from exc
+            raise
+        await self._call(
+            "PUT",
+            f"/products/{path_sku}/stockItems/{int((item or {}).get('item_id') or 0)}",
+            json={"stockItem": {"qty": quantity, "is_in_stock": quantity > 0}},
+        )
 
 
 def _placed_at(order: dict[str, Any]) -> datetime:

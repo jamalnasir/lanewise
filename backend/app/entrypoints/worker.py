@@ -131,12 +131,15 @@ async def sync_shopify_once() -> int:
     updates, in every company."""
     from app.core.config import get_settings
     from app.modules.orders.service import sync_due_stores
+    from app.modules.warehouse.sync import sync_due as sync_stock
 
     total = 0
     for db_name in await active_tenant_databases():
         try:
             async with open_tenant_session(db_name) as session:
                 total += await sync_due_stores(session, get_settings().shopify_sync_minutes)
+                # After the import, so units on newly imported orders are already held back.
+                await sync_stock(session)
         except Exception:  # one company's failure must not stop the others
             log.exception("store sync failed for %s", db_name)
     return total

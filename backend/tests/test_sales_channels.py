@@ -59,6 +59,12 @@ class FakeWoo:
         self.orders = {101: woo_order(101), 102: woo_order(102)}
         self.status_updates: list[tuple[int, str]] = []
         self.notes: list[tuple[int, dict]] = []
+        # Stock sync: what the store sells by SKU, and the stock numbers it was sent.
+        self.catalog = {
+            "MUG-1": {"id": 11, "type": "simple", "parent_id": 0},
+            "MUG-1-BLUE": {"id": 31, "type": "variation", "parent_id": 11},
+        }
+        self.stock_updates: list[tuple[str, dict]] = []
 
     def handler(self, req: httpx.Request) -> httpx.Response:
         assert str(req.url).startswith(WOO)
@@ -74,6 +80,14 @@ class FakeWoo:
         if path == "/wp-json/wc/v3/orders" and req.method == "GET":
             open_ = [o for o in self.orders.values() if o["status"] == q.get("status", [""])[0]]
             return httpx.Response(200, json=open_, headers={"X-WP-TotalPages": "1"})
+        if path == "/wp-json/wc/v3/products" and "sku" in q:
+            hit = self.catalog.get(q["sku"][0])
+            return httpx.Response(200, json=[hit] if hit else [])
+        if path.startswith("/wp-json/wc/v3/products/") and req.method == "PUT":
+            self.stock_updates.append(
+                (path.removeprefix("/wp-json/wc/v3"), json.loads(req.content))
+            )
+            return httpx.Response(200, json={})
         if path == "/wp-json/wc/v3/products":
             ids = {int(i) for i in q["include"][0].split(",")}
             products = [

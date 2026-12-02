@@ -41,6 +41,7 @@ from app.modules.shipping_rules.api import router as shipping_rules_router
 from app.modules.telematics.api import router as telematics_router
 from app.modules.tracking.api import router as tracking_router
 from app.modules.tracking.public import router as public_tracking_router
+from app.modules.warehouse.api import ROUTERS as warehouse_routers
 from app.modules.webhooks.api import router as webhooks_router
 from app.modules.workspace.api import (
     audit_router,
@@ -117,6 +118,7 @@ def create_app() -> FastAPI:
         shipping_rules_router,
         reports_router,
         wallet_router,
+        *warehouse_routers,
     ):
         app.include_router(router)
     return app

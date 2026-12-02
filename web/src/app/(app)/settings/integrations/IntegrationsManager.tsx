@@ -23,6 +23,7 @@ import {
   syncChannelAction,
   syncTelematicsAction,
 } from "./actions";
+import { setStockSyncAction, syncStockNowAction } from "../../warehouse/actions";
 
 type CustomerOption = { id: string; name: string };
 
@@ -331,6 +332,62 @@ function Mark({ children, className }: { children: ReactNode; className?: string
   return <span className={clsx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-white", className)}>{children}</span>;
 }
 
+const SHOPIFY_STOCK_SCOPES = "read_products, read_inventory, write_inventory, read_locations";
+
+/** Stock sync: the store is told how many of each product the warehouse can still sell. */
+function StockSync({ s, canManage, canSync }: { s: SalesChannel; canManage: boolean; canSync: boolean }) {
+  const tz = useTimeZone();
+  const [pending, start] = useTransition();
+  return (
+    <span className="mt-2 block border-t border-line pt-2 text-[12.5px]">
+      <span className="flex items-center gap-2">
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={s.sync_stock}
+            disabled={!canManage || pending}
+            onChange={(e) =>
+              start(async () => {
+                const r = await setStockSyncAction(s.id, e.target.checked);
+                toast(r.ok ? (r.data.sync_stock ? "Stock sync on" : "Stock sync off") : "Couldn't change it", r.ok ? undefined : r.error);
+              })
+            }
+            className="h-4 w-4 accent-[var(--color-brand)]"
+          />
+          Sync warehouse stock to this store
+        </label>
+        {s.sync_stock && canSync && (
+          <button
+            type="button"
+            disabled={pending}
+            className="ml-auto font-medium text-brand hover:underline disabled:opacity-50"
+            onClick={() =>
+              start(async () => {
+                const r = await syncStockNowAction(s.id);
+                if (!r.ok) return toast("Couldn't sync stock", r.error);
+                const d = r.data;
+                toast(`${d.sent} product${d.sent === 1 ? "" : "s"} updated`, [d.not_in_store && `${d.not_in_store} not sold in this store`, d.failed && `${d.failed} failed`].filter(Boolean).join(" · ") || undefined);
+              })
+            }
+          >
+            Sync now
+          </button>
+        )}
+      </span>
+      {s.sync_stock && (
+        <span className={clsx("mt-1 block text-[12px]", s.stock_error ? "text-warn" : "text-muted")}>
+          {s.stock_error || (s.stock_synced_at ? `Stock sent ${timeAgo(s.stock_synced_at, tz).toLowerCase()}` : "Not sent yet")}
+        </span>
+      )}
+      {s.sync_stock && s.platform === "shopify" && (
+        <span className="mt-1 block text-[11.5px] text-muted">
+          The Shopify app also needs the scopes <span className="font-mono">{SHOPIFY_STOCK_SCOPES}</span>.
+        </span>
+      )}
+    </span>
+  );
+}
+
 function StoreCard({ s, canManage, canSync }: { s: SalesChannel; canManage: boolean; canSync: boolean }) {
   const tz = useTimeZone();
   const [pending, start] = useTransition();
@@ -389,6 +446,7 @@ function StoreCard({ s, canManage, canSync }: { s: SalesChannel; canManage: bool
       <Link href="/orders" className="font-medium text-brand hover:underline">
         {s.open_orders} open order{s.open_orders === 1 ? "" : "s"}
       </Link>
+      <StockSync s={s} canManage={canManage} canSync={canSync} />
     </Tile>
   );
 }

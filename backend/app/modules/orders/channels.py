@@ -47,6 +47,10 @@ class ChannelError(Exception):
         self.retryable = retryable
 
 
+class SkuNotFound(ChannelError):
+    """The store has no product (or variant) with this SKU: nothing to update there."""
+
+
 @dataclass
 class OrderLine:
     title: str
@@ -92,6 +96,11 @@ class ChannelClient(Protocol):
 
     async def cancel_fulfillment(self, order_id: str, fulfillment_id: str) -> None:
         """Takes back what fulfill() did (the label was voided)."""
+        ...
+
+    async def set_stock(self, sku: str, quantity: int) -> None:
+        """Sets how many of the product with this SKU the store may still sell.
+        Raises SkuNotFound when the store has no such SKU."""
         ...
 
 

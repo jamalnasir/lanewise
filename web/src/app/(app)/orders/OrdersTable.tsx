@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowRight, CheckCircle2, Globe2, PackagePlus, RefreshCcw, TriangleAlert, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, Globe2, ListChecks, PackagePlus, RefreshCcw, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
@@ -10,10 +10,11 @@ import { inputClass, Notice } from "@/components/forms";
 import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
-import type { Order } from "@/lib/api";
+import type { Order, WarehouseT } from "@/lib/api";
 import { platformName } from "@/lib/channels";
 import { fmtDate, fmtTime } from "@/lib/format";
 
+import { createPickListAction } from "../warehouse/actions";
 import { retryFulfillmentAction, shipOrderAction } from "./actions";
 
 const money = (amount: string | number, currency: string) =>
@@ -156,7 +157,45 @@ function TrackingCell({ o }: { o: Order }) {
   return <span className="text-[12px] text-faint">—</span>;
 }
 
-export function OrdersTable({ items, canShip }: { items: Order[]; canShip: boolean }) {
+/** Pick the order in a warehouse: reserves its stock and opens the pick screen. */
+function PickButton({ order, warehouses }: { order: Order; warehouses: WarehouseT[] }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [choosing, setChoosing] = useState(false);
+  const pick = (warehouseId: string) =>
+    start(async () => {
+      const r = await createPickListAction(order.id, warehouseId);
+      if (r.ok) router.push(`/warehouse/pick/${r.data.id}`);
+      else toast("Can't pick this order yet", r.error);
+    });
+  if (choosing)
+    return (
+      <select
+        autoFocus
+        defaultValue=""
+        onChange={(e) => e.target.value && pick(e.target.value)}
+        onBlur={() => setChoosing(false)}
+        className="h-8 rounded-full border border-line-strong bg-white px-3 text-[12.5px]"
+        aria-label="Warehouse"
+      >
+        <option value="" disabled>
+          Pick from…
+        </option>
+        {warehouses.map((w) => (
+          <option key={w.id} value={w.id}>
+            {w.code} · {w.name}
+          </option>
+        ))}
+      </select>
+    );
+  return (
+    <Button size="sm" disabled={pending} onClick={() => (warehouses.length === 1 ? pick(warehouses[0]!.id) : setChoosing(true))}>
+      <ListChecks size={15} /> {pending ? "Reserving…" : "Pick"}
+    </Button>
+  );
+}
+
+export function OrdersTable({ items, canShip, warehouses = [] }: { items: Order[]; canShip: boolean; warehouses?: WarehouseT[] }) {
   const tz = useTimeZone();
   const [shipping, setShipping] = useState<Order | null>(null);
 
@@ -224,9 +263,12 @@ export function OrdersTable({ items, canShip }: { items: Order[]; canShip: boole
                         <span className="font-mono text-[11.5px] text-muted">{o.tracking_number || "No label yet"}</span>
                       </Link>
                     ) : o.status === "open" && canShip ? (
-                      <Button size="sm" variant="primary" onClick={() => setShipping(o)}>
-                        <PackagePlus size={15} /> Create shipment
-                      </Button>
+                      <span className="flex flex-wrap gap-2">
+                        {warehouses.length > 0 && <PickButton order={o} warehouses={warehouses} />}
+                        <Button size="sm" variant="primary" onClick={() => setShipping(o)}>
+                          <PackagePlus size={15} /> Create shipment
+                        </Button>
+                      </span>
                     ) : (
                       <span className="text-[12px] text-faint">{o.status === "closed" ? `Fulfilled in ${platformName(o.store_platform)}` : "—"}</span>
                     )}

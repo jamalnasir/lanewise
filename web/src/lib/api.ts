@@ -101,6 +101,20 @@ export type ExceptionRules = S["RulesOut"];
 export type AccountBrief = S["AccountBrief"];
 export type FeedbackSummary = S["FeedbackSummary"];
 export type ApiKey = S["ApiKeyOut"];
+export type WarehouseT = S["WarehouseOut"];
+export type BinT = S["BinOut"];
+export type ProductT = S["ProductOut"];
+export type ProductPageT = S["ProductPage"];
+export type ProductInT = S["ProductIn"];
+export type MovementT = S["MovementOut"];
+export type MovementPageT = S["MovementPage"];
+export type InventorySummaryT = S["InventorySummary"];
+export type PickListT = S["PickListOut"];
+export type ScanT = S["ScanOut"];
+export type CountT = S["CountOut"];
+export type CountDoneT = S["CountDone"];
+export type ChannelStockPageT = S["ChannelStockPage"];
+export type StockSyncT = S["StockSyncOut"];
 export type ApiKeyCreated = S["ApiKeyCreated"];
 export type ApiRequestLog = S["ApiRequestPage"];
 export type ApiRequestEntry = S["ApiRequestOut"];
@@ -303,6 +317,53 @@ export const api = {
   connectCarrier: (body: CarrierAccountIn) => request<CarrierAccount>("/v1/carrier-accounts", json("POST", body)),
   testCarrier: (id: string) => request<CarrierAccount>(`/v1/carrier-accounts/${id}/test`, json("POST")),
   disconnectCarrier: (id: string) => request<void>(`/v1/carrier-accounts/${id}`, json("DELETE")),
+  // Warehouse
+  warehouses: () => request<WarehouseT[]>("/v1/warehouses"),
+  createWarehouse: (body: { location_id: string; code: string; count_every_days?: number }) =>
+    request<WarehouseT>("/v1/warehouses", json("POST", body)),
+  updateWarehouse: (id: string, body: { count_every_days: number }) => request<WarehouseT>(`/v1/warehouses/${id}`, json("PATCH", body)),
+  bins: (warehouseId: string) => request<BinT[]>(`/v1/warehouses/${warehouseId}/bins`),
+  addBins: (warehouseId: string, body: { codes?: string[]; prefix?: string; start?: number; end?: number; zone?: string }) =>
+    request<BinT[]>(`/v1/warehouses/${warehouseId}/bins`, json("POST", body)),
+  products: (p: { customer_id?: string; q?: string; low_stock?: boolean; limit?: number; offset?: number } = {}) =>
+    request<ProductPageT>(
+      `/v1/products?${new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== "" && v !== false).map(([k, v]) => [k, String(v)]))}`,
+    ),
+  product: (id: string) => request<ProductT>(`/v1/products/${id}`),
+  createProduct: (body: ProductInT) => request<ProductT>("/v1/products", json("POST", body)),
+  updateProduct: (id: string, body: Partial<ProductInT> & { is_active?: boolean }) => request<ProductT>(`/v1/products/${id}`, json("PATCH", body)),
+  inventorySummary: (customerId?: string) =>
+    request<InventorySummaryT>(`/v1/inventory/summary${customerId ? `?customer_id=${customerId}` : ""}`),
+  movements: (p: { product_id?: string; customer_id?: string; kind?: string; limit?: number } = {}) =>
+    request<MovementPageT>(
+      `/v1/inventory/movements?${new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]))}`,
+    ),
+  receiveStock: (body: { reference: string; lines: { product_id: string; bin_id: string; quantity: number }[] }) =>
+    request<{ units: number }>("/v1/inventory/receive", json("POST", body)),
+  adjustStock: (body: { product_id: string; bin_id: string; quantity: number; reason: string }) =>
+    request<MovementT>("/v1/inventory/adjust", json("POST", body)),
+  transferStock: (body: { product_id: string; from_bin_id: string; to_bin_id: string; quantity: number }) =>
+    request<MovementT[]>("/v1/inventory/transfer", json("POST", body)),
+  pickLists: (status = "active") => request<PickListT[]>(`/v1/pick-lists?status=${status}`),
+  pickList: (id: string) => request<PickListT>(`/v1/pick-lists/${id}`),
+  createPickList: (body: { order_id: string; warehouse_id: string }) => request<PickListT>("/v1/pick-lists", json("POST", body)),
+  scanPick: (id: string, code: string) => request<ScanT>(`/v1/pick-lists/${id}/scan`, json("POST", { code })),
+  setPicked: (id: string, lineId: string, picked: number) => request<PickListT>(`/v1/pick-lists/${id}/lines/${lineId}`, json("PUT", { picked })),
+  completePick: (id: string) => request<PickListT>(`/v1/pick-lists/${id}/complete`, json("POST")),
+  packPick: (id: string, body: { weight_lb: number; length_in?: number; width_in?: number; height_in?: number }) =>
+    request<PickListT>(`/v1/pick-lists/${id}/pack`, json("POST", body)),
+  cancelPick: (id: string) => request<PickListT>(`/v1/pick-lists/${id}/cancel`, json("POST")),
+  cycleCounts: () => request<CountT[]>("/v1/cycle-counts"),
+  cycleCount: (id: string) => request<CountT>(`/v1/cycle-counts/${id}`),
+  startCount: (body: { warehouse_id: string; bin_ids?: string[] }) => request<CountT>("/v1/cycle-counts", json("POST", body)),
+  recordCount: (id: string, body: { bin_id: string; product_id?: string; code?: string; counted: number; reason?: string }) =>
+    request<CountT>(`/v1/cycle-counts/${id}/lines`, json("POST", body)),
+  completeCount: (id: string) => request<CountDoneT>(`/v1/cycle-counts/${id}/complete`, json("POST")),
+  cancelCount: (id: string) => request<CountT>(`/v1/cycle-counts/${id}/cancel`, json("POST")),
+  channelStock: (id: string) => request<ChannelStockPageT>(`/v1/sales-channels/${id}/stock`),
+  setStockSync: (id: string, on: boolean) => request<ChannelStockPageT>(`/v1/sales-channels/${id}/stock`, json("PATCH", { sync_stock: on })),
+  syncStockNow: (id: string) => request<StockSyncT>(`/v1/sales-channels/${id}/stock/sync`, json("POST")),
+
   // Sales channels (Shopify, WooCommerce, Magento) and their orders
   salesChannels: () => request<SalesChannels>("/v1/sales-channels"),
   connectChannel: (body: SalesChannelIn) => request<SalesChannel>("/v1/sales-channels", json("POST", body)),

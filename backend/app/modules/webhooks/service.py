@@ -45,6 +45,8 @@ TOPICS = {
     "customer.created": "A customer was added",
     "route_plan.created": "A route plan was created",
     "route_plan.optimized": "A route plan was re-ordered",
+    "pick_list.packed": "An order was picked and packed in the warehouse",
+    "cycle_count.completed": "A cycle count was completed (with its differences)",
     "webhook.test": "A test event (sent from Settings)",
 }
 RETRY_AFTER = [60, 300, 1800, 7200, 21600, 43200]  # seconds between attempts

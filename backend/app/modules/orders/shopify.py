@@ -24,7 +24,7 @@ from typing import Any
 import httpx
 
 from app.modules.carrier_gateway.http import system_ssl_context
-from app.modules.orders.channels import ChannelError, OrderLine, RemoteOrder
+from app.modules.orders.channels import ChannelError, OrderLine, RemoteOrder, SkuNotFound
 
 API_VERSION = "2026-10"
 TIMEOUT = httpx.Timeout(20.0, connect=8.0)
@@ -33,6 +33,8 @@ SCOPES = (
     "read_merchant_managed_fulfillment_orders",
     "write_merchant_managed_fulfillment_orders",
 )
+# Extra scopes for stock sync (Lanewise tells Shopify how many of each SKU can be sold).
+STOCK_SCOPES = ("read_products", "read_inventory", "write_inventory", "read_locations")
 # Shopify's tracking company names; Shopify builds the tracking link for these itself.
 TRACKING_COMPANIES = {"ups": "UPS", "fedex": "FedEx", "usps": "USPS", "dhl": "DHL Express"}
 GRAMS_PER_LB = Decimal("453.59237")
@@ -121,6 +123,30 @@ mutation Cancel($id: ID!) {
 """
 
 FULFILLABLE = {"OPEN", "IN_PROGRESS"}
+
+VARIANT_QUERY = """
+query Variant($q: String!) {
+  productVariants(first: 2, query: $q) { nodes { sku inventoryItem { id tracked } } }
+}
+"""
+LOCATION_QUERY = """
+query { locations(first: 1, query: "active:true") { nodes { id } } }
+"""
+TRACK_MUTATION = """
+mutation Track($id: ID!) {
+  inventoryItemUpdate(id: $id, input: { tracked: true }) { userErrors { field message } }
+}
+"""
+ACTIVATE_MUTATION = """
+mutation Activate($item: ID!, $location: ID!) {
+  inventoryActivate(inventoryItemId: $item, locationId: $location) { userErrors { field message } }
+}
+"""
+SET_QUANTITY_MUTATION = """
+mutation SetQuantity($input: InventorySetQuantitiesInput!) {
+  inventorySetQuantities(input: $input) { userErrors { field message } }
+}
+"""
 
 
 def _money(node: Any) -> tuple[Decimal, str]:
@@ -361,6 +387,60 @@ class ShopifyClient:
         if not fulfillment.get("id"):
             raise ShopifyError("Shopify returned no fulfillment")
         return fulfillment["id"]
+
+    # ---------------------------------------------------------------- stock
+
+    _location: str | None = None
+
+    async def _location_id(self) -> str:
+        if self._location is None:
+            data = await self.graphql(LOCATION_QUERY)
+            nodes = ((data.get("locations") or {}).get("nodes")) or []
+            if not nodes:
+                raise ShopifyError("The Shopify store has no active location to keep stock at")
+            self._location = nodes[0]["id"]
+        return self._location
+
+    async def _set_quantity(self, item: str, location: str, quantity: int) -> list[dict[str, Any]]:
+        """Sets "available" without a compare check. Newer API versions take changeFromQuantity
+        (null: no check) per quantity; older ones take ignoreCompareQuantity."""
+        line = {"inventoryItemId": item, "locationId": location, "quantity": quantity}
+        base = {"name": "available", "reason": "correction"}
+        try:
+            data = await self.graphql(
+                SET_QUANTITY_MUTATION,
+                {"input": {**base, "quantities": [{**line, "changeFromQuantity": None}]}},
+            )
+        except ShopifyError as exc:
+            if "changeFromQuantity" not in exc.message:
+                raise
+            data = await self.graphql(
+                SET_QUANTITY_MUTATION,
+                {"input": {**base, "ignoreCompareQuantity": True, "quantities": [line]}},
+            )
+        return (data.get("inventorySetQuantities") or {}).get("userErrors") or []
+
+    async def set_stock(self, sku: str, quantity: int) -> None:
+        escaped = sku.replace("\\", "\\\\").replace('"', '\\"')
+        data = await self.graphql(VARIANT_QUERY, {"q": f'sku:"{escaped}"'})
+        nodes = [
+            n
+            for n in ((data.get("productVariants") or {}).get("nodes") or [])
+            if (n.get("sku") or "") == sku  # the search is fuzzy: keep exact matches only
+        ]
+        if not nodes:
+            raise SkuNotFound(f"No Shopify product has SKU {sku}")
+        item = nodes[0]["inventoryItem"]
+        if not item.get("tracked"):
+            await self.graphql(TRACK_MUTATION, {"id": item["id"]})
+        location = await self._location_id()
+        errors = await self._set_quantity(item["id"], location, quantity)
+        if errors and any("stock" in (e.get("message") or "").lower() for e in errors):
+            # Not stocked at this location yet: stock it there, then set it.
+            await self.graphql(ACTIVATE_MUTATION, {"item": item["id"], "location": location})
+            errors = await self._set_quantity(item["id"], location, quantity)
+        if errors:
+            raise ShopifyError("Shopify: " + "; ".join(e.get("message", "") for e in errors))
 
     async def cancel_fulfillment(self, order_id: str, fulfillment_id: str) -> None:
         data = await self.graphql(CANCEL_MUTATION, {"id": fulfillment_id})

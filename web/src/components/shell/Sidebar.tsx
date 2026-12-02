@@ -20,6 +20,7 @@ import {
   TriangleAlert,
   Truck,
   Undo2,
+  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 
@@ -47,6 +48,7 @@ const sections: { title: string; items: Item[] }[] = [
       { href: "/exceptions", label: "Exceptions", icon: TriangleAlert, badgeKey: "exceptions", badgeTone: "bad" },
       { href: "/orders", label: "Orders", icon: ShoppingBag, badgeKey: "orders", badgeTone: "dark" },
       { href: "/returns", label: "Returns", icon: Undo2, badgeKey: "returns", badgeTone: "dark" },
+      { href: "/warehouse", label: "Warehouse", icon: Warehouse },
     ],
   },
   {

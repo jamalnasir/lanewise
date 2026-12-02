@@ -2538,6 +2538,38 @@ class Orders(Resource):
             expect="json",
         )
 
+    def channel_stock(
+        self,
+        channel_id: str,
+    ) -> Any:
+        """Channel Stock.
+
+        What the store was last told about each of its customer's products.
+
+        GET /v1/sales-channels/{channel_id}/stock · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            f"/v1/sales-channels/{path(channel_id)}/stock",
+            expect="json",
+        )
+
+    def sync_stock_now(
+        self,
+        channel_id: str,
+    ) -> Any:
+        """Sync Stock Now.
+
+        Send every product's available quantity to the store now (all of them, not only changes).
+
+        POST /v1/sales-channels/{channel_id}/stock/sync · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/sales-channels/{path(channel_id)}/stock/sync",
+            expect="json",
+        )
+
 
 class Rating(Resource):
     """Rating endpoints."""
@@ -3480,6 +3512,593 @@ class Telematics(Resource):
         )
 
 
+class Warehouse(Resource):
+    """Warehouse endpoints."""
+
+    def list_warehouses(
+        self,
+    ) -> Any:
+        """List Warehouses.
+
+        GET /v1/warehouses · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/warehouses",
+            expect="json",
+        )
+
+    def list_bins(
+        self,
+        warehouse_id: str,
+    ) -> Any:
+        """List Bins.
+
+        GET /v1/warehouses/{warehouse_id}/bins · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            f"/v1/warehouses/{path(warehouse_id)}/bins",
+            expect="json",
+        )
+
+    def add_bins(
+        self,
+        warehouse_id: str,
+        *,
+        codes: str | NotGiven = NOT_GIVEN,
+        prefix: str | NotGiven = NOT_GIVEN,
+        start: int | None | NotGiven = NOT_GIVEN,
+        end: int | None | NotGiven = NOT_GIVEN,
+        zone: str | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Add Bins.
+
+        Add bins by code, or a numbered range (prefix A-01-, 1 to 20 -> A-01-01 ... A-01-20).
+
+        POST /v1/warehouses/{warehouse_id}/bins · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/warehouses/{path(warehouse_id)}/bins",
+            json=body({"codes": codes, "prefix": prefix, "start": start, "end": end, "zone": zone}),
+            expect="json",
+        )
+
+    def list_products(
+        self,
+        *,
+        customer_id: str | None | NotGiven = NOT_GIVEN,
+        q: str | None | NotGiven = NOT_GIVEN,
+        low_stock: bool | NotGiven = NOT_GIVEN,
+        include_inactive: bool | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        offset: int | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """List Products.
+
+        GET /v1/products · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/products",
+            params=query(
+                {
+                    "customer_id": customer_id,
+                    "q": q,
+                    "low_stock": low_stock,
+                    "include_inactive": include_inactive,
+                    "limit": limit,
+                    "offset": offset,
+                }
+            ),
+            expect="json",
+        )
+
+    def create_product(
+        self,
+        *,
+        customer_id: str,
+        sku: str,
+        name: str,
+        barcode: str | NotGiven = NOT_GIVEN,
+        weight_lb: float | str | NotGiven = NOT_GIVEN,
+        length_in: float | str | NotGiven = NOT_GIVEN,
+        width_in: float | str | NotGiven = NOT_GIVEN,
+        height_in: float | str | NotGiven = NOT_GIVEN,
+        unit_value: float | str | NotGiven = NOT_GIVEN,
+        hs_code: str | NotGiven = NOT_GIVEN,
+        origin_country: str | NotGiven = NOT_GIVEN,
+        low_stock_at: int | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Create Product.
+
+        POST /v1/products · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            "/v1/products",
+            json=body(
+                {
+                    "customer_id": customer_id,
+                    "sku": sku,
+                    "name": name,
+                    "barcode": barcode,
+                    "weight_lb": weight_lb,
+                    "length_in": length_in,
+                    "width_in": width_in,
+                    "height_in": height_in,
+                    "unit_value": unit_value,
+                    "hs_code": hs_code,
+                    "origin_country": origin_country,
+                    "low_stock_at": low_stock_at,
+                }
+            ),
+            expect="json",
+        )
+
+    def lookup(
+        self,
+        *,
+        code: str,
+        customer_id: str | None | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Lookup.
+
+        GET /v1/products/lookup · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/products/lookup",
+            params=query({"code": code, "customer_id": customer_id}),
+            expect="json",
+        )
+
+    def get_product(
+        self,
+        product_id: str,
+    ) -> Any:
+        """Get Product.
+
+        GET /v1/products/{product_id} · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            f"/v1/products/{path(product_id)}",
+            expect="json",
+        )
+
+    def update_product(
+        self,
+        product_id: str,
+        *,
+        sku: str | None | NotGiven = NOT_GIVEN,
+        name: str | None | NotGiven = NOT_GIVEN,
+        barcode: str | None | NotGiven = NOT_GIVEN,
+        weight_lb: float | str | None | NotGiven = NOT_GIVEN,
+        length_in: float | str | None | NotGiven = NOT_GIVEN,
+        width_in: float | str | None | NotGiven = NOT_GIVEN,
+        height_in: float | str | None | NotGiven = NOT_GIVEN,
+        unit_value: float | str | None | NotGiven = NOT_GIVEN,
+        hs_code: str | None | NotGiven = NOT_GIVEN,
+        origin_country: str | None | NotGiven = NOT_GIVEN,
+        low_stock_at: int | None | NotGiven = NOT_GIVEN,
+        is_active: bool | None | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Update Product.
+
+        PATCH /v1/products/{product_id} · needs a read-and-write key.
+        """
+        return self._client.request(
+            "PATCH",
+            f"/v1/products/{path(product_id)}",
+            json=body(
+                {
+                    "sku": sku,
+                    "name": name,
+                    "barcode": barcode,
+                    "weight_lb": weight_lb,
+                    "length_in": length_in,
+                    "width_in": width_in,
+                    "height_in": height_in,
+                    "unit_value": unit_value,
+                    "hs_code": hs_code,
+                    "origin_country": origin_country,
+                    "low_stock_at": low_stock_at,
+                    "is_active": is_active,
+                }
+            ),
+            expect="json",
+        )
+
+    def receive(
+        self,
+        *,
+        lines: list[Any],
+        reference: str | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Receive.
+
+        POST /v1/inventory/receive · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            "/v1/inventory/receive",
+            json=body({"lines": lines, "reference": reference}),
+            expect="json",
+        )
+
+    def adjust(
+        self,
+        *,
+        product_id: str,
+        bin_id: str,
+        quantity: int,
+        reason: str,
+    ) -> Any:
+        """Adjust.
+
+        POST /v1/inventory/adjust · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            "/v1/inventory/adjust",
+            json=body(
+                {"product_id": product_id, "bin_id": bin_id, "quantity": quantity, "reason": reason}
+            ),
+            expect="json",
+        )
+
+    def transfer(
+        self,
+        *,
+        product_id: str,
+        from_bin_id: str,
+        to_bin_id: str,
+        quantity: int,
+    ) -> Any:
+        """Transfer.
+
+        POST /v1/inventory/transfer · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            "/v1/inventory/transfer",
+            json=body(
+                {
+                    "product_id": product_id,
+                    "from_bin_id": from_bin_id,
+                    "to_bin_id": to_bin_id,
+                    "quantity": quantity,
+                }
+            ),
+            expect="json",
+        )
+
+    def movements(
+        self,
+        *,
+        product_id: str | None | NotGiven = NOT_GIVEN,
+        customer_id: str | None | NotGiven = NOT_GIVEN,
+        kind: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        offset: int | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Movements.
+
+        The stock ledger, newest first: every receipt, pick, adjustment, transfer and count.
+
+        GET /v1/inventory/movements · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/inventory/movements",
+            params=query(
+                {
+                    "product_id": product_id,
+                    "customer_id": customer_id,
+                    "kind": kind,
+                    "limit": limit,
+                    "offset": offset,
+                }
+            ),
+            expect="json",
+        )
+
+    def summary(
+        self,
+        *,
+        customer_id: str | None | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Summary.
+
+        GET /v1/inventory/summary · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/inventory/summary",
+            params=query({"customer_id": customer_id}),
+            expect="json",
+        )
+
+    def list_pick_lists(
+        self,
+        *,
+        status: str | NotGiven = NOT_GIVEN,
+        warehouse_id: str | None | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """List Pick Lists.
+
+        `active`: open, being picked, or picked and waiting to be packed.
+
+        GET /v1/pick-lists · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/pick-lists",
+            params=query({"status": status, "warehouse_id": warehouse_id, "limit": limit}),
+            expect="json",
+        )
+
+    def create_pick_list(
+        self,
+        *,
+        order_id: str,
+        warehouse_id: str,
+    ) -> Any:
+        """Create Pick List.
+
+        Reserve stock for a store order, bin by bin in walking order.
+
+        POST /v1/pick-lists · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            "/v1/pick-lists",
+            json=body({"order_id": order_id, "warehouse_id": warehouse_id}),
+            expect="json",
+        )
+
+    def get_pick_list(
+        self,
+        pick_list_id: str,
+    ) -> Any:
+        """Get Pick List.
+
+        GET /v1/pick-lists/{pick_list_id} · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            f"/v1/pick-lists/{path(pick_list_id)}",
+            expect="json",
+        )
+
+    def scan(
+        self,
+        pick_list_id: str,
+        *,
+        code: str,
+        quantity: int | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Scan.
+
+        POST /v1/pick-lists/{pick_list_id}/scan · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/pick-lists/{path(pick_list_id)}/scan",
+            json=body({"code": code, "quantity": quantity}),
+            expect="json",
+        )
+
+    def set_picked(
+        self,
+        pick_list_id: str,
+        line_id: str,
+        *,
+        picked: int,
+    ) -> Any:
+        """Set Picked.
+
+        PUT /v1/pick-lists/{pick_list_id}/lines/{line_id} · needs a read-and-write key.
+        """
+        return self._client.request(
+            "PUT",
+            f"/v1/pick-lists/{path(pick_list_id)}/lines/{path(line_id)}",
+            json=body({"picked": picked}),
+            expect="json",
+        )
+
+    def complete_pick(
+        self,
+        pick_list_id: str,
+    ) -> Any:
+        """Complete Pick.
+
+        All picked: the stock leaves its bins.
+
+        POST /v1/pick-lists/{pick_list_id}/complete · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/pick-lists/{path(pick_list_id)}/complete",
+            expect="json",
+        )
+
+    def pack(
+        self,
+        pick_list_id: str,
+        *,
+        weight_lb: int,
+        length_in: float | str | None | NotGiven = NOT_GIVEN,
+        width_in: float | str | None | NotGiven = NOT_GIVEN,
+        height_in: float | str | None | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Pack.
+
+        Boxed: makes the order's shipment with this weight and size, ready for rates.
+
+        POST /v1/pick-lists/{pick_list_id}/pack · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/pick-lists/{path(pick_list_id)}/pack",
+            json=body(
+                {
+                    "weight_lb": weight_lb,
+                    "length_in": length_in,
+                    "width_in": width_in,
+                    "height_in": height_in,
+                }
+            ),
+            expect="json",
+        )
+
+    def cancel_pick(
+        self,
+        pick_list_id: str,
+    ) -> Any:
+        """Cancel Pick.
+
+        Releases the reserved stock; picked stock goes back to its bins.
+
+        POST /v1/pick-lists/{pick_list_id}/cancel · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/pick-lists/{path(pick_list_id)}/cancel",
+            expect="json",
+        )
+
+    def list_counts(
+        self,
+        *,
+        status: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """List Counts.
+
+        GET /v1/cycle-counts · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/cycle-counts",
+            params=query({"status": status, "limit": limit}),
+            expect="json",
+        )
+
+    def due(
+        self,
+        *,
+        warehouse_id: str,
+    ) -> Any:
+        """Due.
+
+        Bins not counted within the warehouse's schedule, oldest first.
+
+        GET /v1/cycle-counts/due · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/cycle-counts/due",
+            params=query({"warehouse_id": warehouse_id}),
+            expect="json",
+        )
+
+    def start_count(
+        self,
+        *,
+        warehouse_id: str,
+        bin_ids: str | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Start Count.
+
+        POST /v1/cycle-counts · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            "/v1/cycle-counts",
+            json=body({"warehouse_id": warehouse_id, "bin_ids": bin_ids}),
+            expect="json",
+        )
+
+    def get_count(
+        self,
+        count_id: str,
+    ) -> Any:
+        """Get Count.
+
+        GET /v1/cycle-counts/{count_id} · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            f"/v1/cycle-counts/{path(count_id)}",
+            expect="json",
+        )
+
+    def record_line(
+        self,
+        count_id: str,
+        *,
+        bin_id: str,
+        counted: int,
+        product_id: str | None | NotGiven = NOT_GIVEN,
+        code: str | None | NotGiven = NOT_GIVEN,
+        reason: str | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Record Line.
+
+        What was found in a bin. Give product_id, or a scanned code.
+
+        POST /v1/cycle-counts/{count_id}/lines · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/cycle-counts/{path(count_id)}/lines",
+            json=body(
+                {
+                    "bin_id": bin_id,
+                    "counted": counted,
+                    "product_id": product_id,
+                    "code": code,
+                    "reason": reason,
+                }
+            ),
+            expect="json",
+        )
+
+    def complete_count(
+        self,
+        count_id: str,
+    ) -> Any:
+        """Complete Count.
+
+        Differences become stock adjustments (kind "count"); the bins are marked counted.
+
+        POST /v1/cycle-counts/{count_id}/complete · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/cycle-counts/{path(count_id)}/complete",
+            expect="json",
+        )
+
+    def cancel_count(
+        self,
+        count_id: str,
+    ) -> Any:
+        """Cancel Count.
+
+        POST /v1/cycle-counts/{count_id}/cancel · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/cycle-counts/{path(count_id)}/cancel",
+            expect="json",
+        )
+
+
 class Resources:
     """Every API area as an attribute of the client: client.shipments, client.fleet, ..."""
 
@@ -3504,3 +4123,4 @@ class Resources:
         self.shipments = Shipments(client)
         self.shipping_rules = ShippingRules(client)
         self.telematics = Telematics(client)
+        self.warehouse = Warehouse(client)

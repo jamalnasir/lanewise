@@ -12,7 +12,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, ForeignKey, Numeric, String, UniqueConstraint, Uuid
+from sqlalchemy import JSON, ForeignKey, Numeric, String, UniqueConstraint, Uuid, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import TenantBase, TenantMixin, TimestampMixin, UtcDateTime
@@ -52,6 +52,10 @@ class SalesChannel(TenantMixin, TimestampMixin, TenantBase):
     is_active: Mapped[bool] = mapped_column(default=True)
     last_synced_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     last_error: Mapped[str] = mapped_column(String(500), default="")
+    # Stock sync: tell the store how many of each product can still be sold (opt-in).
+    sync_stock: Mapped[bool] = mapped_column(default=False, server_default=false())
+    stock_synced_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    stock_error: Mapped[str] = mapped_column(String(500), default="", server_default="")
 
 
 class OrderStatus(StrEnum):

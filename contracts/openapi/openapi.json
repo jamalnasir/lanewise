@@ -10417,6 +10417,7 @@
                     "shipments",
                     "dispatch",
                     "fleet",
+                    "warehouse",
                     "customers",
                     "documents",
                     "ai",
@@ -10552,6 +10553,7 @@
                     "shipments",
                     "dispatch",
                     "fleet",
+                    "warehouse",
                     "customers",
                     "documents",
                     "ai",
@@ -12322,6 +12324,1890 @@
           }
         ]
       }
+    },
+    "/v1/warehouses": {
+      "get": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "List Warehouses",
+        "operationId": "list_warehouses_v1_warehouses_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WarehouseOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Warehouses V1 Warehouses Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Create Warehouse",
+        "operationId": "create_warehouse_v1_warehouses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehouseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/warehouses/{warehouse_id}": {
+      "patch": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Update Warehouse",
+        "operationId": "update_warehouse_v1_warehouses__warehouse_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehousePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/warehouses/{warehouse_id}/bins": {
+      "get": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "List Bins",
+        "operationId": "list_bins_v1_warehouses__warehouse_id__bins_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BinOut"
+                  },
+                  "title": "Response List Bins V1 Warehouses  Warehouse Id  Bins Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Add Bins",
+        "description": "Add bins by code, or a numbered range (prefix A-01-, 1 to 20 -> A-01-01 ... A-01-20).",
+        "operationId": "add_bins_v1_warehouses__warehouse_id__bins_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BinsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BinOut"
+                  },
+                  "title": "Response Add Bins V1 Warehouses  Warehouse Id  Bins Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products": {
+      "get": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "List Products",
+        "operationId": "list_products_v1_products_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "low_stock",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Low Stock"
+            }
+          },
+          {
+            "name": "include_inactive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Inactive"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Create Product",
+        "operationId": "create_product_v1_products_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/lookup": {
+      "get": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Lookup",
+        "operationId": "lookup_v1_products_lookup_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "A scanned barcode or a SKU",
+              "title": "Code"
+            },
+            "description": "A scanned barcode or a SKU"
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOut"
+                  },
+                  "title": "Response Lookup V1 Products Lookup Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}": {
+      "get": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Get Product",
+        "operationId": "get_product_v1_products__product_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Update Product",
+        "operationId": "update_product_v1_products__product_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/inventory/receive": {
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Receive",
+        "operationId": "receive_v1_inventory_receive_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/inventory/adjust": {
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Adjust",
+        "operationId": "adjust_v1_inventory_adjust_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/inventory/transfer": {
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Transfer",
+        "operationId": "transfer_v1_inventory_transfer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MovementOut"
+                  },
+                  "type": "array",
+                  "title": "Response Transfer V1 Inventory Transfer Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/inventory/movements": {
+      "get": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Movements",
+        "description": "The stock ledger, newest first: every receipt, pick, adjustment, transfer and count.",
+        "operationId": "movements_v1_inventory_movements_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MovementKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/inventory/summary": {
+      "get": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Summary",
+        "operationId": "summary_v1_inventory_summary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventorySummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pick-lists": {
+      "get": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "List Pick Lists",
+        "description": "`active`: open, being picked, or picked and waiting to be packed.",
+        "operationId": "list_pick_lists_v1_pick_lists_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "open",
+                "picking",
+                "picked",
+                "packed",
+                "cancelled",
+                "all"
+              ],
+              "type": "string",
+              "default": "active",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PickListOut"
+                  },
+                  "title": "Response List Pick Lists V1 Pick Lists Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Create Pick List",
+        "description": "Reserve stock for a store order, bin by bin in walking order.",
+        "operationId": "create_pick_list_v1_pick_lists_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickListIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pick-lists/{pick_list_id}": {
+      "get": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Get Pick List",
+        "operationId": "get_pick_list_v1_pick_lists__pick_list_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pick_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pick List Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pick-lists/{pick_list_id}/scan": {
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Scan",
+        "operationId": "scan_v1_pick_lists__pick_list_id__scan_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pick_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pick List Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pick-lists/{pick_list_id}/lines/{line_id}": {
+      "put": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Set Picked",
+        "operationId": "set_picked_v1_pick_lists__pick_list_id__lines__line_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pick_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pick List Id"
+            }
+          },
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Line Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickedIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pick-lists/{pick_list_id}/complete": {
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Complete Pick",
+        "description": "All picked: the stock leaves its bins.",
+        "operationId": "complete_pick_v1_pick_lists__pick_list_id__complete_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pick_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pick List Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pick-lists/{pick_list_id}/pack": {
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Pack",
+        "description": "Boxed: makes the order's shipment with this weight and size, ready for rates.",
+        "operationId": "pack_v1_pick_lists__pick_list_id__pack_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pick_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pick List Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pick-lists/{pick_list_id}/cancel": {
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Cancel Pick",
+        "description": "Releases the reserved stock; picked stock goes back to its bins.",
+        "operationId": "cancel_pick_v1_pick_lists__pick_list_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pick_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pick List Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cycle-counts": {
+      "get": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "List Counts",
+        "operationId": "list_counts_v1_cycle_counts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CountStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CountOut"
+                  },
+                  "title": "Response List Counts V1 Cycle Counts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Start Count",
+        "operationId": "start_count_v1_cycle_counts_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cycle-counts/due": {
+      "get": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Due",
+        "description": "Bins not counted within the warehouse's schedule, oldest first.",
+        "operationId": "due_v1_cycle_counts_due_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BinOut"
+                  },
+                  "title": "Response Due V1 Cycle Counts Due Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cycle-counts/{count_id}": {
+      "get": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Get Count",
+        "operationId": "get_count_v1_cycle_counts__count_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "count_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Count Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cycle-counts/{count_id}/lines": {
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Record Line",
+        "description": "What was found in a bin. Give product_id, or a scanned code.",
+        "operationId": "record_line_v1_cycle_counts__count_id__lines_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "count_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Count Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountLineIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cycle-counts/{count_id}/complete": {
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Complete Count",
+        "description": "Differences become stock adjustments (kind \"count\"); the bins are marked counted.",
+        "operationId": "complete_count_v1_cycle_counts__count_id__complete_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "count_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Count Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountDone"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cycle-counts/{count_id}/cancel": {
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Cancel Count",
+        "operationId": "cancel_count_v1_cycle_counts__count_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "count_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Count Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sales-channels/{channel_id}/stock": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Channel Stock",
+        "description": "What the store was last told about each of its customer's products.",
+        "operationId": "channel_stock_v1_sales_channels__channel_id__stock_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelStockPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Set Stock Sync",
+        "description": "Turn stock sync on or off for a store.",
+        "operationId": "set_stock_sync_v1_sales_channels__channel_id__stock_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockSyncPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelStockPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sales-channels/{channel_id}/stock/sync": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Sync Stock Now",
+        "description": "Send every product's available quantity to the store now (all of them, not only changes).",
+        "operationId": "sync_stock_now_v1_sales_channels__channel_id__stock_sync_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockSyncOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -12993,6 +14879,41 @@
           "postal_code"
         ],
         "title": "AddressIn"
+      },
+      "AdjustIn": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "bin_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bin Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Quantity",
+            "description": "Signed: -2 takes two away"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "bin_id",
+          "quantity",
+          "reason"
+        ],
+        "title": "AdjustIn"
       },
       "AgentCardOut": {
         "properties": {
@@ -14555,6 +16476,125 @@
         ],
         "title": "BillingOut"
       },
+      "BinOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "zone": {
+            "type": "string",
+            "title": "Zone"
+          },
+          "last_counted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Counted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "zone",
+          "last_counted_at"
+        ],
+        "title": "BinOut"
+      },
+      "BinStockOut": {
+        "properties": {
+          "bin_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bin Id"
+          },
+          "bin_code": {
+            "type": "string",
+            "title": "Bin Code"
+          },
+          "warehouse_code": {
+            "type": "string",
+            "title": "Warehouse Code"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bin_id",
+          "bin_code",
+          "warehouse_code",
+          "quantity"
+        ],
+        "title": "BinStockOut"
+      },
+      "BinsIn": {
+        "properties": {
+          "codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Codes"
+          },
+          "prefix": {
+            "type": "string",
+            "maxLength": 24,
+            "title": "Prefix",
+            "description": "With start/end: A-01- -> A-01-01..",
+            "default": ""
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 99999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 99999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "zone": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Zone",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "BinsIn"
+      },
       "Brief": {
         "properties": {
           "headline": {
@@ -15125,6 +17165,114 @@
         },
         "type": "object",
         "title": "ChannelSet"
+      },
+      "ChannelStockOut": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available"
+          },
+          "sent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent",
+            "description": "Last number the store accepted (null: never)"
+          },
+          "pushed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushed At"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "sku",
+          "name",
+          "available",
+          "sent",
+          "pushed_at",
+          "error"
+        ],
+        "title": "ChannelStockOut"
+      },
+      "ChannelStockPage": {
+        "properties": {
+          "sync_stock": {
+            "type": "boolean",
+            "title": "Sync Stock"
+          },
+          "stock_synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Synced At"
+          },
+          "stock_error": {
+            "type": "string",
+            "title": "Stock Error"
+          },
+          "shopify_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shopify Scopes",
+            "description": "Extra app scopes Shopify stores need for this"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelStockOut"
+            },
+            "type": "array",
+            "title": "Products"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sync_stock",
+          "stock_synced_at",
+          "stock_error",
+          "shopify_scopes",
+          "products"
+        ],
+        "title": "ChannelStockPage"
       },
       "ChannelSyncOut": {
         "properties": {
@@ -16048,6 +18196,280 @@
         },
         "type": "object",
         "title": "ConversationPatch"
+      },
+      "CountDone": {
+        "properties": {
+          "count": {
+            "$ref": "#/components/schemas/CountOut"
+          },
+          "differences": {
+            "type": "integer",
+            "title": "Differences"
+          },
+          "units_off": {
+            "type": "integer",
+            "title": "Units Off"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "differences",
+          "units_off"
+        ],
+        "title": "CountDone"
+      },
+      "CountIn": {
+        "properties": {
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "bin_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Bin Ids",
+            "description": "Empty: the bins that are due"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warehouse_id"
+        ],
+        "title": "CountIn"
+      },
+      "CountLineIn": {
+        "properties": {
+          "bin_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bin Id"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "Scanned barcode or SKU, instead of product_id"
+          },
+          "counted": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Counted"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "bin_id",
+          "counted"
+        ],
+        "title": "CountLineIn"
+      },
+      "CountLineOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "bin_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bin Id"
+          },
+          "bin_code": {
+            "type": "string",
+            "title": "Bin Code"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "barcode": {
+            "type": "string",
+            "title": "Barcode"
+          },
+          "counted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counted"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected",
+            "description": "Hidden (null) while the count is open: blind count"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "bin_id",
+          "bin_code",
+          "product_id",
+          "sku",
+          "name",
+          "barcode",
+          "counted",
+          "expected",
+          "difference",
+          "reason"
+        ],
+        "title": "CountLineOut"
+      },
+      "CountOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CountStatus"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "warehouse_code": {
+            "type": "string",
+            "title": "Warehouse Code"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "completed_by_name": {
+            "type": "string",
+            "title": "Completed By Name"
+          },
+          "bins": {
+            "items": {
+              "$ref": "#/components/schemas/BinOut"
+            },
+            "type": "array",
+            "title": "Bins"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CountLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "lines_counted": {
+            "type": "integer",
+            "title": "Lines Counted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "warehouse_id",
+          "warehouse_code",
+          "created_at",
+          "completed_at",
+          "completed_by_name",
+          "bins",
+          "lines",
+          "lines_counted"
+        ],
+        "title": "CountOut"
+      },
+      "CountStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "completed",
+          "cancelled"
+        ],
+        "title": "CountStatus"
       },
       "Coverage": {
         "properties": {
@@ -21961,6 +24383,62 @@
         ],
         "title": "InsightOut"
       },
+      "InventorySummary": {
+        "properties": {
+          "warehouses": {
+            "type": "integer",
+            "title": "Warehouses"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "units_on_hand": {
+            "type": "integer",
+            "title": "Units On Hand"
+          },
+          "low_stock": {
+            "type": "integer",
+            "title": "Low Stock"
+          },
+          "open_pick_lists": {
+            "type": "integer",
+            "title": "Open Pick Lists"
+          },
+          "bins_due": {
+            "type": "integer",
+            "title": "Bins Due"
+          },
+          "count_accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count Accuracy",
+            "description": "Share of count lines that matched, 90 days"
+          },
+          "lines_counted": {
+            "type": "integer",
+            "title": "Lines Counted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warehouses",
+          "products",
+          "units_on_hand",
+          "low_stock",
+          "open_pick_lists",
+          "bins_due",
+          "count_accuracy",
+          "lines_counted"
+        ],
+        "title": "InventorySummary"
+      },
       "InvitationIn": {
         "properties": {
           "email": {
@@ -22208,6 +24686,33 @@
           "description"
         ],
         "title": "LevelOut"
+      },
+      "LineIn": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "bin_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bin Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "bin_id",
+          "quantity"
+        ],
+        "title": "LineIn"
       },
       "LiveOut": {
         "properties": {
@@ -22848,6 +25353,114 @@
         ],
         "title": "MfaChallengeOut",
         "description": "Password accepted; a second factor is needed. Send the token and a code to\n/v1/auth/login/verify within 5 minutes."
+      },
+      "MovementKind": {
+        "type": "string",
+        "enum": [
+          "receive",
+          "adjust",
+          "transfer",
+          "pick",
+          "unpick",
+          "count"
+        ],
+        "title": "MovementKind"
+      },
+      "MovementOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MovementKind"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "bin_code": {
+            "type": "string",
+            "title": "Bin Code"
+          },
+          "warehouse_code": {
+            "type": "string",
+            "title": "Warehouse Code"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "balance_after": {
+            "type": "integer",
+            "title": "Balance After"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "created_by_name": {
+            "type": "string",
+            "title": "Created By Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "kind",
+          "product_id",
+          "sku",
+          "product_name",
+          "bin_code",
+          "warehouse_code",
+          "quantity",
+          "balance_after",
+          "reason",
+          "reference",
+          "created_by_name"
+        ],
+        "title": "MovementOut"
+      },
+      "MovementPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MovementOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "MovementPage"
       },
       "NewDraftIn": {
         "properties": {
@@ -23541,6 +26154,70 @@
         ],
         "title": "OverviewOut"
       },
+      "PackIn": {
+        "properties": {
+          "weight_lb": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Weight Lb",
+            "description": "The packed box, packaging included"
+          },
+          "length_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length In"
+          },
+          "width_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width In"
+          },
+          "height_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weight_lb"
+        ],
+        "title": "PackIn"
+      },
       "ParcelIn": {
         "properties": {
           "weight_lb": {
@@ -23676,6 +26353,243 @@
           "data_base64"
         ],
         "title": "PhotoIn"
+      },
+      "PickLineOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "barcode": {
+            "type": "string",
+            "title": "Barcode"
+          },
+          "bin_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bin Id"
+          },
+          "bin_code": {
+            "type": "string",
+            "title": "Bin Code"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "picked": {
+            "type": "integer",
+            "title": "Picked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_id",
+          "sku",
+          "name",
+          "barcode",
+          "bin_id",
+          "bin_code",
+          "quantity",
+          "picked"
+        ],
+        "title": "PickLineOut"
+      },
+      "PickListIn": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "warehouse_id"
+        ],
+        "title": "PickListIn"
+      },
+      "PickListOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PickStatus"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "warehouse_code": {
+            "type": "string",
+            "title": "Warehouse Code"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "ship_to": {
+            "type": "string",
+            "title": "Ship To"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "picked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picked At"
+          },
+          "picked_by_name": {
+            "type": "string",
+            "title": "Picked By Name"
+          },
+          "packed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packed At"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "units_picked": {
+            "type": "integer",
+            "title": "Units Picked"
+          },
+          "suggested_weight_lb": {
+            "type": "string",
+            "title": "Suggested Weight Lb",
+            "description": "Products' weight, before packaging"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PickLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "warehouse_id",
+          "warehouse_code",
+          "customer_id",
+          "customer_name",
+          "order_id",
+          "order_number",
+          "ship_to",
+          "created_at",
+          "picked_at",
+          "picked_by_name",
+          "packed_at",
+          "shipment_id",
+          "units",
+          "units_picked",
+          "suggested_weight_lb",
+          "lines"
+        ],
+        "title": "PickListOut"
+      },
+      "PickStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "picking",
+          "picked",
+          "packed",
+          "cancelled"
+        ],
+        "title": "PickStatus"
+      },
+      "PickedIn": {
+        "properties": {
+          "picked": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Picked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "picked"
+        ],
+        "title": "PickedIn"
       },
       "PlanIn": {
         "properties": {
@@ -24278,6 +27192,442 @@
         ],
         "title": "PolicyOut"
       },
+      "ProductIn": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id",
+            "description": "Whose product this is (3PL: each customer's own)"
+          },
+          "sku": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Sku"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "barcode": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Barcode",
+            "default": ""
+          },
+          "weight_lb": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Weight Lb",
+            "default": "0"
+          },
+          "length_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Length In",
+            "default": "0"
+          },
+          "width_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Width In",
+            "default": "0"
+          },
+          "height_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Height In",
+            "default": "0"
+          },
+          "unit_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Unit Value",
+            "default": "0"
+          },
+          "hs_code": {
+            "type": "string",
+            "maxLength": 10,
+            "pattern": "^[0-9.]*$",
+            "title": "Hs Code",
+            "default": ""
+          },
+          "origin_country": {
+            "type": "string",
+            "maxLength": 2,
+            "pattern": "^([A-Za-z]{2})?$",
+            "title": "Origin Country",
+            "default": ""
+          },
+          "low_stock_at": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Low Stock At",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "sku",
+          "name"
+        ],
+        "title": "ProductIn"
+      },
+      "ProductOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "barcode": {
+            "type": "string",
+            "title": "Barcode"
+          },
+          "weight_lb": {
+            "type": "string",
+            "title": "Weight Lb"
+          },
+          "length_in": {
+            "type": "string",
+            "title": "Length In"
+          },
+          "width_in": {
+            "type": "string",
+            "title": "Width In"
+          },
+          "height_in": {
+            "type": "string",
+            "title": "Height In"
+          },
+          "unit_value": {
+            "type": "string",
+            "title": "Unit Value"
+          },
+          "hs_code": {
+            "type": "string",
+            "title": "Hs Code"
+          },
+          "origin_country": {
+            "type": "string",
+            "title": "Origin Country"
+          },
+          "low_stock_at": {
+            "type": "integer",
+            "title": "Low Stock At"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "on_hand": {
+            "type": "integer",
+            "title": "On Hand"
+          },
+          "reserved": {
+            "type": "integer",
+            "title": "Reserved",
+            "description": "Sold on open store orders, not picked yet"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available",
+            "description": "On hand minus reserved: what stores may still sell"
+          },
+          "low_stock": {
+            "type": "boolean",
+            "title": "Low Stock"
+          },
+          "bins": {
+            "items": {
+              "$ref": "#/components/schemas/BinStockOut"
+            },
+            "type": "array",
+            "title": "Bins"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "customer_id",
+          "customer_name",
+          "sku",
+          "name",
+          "barcode",
+          "weight_lb",
+          "length_in",
+          "width_in",
+          "height_in",
+          "unit_value",
+          "hs_code",
+          "origin_country",
+          "low_stock_at",
+          "is_active",
+          "on_hand",
+          "reserved",
+          "available",
+          "low_stock",
+          "bins"
+        ],
+        "title": "ProductOut"
+      },
+      "ProductPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "ProductPage"
+      },
+      "ProductPatch": {
+        "properties": {
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "weight_lb": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Lb"
+          },
+          "length_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length In"
+          },
+          "width_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width In"
+          },
+          "height_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height In"
+          },
+          "unit_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Value"
+          },
+          "hs_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10,
+                "pattern": "^[0-9.]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hs Code"
+          },
+          "origin_country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2,
+                "pattern": "^([A-Za-z]{2})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Country"
+          },
+          "low_stock_at": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low Stock At"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "title": "ProductPatch"
+      },
       "ProfileFields": {
         "properties": {
           "legal_name": {
@@ -24803,6 +28153,44 @@
           "label"
         ],
         "title": "ReasonOut"
+      },
+      "ReceiveIn": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Lines"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Reference",
+            "description": "PO, ASN or carrier reference",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "title": "ReceiveIn"
+      },
+      "ReceivedOut": {
+        "properties": {
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          }
+        },
+        "type": "object",
+        "required": [
+          "units"
+        ],
+        "title": "ReceivedOut"
       },
       "RecommendationOut": {
         "properties": {
@@ -26555,6 +29943,27 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "sync_stock": {
+            "type": "boolean",
+            "title": "Sync Stock",
+            "description": "The store is told how many of each product it can sell"
+          },
+          "stock_synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Synced At"
+          },
+          "stock_error": {
+            "type": "string",
+            "title": "Stock Error"
           }
         },
         "type": "object",
@@ -26571,7 +29980,10 @@
           "last_synced_at",
           "last_error",
           "open_orders",
-          "created_at"
+          "created_at",
+          "sync_stock",
+          "stock_synced_at",
+          "stock_error"
         ],
         "title": "SalesChannelOut",
         "description": "Credentials are never returned."
@@ -26607,6 +30019,72 @@
           "shopify_scopes"
         ],
         "title": "SalesChannelsOut"
+      },
+      "ScanIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Code",
+            "description": "Barcode or SKU"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "ScanIn"
+      },
+      "ScanOut": {
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Line Id"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "bin_code": {
+            "type": "string",
+            "title": "Bin Code"
+          },
+          "picked": {
+            "type": "integer",
+            "title": "Picked"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          },
+          "pick_list": {
+            "$ref": "#/components/schemas/PickListOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_id",
+          "sku",
+          "bin_code",
+          "picked",
+          "quantity",
+          "done",
+          "pick_list"
+        ],
+        "title": "ScanOut"
       },
       "ScheduleItem": {
         "properties": {
@@ -29169,6 +32647,47 @@
         ],
         "title": "StatOut"
       },
+      "StockSyncOut": {
+        "properties": {
+          "sent": {
+            "type": "integer",
+            "title": "Sent"
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged"
+          },
+          "not_in_store": {
+            "type": "integer",
+            "title": "Not In Store"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent",
+          "unchanged",
+          "not_in_store",
+          "failed"
+        ],
+        "title": "StockSyncOut"
+      },
+      "StockSyncPatch": {
+        "properties": {
+          "sync_stock": {
+            "type": "boolean",
+            "title": "Sync Stock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sync_stock"
+        ],
+        "title": "StockSyncPatch"
+      },
       "StopOut": {
         "properties": {
           "id": {
@@ -30069,6 +33588,39 @@
           "unknown"
         ],
         "title": "TrackingStatus"
+      },
+      "TransferIn": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "from_bin_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "From Bin Id"
+          },
+          "to_bin_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "To Bin Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "from_bin_id",
+          "to_bin_id",
+          "quantity"
+        ],
+        "title": "TransferIn"
       },
       "TransitionIn": {
         "properties": {
@@ -32292,6 +35844,107 @@
           "low_balance_alert"
         ],
         "title": "WalletPatch"
+      },
+      "WarehouseIn": {
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Location Id",
+            "description": "A company location (Settings \u203a Organization)"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 12,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9-]+$",
+            "title": "Code"
+          },
+          "count_every_days": {
+            "type": "integer",
+            "maximum": 730.0,
+            "minimum": 0.0,
+            "title": "Count Every Days",
+            "description": "0: no count schedule",
+            "default": 90
+          }
+        },
+        "type": "object",
+        "required": [
+          "location_id",
+          "code"
+        ],
+        "title": "WarehouseIn"
+      },
+      "WarehouseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Location Id"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "count_every_days": {
+            "type": "integer",
+            "title": "Count Every Days"
+          },
+          "bins": {
+            "type": "integer",
+            "title": "Bins"
+          },
+          "bins_due": {
+            "type": "integer",
+            "title": "Bins Due",
+            "description": "Bins due for a cycle count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "location_id",
+          "address",
+          "count_every_days",
+          "bins",
+          "bins_due"
+        ],
+        "title": "WarehouseOut"
+      },
+      "WarehousePatch": {
+        "properties": {
+          "count_every_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 730.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count Every Days"
+          }
+        },
+        "type": "object",
+        "title": "WarehousePatch"
       },
       "WebhookAck": {
         "properties": {

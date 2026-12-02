@@ -3911,6 +3911,768 @@
    "response": "ReportSentOut",
    "deprecated": null,
    "response_type": "application/json"
+  },
+  {
+   "id": "list_warehouses_v1_warehouses_get",
+   "method": "GET",
+   "path": "/v1/warehouses",
+   "tag": "warehouse",
+   "summary": "List Warehouses",
+   "description": "",
+   "access": "read",
+   "params": [],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "WarehouseOut[]",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "list_bins_v1_warehouses__warehouse_id__bins_get",
+   "method": "GET",
+   "path": "/v1/warehouses/{warehouse_id}/bins",
+   "tag": "warehouse",
+   "summary": "List Bins",
+   "description": "",
+   "access": "read",
+   "params": [
+    {
+     "name": "warehouse_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "BinOut[]",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "add_bins_v1_warehouses__warehouse_id__bins_post",
+   "method": "POST",
+   "path": "/v1/warehouses/{warehouse_id}/bins",
+   "tag": "warehouse",
+   "summary": "Add Bins",
+   "description": "Add bins by code, or a numbered range (prefix A-01-, 1 to 20 -> A-01-01 ... A-01-20).",
+   "access": "write",
+   "params": [
+    {
+     "name": "warehouse_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": "BinsIn",
+   "body_type": "application/json",
+   "status": 201,
+   "response": "BinOut[]",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "list_products_v1_products_get",
+   "method": "GET",
+   "path": "/v1/products",
+   "tag": "warehouse",
+   "summary": "List Products",
+   "description": "",
+   "access": "read",
+   "params": [
+    {
+     "name": "customer_id",
+     "in": "query",
+     "type": "string (uuid) | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "q",
+     "in": "query",
+     "type": "string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "low_stock",
+     "in": "query",
+     "type": "boolean",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "include_inactive",
+     "in": "query",
+     "type": "boolean",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "offset",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "ProductPage",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "create_product_v1_products_post",
+   "method": "POST",
+   "path": "/v1/products",
+   "tag": "warehouse",
+   "summary": "Create Product",
+   "description": "",
+   "access": "write",
+   "params": [],
+   "body": "ProductIn",
+   "body_type": "application/json",
+   "status": 201,
+   "response": "ProductOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "lookup_v1_products_lookup_get",
+   "method": "GET",
+   "path": "/v1/products/lookup",
+   "tag": "warehouse",
+   "summary": "Lookup",
+   "description": "",
+   "access": "read",
+   "params": [
+    {
+     "name": "code",
+     "in": "query",
+     "type": "string",
+     "required": true,
+     "description": "A scanned barcode or a SKU"
+    },
+    {
+     "name": "customer_id",
+     "in": "query",
+     "type": "string (uuid) | null",
+     "required": false,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "ProductOut[]",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "get_product_v1_products__product_id__get",
+   "method": "GET",
+   "path": "/v1/products/{product_id}",
+   "tag": "warehouse",
+   "summary": "Get Product",
+   "description": "",
+   "access": "read",
+   "params": [
+    {
+     "name": "product_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "ProductOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "update_product_v1_products__product_id__patch",
+   "method": "PATCH",
+   "path": "/v1/products/{product_id}",
+   "tag": "warehouse",
+   "summary": "Update Product",
+   "description": "",
+   "access": "write",
+   "params": [
+    {
+     "name": "product_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": "ProductPatch",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "ProductOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "receive_v1_inventory_receive_post",
+   "method": "POST",
+   "path": "/v1/inventory/receive",
+   "tag": "warehouse",
+   "summary": "Receive",
+   "description": "",
+   "access": "write",
+   "params": [],
+   "body": "ReceiveIn",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "ReceivedOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "adjust_v1_inventory_adjust_post",
+   "method": "POST",
+   "path": "/v1/inventory/adjust",
+   "tag": "warehouse",
+   "summary": "Adjust",
+   "description": "",
+   "access": "write",
+   "params": [],
+   "body": "AdjustIn",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "MovementOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "transfer_v1_inventory_transfer_post",
+   "method": "POST",
+   "path": "/v1/inventory/transfer",
+   "tag": "warehouse",
+   "summary": "Transfer",
+   "description": "",
+   "access": "write",
+   "params": [],
+   "body": "TransferIn",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "MovementOut[]",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "movements_v1_inventory_movements_get",
+   "method": "GET",
+   "path": "/v1/inventory/movements",
+   "tag": "warehouse",
+   "summary": "Movements",
+   "description": "The stock ledger, newest first: every receipt, pick, adjustment, transfer and count.",
+   "access": "read",
+   "params": [
+    {
+     "name": "product_id",
+     "in": "query",
+     "type": "string (uuid) | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "customer_id",
+     "in": "query",
+     "type": "string (uuid) | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "kind",
+     "in": "query",
+     "type": "MovementKind",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "offset",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "MovementPage",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "summary_v1_inventory_summary_get",
+   "method": "GET",
+   "path": "/v1/inventory/summary",
+   "tag": "warehouse",
+   "summary": "Summary",
+   "description": "",
+   "access": "read",
+   "params": [
+    {
+     "name": "customer_id",
+     "in": "query",
+     "type": "string (uuid) | null",
+     "required": false,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "InventorySummary",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "list_pick_lists_v1_pick_lists_get",
+   "method": "GET",
+   "path": "/v1/pick-lists",
+   "tag": "warehouse",
+   "summary": "List Pick Lists",
+   "description": "`active`: open, being picked, or picked and waiting to be packed.",
+   "access": "read",
+   "params": [
+    {
+     "name": "status",
+     "in": "query",
+     "type": "\"active\" | \"open\" | \"picking\" | \"picked\" | \"packed\" | \"cancelled\" | \"all\"",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "warehouse_id",
+     "in": "query",
+     "type": "string (uuid) | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "PickListOut[]",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "create_pick_list_v1_pick_lists_post",
+   "method": "POST",
+   "path": "/v1/pick-lists",
+   "tag": "warehouse",
+   "summary": "Create Pick List",
+   "description": "Reserve stock for a store order, bin by bin in walking order.",
+   "access": "write",
+   "params": [],
+   "body": "PickListIn",
+   "body_type": "application/json",
+   "status": 201,
+   "response": "PickListOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "get_pick_list_v1_pick_lists__pick_list_id__get",
+   "method": "GET",
+   "path": "/v1/pick-lists/{pick_list_id}",
+   "tag": "warehouse",
+   "summary": "Get Pick List",
+   "description": "",
+   "access": "read",
+   "params": [
+    {
+     "name": "pick_list_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "PickListOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "scan_v1_pick_lists__pick_list_id__scan_post",
+   "method": "POST",
+   "path": "/v1/pick-lists/{pick_list_id}/scan",
+   "tag": "warehouse",
+   "summary": "Scan",
+   "description": "",
+   "access": "write",
+   "params": [
+    {
+     "name": "pick_list_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": "ScanIn",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "ScanOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "set_picked_v1_pick_lists__pick_list_id__lines__line_id__put",
+   "method": "PUT",
+   "path": "/v1/pick-lists/{pick_list_id}/lines/{line_id}",
+   "tag": "warehouse",
+   "summary": "Set Picked",
+   "description": "",
+   "access": "write",
+   "params": [
+    {
+     "name": "pick_list_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "line_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": "PickedIn",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "PickListOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "complete_pick_v1_pick_lists__pick_list_id__complete_post",
+   "method": "POST",
+   "path": "/v1/pick-lists/{pick_list_id}/complete",
+   "tag": "warehouse",
+   "summary": "Complete Pick",
+   "description": "All picked: the stock leaves its bins.",
+   "access": "write",
+   "params": [
+    {
+     "name": "pick_list_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "PickListOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "pack_v1_pick_lists__pick_list_id__pack_post",
+   "method": "POST",
+   "path": "/v1/pick-lists/{pick_list_id}/pack",
+   "tag": "warehouse",
+   "summary": "Pack",
+   "description": "Boxed: makes the order's shipment with this weight and size, ready for rates.",
+   "access": "write",
+   "params": [
+    {
+     "name": "pick_list_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": "PackIn",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "PickListOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "cancel_pick_v1_pick_lists__pick_list_id__cancel_post",
+   "method": "POST",
+   "path": "/v1/pick-lists/{pick_list_id}/cancel",
+   "tag": "warehouse",
+   "summary": "Cancel Pick",
+   "description": "Releases the reserved stock; picked stock goes back to its bins.",
+   "access": "write",
+   "params": [
+    {
+     "name": "pick_list_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "PickListOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "list_counts_v1_cycle_counts_get",
+   "method": "GET",
+   "path": "/v1/cycle-counts",
+   "tag": "warehouse",
+   "summary": "List Counts",
+   "description": "",
+   "access": "read",
+   "params": [
+    {
+     "name": "status",
+     "in": "query",
+     "type": "CountStatus",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "CountOut[]",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "due_v1_cycle_counts_due_get",
+   "method": "GET",
+   "path": "/v1/cycle-counts/due",
+   "tag": "warehouse",
+   "summary": "Due",
+   "description": "Bins not counted within the warehouse's schedule, oldest first.",
+   "access": "read",
+   "params": [
+    {
+     "name": "warehouse_id",
+     "in": "query",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "BinOut[]",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "start_count_v1_cycle_counts_post",
+   "method": "POST",
+   "path": "/v1/cycle-counts",
+   "tag": "warehouse",
+   "summary": "Start Count",
+   "description": "",
+   "access": "write",
+   "params": [],
+   "body": "CountIn",
+   "body_type": "application/json",
+   "status": 201,
+   "response": "CountOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "get_count_v1_cycle_counts__count_id__get",
+   "method": "GET",
+   "path": "/v1/cycle-counts/{count_id}",
+   "tag": "warehouse",
+   "summary": "Get Count",
+   "description": "",
+   "access": "read",
+   "params": [
+    {
+     "name": "count_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "CountOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "record_line_v1_cycle_counts__count_id__lines_post",
+   "method": "POST",
+   "path": "/v1/cycle-counts/{count_id}/lines",
+   "tag": "warehouse",
+   "summary": "Record Line",
+   "description": "What was found in a bin. Give product_id, or a scanned code.",
+   "access": "write",
+   "params": [
+    {
+     "name": "count_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": "CountLineIn",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "CountOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "complete_count_v1_cycle_counts__count_id__complete_post",
+   "method": "POST",
+   "path": "/v1/cycle-counts/{count_id}/complete",
+   "tag": "warehouse",
+   "summary": "Complete Count",
+   "description": "Differences become stock adjustments (kind \"count\"); the bins are marked counted.",
+   "access": "write",
+   "params": [
+    {
+     "name": "count_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "CountDone",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "cancel_count_v1_cycle_counts__count_id__cancel_post",
+   "method": "POST",
+   "path": "/v1/cycle-counts/{count_id}/cancel",
+   "tag": "warehouse",
+   "summary": "Cancel Count",
+   "description": "",
+   "access": "write",
+   "params": [
+    {
+     "name": "count_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "CountOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "channel_stock_v1_sales_channels__channel_id__stock_get",
+   "method": "GET",
+   "path": "/v1/sales-channels/{channel_id}/stock",
+   "tag": "orders",
+   "summary": "Channel Stock",
+   "description": "What the store was last told about each of its customer's products.",
+   "access": "read",
+   "params": [
+    {
+     "name": "channel_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "ChannelStockPage",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "sync_stock_now_v1_sales_channels__channel_id__stock_sync_post",
+   "method": "POST",
+   "path": "/v1/sales-channels/{channel_id}/stock/sync",
+   "tag": "orders",
+   "summary": "Sync Stock Now",
+   "description": "Send every product's available quantity to the store now (all of them, not only changes).",
+   "access": "write",
+   "params": [
+    {
+     "name": "channel_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "StockSyncOut",
+   "deprecated": null,
+   "response_type": "application/json"
   }
  ],
  "models": {
@@ -4412,6 +5174,35 @@
      "name": "country",
      "type": "string",
      "required": false,
+     "description": ""
+    }
+   ]
+  },
+  "AdjustIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "product_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bin_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
+     "required": true,
+     "description": "Signed: -2 takes two away"
+    },
+    {
+     "name": "reason",
+     "type": "string",
+     "required": true,
      "description": ""
     }
    ]
@@ -5016,6 +5807,99 @@
     }
    ]
   },
+  "BinOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "zone",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "last_counted_at",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "BinStockOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "bin_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bin_code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "warehouse_code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "BinsIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "codes",
+     "type": "string[]",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "prefix",
+     "type": "string",
+     "required": false,
+     "description": "With start/end: A-01- -> A-01-01.."
+    },
+    {
+     "name": "start",
+     "type": "integer | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "end",
+     "type": "integer | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "zone",
+     "type": "string",
+     "required": false,
+     "description": ""
+    }
+   ]
+  },
   "Brief": {
    "description": "",
    "fields": [
@@ -5320,6 +6204,88 @@
     {
      "name": "test_carriers_enabled",
      "type": "boolean",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "ChannelStockOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "product_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "sku",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "available",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "sent",
+     "type": "integer | null",
+     "required": true,
+     "description": "Last number the store accepted (null: never)"
+    },
+    {
+     "name": "pushed_at",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "error",
+     "type": "string",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "ChannelStockPage": {
+   "description": "",
+   "fields": [
+    {
+     "name": "sync_stock",
+     "type": "boolean",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "stock_synced_at",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "stock_error",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "shopify_scopes",
+     "type": "string[]",
+     "required": true,
+     "description": "Extra app scopes Shopify stores need for this"
+    },
+    {
+     "name": "products",
+     "type": "ChannelStockOut[]",
      "required": true,
      "description": ""
     }
@@ -5980,6 +6946,223 @@
      "name": "status",
      "type": "\"open\" | \"archived\" | null",
      "required": false,
+     "description": ""
+    }
+   ]
+  },
+  "CountDone": {
+   "description": "",
+   "fields": [
+    {
+     "name": "count",
+     "type": "CountOut",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "differences",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "units_off",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "CountIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "warehouse_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bin_ids",
+     "type": "string (uuid)[]",
+     "required": false,
+     "description": "Empty: the bins that are due"
+    }
+   ]
+  },
+  "CountLineIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "bin_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "product_id",
+     "type": "string (uuid) | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "code",
+     "type": "string | null",
+     "required": false,
+     "description": "Scanned barcode or SKU, instead of product_id"
+    },
+    {
+     "name": "counted",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "reason",
+     "type": "string",
+     "required": false,
+     "description": ""
+    }
+   ]
+  },
+  "CountLineOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bin_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bin_code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "product_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "sku",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "barcode",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "counted",
+     "type": "integer | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "expected",
+     "type": "integer | null",
+     "required": true,
+     "description": "Hidden (null) while the count is open: blind count"
+    },
+    {
+     "name": "difference",
+     "type": "integer | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "reason",
+     "type": "string",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "CountOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "number",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "status",
+     "type": "CountStatus",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "warehouse_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "warehouse_code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "created_at",
+     "type": "string (date-time)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "completed_at",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "completed_by_name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bins",
+     "type": "BinOut[]",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "lines",
+     "type": "CountLineOut[]",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "lines_counted",
+     "type": "integer",
+     "required": true,
      "description": ""
     }
    ]
@@ -9947,6 +11130,59 @@
     }
    ]
   },
+  "InventorySummary": {
+   "description": "",
+   "fields": [
+    {
+     "name": "warehouses",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "products",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "units_on_hand",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "low_stock",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "open_pick_lists",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bins_due",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "count_accuracy",
+     "type": "number | null",
+     "required": true,
+     "description": "Share of count lines that matched, 90 days"
+    },
+    {
+     "name": "lines_counted",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
   "LabelCreditOut": {
    "description": "The Lanewise fee each label takes from prepaid credit, and what's left.",
    "fields": [
@@ -10046,6 +11282,29 @@
     {
      "name": "description",
      "type": "string",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "LineIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "product_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bin_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
      "required": true,
      "description": ""
     }
@@ -10270,6 +11529,106 @@
     {
      "name": "finish",
      "type": "string",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "MovementOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "created_at",
+     "type": "string (date-time)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "kind",
+     "type": "MovementKind",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "product_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "sku",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "product_name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bin_code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "warehouse_code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "balance_after",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "reason",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "reference",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "created_by_name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "MovementPage": {
+   "description": "",
+   "fields": [
+    {
+     "name": "items",
+     "type": "MovementOut[]",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "total",
+     "type": "integer",
      "required": true,
      "description": ""
     }
@@ -10658,6 +12017,35 @@
     }
    ]
   },
+  "PackIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "weight_lb",
+     "type": "integer",
+     "required": true,
+     "description": "The packed box, packaging included"
+    },
+    {
+     "name": "length_in",
+     "type": "number | string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "width_in",
+     "type": "number | string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "height_in",
+     "type": "number | string | null",
+     "required": false,
+     "description": ""
+    }
+   ]
+  },
   "ParcelIn": {
    "description": "",
    "fields": [
@@ -10734,6 +12122,212 @@
     {
      "name": "data_base64",
      "type": "string",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "PickLineOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "product_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "sku",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "barcode",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bin_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bin_code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "picked",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "PickListIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "order_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "warehouse_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "PickListOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "number",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "status",
+     "type": "PickStatus",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "warehouse_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "warehouse_code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "customer_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "customer_name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "order_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "order_number",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "ship_to",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "created_at",
+     "type": "string (date-time)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "picked_at",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "picked_by_name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "packed_at",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "shipment_id",
+     "type": "string (uuid) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "units",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "units_picked",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "suggested_weight_lb",
+     "type": "string",
+     "required": true,
+     "description": "Products' weight, before packaging"
+    },
+    {
+     "name": "lines",
+     "type": "PickLineOut[]",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "PickedIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "picked",
+     "type": "integer",
      "required": true,
      "description": ""
     }
@@ -11152,6 +12746,302 @@
     }
    ]
   },
+  "ProductIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "customer_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": "Whose product this is (3PL: each customer's own)"
+    },
+    {
+     "name": "sku",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "barcode",
+     "type": "string",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "weight_lb",
+     "type": "number | string",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "length_in",
+     "type": "number | string",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "width_in",
+     "type": "number | string",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "height_in",
+     "type": "number | string",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "unit_value",
+     "type": "number | string",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "hs_code",
+     "type": "string",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "origin_country",
+     "type": "string",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "low_stock_at",
+     "type": "integer",
+     "required": false,
+     "description": ""
+    }
+   ]
+  },
+  "ProductOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "customer_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "customer_name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "sku",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "barcode",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "weight_lb",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "length_in",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "width_in",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "height_in",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "unit_value",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "hs_code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "origin_country",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "low_stock_at",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "is_active",
+     "type": "boolean",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "on_hand",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "reserved",
+     "type": "integer",
+     "required": true,
+     "description": "Sold on open store orders, not picked yet"
+    },
+    {
+     "name": "available",
+     "type": "integer",
+     "required": true,
+     "description": "On hand minus reserved: what stores may still sell"
+    },
+    {
+     "name": "low_stock",
+     "type": "boolean",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bins",
+     "type": "BinStockOut[]",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "ProductPage": {
+   "description": "",
+   "fields": [
+    {
+     "name": "items",
+     "type": "ProductOut[]",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "total",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "ProductPatch": {
+   "description": "",
+   "fields": [
+    {
+     "name": "sku",
+     "type": "string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "type": "string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "barcode",
+     "type": "string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "weight_lb",
+     "type": "number | string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "length_in",
+     "type": "number | string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "width_in",
+     "type": "number | string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "height_in",
+     "type": "number | string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "unit_value",
+     "type": "number | string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "hs_code",
+     "type": "string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "origin_country",
+     "type": "string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "low_stock_at",
+     "type": "integer | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "is_active",
+     "type": "boolean | null",
+     "required": false,
+     "description": ""
+    }
+   ]
+  },
   "QuoteOut": {
    "description": "",
    "fields": [
@@ -11258,6 +13148,34 @@
      "name": "credit",
      "type": "LabelCreditOut",
      "required": false,
+     "description": ""
+    }
+   ]
+  },
+  "ReceiveIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "lines",
+     "type": "LineIn[]",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "reference",
+     "type": "string",
+     "required": false,
+     "description": "PO, ASN or carrier reference"
+    }
+   ]
+  },
+  "ReceivedOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "units",
+     "type": "integer",
+     "required": true,
      "description": ""
     }
    ]
@@ -12555,6 +14473,24 @@
      "type": "string (date-time)",
      "required": true,
      "description": ""
+    },
+    {
+     "name": "sync_stock",
+     "type": "boolean",
+     "required": true,
+     "description": "The store is told how many of each product it can sell"
+    },
+    {
+     "name": "stock_synced_at",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "stock_error",
+     "type": "string",
+     "required": true,
+     "description": ""
     }
    ]
   },
@@ -12576,6 +14512,70 @@
     {
      "name": "shopify_scopes",
      "type": "string[]",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "ScanIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "code",
+     "type": "string",
+     "required": true,
+     "description": "Barcode or SKU"
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
+     "required": false,
+     "description": ""
+    }
+   ]
+  },
+  "ScanOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "line_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "sku",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bin_code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "picked",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "done",
+     "type": "boolean",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "pick_list",
+     "type": "PickListOut",
      "required": true,
      "description": ""
     }
@@ -14317,6 +16317,35 @@
     }
    ]
   },
+  "StockSyncOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "sent",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "unchanged",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "not_in_store",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "failed",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
   "StopOut": {
    "description": "",
    "fields": [
@@ -14930,6 +16959,35 @@
     {
      "name": "oldest_pending_at",
      "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "TransferIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "product_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "from_bin_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "to_bin_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
      "required": true,
      "description": ""
     }
@@ -16227,6 +18285,59 @@
     }
    ]
   },
+  "WarehouseOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "location_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "address",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "count_every_days",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bins",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bins_due",
+     "type": "integer",
+     "required": true,
+     "description": "Bins due for a cycle count"
+    }
+   ]
+  },
   "routeplans.StopIn": {
    "description": "",
    "fields": [
@@ -16422,6 +18533,14 @@
   {
    "type": "route_plan.optimized",
    "description": "A route plan was re-ordered"
+  },
+  {
+   "type": "pick_list.packed",
+   "description": "An order was picked and packed in the warehouse"
+  },
+  {
+   "type": "cycle_count.completed",
+   "description": "A cycle count was completed (with its differences)"
   },
   {
    "type": "webhook.test",

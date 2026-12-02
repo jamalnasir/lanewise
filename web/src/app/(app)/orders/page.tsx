@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { Topbar } from "@/components/shell/Topbar";
 import { ButtonLink, TabLink } from "@/components/ui";
-import { api, getMe, type Me, type OrderPage, type SalesChannels } from "@/lib/api";
+import { api, getMe, type Me, type OrderPage, type SalesChannels, type WarehouseT } from "@/lib/api";
 import { canOperate, isAdmin } from "@/lib/roles";
 
 import { ChannelMark } from "../settings/integrations/IntegrationsManager";
@@ -34,11 +34,13 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   let me: Me;
   let data: OrderPage;
   let stores: SalesChannels;
+  let warehouses: WarehouseT[];
   try {
-    [me, data, stores] = await Promise.all([
+    [me, data, stores, warehouses] = await Promise.all([
       getMe(),
       api.orders({ status: status === "all" ? undefined : status, q: sp.q, limit: 100 }),
       api.salesChannels(),
+      api.warehouses(),
     ]);
   } catch (e) {
     return (
@@ -119,7 +121,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               </Link>
             )}
           </div>
-          <OrdersTable items={data.items} canShip={canOperate(me.role)} />
+          <OrdersTable items={data.items} canShip={canOperate(me.role)} warehouses={warehouses} />
           {data.total > data.items.length && (
             <p className="mt-4 px-2 text-[12.5px] text-muted">
               Showing the latest {data.items.length} of {data.total} orders. Search to find older ones.

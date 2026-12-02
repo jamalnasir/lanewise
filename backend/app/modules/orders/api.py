@@ -120,6 +120,9 @@ class SalesChannelOut(BaseModel):
     last_error: str
     open_orders: int
     created_at: datetime
+    sync_stock: bool = Field(description="The store is told how many of each product it can sell")
+    stock_synced_at: datetime | None
+    stock_error: str
 
 
 class PlatformOut(BaseModel):
@@ -246,6 +249,9 @@ async def _channels_out(
             last_error=s.last_error,
             open_orders=counts.get(s.id, 0),
             created_at=s.created_at,
+            sync_stock=s.sync_stock,
+            stock_synced_at=s.stock_synced_at,
+            stock_error=s.stock_error,
         )
         for s in stores
     ]

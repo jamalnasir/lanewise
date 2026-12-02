@@ -40,6 +40,18 @@ from app.modules.shipments.models import Shipment, ShipmentEvent
 from app.modules.shipping_rules.models import ShippingRule
 from app.modules.telematics.models import DriverHos, TelematicsConnection, VehiclePosition
 from app.modules.tracking.models import TrackingIndex
+from app.modules.warehouse.models import (
+    Bin,
+    ChannelStock,
+    CountLine,
+    CycleCount,
+    Movement,
+    PickLine,
+    PickList,
+    Product,
+    StockLevel,
+    Warehouse,
+)
 from app.modules.webhooks.models import WebhookDelivery, WebhookEndpoint
 from app.modules.workspace.models import CompanyProfile, Location, NotificationPreference
 
@@ -100,6 +112,16 @@ TENANT_MODELS = [
     ScheduledReport,
     Wallet,
     WalletEntry,
+    Warehouse,
+    Bin,
+    Product,
+    StockLevel,
+    Movement,
+    PickList,
+    PickLine,
+    CycleCount,
+    CountLine,
+    ChannelStock,
 ]
 
 __all__ = ["CONTROL_MODELS", "TENANT_MODELS", "ControlBase", "TenantBase"]

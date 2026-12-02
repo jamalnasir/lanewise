@@ -1026,6 +1026,26 @@ export class Orders extends Resource {
   syncChannel(channelId: string, options?: RequestOptions): Promise<ResultOf<"sync_channel_v1_sales_channels__channel_id__sync_post", 200>> {
     return this.client.request({ method: "POST", path: `/v1/sales-channels/${p(channelId)}/sync`, expect: "json", ...options });
   }
+  /**
+   * Channel Stock.
+   *
+   * What the store was last told about each of its customer's products.
+   *
+   * GET /v1/sales-channels/{channel_id}/stock · needs any key.
+   */
+  channelStock(channelId: string, options?: RequestOptions): Promise<ResultOf<"channel_stock_v1_sales_channels__channel_id__stock_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/sales-channels/${p(channelId)}/stock`, expect: "json", ...options });
+  }
+  /**
+   * Sync Stock Now.
+   *
+   * Send every product's available quantity to the store now (all of them, not only changes).
+   *
+   * POST /v1/sales-channels/{channel_id}/stock/sync · needs a read-and-write key.
+   */
+  syncStockNow(channelId: string, options?: RequestOptions): Promise<ResultOf<"sync_stock_now_v1_sales_channels__channel_id__stock_sync_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/sales-channels/${p(channelId)}/stock/sync`, expect: "json", ...options });
+  }
 }
 
 /** Rating endpoints. */
@@ -1456,6 +1476,254 @@ export class Telematics extends Resource {
   }
 }
 
+/** Warehouse endpoints. */
+export class Warehouse extends Resource {
+  /**
+   * List Warehouses.
+   *
+   * GET /v1/warehouses · needs any key.
+   */
+  listWarehouses(options?: RequestOptions): Promise<ResultOf<"list_warehouses_v1_warehouses_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/warehouses`, expect: "json", ...options });
+  }
+  /**
+   * List Bins.
+   *
+   * GET /v1/warehouses/{warehouse_id}/bins · needs any key.
+   */
+  listBins(warehouseId: string, options?: RequestOptions): Promise<ResultOf<"list_bins_v1_warehouses__warehouse_id__bins_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/warehouses/${p(warehouseId)}/bins`, expect: "json", ...options });
+  }
+  /**
+   * Add Bins.
+   *
+   * Add bins by code, or a numbered range (prefix A-01-, 1 to 20 -> A-01-01 ... A-01-20).
+   *
+   * POST /v1/warehouses/{warehouse_id}/bins · needs a read-and-write key.
+   */
+  addBins(warehouseId: string, body: BodyOf<"add_bins_v1_warehouses__warehouse_id__bins_post">, options?: RequestOptions): Promise<ResultOf<"add_bins_v1_warehouses__warehouse_id__bins_post", 201>> {
+    return this.client.request({ method: "POST", path: `/v1/warehouses/${p(warehouseId)}/bins`, expect: "json", body, ...options });
+  }
+  /**
+   * List Products.
+   *
+   * GET /v1/products · needs any key.
+   */
+  listProducts(query?: QueryOf<"list_products_v1_products_get">, options?: RequestOptions): Promise<ResultOf<"list_products_v1_products_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/products`, expect: "json", query, ...options });
+  }
+  /**
+   * Create Product.
+   *
+   * POST /v1/products · needs a read-and-write key.
+   */
+  createProduct(body: BodyOf<"create_product_v1_products_post">, options?: RequestOptions): Promise<ResultOf<"create_product_v1_products_post", 201>> {
+    return this.client.request({ method: "POST", path: `/v1/products`, expect: "json", body, ...options });
+  }
+  /**
+   * Lookup.
+   *
+   * GET /v1/products/lookup · needs any key.
+   */
+  lookup(query: QueryOf<"lookup_v1_products_lookup_get">, options?: RequestOptions): Promise<ResultOf<"lookup_v1_products_lookup_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/products/lookup`, expect: "json", query, ...options });
+  }
+  /**
+   * Get Product.
+   *
+   * GET /v1/products/{product_id} · needs any key.
+   */
+  getProduct(productId: string, options?: RequestOptions): Promise<ResultOf<"get_product_v1_products__product_id__get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/products/${p(productId)}`, expect: "json", ...options });
+  }
+  /**
+   * Update Product.
+   *
+   * PATCH /v1/products/{product_id} · needs a read-and-write key.
+   */
+  updateProduct(productId: string, body: BodyOf<"update_product_v1_products__product_id__patch">, options?: RequestOptions): Promise<ResultOf<"update_product_v1_products__product_id__patch", 200>> {
+    return this.client.request({ method: "PATCH", path: `/v1/products/${p(productId)}`, expect: "json", body, ...options });
+  }
+  /**
+   * Receive.
+   *
+   * POST /v1/inventory/receive · needs a read-and-write key.
+   */
+  receive(body: BodyOf<"receive_v1_inventory_receive_post">, options?: RequestOptions): Promise<ResultOf<"receive_v1_inventory_receive_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/inventory/receive`, expect: "json", body, ...options });
+  }
+  /**
+   * Adjust.
+   *
+   * POST /v1/inventory/adjust · needs a read-and-write key.
+   */
+  adjust(body: BodyOf<"adjust_v1_inventory_adjust_post">, options?: RequestOptions): Promise<ResultOf<"adjust_v1_inventory_adjust_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/inventory/adjust`, expect: "json", body, ...options });
+  }
+  /**
+   * Transfer.
+   *
+   * POST /v1/inventory/transfer · needs a read-and-write key.
+   */
+  transfer(body: BodyOf<"transfer_v1_inventory_transfer_post">, options?: RequestOptions): Promise<ResultOf<"transfer_v1_inventory_transfer_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/inventory/transfer`, expect: "json", body, ...options });
+  }
+  /**
+   * Movements.
+   *
+   * The stock ledger, newest first: every receipt, pick, adjustment, transfer and count.
+   *
+   * GET /v1/inventory/movements · needs any key.
+   */
+  movements(query?: QueryOf<"movements_v1_inventory_movements_get">, options?: RequestOptions): Promise<ResultOf<"movements_v1_inventory_movements_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/inventory/movements`, expect: "json", query, ...options });
+  }
+  /**
+   * Summary.
+   *
+   * GET /v1/inventory/summary · needs any key.
+   */
+  summary(query?: QueryOf<"summary_v1_inventory_summary_get">, options?: RequestOptions): Promise<ResultOf<"summary_v1_inventory_summary_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/inventory/summary`, expect: "json", query, ...options });
+  }
+  /**
+   * List Pick Lists.
+   *
+   * `active`: open, being picked, or picked and waiting to be packed.
+   *
+   * GET /v1/pick-lists · needs any key.
+   */
+  listPickLists(query?: QueryOf<"list_pick_lists_v1_pick_lists_get">, options?: RequestOptions): Promise<ResultOf<"list_pick_lists_v1_pick_lists_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/pick-lists`, expect: "json", query, ...options });
+  }
+  /**
+   * Create Pick List.
+   *
+   * Reserve stock for a store order, bin by bin in walking order.
+   *
+   * POST /v1/pick-lists · needs a read-and-write key.
+   */
+  createPickList(body: BodyOf<"create_pick_list_v1_pick_lists_post">, options?: RequestOptions): Promise<ResultOf<"create_pick_list_v1_pick_lists_post", 201>> {
+    return this.client.request({ method: "POST", path: `/v1/pick-lists`, expect: "json", body, ...options });
+  }
+  /**
+   * Get Pick List.
+   *
+   * GET /v1/pick-lists/{pick_list_id} · needs any key.
+   */
+  getPickList(pickListId: string, options?: RequestOptions): Promise<ResultOf<"get_pick_list_v1_pick_lists__pick_list_id__get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/pick-lists/${p(pickListId)}`, expect: "json", ...options });
+  }
+  /**
+   * Scan.
+   *
+   * POST /v1/pick-lists/{pick_list_id}/scan · needs a read-and-write key.
+   */
+  scan(pickListId: string, body: BodyOf<"scan_v1_pick_lists__pick_list_id__scan_post">, options?: RequestOptions): Promise<ResultOf<"scan_v1_pick_lists__pick_list_id__scan_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/pick-lists/${p(pickListId)}/scan`, expect: "json", body, ...options });
+  }
+  /**
+   * Set Picked.
+   *
+   * PUT /v1/pick-lists/{pick_list_id}/lines/{line_id} · needs a read-and-write key.
+   */
+  setPicked(pickListId: string, lineId: string, body: BodyOf<"set_picked_v1_pick_lists__pick_list_id__lines__line_id__put">, options?: RequestOptions): Promise<ResultOf<"set_picked_v1_pick_lists__pick_list_id__lines__line_id__put", 200>> {
+    return this.client.request({ method: "PUT", path: `/v1/pick-lists/${p(pickListId)}/lines/${p(lineId)}`, expect: "json", body, ...options });
+  }
+  /**
+   * Complete Pick.
+   *
+   * All picked: the stock leaves its bins.
+   *
+   * POST /v1/pick-lists/{pick_list_id}/complete · needs a read-and-write key.
+   */
+  completePick(pickListId: string, options?: RequestOptions): Promise<ResultOf<"complete_pick_v1_pick_lists__pick_list_id__complete_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/pick-lists/${p(pickListId)}/complete`, expect: "json", ...options });
+  }
+  /**
+   * Pack.
+   *
+   * Boxed: makes the order's shipment with this weight and size, ready for rates.
+   *
+   * POST /v1/pick-lists/{pick_list_id}/pack · needs a read-and-write key.
+   */
+  pack(pickListId: string, body: BodyOf<"pack_v1_pick_lists__pick_list_id__pack_post">, options?: RequestOptions): Promise<ResultOf<"pack_v1_pick_lists__pick_list_id__pack_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/pick-lists/${p(pickListId)}/pack`, expect: "json", body, ...options });
+  }
+  /**
+   * Cancel Pick.
+   *
+   * Releases the reserved stock; picked stock goes back to its bins.
+   *
+   * POST /v1/pick-lists/{pick_list_id}/cancel · needs a read-and-write key.
+   */
+  cancelPick(pickListId: string, options?: RequestOptions): Promise<ResultOf<"cancel_pick_v1_pick_lists__pick_list_id__cancel_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/pick-lists/${p(pickListId)}/cancel`, expect: "json", ...options });
+  }
+  /**
+   * List Counts.
+   *
+   * GET /v1/cycle-counts · needs any key.
+   */
+  listCounts(query?: QueryOf<"list_counts_v1_cycle_counts_get">, options?: RequestOptions): Promise<ResultOf<"list_counts_v1_cycle_counts_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/cycle-counts`, expect: "json", query, ...options });
+  }
+  /**
+   * Due.
+   *
+   * Bins not counted within the warehouse's schedule, oldest first.
+   *
+   * GET /v1/cycle-counts/due · needs any key.
+   */
+  due(query: QueryOf<"due_v1_cycle_counts_due_get">, options?: RequestOptions): Promise<ResultOf<"due_v1_cycle_counts_due_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/cycle-counts/due`, expect: "json", query, ...options });
+  }
+  /**
+   * Start Count.
+   *
+   * POST /v1/cycle-counts · needs a read-and-write key.
+   */
+  startCount(body: BodyOf<"start_count_v1_cycle_counts_post">, options?: RequestOptions): Promise<ResultOf<"start_count_v1_cycle_counts_post", 201>> {
+    return this.client.request({ method: "POST", path: `/v1/cycle-counts`, expect: "json", body, ...options });
+  }
+  /**
+   * Get Count.
+   *
+   * GET /v1/cycle-counts/{count_id} · needs any key.
+   */
+  getCount(countId: string, options?: RequestOptions): Promise<ResultOf<"get_count_v1_cycle_counts__count_id__get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/cycle-counts/${p(countId)}`, expect: "json", ...options });
+  }
+  /**
+   * Record Line.
+   *
+   * What was found in a bin. Give product_id, or a scanned code.
+   *
+   * POST /v1/cycle-counts/{count_id}/lines · needs a read-and-write key.
+   */
+  recordLine(countId: string, body: BodyOf<"record_line_v1_cycle_counts__count_id__lines_post">, options?: RequestOptions): Promise<ResultOf<"record_line_v1_cycle_counts__count_id__lines_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/cycle-counts/${p(countId)}/lines`, expect: "json", body, ...options });
+  }
+  /**
+   * Complete Count.
+   *
+   * Differences become stock adjustments (kind "count"); the bins are marked counted.
+   *
+   * POST /v1/cycle-counts/{count_id}/complete · needs a read-and-write key.
+   */
+  completeCount(countId: string, options?: RequestOptions): Promise<ResultOf<"complete_count_v1_cycle_counts__count_id__complete_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/cycle-counts/${p(countId)}/complete`, expect: "json", ...options });
+  }
+  /**
+   * Cancel Count.
+   *
+   * POST /v1/cycle-counts/{count_id}/cancel · needs a read-and-write key.
+   */
+  cancelCount(countId: string, options?: RequestOptions): Promise<ResultOf<"cancel_count_v1_cycle_counts__count_id__cancel_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/cycle-counts/${p(countId)}/cancel`, expect: "json", ...options });
+  }
+}
+
 /** Every API area, as properties of the client: client.shipments, client.fleet, ... */
 export function resources(client: Client) {
   return {
@@ -1479,5 +1747,6 @@ export function resources(client: Client) {
     shipments: new Shipments(client),
     shippingRules: new ShippingRules(client),
     telematics: new Telematics(client),
+    warehouse: new Warehouse(client),
   };
 }

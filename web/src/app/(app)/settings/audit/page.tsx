@@ -34,6 +34,7 @@ const CATEGORIES = [
   { v: "shipments", label: "Shipments" },
   { v: "dispatch", label: "Dispatch" },
   { v: "fleet", label: "Fleet" },
+  { v: "warehouse", label: "Warehouse" },
   { v: "customers", label: "Customers" },
   { v: "documents", label: "Documents" },
   { v: "ai", label: "AI" },

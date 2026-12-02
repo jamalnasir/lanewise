@@ -30,6 +30,7 @@ from app.modules.orders.channels import (
     ChannelError,
     OrderLine,
     RemoteOrder,
+    SkuNotFound,
     money,
     to_lb,
 )
@@ -197,6 +198,21 @@ class WooCommerceClient:
                 "customer_note": False,
             },
         )
+
+    # ---------------------------------------------------------------- stock
+
+    async def set_stock(self, sku: str, quantity: int) -> None:
+        found = (await self._call("GET", "/products", params={"sku": sku, "per_page": 1})).json()
+        if not found:
+            raise SkuNotFound(f"No WooCommerce product has SKU {sku}")
+        item = found[0]
+        body = {"manage_stock": True, "stock_quantity": quantity}
+        if item.get("type") == "variation" or item.get("parent_id"):
+            # A variation (a size, a color) lives under its parent product.
+            path = f"/products/{item['parent_id']}/variations/{item['id']}"
+        else:
+            path = f"/products/{item['id']}"
+        await self._call("PUT", path, json=body)
 
 
 def _placed_at(order: dict[str, Any]) -> datetime:
