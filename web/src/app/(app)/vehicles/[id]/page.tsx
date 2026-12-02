@@ -12,7 +12,8 @@ import { RemoveButton, VehicleStatusSelect } from "@/components/fleet/FleetContr
 import { DotPill, tdClass, theadRowClass, thClass, trClass } from "@/components/fleet/FleetUI";
 import { AddFuelForm, DeleteFuelButton, ReassignDriverButton, ScheduleServiceButton, ServiceActions } from "@/components/fleet/VehicleMaintenance";
 import { Topbar } from "@/components/shell/Topbar";
-import { TruckArt } from "@/components/tracking/TruckArt";
+import { TruckArt, VehiclePhoto } from "@/components/tracking/TruckArt";
+import { VehiclePhotoEditor } from "@/components/fleet/VehiclePhotoEditor";
 import { AgentOrb, Avatar, ButtonLink, buttonClass, CompanyMark, StatusPill } from "@/components/ui";
 import { api, ApiError, getMe, type Company, type DocumentsPage, type DriverPage, type Me, type Suggestion, type VehicleDetail } from "@/lib/api";
 import { FUEL_TYPES, OWNERSHIP, serviceUrgency, URGENCY_CLASS, VEHICLE_STATUS } from "@/lib/fleet";
@@ -196,8 +197,18 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
       <div className="flex flex-col gap-5 xl:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-5">
           <section className="grid gap-5 rounded-3xl bg-panel p-4 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
-            <div className="flex aspect-[42/26] items-end justify-center overflow-hidden rounded-2xl bg-[linear-gradient(180deg,#f3f2f7_0%,#e4e3ea_100%)] px-8 pb-6">
-              <TruckArt equipment={v.kind} vehicle={v} />
+            <div
+              className={clsx(
+                "relative flex aspect-[42/26] items-end justify-center overflow-hidden rounded-2xl bg-[linear-gradient(180deg,#f3f2f7_0%,#e4e3ea_100%)]",
+                !v.has_photo && "px-8 pb-6",
+              )}
+            >
+              {v.has_photo ? (
+                <VehiclePhoto id={v.id} version={v.photo_version} label={v.code} className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <TruckArt equipment={v.kind} vehicle={v} />
+              )}
+              {manage && <VehiclePhotoEditor id={v.id} code={v.code} hasPhoto={v.has_photo} />}
             </div>
             <div className="flex min-w-0 flex-col">
               <div className="flex items-center gap-3 pb-2">
@@ -217,7 +228,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
                   </div>
                 ))}
               </dl>
-              <p className="mt-auto pt-2 text-[11px] text-faint">The picture is an illustration of the vehicle class, not a photo.</p>
+              <p className="mt-auto pt-2 text-[11px] text-faint">{v.has_photo ? "Photo uploaded by your team." : "The picture is an illustration of the vehicle class, not a photo. Upload a photo of this truck to show it instead."}</p>
             </div>
           </section>
 

@@ -1,3 +1,5 @@
+import base64
+import binascii
 import csv
 import io
 import uuid
@@ -9,7 +11,9 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import utcnow
+from app.core.errors import DomainError, NotFound
 from app.core.outbox import current_actor, record_event
+from app.core.storage import get_storage
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.fleet import maintenance, service
 from app.modules.fleet.maintenance_api import FuelOut, ServiceOut, fuel_out, service_out
@@ -472,6 +476,9 @@ class VehicleOut(BaseModel):
     next_scheduled_service: datetime | None
     service_due_7d: bool
     low_fuel: bool
+    # The uploaded photo; the version changes with each upload so browsers fetch the new one.
+    has_photo: bool = False
+    photo_version: str = ""
 
 
 class VehicleCounts(BaseModel):
@@ -531,7 +538,27 @@ def _vehicle_out(
         next_scheduled_service=mx.next_scheduled if mx else None,
         service_due_7d=maintenance.service_due(v, mx or maintenance.Metrics(), today),
         low_fuel=maintenance.low_fuel(v),
+        has_photo=bool(v.photo_key),
+        photo_version=photo_version(v),
     )
+
+
+def photo_version(v: Vehicle) -> str:
+    return v.photo_key.rsplit("/", 1)[-1][:12] if v.photo_key else ""
+
+
+PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
+PHOTO_MAX = 8 * 1024 * 1024
+
+
+class VehiclePhotoIn(BaseModel):
+    content_type: str = Field(description="JPEG, PNG or WebP")
+    data_base64: str = Field(description="The photo, base64-encoded (max 8 MB)")
+
+
+class VehiclePhotoOut(BaseModel):
+    has_photo: bool
+    photo_version: str
 
 
 def _attention(i: VehicleOut) -> tuple[int, str]:
@@ -641,6 +668,63 @@ async def update_vehicle(
     st = (await service.vehicle_stats(session, tenant.tenant_id, [v.id]))[v.id]
     drivers = await service.drivers_by_vehicle(session, tenant.tenant_id)
     return _vehicle_out(v, st, drivers, utcnow().date())
+
+
+@vehicles_router.put("/{vehicle_id}/photo", response_model=VehiclePhotoOut)
+async def upload_vehicle_photo(
+    vehicle_id: uuid.UUID,
+    body: VehiclePhotoIn,
+    tenant: TenantContext = Depends(operators_only),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    v = await service.get_vehicle(session, tenant.tenant_id, vehicle_id)
+    kind = body.content_type.lower()
+    if kind not in PHOTO_TYPES:
+        raise DomainError("Upload a JPEG, PNG or WebP photo")
+    try:
+        data = base64.b64decode(body.data_base64, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise DomainError("The photo couldn't be read") from exc
+    if not data:
+        raise DomainError("The photo is empty")
+    if len(data) > PHOTO_MAX:
+        raise DomainError("The photo must be 8 MB or smaller")
+    key = f"{tenant.tenant_id}/vehicles/{v.id}/{uuid.uuid4().hex}"
+    await get_storage().put(key, data, kind)
+    v.photo_key, v.photo_type = key, kind
+    record_event(session, tenant.tenant_id, "vehicle.photo_changed", str(v.id), {"code": v.code})
+    await session.commit()
+    return VehiclePhotoOut(has_photo=True, photo_version=photo_version(v))
+
+
+@vehicles_router.delete("/{vehicle_id}/photo", response_model=VehiclePhotoOut)
+async def delete_vehicle_photo(
+    vehicle_id: uuid.UUID,
+    tenant: TenantContext = Depends(operators_only),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    v = await service.get_vehicle(session, tenant.tenant_id, vehicle_id)
+    v.photo_key, v.photo_type = "", ""
+    record_event(session, tenant.tenant_id, "vehicle.photo_removed", str(v.id), {"code": v.code})
+    await session.commit()
+    return VehiclePhotoOut(has_photo=False, photo_version="")
+
+
+@vehicles_router.get("/{vehicle_id}/photo")
+async def get_vehicle_photo(
+    vehicle_id: uuid.UUID,
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_tenant_session),
+) -> Response:
+    v = await service.get_vehicle(session, tenant.tenant_id, vehicle_id)
+    if not v.photo_key:
+        raise NotFound("No photo for this vehicle")
+    data = await get_storage().get(v.photo_key)
+    return Response(
+        data,
+        media_type=v.photo_type,
+        headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @vehicles_router.delete("/{vehicle_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -667,6 +667,8 @@ AUDIT: dict[str, tuple[str, str]] = {
     "vehicle.created": ("fleet", "Added a vehicle"),
     "vehicle.updated": ("fleet", "Updated a vehicle"),
     "vehicle.removed": ("fleet", "Removed a vehicle"),
+    "vehicle.photo_changed": ("fleet", "Changed a vehicle photo"),
+    "vehicle.photo_removed": ("fleet", "Removed a vehicle photo"),
     "customer.created": ("customers", "Added a customer"),
     "customer.emailed": ("customers", "Emailed a customer"),
     "conversation.created": ("customers", "Started a conversation"),

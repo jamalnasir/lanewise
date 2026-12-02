@@ -72,3 +72,19 @@ export async function addFuelAction(id: string, body: FuelIn) {
 export async function deleteFuelAction(id: string, fuelId: string) {
   return attempt(() => api.deleteFuel(id, fuelId), vehiclePaths(id));
 }
+
+/** The browser sends the photo in FormData; it goes on to the API base64-encoded. Pages that
+ *  picture the truck (shipments, tracking, the overview) show it from then on. */
+export async function uploadVehiclePhotoAction(id: string, form: FormData) {
+  const file = form.get("photo");
+  if (!(file instanceof File) || file.size === 0) return { ok: false as const, error: "Choose a photo" };
+  if (file.size > 8 * 1024 * 1024) return { ok: false as const, error: "The photo must be 8 MB or smaller" };
+  return attempt(
+    async () => api.uploadVehiclePhoto(id, { content_type: file.type, data_base64: Buffer.from(await file.arrayBuffer()).toString("base64") }),
+    [...vehiclePaths(id), "/", "/shipments", "/tracking"],
+  );
+}
+
+export async function deleteVehiclePhotoAction(id: string) {
+  return attempt(() => api.deleteVehiclePhoto(id), [...vehiclePaths(id), "/", "/shipments", "/tracking"]);
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowRight, Check, Download, KeyRound, Mail, MoreHorizontal, Plus, ShieldCheck, UserMinus, X } from "lucide-react";
+import { ArrowRight, Check, Download, KeyRound, Lock, Mail, MoreHorizontal, Plus, ShieldCheck, UserMinus, X } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 
 import { inputClass } from "@/components/forms";
@@ -147,7 +147,9 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
 
 /* ---------------------------------------------------------------- member row */
 
-function MemberRow({ m, canManage }: { m: Member; canManage: boolean }) {
+type Approvals = Record<string, { area: string; backup: boolean }[]>;
+
+function MemberRow({ m, canManage, approvals }: { m: Member; canManage: boolean; approvals: { area: string; backup: boolean }[] }) {
   const tz = useTimeZone();
   const [menu, setMenu] = useState(false);
   const { pending, run } = useAction();
@@ -184,6 +186,22 @@ function MemberRow({ m, canManage }: { m: Member; canManage: boolean }) {
           </select>
         ) : (
           <RolePill role={m.role} />
+        )}
+      </td>
+      <td className="py-2.5 pr-2">
+        {approvals.length ? (
+          <span className="flex min-w-0 items-center gap-1.5 text-[12px]" title={approvals.map((a) => `${a.area}${a.backup ? " (backup)" : ""}`).join(", ")}>
+            <Lock size={12} className="shrink-0 text-brand" />
+            <span className="truncate">
+              {approvals
+                .filter((a) => !a.backup)
+                .map((a) => a.area)
+                .join(", ") || "Backup"}
+              {approvals.some((a) => a.backup) && approvals.some((a) => !a.backup) && <span className="text-muted"> · backup</span>}
+            </span>
+          </span>
+        ) : (
+          <span className="text-[12px] text-faint">—</span>
         )}
       </td>
       <td className="py-2.5 pr-2">
@@ -235,7 +253,7 @@ function InviteRow({ inv, canManage }: { inv: Invitation; canManage: boolean }) 
   const { pending, run } = useAction();
   return (
     <tr className={clsx("border-b border-line bg-panel/60 text-[13px] last:border-b-0", pending && "opacity-60")}>
-      <td className="py-2.5 pl-4" colSpan={5}>
+      <td className="py-2.5 pl-4" colSpan={6}>
         <div className="flex items-center gap-3">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-muted shadow-card">
             <Mail size={14} />
@@ -279,12 +297,14 @@ export function TeamManager({
   members,
   invitations,
   events,
+  approvals,
   canManage,
   workspaceName,
 }: {
   members: Member[];
   invitations: Invitation[];
   events: AuthEvent[];
+  approvals: Approvals;
   canManage: boolean;
   workspaceName: string;
 }) {
@@ -329,11 +349,16 @@ export function TeamManager({
 
       <div className={tableFrame}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left">
+          <table className="w-full min-w-[960px] text-left">
             <thead>
               <tr className={theadRow}>
                 <th className="pl-4 font-medium">Member</th>
                 <th className="w-[200px] font-medium">Role</th>
+                <th className="w-[200px] font-medium">
+                  <a href="/settings/ai" className="hover:text-ink" title="Set in Settings › AI & automation">
+                    AI approvals
+                  </a>
+                </th>
                 <th className="w-[110px] font-medium">2-step</th>
                 <th className="w-[140px] font-medium">Last active</th>
                 <th className="w-[140px] font-medium">Joined</th>
@@ -342,7 +367,7 @@ export function TeamManager({
             </thead>
             <tbody>
               {members.map((m) => (
-                <MemberRow key={m.user_id} m={m} canManage={canManage} />
+                <MemberRow key={m.user_id} m={m} canManage={canManage} approvals={approvals[m.user_id] ?? []} />
               ))}
               {invitations.map((inv) => (
                 <InviteRow key={inv.id} inv={inv} canManage={canManage} />

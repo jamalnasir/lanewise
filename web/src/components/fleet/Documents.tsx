@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import { AlertTriangle, Check, CheckCircle2, Clock3, Download, FileText, Image as ImageIcon, Trash2, Upload, X, XCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 
 import { inputClass, Notice } from "@/components/forms";
@@ -186,6 +187,7 @@ export function DocumentsTable({
   empty?: string;
 }) {
   const tz = useTimeZone();
+  const router = useRouter();
   if (items.length === 0 && !footer) return <p className="rounded-2xl bg-white px-5 py-8 text-center text-[13px] text-muted">{empty}</p>;
   const th = "h-10 px-2 text-left text-[11px] font-medium tracking-[0.06em] text-faint uppercase first:pl-4 last:pr-4";
   const td = "px-2 py-2.5 align-middle first:pl-4 last:pr-4";
@@ -209,9 +211,25 @@ export function DocumentsTable({
               const st = STATUS[d.status] ?? { label: d.status, tone: "neutral" as Tone };
               const isImage = d.content_type.startsWith("image/");
               const missing = d.status === "requested";
+              // Like the reference, a row opens what the document belongs to (its shipment first);
+              // the file name itself still opens the file.
+              const owner = d.shipment_id ? `/shipments/${d.shipment_id}` : d.driver_id ? `/drivers/${d.driver_id}` : d.vehicle_id ? `/vehicles/${d.vehicle_id}` : null;
+              const go = !compact && owner ? owner : null;
               const tone: Tone = d.expiring ? "warn" : st.tone;
               return (
-                <tr key={d.id} className={clsx("border-b border-line transition-colors last:border-b-0 hover:bg-panel", !compact && "h-15")}>
+                <tr
+                  key={d.id}
+                  className={clsx("border-b border-line transition-colors last:border-b-0 hover:bg-panel", !compact && "h-15", go && "cursor-pointer")}
+                  onClick={
+                    go
+                      ? (e) => {
+                          if ((e.target as HTMLElement).closest("a,button,input,select,label,dialog,[role=dialog]")) return;
+                          if (e.metaKey || e.ctrlKey) window.open(go, "_blank");
+                          else router.push(go);
+                        }
+                      : undefined
+                  }
+                >
                   <td className={td}>
                     {missing ? (
                       <span className="flex items-center gap-3">

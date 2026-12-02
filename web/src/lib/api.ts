@@ -317,6 +317,8 @@ export const api = {
   createVehicle: (body: VehicleIn) => request<Vehicle>("/v1/vehicles", json("POST", body)),
   updateVehicle: (id: string, body: VehiclePatch) => request<Vehicle>(`/v1/vehicles/${id}`, json("PATCH", body)),
   removeVehicle: (id: string) => request<void>(`/v1/vehicles/${id}`, json("DELETE")),
+  uploadVehiclePhoto: (id: string, body: S["VehiclePhotoIn"]) => request<S["VehiclePhotoOut"]>(`/v1/vehicles/${id}/photo`, json("PUT", body)),
+  deleteVehiclePhoto: (id: string) => request<S["VehiclePhotoOut"]>(`/v1/vehicles/${id}/photo`, json("DELETE")),
   assignShipment: (id: string, body: { driver_id: string | null; vehicle_id?: string | null; use_driver_vehicle?: boolean }) =>
     request<Shipment>(`/v1/shipments/${id}/assignment`, json("PUT", body)),
   // Route plans

@@ -1,19 +1,19 @@
 "use client";
 
 import clsx from "clsx";
-import { Check, CheckCircle2, Circle } from "lucide-react";
+import { Camera, Check, CheckCircle2, Circle, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type InputHTMLAttributes } from "react";
+import { useEffect, useRef, useState, useTransition, type InputHTMLAttributes } from "react";
 
 import { Notice } from "@/components/forms";
 import { Topbar } from "@/components/shell/Topbar";
 import { toast } from "@/components/shell/Toaster";
-import { TruckArt } from "@/components/tracking/TruckArt";
+import { TruckArt, VehiclePhoto } from "@/components/tracking/TruckArt";
 import { Button, ButtonLink, Pill } from "@/components/ui";
 import type { Vehicle, VehicleIn } from "@/lib/api";
 import { dispatchChecklist, FUEL_TYPES, OWNERSHIP, serviceUrgency, URGENCY_CLASS, US_STATES, VEHICLE_KINDS, VEHICLE_STATUS } from "@/lib/fleet";
 
-import { createVehicleAction, updateVehicleAction } from "@/app/(app)/vehicles/actions";
+import { createVehicleAction, deleteVehiclePhotoAction, updateVehicleAction, uploadVehiclePhotoAction } from "@/app/(app)/vehicles/actions";
 
 import { DotPill, fieldClass, FormField as Field, FormSection } from "./FleetUI";
 
@@ -63,6 +63,29 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
   const [driverId, setDriverId] = useState<string>(vehicle?.driver?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // The photo: a newly picked file (previewed locally), or removing the saved one. Both are
+  // applied after the vehicle itself is saved, so a new vehicle can have a photo too.
+  const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
+  const [dropPhoto, setDropPhoto] = useState(false);
+  const photoInput = useRef<HTMLInputElement>(null);
+  useEffect(() => () => (photo ? URL.revokeObjectURL(photo.url) : undefined), [photo]);
+  const pickPhoto = (file: File) => {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return toast("Use a JPEG, PNG or WebP photo");
+    if (file.size > 8 * 1024 * 1024) return toast("The photo must be 8 MB or smaller");
+    setPhoto({ file, url: URL.createObjectURL(file) });
+    setDropPhoto(false);
+  };
+  const savedPhoto = vehicle?.has_photo && !dropPhoto;
+  const applyPhoto = async (id: string) => {
+    if (photo) {
+      const form = new FormData();
+      form.set("photo", photo.file);
+      const r = await uploadVehiclePhotoAction(id, form);
+      if (!r.ok) toast("The vehicle is saved, but the photo wasn't", r.error);
+    } else if (dropPhoto && vehicle?.has_photo) {
+      await deleteVehiclePhotoAction(id);
+    }
+  };
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((s) => ({ ...s, [k]: v }));
   const text = (k: keyof Form, max: number, props: Partial<InputHTMLAttributes<HTMLInputElement>> = {}) => (
     <input value={(f[k] as string | null) ?? ""} maxLength={max} onChange={(e) => set(k, e.target.value as never)} className={fieldClass} {...props} />
@@ -102,11 +125,13 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
           to: driverId || null,
         });
         if (!r.ok) return setError(r.error);
+        await applyPhoto(vehicle.id);
         toast("Vehicle updated");
         router.push(`/vehicles/${vehicle.id}`);
       } else {
         const r = await createVehicleAction({ ...body, status: "in_service" }, driverId || null);
         if (!r.ok) return setError(r.error);
+        await applyPhoto(r.data.id);
         toast(`${r.data.code} added`);
         router.push(`/vehicles/${r.data.id}`);
       }
@@ -243,8 +268,15 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
 
         <aside className="flex flex-col gap-5 self-start">
           <section className="flex flex-col gap-3 rounded-3xl bg-panel p-4">
-            <div className="relative h-[130px] overflow-hidden rounded-2xl bg-[linear-gradient(180deg,#f3f2f7_0%,#e4e3ea_100%)] px-6 pt-5">
-              <TruckArt equipment={f.kind} />
+            <div className={clsx("relative h-[150px] overflow-hidden rounded-2xl bg-[linear-gradient(180deg,#f3f2f7_0%,#e4e3ea_100%)]", !photo && !savedPhoto && "px-6 pt-5")}>
+              {photo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- a local preview of the picked file
+                <img src={photo.url} alt="New photo preview" className="absolute inset-0 h-full w-full object-cover" />
+              ) : savedPhoto && vehicle ? (
+                <VehiclePhoto id={vehicle.id} version={vehicle.photo_version} label={vehicle.code} className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <TruckArt equipment={f.kind} />
+              )}
               <span className="absolute top-2.5 left-2.5">
                 <DotPill tone={status.tone} className="bg-white/90">
                   {status.label}
@@ -257,6 +289,41 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
                 <p className="mt-0.5 truncate text-[11px] tracking-[0.04em] text-muted uppercase">{[f.year, f.make, f.model].filter(Boolean).join(" ") || "—"}</p>
               </div>
               <span className="text-[12px] text-muted">Preview</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+              <input
+                ref={photoInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) pickPhoto(file);
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => photoInput.current?.click()}
+                className="flex h-8 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel"
+              >
+                <Camera size={14} /> {photo || savedPhoto ? "Replace photo" : "Upload photo"}
+              </button>
+              {(photo || savedPhoto) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPhoto(null);
+                    if (vehicle?.has_photo) setDropPhoto(true);
+                  }}
+                  className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] text-muted hover:bg-white hover:text-bad"
+                >
+                  <Trash2 size={13} /> Remove
+                </button>
+              )}
+              <span className="w-full text-[11px] text-faint">
+                {photo ? `${photo.file.name} · saved with the vehicle` : dropPhoto ? "The photo is removed when you save" : "JPEG, PNG or WebP, up to 8 MB"}
+              </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {[f.kind, FUEL_TYPES[f.fuel_type], f.home_base, driver?.name].filter(Boolean).map((t) => (

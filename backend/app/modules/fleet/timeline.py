@@ -238,4 +238,3 @@ async def dispatch_timeline(
         rows=out_rows,
         unassigned=[block(s) for s in unassigned],
     )
-

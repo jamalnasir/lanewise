@@ -1,4 +1,5 @@
-import { MapPin, MessageSquare, Navigation, Phone, Truck, Warehouse } from "lucide-react";
+import clsx from "clsx";
+import { FileText, MapPin, MessageSquare, Navigation, Phone, Truck, Warehouse } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -6,6 +7,9 @@ import { ApiErrorState } from "@/components/ApiErrorState";
 import { AssignmentEditor } from "@/components/fleet/FleetControls";
 import { Topbar } from "@/components/shell/Topbar";
 import { ShipmentAgentCard } from "@/components/shipments/ShipmentAgentCard";
+import { LoadPlan } from "@/components/shipments/LoadPlan";
+import { ShareEtaLink } from "@/components/tracking/ShareEtaLink";
+import { DOC_KINDS } from "@/lib/documents";
 import { ShipmentHero } from "@/components/shipments/ShipmentHero";
 import { ShipmentTimeline } from "@/components/shipments/ShipmentTimeline";
 import { Panel } from "@/components/ui";
@@ -106,11 +110,18 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
       </>
     );
   }
-  // The newest open agent suggestion about this load, if any (suggestions name it in `ref`).
-  const suggestion: Suggestion | undefined = await api
-    .suggestions({ status: "open", limit: 100 })
-    .then((r) => r.items.find((x) => x.ref === s.number))
-    .catch(() => undefined);
+  // The newest open agent suggestion about this load, if any (suggestions name it in `ref`);
+  // actionable proposals before information-only notes.
+  const [suggestion, docs] = await Promise.all([
+    api
+      .suggestions({ status: "open", limit: 100 })
+      .then((r) => {
+        const mine = r.items.filter((x) => x.ref === s.number);
+        return mine.find((x) => Object.keys(x.action ?? {}).length) ?? mine[0];
+      })
+      .catch(() => undefined) as Promise<Suggestion | undefined>,
+    api.documents({ shipment_id: s.id }).catch(() => null),
+  ]);
 
   const canAct = canOperate(me.role);
   const driver = s.driver_id ? drivers.items.find((d) => d.id === s.driver_id) : undefined;
@@ -135,6 +146,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
                 <MessageSquare size={15} /> Message driver
               </Link>
             )}
+            {s.share_url && <ShareEtaLink number={s.number} route={`${s.origin_city} → ${s.destination_city}`} url={s.share_url} />}
             {tel && (
               <a href={tel} title={driver?.phone} className="flex h-10 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel">
                 <Phone size={15} /> Call driver
@@ -149,11 +161,89 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
         }
       />
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.07fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,0.6fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
           <ShipmentHero s={s} driver={driver} vehicle={vehicle} suggestion={suggestion} tz={tz} now={now} />
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_200px]">
+          {/* As on the reference: the load plan with the paperwork column beside it. */}
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,1fr)_170px]">
+            <LoadPlan
+              pallets={s.pallets}
+              weightLb={s.weight_lb}
+              capacity={vehicle?.capacity_pallets ?? null}
+              equipment={s.equipment}
+              vehicle={vehicle?.code ?? ""}
+              commodity={s.commodity}
+            />
+            <Panel className="p-5">
+              <dl className="space-y-4">
+                <Fact label="Customer PO">{s.customer_reference || "—"}</Fact>
+                <Fact label="Customer">
+                  <Link href={`/customers/${s.customer_id}`} className="hover:text-brand hover:underline">
+                    {s.customer_name}
+                  </Link>
+                </Fact>
+                <Fact label="Carrier">{s.carrier ? `${s.carrier}${s.service ? ` · ${s.service}` : ""}` : "Own fleet"}</Fact>
+                <Fact label="Tracking #">{s.tracking_number || "No label yet"}</Fact>
+                {s.rate_amount != null && <Fact label="Charge">{new Intl.NumberFormat("en-US", { style: "currency", currency: s.rate_currency || "USD" }).format(Number(s.rate_amount))}</Fact>}
+              </dl>
+              <div className="mt-4 border-t border-line pt-4">
+                <p className="eyebrow">Handling</p>
+                <p className="mt-1 text-[12px] text-ink-2">{s.special_instructions || "No special instructions."}</p>
+              </div>
+              <div className="mt-4 border-t border-line pt-4">
+                <p className="eyebrow">Documents · {docs?.items.length ?? 0}</p>
+                <ul className="mt-2 space-y-1.5">
+                  {(docs?.items ?? []).slice(0, 6).map((d) => {
+                    const missing = d.status === "requested";
+                    return (
+                      <li key={d.id}>
+                        <a
+                          href={missing ? "/documents?status=requested" : d.download_path}
+                          target={missing ? undefined : "_blank"}
+                          rel="noreferrer"
+                          className="flex items-start gap-2 rounded-xl bg-white px-2.5 py-2 hover:bg-panel-2"
+                          title={d.filename}
+                        >
+                          <FileText size={14} className={clsx("mt-0.5 shrink-0", missing ? "text-faint" : "text-ink-2")} />
+                          <span className="min-w-0 leading-tight">
+                            <span className="block truncate text-[12px] font-medium">{DOC_KINDS[d.kind] ?? d.kind}</span>
+                            <span className={clsx("block text-[11px]", missing ? "text-bad" : d.status === "needs_review" ? "text-warn" : d.status === "rejected" ? "text-bad" : "text-ok")}>
+                              {missing ? "Requested" : d.status === "needs_review" ? "To review" : d.status === "rejected" ? "Rejected" : "Verified"}
+                            </span>
+                          </span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                  {!docs?.items.length && <li className="text-[12px] text-muted">None yet.</li>}
+                </ul>
+                {(docs?.items.length ?? 0) > 6 && (
+                  <Link href={`/documents?q=${s.number}`} className="mt-2 inline-block text-[12px] font-medium text-brand hover:underline">
+                    All {docs!.items.length} →
+                  </Link>
+                )}
+              </div>
+            </Panel>
+          </div>
+
+          {customs.required && (
+            <CustomsPanel
+              key={customs.declaration ? `${customs.declaration.invoice_number}-${customs.locked}` : "new"}
+              shipmentId={s.id}
+              shipmentNumber={s.number}
+              shipmentWeightLb={s.weight_lb}
+              destinationCountry={s.destination_country}
+              data={customs}
+              canEdit={canAct}
+            />
+          )}
+        </div>
+
+        <aside className="min-w-0 space-y-5">
+          {suggestion && <ShipmentAgentCard s={suggestion} canAct={canAct} ago={timeAgo(suggestion.created_at, tz)} />}
+          <ShipmentTimeline s={s} tz={tz} tzLabel={tzLabel(tz)} />
+
             <Panel className="p-5">
               <div className="mb-4">
                 <h2 className="text-[15px] font-medium">Pickup and delivery</h2>
@@ -188,42 +278,6 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
                 <Fact label="Commodity">{s.commodity || "—"}</Fact>
               </dl>
             </Panel>
-
-            <Panel className="p-5">
-              <dl className="space-y-4">
-                <Fact label="Customer PO">{s.customer_reference || "—"}</Fact>
-                <Fact label="Customer">
-                  <Link href={`/customers/${s.customer_id}`} className="hover:text-brand hover:underline">
-                    {s.customer_name}
-                  </Link>
-                </Fact>
-                <Fact label="Carrier">{s.carrier ? `${s.carrier}${s.service ? ` · ${s.service}` : ""}` : "Own fleet"}</Fact>
-                <Fact label="Tracking #">{s.tracking_number || "No label yet"}</Fact>
-                {s.rate_amount != null && <Fact label="Label cost">{new Intl.NumberFormat("en-US", { style: "currency", currency: s.rate_currency || "USD" }).format(Number(s.rate_amount))}</Fact>}
-              </dl>
-              <div className="mt-4 border-t border-line pt-4">
-                <p className="eyebrow">Handling</p>
-                <p className="mt-1 text-[12px] text-ink-2">{s.special_instructions || "No special instructions."}</p>
-              </div>
-            </Panel>
-          </div>
-
-          {customs.required && (
-            <CustomsPanel
-              key={customs.declaration ? `${customs.declaration.invoice_number}-${customs.locked}` : "new"}
-              shipmentId={s.id}
-              shipmentNumber={s.number}
-              shipmentWeightLb={s.weight_lb}
-              destinationCountry={s.destination_country}
-              data={customs}
-              canEdit={canAct}
-            />
-          )}
-        </div>
-
-        <aside className="min-w-0 space-y-5">
-          {suggestion && <ShipmentAgentCard s={suggestion} canAct={canAct} ago={timeAgo(suggestion.created_at, tz)} />}
-          <ShipmentTimeline s={s} tz={tz} tzLabel={tzLabel(tz)} />
           <div className="grid grid-cols-1 gap-5 2xl:grid-cols-2 2xl:items-start">
             <Panel className="p-5">
               <p className="flex items-center gap-2 text-[15px] font-medium">

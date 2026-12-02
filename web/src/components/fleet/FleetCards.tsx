@@ -3,7 +3,9 @@ import { AlertTriangle, ChevronRight, MapPin } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { TruckArt } from "@/components/tracking/TruckArt";
+import { TruckArt, VehiclePhoto } from "@/components/tracking/TruckArt";
+
+import { VehiclePhotoEditor } from "./VehiclePhotoEditor";
 import { Pill, shipmentState } from "@/components/ui";
 import type { Vehicle } from "@/lib/api";
 import { serviceUrgency, URGENCY_CLASS, VEHICLE_STATUS } from "@/lib/fleet";
@@ -123,14 +125,18 @@ export function StatTile({ label, value, note, tone }: { label: string; value: s
 const fuelTone = (v: Vehicle) => (v.fuel_pct === null ? "ink" : v.fuel_pct < 20 ? "bad" : v.low_fuel ? "warn" : "ok");
 
 /** A vehicle as the reference's fleet card: illustration header, code, three stats, a status line. */
-export function VehicleCard({ v, driverSlot, href = `/vehicles/${v.id}` }: { v: Vehicle; driverSlot?: ReactNode; href?: string }) {
+export function VehicleCard({ v, driverSlot, href = `/vehicles/${v.id}`, canManage = false }: { v: Vehicle; driverSlot?: ReactNode; href?: string; canManage?: boolean }) {
   const st = VEHICLE_STATUS[v.status] ?? { label: v.status, tone: "neutral" as const };
   const due = serviceUrgency(v);
   const s = v.current_shipment;
   return (
     <article className="group relative flex w-full flex-col overflow-hidden rounded-3xl border border-line bg-white p-2 transition-shadow hover:shadow-pop">
-      <div className="relative h-[150px] overflow-hidden rounded-2xl bg-[linear-gradient(180deg,#f3f2f7_0%,#e9e8ef_100%)] px-8 pt-6">
-        <TruckArt equipment={v.kind} vehicle={v} />
+      <div className={clsx("relative h-[150px] overflow-hidden rounded-2xl bg-[linear-gradient(180deg,#f3f2f7_0%,#e9e8ef_100%)]", !v.has_photo && "px-8 pt-6")}>
+        {v.has_photo ? (
+          <VehiclePhoto id={v.id} version={v.photo_version} label={v.code} className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <TruckArt equipment={v.kind} vehicle={v} />
+        )}
         <span className="absolute top-3 left-3">
           <DotPill tone={st.tone} className="bg-white/90 backdrop-blur">
             {st.label}
@@ -142,6 +148,7 @@ export function VehicleCard({ v, driverSlot, href = `/vehicles/${v.id}` }: { v: 
             <span className="truncate">{v.alerts.length === 1 ? v.alerts[0] : `${v.alerts.length} alerts`}</span>
           </span>
         )}
+        {canManage && <VehiclePhotoEditor id={v.id} code={v.code} hasPhoto={v.has_photo} compact className="absolute right-3 bottom-3 z-[2] flex items-center gap-1.5" />}
       </div>
       <div className="flex flex-col gap-3 px-2 pt-3 pb-1">
         <div className="flex items-start gap-3">

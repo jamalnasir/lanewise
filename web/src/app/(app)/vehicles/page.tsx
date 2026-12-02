@@ -242,6 +242,7 @@ export default async function VehiclesPage({ searchParams }: { searchParams: Pro
                 <VehicleCard
                   key={v.id}
                   v={v}
+                  canManage={canOperate(me.role)}
                   driverSlot={
                     v.driver ? (
                       <Link href={`/drivers/${v.driver.id}`} title={v.driver.name} className="relative z-[2] shrink-0 rounded-full ring-2 ring-white hover:ring-brand-200">

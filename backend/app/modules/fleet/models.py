@@ -40,6 +40,9 @@ class Vehicle(TenantMixin, TimestampMixin, TenantBase):
     plate: Mapped[str] = mapped_column(String(20), default="")
     vin: Mapped[str] = mapped_column(String(17), default="")
     capacity_pallets: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # A photo of this vehicle, uploaded by the team (shown wherever the truck is pictured).
+    photo_key: Mapped[str] = mapped_column(String(300), default="")
+    photo_type: Mapped[str] = mapped_column(String(60), default="")
     status: Mapped[VehicleStatus] = mapped_column(String(20), default=VehicleStatus.IN_SERVICE)
     odometer_mi: Mapped[int] = mapped_column(Integer, default=0)
     fuel_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)

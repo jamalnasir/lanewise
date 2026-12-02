@@ -17,6 +17,7 @@ from sqlalchemy.orm import raiseload
 from app.core.db import utcnow
 from app.modules.ai.agents import AGENTS
 from app.modules.ai.models import AgentSuggestion, AISettings, SuggestionStatus
+from app.modules.fleet.api import photo_version
 from app.modules.fleet.models import Driver, Vehicle, VehicleStatus
 from app.modules.fleet.service import EXPIRY_WARNING_DAYS
 from app.modules.fleet.timeline import _zone
@@ -87,6 +88,7 @@ class Featured(BaseModel):
     driver_phone: str
     vehicle_id: uuid.UUID | None
     vehicle_code: str
+    vehicle_photo_version: str = ""  # set when the vehicle has an uploaded photo
     vehicle_fuel_pct: int | None
     vehicle_odometer_mi: int | None
 
@@ -485,6 +487,7 @@ async def build_home(session: AsyncSession, t: uuid.UUID, tz: str | None) -> Das
             driver_phone=driver.phone if driver else "",
             vehicle_id=vehicle.id if vehicle else None,
             vehicle_code=vehicle.code if vehicle else "",
+            vehicle_photo_version=photo_version(vehicle) if vehicle else "",
             vehicle_fuel_pct=vehicle.fuel_pct if vehicle else None,
             vehicle_odometer_mi=vehicle.odometer_mi if vehicle else None,
         )

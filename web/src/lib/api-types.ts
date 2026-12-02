@@ -861,6 +861,25 @@ export interface paths {
         patch: operations["update_vehicle_v1_vehicles__vehicle_id__patch"];
         trace?: never;
     };
+    "/v1/vehicles/{vehicle_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Vehicle Photo */
+        get: operations["get_vehicle_photo_v1_vehicles__vehicle_id__photo_get"];
+        /** Upload Vehicle Photo */
+        put: operations["upload_vehicle_photo_v1_vehicles__vehicle_id__photo_put"];
+        post?: never;
+        /** Delete Vehicle Photo */
+        delete: operations["delete_vehicle_photo_v1_vehicles__vehicle_id__photo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vehicles/{vehicle_id}/driver": {
         parameters: {
             query?: never;
@@ -5729,6 +5748,11 @@ export interface components {
             vehicle_id: string | null;
             /** Vehicle Code */
             vehicle_code: string;
+            /**
+             * Vehicle Photo Version
+             * @default
+             */
+            vehicle_photo_version: string;
             /** Vehicle Fuel Pct */
             vehicle_fuel_pct: number | null;
             /** Vehicle Odometer Mi */
@@ -9127,6 +9151,16 @@ export interface components {
             service_due_7d: boolean;
             /** Low Fuel */
             low_fuel: boolean;
+            /**
+             * Has Photo
+             * @default false
+             */
+            has_photo: boolean;
+            /**
+             * Photo Version
+             * @default
+             */
+            photo_version: string;
             /** Recent Shipments */
             recent_shipments: components["schemas"]["ShipmentOut"][];
             /** Service Records */
@@ -9380,6 +9414,16 @@ export interface components {
             service_due_7d: boolean;
             /** Low Fuel */
             low_fuel: boolean;
+            /**
+             * Has Photo
+             * @default false
+             */
+            has_photo: boolean;
+            /**
+             * Photo Version
+             * @default
+             */
+            photo_version: string;
         };
         /** VehiclePage */
         VehiclePage: {
@@ -9447,6 +9491,26 @@ export interface components {
             insurance_expires_on?: string | null;
             /** Toll Tag */
             toll_tag?: string | null;
+        };
+        /** VehiclePhotoIn */
+        VehiclePhotoIn: {
+            /**
+             * Content Type
+             * @description JPEG, PNG or WebP
+             */
+            content_type: string;
+            /**
+             * Data Base64
+             * @description The photo, base64-encoded (max 8 MB)
+             */
+            data_base64: string;
+        };
+        /** VehiclePhotoOut */
+        VehiclePhotoOut: {
+            /** Has Photo */
+            has_photo: boolean;
+            /** Photo Version */
+            photo_version: string;
         };
         /** VehicleRef */
         VehicleRef: {
@@ -11316,6 +11380,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VehicleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_vehicle_photo_v1_vehicles__vehicle_id__photo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_vehicle_photo_v1_vehicles__vehicle_id__photo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehiclePhotoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclePhotoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_vehicle_photo_v1_vehicles__vehicle_id__photo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclePhotoOut"];
                 };
             };
             /** @description Validation Error */

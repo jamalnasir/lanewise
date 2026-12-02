@@ -2877,6 +2877,154 @@
         }
       }
     },
+    "/v1/vehicles/{vehicle_id}/photo": {
+      "put": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Upload Vehicle Photo",
+        "operationId": "upload_vehicle_photo_v1_vehicles__vehicle_id__photo_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehiclePhotoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclePhotoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Delete Vehicle Photo",
+        "operationId": "delete_vehicle_photo_v1_vehicles__vehicle_id__photo_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclePhotoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Get Vehicle Photo",
+        "operationId": "get_vehicle_photo_v1_vehicles__vehicle_id__photo_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/vehicles/{vehicle_id}/driver": {
       "put": {
         "tags": [
@@ -17273,6 +17421,11 @@
             "type": "string",
             "title": "Vehicle Code"
           },
+          "vehicle_photo_version": {
+            "type": "string",
+            "title": "Vehicle Photo Version",
+            "default": ""
+          },
           "vehicle_fuel_pct": {
             "anyOf": [
               {
@@ -25402,6 +25555,16 @@
             "type": "boolean",
             "title": "Low Fuel"
           },
+          "has_photo": {
+            "type": "boolean",
+            "title": "Has Photo",
+            "default": false
+          },
+          "photo_version": {
+            "type": "string",
+            "title": "Photo Version",
+            "default": ""
+          },
           "recent_shipments": {
             "items": {
               "$ref": "#/components/schemas/ShipmentOut"
@@ -26159,6 +26322,16 @@
           "low_fuel": {
             "type": "boolean",
             "title": "Low Fuel"
+          },
+          "has_photo": {
+            "type": "boolean",
+            "title": "Has Photo",
+            "default": false
+          },
+          "photo_version": {
+            "type": "string",
+            "title": "Photo Version",
+            "default": ""
           }
         },
         "type": "object",
@@ -26597,6 +26770,44 @@
         },
         "type": "object",
         "title": "VehiclePatch"
+      },
+      "VehiclePhotoIn": {
+        "properties": {
+          "content_type": {
+            "type": "string",
+            "title": "Content Type",
+            "description": "JPEG, PNG or WebP"
+          },
+          "data_base64": {
+            "type": "string",
+            "title": "Data Base64",
+            "description": "The photo, base64-encoded (max 8 MB)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content_type",
+          "data_base64"
+        ],
+        "title": "VehiclePhotoIn"
+      },
+      "VehiclePhotoOut": {
+        "properties": {
+          "has_photo": {
+            "type": "boolean",
+            "title": "Has Photo"
+          },
+          "photo_version": {
+            "type": "string",
+            "title": "Photo Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "has_photo",
+          "photo_version"
+        ],
+        "title": "VehiclePhotoOut"
       },
       "VehicleRef": {
         "properties": {

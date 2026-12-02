@@ -1,3 +1,4 @@
+import { VehiclePhoto } from "@/components/tracking/TruckArt";
 import clsx from "clsx";
 import {
   BarChart3,
@@ -430,7 +431,16 @@ export function FlaggedShipment({ f, tz }: { f: HomeFeatured; tz: string }) {
             )}
           </div>
           <div className="order-1 col-span-2 flex justify-center @4xl:order-2 @4xl:col-span-1">
-            <TruckArt />
+            {f.vehicle_id && f.vehicle_photo_version ? (
+              <VehiclePhoto
+                id={f.vehicle_id}
+                version={f.vehicle_photo_version}
+                label={f.vehicle_code || "the truck"}
+                className="h-[190px] w-full max-w-[500px] rounded-2xl object-contain @4xl:h-[230px]"
+              />
+            ) : (
+              <TruckArt />
+            )}
           </div>
           <div className="order-3 flex min-w-0 flex-col items-start gap-3">
             {s.equipment && (

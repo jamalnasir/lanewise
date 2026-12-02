@@ -42,11 +42,25 @@ function Cab({ left, sleeper }: { left: number; sleeper: boolean }) {
   );
 }
 
+/** The vehicle's own uploaded photo, fitted into the same space as the drawing. */
+export function VehiclePhoto({ id, version, label, className }: { id: string; version: string; label: string; className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- served by our own route with the session cookie
+    <img
+      src={`/api/vehicles/${id}/photo?v=${version}`}
+      alt={`Photo of ${label}`}
+      className={className ?? "h-full w-full rounded-xl object-contain"}
+      draggable={false}
+    />
+  );
+}
+
 /**
  * A clean side-view illustration of the vehicle class on this load. It is a drawing, not a
  * photo: we hold no vehicle images, and nothing here encodes live state.
  */
-export function TruckArt({ equipment, vehicle }: { equipment: string; vehicle?: Vehicle }) {
+export function TruckArt({ equipment, vehicle }: { equipment: string; vehicle?: Pick<Vehicle, "kind"> & Partial<Pick<Vehicle, "id" | "code" | "has_photo" | "photo_version">> }) {
+  if (vehicle?.id && vehicle.has_photo) return <VehiclePhoto id={vehicle.id} version={vehicle.photo_version ?? ""} label={vehicle.code ?? "Vehicle"} />;
   const { shape, sleeper, reefer } = shapeOf(equipment, vehicle?.kind ?? "");
   return (
     <svg viewBox="0 0 300 146" className="h-full w-full" role="img" aria-label={`Illustration: ${equipment || vehicle?.kind || "truck"}`}>
