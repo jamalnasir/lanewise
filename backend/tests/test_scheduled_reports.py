@@ -1,14 +1,16 @@
 """Scheduled reports: when they go out, previews, recipients, and the emails with PDF or CSV."""
 
+import codecs
 import uuid
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from httpx import AsyncClient
 from sqlalchemy import select
 
 from app.core.db import control_sessionmaker, open_tenant_session, tenant_db_name, utcnow
 from app.core.email import get_dev_mailbox
-from app.modules.reports import content
+from app.modules.reports import content, export
 from app.modules.reports.models import ScheduledReport
 from app.modules.reports.service import send_due
 
@@ -94,7 +96,14 @@ async def test_schedule_preview_and_send(client: AsyncClient):
     assert sent.json() == {"sent": 1}
     csv_mail = get_dev_mailbox().messages[0]
     [(name, data, mime)] = csv_mail.attachments
-    assert name.endswith(".csv") and mime == "text/csv" and data.startswith(b"Lanewise,")
+    assert name.endswith(".csv") and mime == "text/csv"
+    # A byte-order mark so Excel reads the file as UTF-8.
+    assert data.startswith(codecs.BOM_UTF8 + b"Weekly operations summary")
+    await client.patch(f"/v1/reports/scheduled/{r['id']}", json={"format": "xlsx"})
+    assert (await client.post(f"/v1/reports/scheduled/{r['id']}/send")).status_code == 200
+    [(name, data, mime)] = get_dev_mailbox().messages[0].attachments
+    assert name.endswith(".xlsx") and mime.endswith("spreadsheetml.sheet")
+    assert data.startswith(b"PK")
 
     # Link only: no attachment.
     await client.patch(f"/v1/reports/scheduled/{r['id']}", json={"format": "link"})
@@ -122,7 +131,7 @@ async def test_recipients_must_be_teammates(client: AsyncClient, other_client: A
     assert (await other_client.delete(f"/v1/reports/scheduled/{r['id']}")).status_code == 404
 
 
-def test_pdf_and_csv_with_data():
+def test_pdf_csv_and_excel_with_data():
     from types import SimpleNamespace as N
 
     a = N(
@@ -135,6 +144,7 @@ def test_pdf_and_csv_with_data():
         revenue=48210,
         revenue_prev=45000,
         revenue_per_shipment=401.75,
+        revenue_per_mile=3.12,
         avg_transit_minutes=310.0,
         exceptions_per_100=2.5,
         fleet_utilization=0.81,
@@ -149,6 +159,40 @@ def test_pdf_and_csv_with_data():
     )
     pdf = content.report_pdf("Weekly operations summary", "Company A", "operations", a, "x " * 300)
     assert pdf.startswith(b"%PDF") and b"Acme Retail" in pdf and b"page 1 of" in pdf
-    csv = content.report_csv("revenue", a).decode()
-    assert "Customer,Shipments,Revenue" in csv and "Acme Retail,40,16000" in csv
-    assert "Lane," not in csv  # the revenue report leaves the lanes out
+    when = datetime(2026, 10, 4, 7, 0, tzinfo=ZoneInfo("America/Los_Angeles"))
+    args = ("Weekly revenue by customer", "Company A", "revenue", a, "Revenue rose.", when)
+    csv = export.report_csv(*args).decode("utf-8-sig")
+    assert csv.startswith("Weekly revenue by customer\r\nCompany,Company A\r\n")
+    assert 'Period,"Sep 27 to Oct 3, 2026 (7 days)"' in csv
+    assert 'Generated,"Oct 4, 2026, 7:00 AM PDT"' in csv
+    assert "Freight revenue (USD),48210.00,45000.00,+7%" in csv
+    assert "Customer,Shipments,Revenue (USD),Share of revenue (%),Revenue per shipment (USD)" in csv
+    assert "Acme Retail,40,16000.00,100.0,400.00" in csv and "Total,40,16000.00" in csv
+    assert "LANES" not in csv  # the revenue report leaves the lanes out
+
+    import io
+
+    from openpyxl import load_workbook
+
+    ops = ("Weekly operations summary", "Company A", "operations", a, "x " * 300, when)
+    wb = load_workbook(io.BytesIO(export.report_xlsx(*ops)))
+    assert wb.sheetnames == ["Overview", "Daily", "Lanes", "Drivers", "Customers"]
+    overview = [c for row in wb["Overview"].iter_rows(values_only=True) for c in row if c]
+    assert "Weekly operations summary" in overview and "On-time delivery rate" in overview
+    lanes = wb["Lanes"]
+    assert lanes["A7"].value == "Lane" and lanes["A8"].value == "Oakland → Sacramento"
+    assert lanes["C8"].value == 0.9 and lanes["C8"].number_format == "0.0%"
+    assert lanes.freeze_panes == "A8" and lanes.auto_filter.ref == "A7:D8"
+    daily = wb["Daily"]
+    assert [c.value for c in daily[9]] == ["Total", 20, 19, 1, 0.95, 8000.0]
+
+
+async def test_analytics_download(client: AsyncClient):
+    xlsx = await client.get("/v1/reports/export?days=30")
+    assert xlsx.status_code == 200 and xlsx.content.startswith(b"PK")
+    assert xlsx.headers["content-type"].endswith("spreadsheetml.sheet")
+    assert ".xlsx" in xlsx.headers["content-disposition"]
+    csv = await client.get("/v1/reports/export?days=7&format=csv")
+    assert csv.status_code == 200 and csv.content.startswith(codecs.BOM_UTF8)
+    assert "Operations summary · 7 days" in csv.content.decode("utf-8-sig")
+    assert (await client.get("/v1/reports/export?format=pdf")).status_code == 422

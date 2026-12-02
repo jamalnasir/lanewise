@@ -20,7 +20,7 @@ class ScheduledReport(TenantMixin, TimestampMixin, TenantBase):
     send_time: Mapped[str] = mapped_column(String(5), default="07:00")  # HH:MM, local
     time_zone: Mapped[str] = mapped_column(String(64), default="UTC")
     recipients: Mapped[list[str]] = mapped_column(JSON, default=list)  # user ids (members)
-    format: Mapped[str] = mapped_column(String(10), default="pdf")  # pdf | csv | link
+    format: Mapped[str] = mapped_column(String(10), default="pdf")  # pdf | xlsx | csv | link
     include_summary: Mapped[bool] = mapped_column(Boolean, default=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     next_run_at: Mapped[datetime] = mapped_column(UtcDateTime(), index=True)

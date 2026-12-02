@@ -2,6 +2,7 @@
 
 import logging
 import uuid
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.db import utcnow
 from app.core.email import EmailMessage, get_email_sender
-from app.modules.reports import content
+from app.modules.reports import content, export
 from app.modules.reports.models import ScheduledReport
 
 log = logging.getLogger("reports")
@@ -45,8 +46,14 @@ async def send(
     if r.format == "pdf":
         pdf = content.report_pdf(name, company, r.report, a, summary)
         attachments = ((f"{slug}-{a.end}.pdf", pdf, "application/pdf"),)
-    elif r.format == "csv":
-        attachments = ((f"{slug}-{a.end}.csv", content.report_csv(r.report, a), "text/csv"),)
+    elif r.format in ("csv", "xlsx"):
+        generated = datetime.now(content.zone(r.time_zone))
+        args = (name, company, r.report, a, summary, generated)
+        if r.format == "csv":
+            attachments = ((f"{slug}-{a.end}.csv", export.report_csv(*args), "text/csv"),)
+        else:
+            data = export.report_xlsx(*args)
+            attachments = ((f"{slug}-{a.end}.xlsx", data, export.XLSX_MIME),)
 
     rate = "—" if a.on_time_rate is None else f"{a.on_time_rate * 100:.1f}%"
     lines = [f"{name} for {company or 'your company'}, {period}."]

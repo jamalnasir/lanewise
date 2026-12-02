@@ -3172,6 +3172,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reports/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Report
+         * @description The Analytics page as a download: the operations summary for the chosen period, with
+         *     the analyst's summary, as a styled Excel workbook or a sectioned CSV.
+         */
+        get: operations["export_report_v1_reports_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reports/preview": {
         parameters: {
             query?: never;
@@ -8472,7 +8493,7 @@ export interface components {
              * @default pdf
              * @enum {string}
              */
-            format: "pdf" | "csv" | "link";
+            format: "pdf" | "xlsx" | "csv" | "link";
             /**
              * Include Summary
              * @default true
@@ -8539,7 +8560,7 @@ export interface components {
             /** Recipients */
             recipients?: string[] | null;
             /** Format */
-            format?: ("pdf" | "csv" | "link") | null;
+            format?: ("pdf" | "xlsx" | "csv" | "link") | null;
             /** Include Summary */
             include_summary?: boolean | null;
             /** Active */
@@ -17870,6 +17891,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportOptionsOut"];
+                };
+            };
+        };
+    };
+    export_report_v1_reports_export_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                format?: "xlsx" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

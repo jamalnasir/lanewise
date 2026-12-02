@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,9 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_control_session, utcnow
 from app.core.errors import DomainError, NotFound
 from app.core.outbox import record_event
-from app.core.tenancy import TenantContext, get_tenant_session, require_role
+from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.identity.models import ADMIN_ROLES, OPERATOR_ROLES, Organization
-from app.modules.reports import content, service
+from app.modules.reports import content, export, service
 from app.modules.reports.models import ScheduledReport
 
 router = APIRouter(prefix="/v1/reports", tags=["reports"])
@@ -27,7 +27,7 @@ MAX_SCHEDULES = 30
 
 Report = Literal["operations", "on_time", "revenue"]
 Frequency = Literal["daily", "weekly", "monthly"]
-Format = Literal["pdf", "csv", "link"]
+Format = Literal["pdf", "xlsx", "csv", "link"]
 TIME = r"^([01]\d|2[0-3]):[0-5]\d$"
 
 
@@ -178,6 +178,39 @@ async def options(
             key=lambda m: m.name.lower(),
         ),
         me=tenant.user_id,
+    )
+
+
+@router.get("/export")
+async def export_report(
+    days: int = Query(default=30, ge=7, le=90),
+    format: Literal["xlsx", "csv"] = "xlsx",
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_tenant_session),
+    control: AsyncSession = Depends(get_control_session),
+):
+    """The Analytics page as a download: the operations summary for the chosen period, with
+    the analyst's summary, as a styled Excel workbook or a sectioned CSV."""
+    t = tenant.tenant_id
+    a = await content.analytics_for(session, t, days)
+    org = await control.get(Organization, t)
+    company = org.name if org else ""
+    summary = await content.written_summary(session, t, a)
+    when = datetime.now(content.zone(await _company_tz(session, t)))
+    name = f"Operations summary · {days} days"
+    args = (name, company, "operations", a, summary, when)
+    stem = f"lanewise-analytics-{a.start}-to-{a.end}"
+    if format == "csv":
+        body, mime = export.report_csv(*args), "text/csv; charset=utf-8"
+    else:
+        body, mime = export.report_xlsx(*args), export.XLSX_MIME
+    return Response(
+        body,
+        media_type=mime,
+        headers={
+            "Content-Disposition": f'attachment; filename="{stem}.{format}"',
+            "Cache-Control": "private, no-store",
+        },
     )
 
 

@@ -18,7 +18,7 @@ import {
 } from "@/app/(app)/analytics/actions";
 
 type Frequency = "daily" | "weekly" | "monthly";
-type Format = "pdf" | "csv" | "link";
+type Format = "pdf" | "xlsx" | "csv" | "link";
 type Report = "operations" | "on_time" | "revenue";
 
 const WEEKDAYS = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
@@ -28,6 +28,7 @@ const TIMES = Array.from({ length: 34 }, (_, i) => {
 });
 const FORMATS: [Format, string][] = [
   ["pdf", "PDF"],
+  ["xlsx", "Excel"],
   ["csv", "CSV"],
   ["link", "Link only"],
 ];
@@ -161,7 +162,7 @@ function Existing({ schedules, onChanged }: { schedules: ReportSchedule[]; onCha
                 {s.name} {!s.active && <span className="font-normal text-muted">· paused</span>}
               </span>
               <span className="block truncate text-[12px] text-muted">
-                {s.schedule} · {s.recipients.map((r) => r.name).join(", ") || "no one on the team"} · {s.format === "link" ? "link only" : s.format.toUpperCase()}
+                {s.schedule} · {s.recipients.map((r) => r.name).join(", ") || "no one on the team"} · {FORMATS.find(([f]) => f === s.format)?.[1] ?? s.format}
                 {s.last_error ? ` · ${s.last_error}` : ""}
               </span>
             </span>

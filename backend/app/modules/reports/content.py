@@ -1,11 +1,10 @@
-"""What a scheduled report contains: its name, period, the analyst's summary, PDF and CSV.
+"""What a scheduled report contains: its name, period, the analyst's summary and the PDF.
+The CSV and Excel versions are in export.py.
 
 Everything comes from the same Analytics numbers the page shows (insights.api.analytics), and
 the written summary only states those numbers and the Operations analyst's own findings.
 """
 
-import csv
-import io
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -130,48 +129,6 @@ async def written_summary(session: AsyncSession, tenant_id: uuid.UUID, a) -> str
                 )
         parts.append(s + ".")
     return " ".join(parts)
-
-
-# ---------------------------------------------------------------- CSV
-
-
-def report_csv(report: str, a) -> bytes:
-    out = io.StringIO()
-    w = csv.writer(out)
-    w.writerow(["Lanewise", f"{a.start} to {a.end}"])
-    w.writerow(["Deliveries", a.delivered])
-    w.writerow(["On-time %", "" if a.on_time_rate is None else f"{a.on_time_rate * 100:.1f}"])
-    prev = a.on_time_rate_prev
-    w.writerow(["On-time % (prior period)", "" if prev is None else f"{prev * 100:.1f}"])
-    w.writerow(["Freight revenue", a.revenue])
-    w.writerow(["Freight revenue (prior period)", a.revenue_prev])
-    if report == "operations":
-        w.writerow(["Exceptions per 100 loads", a.exceptions_per_100 or ""])
-        util = a.fleet_utilization
-        w.writerow(["Fleet utilization %", "" if util is None else f"{util * 100:.1f}"])
-    w.writerow([])
-    if report in ("operations", "on_time"):
-        w.writerow(["Day", "Delivered", "On time", "Late", "Revenue"])
-        for d in a.series:
-            w.writerow([d.day, d.delivered, d.on_time, d.late, d.revenue])
-        w.writerow([])
-        w.writerow(["Lane", "Shipments", "On-time %", "Avg delay min"])
-        for la in a.lanes:
-            r = la.on_time_rate
-            w.writerow(
-                [la.lane, la.shipments, "" if r is None else f"{r * 100:.1f}", la.avg_delay_minutes]
-            )
-        w.writerow([])
-        w.writerow(["Driver", "Deliveries", "On-time %"])
-        for d in a.drivers:
-            r = d.on_time_rate
-            w.writerow([d.name, d.deliveries, "" if r is None else f"{r * 100:.1f}"])
-        w.writerow([])
-    if report in ("operations", "revenue"):
-        w.writerow(["Customer", "Shipments", "Revenue"])
-        for c in a.by_customer:
-            w.writerow([c.name, c.shipments, c.revenue])
-    return out.getvalue().encode("utf-8")
 
 
 # ---------------------------------------------------------------- PDF

@@ -11375,6 +11375,69 @@
         ]
       }
     },
+    "/v1/reports/export": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Export Report",
+        "description": "The Analytics page as a download: the operations summary for the chosen period, with\nthe analyst's summary, as a styled Excel workbook or a sectioned CSV.",
+        "operationId": "export_report_v1_reports_export_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 7,
+              "default": 30,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "xlsx",
+                "csv"
+              ],
+              "type": "string",
+              "default": "xlsx",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/reports/preview": {
       "post": {
         "tags": [
@@ -24241,6 +24304,7 @@
             "type": "string",
             "enum": [
               "pdf",
+              "xlsx",
               "csv",
               "link"
             ],
@@ -24465,6 +24529,7 @@
                 "type": "string",
                 "enum": [
                   "pdf",
+                  "xlsx",
                   "csv",
                   "link"
                 ]

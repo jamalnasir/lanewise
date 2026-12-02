@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { Download } from "lucide-react";
+import { ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -105,13 +105,33 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
               </Link>
             ))}
             </nav>
-            <a
-              href={`/api/analytics/export?days=${days}`}
-              download
-              className="flex h-10 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel"
-            >
-              <Download size={16} /> Export report
-            </a>
+            <details className="group relative">
+              <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium select-none hover:bg-panel [&::-webkit-details-marker]:hidden">
+                <Download size={16} /> Export report
+                <ChevronDown size={14} className="text-muted transition group-open:rotate-180" />
+              </summary>
+              <div className="absolute top-12 right-0 z-30 w-[260px] rounded-2xl border border-line bg-white p-1.5 shadow-pop">
+                {(
+                  [
+                    ["xlsx", FileSpreadsheet, "Excel workbook", "Formatted sheets, totals and highlights"],
+                    ["csv", FileText, "CSV", "Plain data for other tools"],
+                  ] as const
+                ).map(([format, Icon, label, hint]) => (
+                  <a
+                    key={format}
+                    href={`/api/analytics/export?days=${days}&format=${format}`}
+                    download
+                    className="flex items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-panel"
+                  >
+                    <Icon size={16} className="mt-0.5 shrink-0 text-brand" />
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-medium">{label}</span>
+                      <span className="block text-[12px] text-muted">{hint}</span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </details>
             {me && canOperate(me.role) && (
               <ScheduleReportButton className="flex h-10 items-center gap-2 rounded-full bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-600" />
             )}
