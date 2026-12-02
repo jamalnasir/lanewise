@@ -1,4 +1,4 @@
-import { VehiclePhoto } from "@/components/tracking/TruckArt";
+import { TractorPicture, VehiclePhoto } from "@/components/tracking/TruckArt";
 import clsx from "clsx";
 import {
   BarChart3,
@@ -127,69 +127,6 @@ export function KpiStrip({ children }: { children: React.ReactNode[] }) {
 }
 
 /* ---------- Hero: the flagged shipment ---------- */
-
-/** Flat side-view tractor-trailer: an illustration, not a picture of this particular truck. */
-function TruckArt() {
-  return (
-    <svg
-      viewBox="0 0 420 170"
-      className="h-auto w-full max-w-[260px] @4xl:max-w-[500px]"
-      aria-hidden
-    >
-      <ellipse
-        cx="215"
-        cy="152"
-        rx="200"
-        ry="10"
-        fill="#0e0e12"
-        opacity="0.08"
-      />
-      {/* Trailer */}
-      <rect
-        x="128"
-        y="14"
-        width="282"
-        height="112"
-        rx="5"
-        fill="#ecebe6"
-        stroke="#dcdbd4"
-      />
-      <rect x="128" y="14" width="282" height="10" rx="5" fill="#f6f5f1" />
-      {[184, 240, 296, 352].map((x) => (
-        <line
-          key={x}
-          x1={x}
-          x2={x}
-          y1="26"
-          y2="122"
-          stroke="#dcdbd4"
-          strokeWidth="1"
-        />
-      ))}
-      <rect x="128" y="124" width="282" height="8" fill="#2c2c32" />
-      <rect x="300" y="132" width="96" height="6" rx="2" fill="#3a3a41" />
-      {/* Cab */}
-      <path
-        d="M20 132 V86 Q20 66 34 58 L52 30 Q56 24 64 24 H112 Q120 24 120 32 V132 Z"
-        fill="#f4f3ef"
-        stroke="#dcdbd4"
-      />
-      <path d="M36 62 L56 34 H88 V62 Z" fill="#2b2b31" />
-      <rect x="94" y="34" width="18" height="28" rx="2" fill="#2b2b31" />
-      <rect x="12" y="104" width="14" height="28" rx="3" fill="#2b2b31" />
-      <rect x="20" y="78" width="8" height="8" rx="2" fill="#f2c94c" />
-      <rect x="64" y="108" width="40" height="14" rx="3" fill="#c9c8c1" />
-      <line x1="92" x2="92" y1="70" y2="100" stroke="#dcdbd4" />
-      {/* Wheels */}
-      {[50, 102, 318, 352, 386].map((x) => (
-        <g key={x}>
-          <circle cx={x} cy="134" r="16" fill="#16161a" />
-          <circle cx={x} cy="134" r="6.5" fill="#8a8a91" />
-        </g>
-      ))}
-    </svg>
-  );
-}
 
 /** A white callout beside the truck, with a leader line pointing at it. */
 function Callout({
@@ -439,7 +376,7 @@ export function FlaggedShipment({ f, tz }: { f: HomeFeatured; tz: string }) {
                 className="h-[190px] w-full max-w-[500px] rounded-2xl object-contain @4xl:h-[230px]"
               />
             ) : (
-              <TruckArt />
+              <TractorPicture label={s.equipment || "Tractor-trailer"} className="h-[190px] w-full max-w-[500px] object-contain @4xl:h-[230px]" />
             )}
           </div>
           <div className="order-3 flex min-w-0 flex-col items-start gap-3">

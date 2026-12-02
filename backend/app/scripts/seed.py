@@ -53,6 +53,7 @@ from app.modules.tracking.models import TrackingIndex
 from app.modules.workspace.models import CompanyProfile, Location
 from app.modules.workspace.service import get_profile
 from app.scripts.seed_documents import seed_documents
+from app.scripts.seed_vehicle_photos import seed_vehicle_photos
 
 # One account per role; the password is DEMO_PASSWORD in app/modules/identity/demo.py.
 DEMO_USERS = DEMO_ACCOUNTS
@@ -332,8 +333,43 @@ async def seed_fleet(session: AsyncSession) -> None:
         v.fuel_pct = rng.randint(14, 96)
         v.next_service_on = today + timedelta(days=rng.choice([-2, 6, 25, 60, 90]))
         v.next_service_mi = (v.odometer_mi // 15_000 + 1) * 15_000
+    await session.flush()
+    await align_loads(session)
     await session.commit()
     await seed_route_plans(session)
+
+
+def equipment_for(kind: str) -> str:
+    """The equipment a load on this vehicle really uses."""
+    k = kind.lower()
+    if "reefer" in k:
+        return "Reefer 53'"
+    if "sprinter" in k or "van" in k:
+        return "Sprinter"
+    if "box" in k:
+        return "Box truck 24'" if "24" in k else "Box truck 26'"
+    return "Dry van 53'"  # day cabs and sleepers pull a dry van
+
+
+async def align_loads(session: AsyncSession) -> None:
+    """Make each load fit its truck: matching equipment, and no more pallets than it holds."""
+    vehicles = {
+        v.id: v
+        for v in await session.scalars(select(Vehicle).where(Vehicle.tenant_id == DEMO_TENANT_ID))
+    }
+    for s in await session.scalars(
+        select(Shipment).where(
+            Shipment.tenant_id == DEMO_TENANT_ID, Shipment.vehicle_id.is_not(None)
+        )
+    ):
+        v = vehicles.get(s.vehicle_id)
+        if v is None:
+            continue
+        s.equipment = equipment_for(v.kind)
+        if v.capacity_pallets and s.pallets > v.capacity_pallets:
+            per = s.weight_lb / s.pallets if s.pallets else 0
+            s.pallets = v.capacity_pallets
+            s.weight_lb = int(per * s.pallets)
 
 
 # Demo route plans: stops listed in the planner's current order (not yet optimized).
@@ -1514,6 +1550,11 @@ async def main() -> None:
             await seed_documents(session, DEMO_TENANT_ID)
         await reset_engines()
         return
+    if "--photos" in sys.argv:  # demo vehicle photos only; keeps sign-ins and other data
+        async with open_tenant_session(tenant_db_name(DEMO_TENANT_ID)) as session:
+            await seed_vehicle_photos(session, DEMO_TENANT_ID)
+        await reset_engines()
+        return
     if "--accounts" in sys.argv:  # add missing demo accounts only; keep all data
         async with control_sessionmaker()() as control:
             print(f"added {await ensure_demo_accounts(control)} demo accounts")
@@ -1530,6 +1571,7 @@ async def main() -> None:
         await seed_driver_profiles(session)
         await seed_company(session)
         await seed_vehicle_maintenance(session)
+        await seed_vehicle_photos(session, DEMO_TENANT_ID)
         await seed_inbox(session)
         await seed_documents(session, DEMO_TENANT_ID)
         await seed_ai_settings(session)

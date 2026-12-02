@@ -1,0 +1,1 @@
+Placeholder truck pictures copied from the reference demo site (fleetflow.beconfidency.agency/assets) for local demos only. No license is stated for them: replace them with your own photos (or properly licensed ones) before shipping or publishing.

@@ -42,6 +42,21 @@ function Cab({ left, sleeper }: { left: number; sleeper: boolean }) {
   );
 }
 
+/** A generic tractor-trailer picture for tractors without their own photo (a placeholder:
+ *  see public/trucks/README.md). It is not this particular truck. */
+export function TractorPicture({ label, className }: { label: string; className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized cut-out
+    <img
+      src="/trucks/cutout-reefer-truck.webp"
+      alt={`Picture of a tractor-trailer (${label})`}
+      title="A generic picture of this vehicle type, not the actual truck"
+      className={className ?? "h-full w-full object-contain object-bottom"}
+      draggable={false}
+    />
+  );
+}
+
 /** The vehicle's own uploaded photo, fitted into the same space as the drawing. */
 export function VehiclePhoto({ id, version, label, className }: { id: string; version: string; label: string; className?: string }) {
   return (
@@ -61,7 +76,8 @@ export function VehiclePhoto({ id, version, label, className }: { id: string; ve
  */
 export function TruckArt({ equipment, vehicle }: { equipment: string; vehicle?: Pick<Vehicle, "kind"> & Partial<Pick<Vehicle, "id" | "code" | "has_photo" | "photo_version">> }) {
   if (vehicle?.id && vehicle.has_photo) return <VehiclePhoto id={vehicle.id} version={vehicle.photo_version ?? ""} label={vehicle.code ?? "Vehicle"} />;
-  const { shape, sleeper, reefer } = shapeOf(equipment, vehicle?.kind ?? "");
+  const { shape } = shapeOf(equipment, vehicle?.kind ?? "");
+  if (shape === "tractor") return <TractorPicture label={equipment || vehicle?.kind || "Tractor-trailer"} />;
   return (
     <svg viewBox="0 0 300 146" className="h-full w-full" role="img" aria-label={`Illustration: ${equipment || vehicle?.kind || "truck"}`}>
       <defs>
@@ -76,27 +92,6 @@ export function TruckArt({ equipment, vehicle }: { equipment: string; vehicle?: 
         </linearGradient>
       </defs>
       <ellipse cx={150} cy={134} rx={136} ry={6} fill="#0e0e12" opacity={0.08} />
-
-      {shape === "tractor" && (
-        <g>
-          {/* 53' trailer */}
-          <rect x={10} y={30} width={206} height={80} rx={3} fill="url(#lw-side)" stroke="#c9c9d0" />
-          {[52, 94, 136, 178].map((x) => (
-            <path key={x} d={`M${x} 32 L${x} 108`} stroke="#ececf0" />
-          ))}
-          <rect x={10} y={96} width={206} height={3} fill="#5b3cf2" opacity={0.85} />
-          <rect x={10} y={108} width={206} height={6} rx={1} fill="#34343c" />
-          <path d="M14 34 L14 106 M22 34 L22 106" stroke="#d6d6dc" />
-          {reefer && <rect x={212} y={40} width={8} height={36} rx={2} fill="#c9c9cf" stroke="#b4b4bc" />}
-          <rect x={186} y={114} width={4} height={14} fill="#6c6c76" />
-          <rect x={206} y={108} width={84} height={8} rx={2} fill="#26262c" />
-          <Cab left={222} sleeper={sleeper} />
-          <Wheel x={34} />
-          <Wheel x={62} />
-          <Wheel x={232} />
-          <Wheel x={274} />
-        </g>
-      )}
 
       {shape === "box" && (
         <g>
