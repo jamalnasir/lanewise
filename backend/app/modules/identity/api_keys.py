@@ -18,9 +18,10 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import versioning
 from app.core.db import get_control_session, utcnow
 from app.core.errors import DomainError, NotFound
 from app.core.outbox import record_event
@@ -78,6 +79,13 @@ class ApiKeyOut(BaseModel):
     created_at: datetime
     last_used_at: datetime | None
     usage: ApiKeyUsageOut
+    api_version: str = Field(description="Used when a request sends no Lanewise-Version header")
+    latest_version: str
+    deprecated_calls: int = Field(description="Calls to deprecated endpoints in the last 30 days")
+
+
+class ApiKeyPatch(BaseModel):
+    api_version: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 class ApiKeyCreated(ApiKeyOut):
@@ -106,7 +114,9 @@ def _usage(rows: list[ApiKeyUsage]) -> ApiKeyUsageOut:
     )
 
 
-def _out(k: ApiKey, creator: str, usage: list[ApiKeyUsage] | None = None) -> ApiKeyOut:
+def _out(
+    k: ApiKey, creator: str, usage: list[ApiKeyUsage] | None = None, deprecated: int = 0
+) -> ApiKeyOut:
     mode = k.mode or "live"
     return ApiKeyOut(
         id=k.id,
@@ -119,6 +129,9 @@ def _out(k: ApiKey, creator: str, usage: list[ApiKeyUsage] | None = None) -> Api
         created_at=k.created_at,
         last_used_at=k.last_used_at,
         usage=_usage(usage or []),
+        api_version=k.api_version or versioning.latest(),
+        latest_version=versioning.latest(),
+        deprecated_calls=deprecated,
     )
 
 
@@ -134,8 +147,22 @@ async def list_keys(
         .order_by(ApiKey.created_at.desc())
     )
     rows = list(rows)
-    usage = await api_usage.usage_by_key(control, [k.id for k, _ in rows])
-    return [_out(k, name, usage.get(k.id)) for k, name in rows]
+    ids = [k.id for k, _ in rows]
+    usage = await api_usage.usage_by_key(control, ids)
+    deprecated = (
+        dict(
+            (
+                await control.execute(
+                    select(ApiRequest.key_id, func.count())
+                    .where(ApiRequest.key_id.in_(ids), ApiRequest.deprecated.is_(True))
+                    .group_by(ApiRequest.key_id)
+                )
+            ).all()
+        )
+        if ids
+        else {}
+    )
+    return [_out(k, name, usage.get(k.id), deprecated.get(k.id, 0)) for k, name in rows]
 
 
 @router.post("", response_model=ApiKeyCreated, status_code=status.HTTP_201_CREATED)
@@ -158,6 +185,7 @@ async def create_key(
         secret_hash=hash_secret(secret),
         role=ROLE_FOR[body.access],
         mode=body.mode,
+        api_version=versioning.latest(),
         created_by=tenant.user_id,
     )
     control.add(k)
@@ -181,6 +209,8 @@ class ApiRequestOut(BaseModel):
     key_mode: Mode
     key_revoked: bool
     created_at: datetime
+    api_version: str
+    deprecated: bool = Field(description="The endpoint called is deprecated")
     request_id: str = Field(description="Sent back as the Lanewise-Request-Id header")
     method: str
     path: str
@@ -248,6 +278,8 @@ async def request_log(
             ip=r.ip,
             user_agent=r.user_agent,
             error=r.error,
+            api_version=r.api_version,
+            deprecated=r.deprecated,
         )
         for r, k in rows
     ]
@@ -256,6 +288,41 @@ async def request_log(
         next_before=items[-1].created_at if more and items else None,
         retention_days=api_usage.REQUEST_LOG_DAYS,
     )
+
+
+@router.patch("/{key_id}", response_model=ApiKeyOut)
+async def update_key(
+    key_id: uuid.UUID,
+    body: ApiKeyPatch,
+    tenant: TenantContext = Depends(admin_only),
+    control: AsyncSession = Depends(get_control_session),
+    session: AsyncSession = Depends(get_tenant_session),
+) -> ApiKeyOut:
+    """Moves a key to another API version (usually the latest, after testing against it)."""
+    if not versioning.known(body.api_version):
+        valid = ", ".join(v.date for v in versioning.VERSIONS)
+        raise DomainError(f"Unknown API version {body.api_version}. Use one of: {valid}")
+    k = await control.scalar(
+        select(ApiKey).where(
+            ApiKey.id == key_id, ApiKey.tenant_id == tenant.tenant_id, ApiKey.revoked_at.is_(None)
+        )
+    )
+    if k is None:
+        raise NotFound("API key not found")
+    before = k.api_version
+    k.api_version = body.api_version
+    await control.commit()
+    record_event(
+        session,
+        tenant.tenant_id,
+        "api_key.version_changed",
+        str(k.id),
+        {"name": k.name, "from": before, "to": body.api_version},
+    )
+    await session.commit()
+    creator = await control.get(User, k.created_by)
+    usage = await api_usage.usage_by_key(control, [k.id])
+    return _out(k, creator.name if creator else "", usage.get(k.id))
 
 
 @router.delete("/{key_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -28,3 +28,4 @@ export * from "./errors.js";
 export * as webhooks from "./webhooks.js";
 export type { components, operations } from "./schema.js";
 export { VERSION } from "./version.js";
+export { API_VERSION } from "./apiVersion.js";

@@ -10,7 +10,7 @@ export type NavGroup = {
 };
 
 /** Public developer docs: top bar, a sticky section list on the left, wide reading column. */
-export function DocsShell({ current, nav, children }: { current: "guide" | "reference"; nav: NavGroup[]; children: ReactNode }) {
+export function DocsShell({ current, nav, children }: { current: "guide" | "reference" | "changelog"; nav: NavGroup[]; children: ReactNode }) {
   const tab = (href: string, label: string, on: boolean) => (
     <Link
       href={href}
@@ -33,6 +33,7 @@ export function DocsShell({ current, nav, children }: { current: "guide" | "refe
           <nav className="ml-4 hidden items-center gap-1 sm:flex">
             {tab("/developers", "Guide", current === "guide")}
             {tab("/developers/reference", "API reference", current === "reference")}
+            {tab("/developers/changelog", "Changelog", current === "changelog")}
           </nav>
           <Link
             href="/settings/developers"

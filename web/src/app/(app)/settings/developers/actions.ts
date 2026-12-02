@@ -30,6 +30,9 @@ export async function apiRequestLogAction(filter: ApiRequestFilter): Promise<R<A
 export async function createApiKeyAction(name: string, access: "read" | "write", mode: "live" | "test") {
   return run(() => api.createApiKey({ name, access, mode }));
 }
+export async function setApiKeyVersionAction(id: string, apiVersion: string) {
+  return run(() => api.updateApiKey(id, { api_version: apiVersion }));
+}
 export async function revokeApiKeyAction(id: string) {
   return run(() => api.revokeApiKey(id));
 }

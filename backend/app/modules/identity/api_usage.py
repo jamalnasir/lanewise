@@ -20,6 +20,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import versioning
 from app.core.db import control_sessionmaker, utcnow
 from app.core.ratelimit import client_ip
 from app.modules.identity.models import ApiKeyUsage, ApiRequest
@@ -152,6 +153,8 @@ def install(app: FastAPI) -> None:
             ip=client_ip(request)[:64],
             user_agent=request.headers.get("user-agent", "")[:200],
             error=error,
+            api_version=getattr(request.state, "api_version", None) or versioning.latest(),
+            deprecated=(versioning.endpoint_of(request.scope) or "") in versioning.DEPRECATIONS,
         )
         try:
             await record(key_id, response.status_code, entry)

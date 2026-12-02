@@ -24,6 +24,7 @@ const NAV: NavGroup[] = [
       { href: "#authentication", label: "Authentication" },
       { href: "#test-mode", label: "Test and live keys" },
       { href: "#rate-limits", label: "Rate limits" },
+      { href: "#versioning", label: "Versioning" },
       { href: "#errors", label: "Errors" },
       { href: "#request-ids", label: "Request IDs and the log" },
       { href: "#idempotency", label: "Idempotency" },
@@ -290,6 +291,32 @@ try {
           › Developers shows each key&apos;s requests, errors and refused requests for the last 14 days.
         </p>
         <CodeTabs samples={samples.retry} />
+      </Section>
+
+      <Section id="versioning" title="Versioning">
+        <p>
+          Breaking changes come with a new dated API version, so an integration keeps working unchanged until you decide to move it. The current
+          version is <C>{reference.latest_version}</C>; the{" "}
+          <a href="/developers/changelog" className="text-brand hover:underline">
+            changelog
+          </a>{" "}
+          lists every version and what changed.
+        </p>
+        <Table
+          head={["A request uses", "When"]}
+          rows={[
+            [<C key="h">Lanewise-Version: 2026-12-03</C>, "The request sends the header: it always wins"],
+            ["The key's version", "No header: each key is pinned to the version that was current when it was made"],
+          ]}
+        />
+        <p>
+          Every response names the version it used in its own <C>Lanewise-Version</C> header. To upgrade, try the new version on a few requests with
+          the header, then move the key in Settings › Developers. The SDKs send the version they were built for.
+        </p>
+        <p>
+          New endpoints, new optional fields and new response fields are not breaking and can appear in any version: ignore fields you don&apos;t
+          know. An endpoint being retired answers with <C>Deprecation</C> and <C>Sunset</C> headers and is listed in the changelog.
+        </p>
       </Section>
 
       <Section id="errors" title="Errors">

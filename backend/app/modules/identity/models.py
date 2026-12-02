@@ -215,6 +215,10 @@ class ApiKey(ControlBase):
     # "live" or "test". A test key only reaches carrier sandbox accounts and test carriers,
     # pays no Lanewise fees and doesn't update store orders or email return labels.
     mode: Mapped[str] = mapped_column(String(8), default="live", server_default="live")
+    # The API version (app.core.versioning) used when a request sends no Lanewise-Version.
+    api_version: Mapped[str] = mapped_column(
+        String(10), default="2026-12-03", server_default="2026-12-03"
+    )
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
     last_used_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
@@ -258,3 +262,5 @@ class ApiRequest(ControlBase):
     ip: Mapped[str] = mapped_column(String(64), default="")
     user_agent: Mapped[str] = mapped_column(String(200), default="")
     error: Mapped[str] = mapped_column(String(300), default="")  # the message, for 4xx/5xx
+    api_version: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    deprecated: Mapped[bool] = mapped_column(default=False, server_default=false())

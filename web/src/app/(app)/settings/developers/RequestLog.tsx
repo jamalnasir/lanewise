@@ -52,8 +52,16 @@ function Detail({ r, tz }: { r: ApiRequestEntry; tz: string }) {
     ],
     ["Request", <code key="u" className="font-mono text-[12px] break-all">{`${r.method} ${r.path}${r.query ? `?${r.query}` : ""}`}</code>],
     ["Key", `${r.key_name}${r.key_mode === "test" ? " (test)" : ""}${r.key_revoked ? " · revoked" : ""}`],
+    ["API version", r.api_version || "—"],
     ["Caller", `${r.ip || "unknown"}${r.user_agent ? ` · ${r.user_agent}` : ""}`],
   ];
+  if (r.deprecated)
+    rows.push([
+      "Deprecated",
+      <a key="d" href="/developers/changelog#deprecations" target="_blank" className="text-warn hover:underline">
+        This endpoint is deprecated: see the changelog
+      </a>,
+    ]);
   if (r.error)
     rows.push([
       "Error",

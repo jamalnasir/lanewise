@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowUpRight, BookOpen, Check, Copy, FlaskConical, KeyRound, Plus, RefreshCw, Send, Trash2, Webhook } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, BookOpen, Check, Copy, FlaskConical, KeyRound, Plus, RefreshCw, Send, Trash2, Webhook } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -18,6 +18,7 @@ import {
   deleteWebhookAction,
   retryWebhookDeliveryAction,
   revokeApiKeyAction,
+  setApiKeyVersionAction,
   rotateWebhookSecretAction,
   testWebhookAction,
   updateWebhookAction,
@@ -142,7 +143,7 @@ function ApiKeys({ keys, onShowLog }: { keys: ApiKey[]; onShowLog: (keyId: strin
               <th className="font-medium">Key</th>
               <th className="font-medium">Access</th>
               <th className="font-medium">Requests, 14 days</th>
-              <th className="font-medium">Limit</th>
+              <th className="font-medium">Limit · version</th>
               <th className="font-medium">Last used</th>
               <th className="pr-4" />
             </tr>
@@ -162,6 +163,15 @@ function ApiKeys({ keys, onShowLog }: { keys: ApiKey[]; onShowLog: (keyId: strin
                   <span className="block text-[12px] text-muted">
                     {fmtDateWith(k.created_at, tz, { month: "short", day: "numeric", year: "numeric" })} · {k.created_by}
                   </span>
+                  {k.deprecated_calls > 0 && (
+                    <a
+                      href="/developers/changelog#deprecations"
+                      target="_blank"
+                      className="mt-0.5 inline-flex items-center gap-1 text-[12px] font-medium text-warn hover:underline"
+                    >
+                      <AlertTriangle size={12} /> {fmtInt(k.deprecated_calls)} call{k.deprecated_calls === 1 ? "" : "s"} to deprecated endpoints (30 days)
+                    </a>
+                  )}
                 </td>
                 <td className="pr-3 font-mono text-[12px] whitespace-nowrap text-ink-2">{k.prefix}…</td>
                 <td className="pr-3">
@@ -179,7 +189,30 @@ function ApiKeys({ keys, onShowLog }: { keys: ApiKey[]; onShowLog: (keyId: strin
                     </span>
                   </span>
                 </td>
-                <td className="num pr-3 whitespace-nowrap text-ink-2">{k.rate_limit}/min</td>
+                <td className="pr-3 whitespace-nowrap text-ink-2">
+                  <span className="num block">{k.rate_limit}/min</span>
+                  <span className="block font-mono text-[11.5px] text-muted" title="API version used when a request sends no Lanewise-Version header">
+                    {k.api_version}
+                  </span>
+                  {k.api_version !== k.latest_version && (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() =>
+                        confirm(
+                          `Move "${k.name}" to API version ${k.latest_version}? Requests without a Lanewise-Version header get the newer response shapes at once. Check the changelog first.`,
+                        ) &&
+                        start(async () => {
+                          const r = await setApiKeyVersionAction(k.id, k.latest_version);
+                          toast(r.ok ? `Now on ${k.latest_version}` : "Couldn't change the version", r.ok ? undefined : r.error);
+                        })
+                      }
+                      className="text-[11.5px] font-medium text-brand hover:underline"
+                    >
+                      Upgrade to {k.latest_version}
+                    </button>
+                  )}
+                </td>
                 <td className="pr-3 whitespace-nowrap text-ink-2">{k.last_used_at ? timeAgo(k.last_used_at, tz) : "Never"}</td>
                 <td className="pr-4 text-right whitespace-nowrap">
                   <button

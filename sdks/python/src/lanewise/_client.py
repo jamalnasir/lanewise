@@ -11,6 +11,7 @@ from typing import Any, Literal, Self
 
 import httpx
 
+from ._api_version import API_VERSION
 from ._errors import APIConnectionError, error_for
 from ._resources import Resources
 from ._version import __version__
@@ -38,6 +39,7 @@ class Lanewise(Resources):
         base_url: str | None = None,
         timeout: float = 30.0,
         max_retries: int = 2,
+        api_version: str = API_VERSION,
         http_client: httpx.Client | None = None,
     ) -> None:
         key = api_key or os.environ.get("LANEWISE_KEY", "")
@@ -50,6 +52,9 @@ class Lanewise(Resources):
             base_url or os.environ.get("LANEWISE_BASE_URL") or DEFAULT_BASE_URL
         ).rstrip("/")
         self.max_retries = max_retries
+        # Sent on every request, so responses keep the shape this SDK was built for, whatever
+        # version the key is pinned to. Pass api_version=... to opt into another one.
+        self.api_version = api_version
         self._http = http_client or httpx.Client(timeout=timeout)
         self._sleep: Callable[[float], None] = time.sleep
         super().__init__(self)
@@ -74,6 +79,7 @@ class Lanewise(Resources):
             "Authorization": f"Bearer {self.api_key}",
             "Accept": "application/json",
             "User-Agent": f"lanewise-python/{__version__}",
+            "Lanewise-Version": self.api_version,
         }
         if idempotent:
             headers["Idempotency-Key"] = idempotency_key or str(uuid.uuid4())

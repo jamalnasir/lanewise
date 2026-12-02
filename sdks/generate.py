@@ -84,6 +84,10 @@ def doc_lines(e: dict) -> list[str]:
         lines += ["", *e["description"].splitlines()]
     access = "a read-and-write key" if e["access"] == "write" else "any key"
     lines += ["", f"{e['method']} {e['path']} · needs {access}."]
+    if dep := e.get("deprecated"):
+        when = f", stops working {dep['sunset']}" if dep.get("sunset") else ""
+        instead = f" Use {dep['replacement']} instead." if dep.get("replacement") else ""
+        lines += ["", f"Deprecated since {dep['since']}{when}.{instead}"]
     return lines
 
 
@@ -245,6 +249,8 @@ def node_resources() -> str:
                 opts.append("idempotent: true")
             out.append("  /**")
             out += [f"   * {line}".rstrip() for line in doc_lines(e)]
+            if e.get("deprecated"):
+                out.append("   * @deprecated See the changelog: /developers/changelog#deprecations")
             out.append("   */")
             out.append(f"  {camel(method_name(e))}({', '.join(args)}): Promise<{ret}> {{")
             out.append(f"    return this.client.request({{ {', '.join(opts)}, ...options }});")
@@ -314,7 +320,7 @@ def postman() -> dict:
             on = [q for q in query if not q["disabled"]]
             if on:
                 raw += "?" + "&".join(f"{q['key']}={q['value']}" for q in on)
-            headers = []
+            headers = [{"key": "Lanewise-Version", "value": "{{apiVersion}}", "description": "API version"}]
             if any(p["name"] == "Idempotency-Key" for p in e["params"]):
                 headers.append({"key": "Idempotency-Key", "value": "{{$guid}}", "description": "A retry with the same key never repeats the action"})
             request = {
@@ -349,6 +355,7 @@ def postman() -> dict:
         "variable": [
             {"key": "baseUrl", "value": "http://localhost:8000"},
             {"key": "apiKey", "value": "lw_test_…"},
+            {"key": "apiVersion", "value": REFERENCE["latest_version"]},
         ],
         "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": test}}],
         "item": folders,
@@ -356,6 +363,14 @@ def postman() -> dict:
 
 
 def main() -> None:
+    version = REFERENCE["latest_version"]
+    note = "The API version this SDK was generated against (sent as Lanewise-Version)."
+    (ROOT / "sdks/python/src/lanewise/_api_version.py").write_text(
+        f'"""{HEADER}\n\n{note}\n"""\n\nAPI_VERSION = "{version}"\n', encoding="utf-8"
+    )
+    (ROOT / "sdks/node/src/apiVersion.ts").write_text(
+        f'// {HEADER}\n/** {note} */\nexport const API_VERSION = "{version}";\n', encoding="utf-8"
+    )
     py = ROOT / "sdks/python/src/lanewise/_resources.py"
     py.write_text(python_resources(), encoding="utf-8")
     ruff = shutil.which("ruff") or str(ROOT / "backend/.venv/Scripts/ruff.exe")

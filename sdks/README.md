@@ -12,6 +12,7 @@ the API contract, so they always match the endpoints an API key can call.
 Each SDK adds, on top of the generated methods:
 
 - **Authentication** from `LANEWISE_KEY`, and the base URL from `LANEWISE_BASE_URL`.
+- **A pinned API version.** Each SDK sends `Lanewise-Version` with the version it was generated against (`API_VERSION`), so its types always match the responses, whatever version the key is pinned to. Override it with `api_version=` / `apiVersion:`.
 - **Retries.** A `429` is always retried after `Retry-After`. Network errors and `502`/`503`/`504` are retried only for GET requests and requests with an `Idempotency-Key`.
 - **Idempotency keys** on label purchases, generated automatically and kept across retries.
 - **Typed errors** with the status, Lanewise error code, message and `Lanewise-Request-Id`.

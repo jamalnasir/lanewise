@@ -463,6 +463,7 @@ export const api = {
   apiKeys: () => request<ApiKey[]>("/v1/api-keys"),
   createApiKey: (body: { name: string; access: "read" | "write"; mode: "live" | "test" }) => request<ApiKeyCreated>("/v1/api-keys", json("POST", body)),
   revokeApiKey: (id: string) => request<void>(`/v1/api-keys/${id}`, json("DELETE")),
+  updateApiKey: (id: string, body: { api_version: string }) => request<ApiKey>(`/v1/api-keys/${id}`, json("PATCH", body)),
   apiRequestLog: (f: ApiRequestFilter = {}) =>
     request<ApiRequestLog>(
       `/v1/api-keys/requests?${new URLSearchParams(Object.entries(f).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]))}`,

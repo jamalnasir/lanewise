@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
 
-import { InternalServerError, Lanewise, NotFoundError, RateLimitError, ValidationError, webhooks } from "../dist/index.js";
+import { API_VERSION, InternalServerError, Lanewise, NotFoundError, RateLimitError, ValidationError, webhooks } from "../dist/index.js";
 
 function fake(...responses) {
   const calls = [];
@@ -36,6 +36,7 @@ test("lists with the key and only the query given", async () => {
   assert.deepEqual(Object.fromEntries(url.searchParams), { limit: "5", unassigned: "true" });
   assert.equal(headers.Authorization, "Bearer lw_test_abc");
   assert.match(headers["User-Agent"], /^lanewise-node\//);
+  assert.equal(headers["Lanewise-Version"], API_VERSION);
   assert.equal(c.testMode, true);
 });
 

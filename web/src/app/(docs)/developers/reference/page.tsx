@@ -102,6 +102,7 @@ function Fields({ fields, empty }: { fields: Field[]; empty?: string }) {
 }
 
 function EndpointCard({ e }: { e: Endpoint }) {
+  const dep = (e as { deprecated?: { sunset: string | null } | null }).deprecated ?? null;
   const body = e.body ? MODELS[e.body] : undefined;
   const resName = e.response?.replace(/\[\]$/, "");
   const res = resName ? MODELS[resName] : undefined;
@@ -110,6 +111,14 @@ function EndpointCard({ e }: { e: Endpoint }) {
       <div className="flex flex-wrap items-center gap-2.5">
         <span className={`rounded-md px-2 py-0.5 font-mono text-[11.5px] font-semibold ${METHOD[e.method] ?? "bg-panel"}`}>{e.method}</span>
         <code className="font-mono text-[14px] font-medium break-all text-ink">{e.path}</code>
+        {dep && (
+          <a
+            href="/developers/changelog#deprecations"
+            className="rounded-full bg-warn-bg px-2.5 py-0.5 text-[11.5px] font-medium text-warn hover:underline"
+          >
+            Deprecated{dep.sunset ? ` · stops ${dep.sunset}` : ""}
+          </a>
+        )}
         <span
           className={`ml-auto rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${e.access === "write" ? "bg-ink text-white" : "bg-panel-2 text-ink-2"}`}
           title={e.access === "write" ? "Needs a read-and-write key" : "Any key, including read-only keys"}

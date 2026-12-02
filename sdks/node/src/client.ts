@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { API_VERSION } from "./apiVersion.js";
 import { APIConnectionError, errorFor } from "./errors.js";
 import { VERSION } from "./version.js";
 
@@ -15,6 +16,8 @@ export type ClientOptions = {
   timeoutMs?: number;
   /** Retries after the first attempt; default 2. */
   maxRetries?: number;
+  /** The API version to ask for (Lanewise-Version). Defaults to the one this SDK was built for. */
+  apiVersion?: string;
   /** A fetch implementation (tests, proxies). Defaults to the global fetch. */
   fetch?: typeof fetch;
   /** How to wait between retries (tests). */
@@ -51,6 +54,7 @@ export type RequestSpec = RequestOptions & {
 export class Client {
   readonly apiKey: string;
   readonly baseUrl: string;
+  readonly apiVersion: string;
   private readonly timeoutMs: number;
   private readonly maxRetries: number;
   private readonly fetchImpl: typeof fetch;
@@ -61,6 +65,7 @@ export class Client {
     if (!key) throw new Error("Pass apiKey or set LANEWISE_KEY (create a key in Settings › Developers)");
     this.apiKey = key;
     this.baseUrl = (options.baseUrl ?? process.env.LANEWISE_BASE_URL ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+    this.apiVersion = options.apiVersion ?? API_VERSION;
     this.timeoutMs = options.timeoutMs ?? 30_000;
     this.maxRetries = options.maxRetries ?? 2;
     this.fetchImpl = options.fetch ?? globalThis.fetch.bind(globalThis);
@@ -82,6 +87,7 @@ export class Client {
       Authorization: `Bearer ${this.apiKey}`,
       Accept: "application/json",
       "User-Agent": `lanewise-node/${VERSION}`,
+      "Lanewise-Version": this.apiVersion,
     };
     if (spec.body !== undefined) headers["Content-Type"] = "application/json";
     if (spec.idempotent) headers["Idempotency-Key"] = spec.idempotencyKey ?? randomUUID();

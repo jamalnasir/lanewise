@@ -8,6 +8,7 @@ for s in client.shipments.list_shipments(limit=5)["items"]:
 """
 
 from . import webhooks
+from ._api_version import API_VERSION
 from ._base import NOT_GIVEN, NotGiven
 from ._client import Lanewise
 from ._errors import (
@@ -27,6 +28,7 @@ from ._errors import (
 from ._version import __version__
 
 __all__ = [
+    "API_VERSION",
     "NOT_GIVEN",
     "APIConnectionError",
     "APIStatusError",

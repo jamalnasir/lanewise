@@ -131,6 +131,9 @@ async def _api_key_tenant(request: Request, secret: str, control: AsyncSession) 
     if row is None:
         raise _unauthorized("API key not recognised or revoked")
     await _apply_quota(request, row)
+    # No Lanewise-Version header: the key's pinned version applies.
+    if getattr(request.state, "api_version", None) is None:
+        request.state.api_version = row.api_version
     now = utcnow()
     if row.last_used_at is None or (now - row.last_used_at).total_seconds() > 300:
         row.last_used_at = now

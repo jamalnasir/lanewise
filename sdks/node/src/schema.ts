@@ -2892,7 +2892,11 @@ export interface paths {
         delete: operations["revoke_key_v1_api_keys__key_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Key
+         * @description Moves a key to another API version (usually the latest, after testing against it).
+         */
+        patch: operations["update_key_v1_api_keys__key_id__patch"];
         trace?: never;
     };
     "/v1/webhooks/topics": {
@@ -3907,6 +3911,18 @@ export interface components {
             last_used_at: string | null;
             usage: components["schemas"]["ApiKeyUsageOut"];
             /**
+             * Api Version
+             * @description Used when a request sends no Lanewise-Version header
+             */
+            api_version: string;
+            /** Latest Version */
+            latest_version: string;
+            /**
+             * Deprecated Calls
+             * @description Calls to deprecated endpoints in the last 30 days
+             */
+            deprecated_calls: number;
+            /**
              * Secret
              * @description Shown once: store it now
              */
@@ -3977,6 +3993,23 @@ export interface components {
             /** Last Used At */
             last_used_at: string | null;
             usage: components["schemas"]["ApiKeyUsageOut"];
+            /**
+             * Api Version
+             * @description Used when a request sends no Lanewise-Version header
+             */
+            api_version: string;
+            /** Latest Version */
+            latest_version: string;
+            /**
+             * Deprecated Calls
+             * @description Calls to deprecated endpoints in the last 30 days
+             */
+            deprecated_calls: number;
+        };
+        /** ApiKeyPatch */
+        ApiKeyPatch: {
+            /** Api Version */
+            api_version: string;
         };
         /** ApiKeyUsageOut */
         ApiKeyUsageOut: {
@@ -4023,6 +4056,13 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Api Version */
+            api_version: string;
+            /**
+             * Deprecated
+             * @description The endpoint called is deprecated
+             */
+            deprecated: boolean;
             /**
              * Request Id
              * @description Sent back as the Lanewise-Request-Id header
@@ -17605,6 +17645,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_key_v1_api_keys__key_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyOut"];
+                };
             };
             /** @description Validation Error */
             422: {

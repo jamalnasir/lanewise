@@ -673,6 +673,7 @@ AUDIT: dict[str, tuple[str, str]] = {
     "driver.photo_removed": ("fleet", "Removed a driver photo"),
     "api_key.created": ("settings", "Created an API key"),
     "api_key.revoked": ("settings", "Revoked an API key"),
+    "api_key.version_changed": ("settings", "Changed an API key's API version"),
     "report.scheduled": ("settings", "Scheduled a report"),
     "report.schedule_changed": ("settings", "Changed a scheduled report"),
     "report.unscheduled": ("settings", "Removed a scheduled report"),

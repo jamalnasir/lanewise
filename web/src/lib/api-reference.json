@@ -14,6 +14,7 @@
    "body_type": null,
    "status": 200,
    "response": "DashboardSummary",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -37,6 +38,7 @@
    "body_type": null,
    "status": 200,
    "response": "DashboardHome",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -74,6 +76,7 @@
    "body_type": null,
    "status": 200,
    "response": "SearchOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -181,6 +184,7 @@
    "body_type": null,
    "status": 200,
    "response": "ShipmentPage",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -196,6 +200,7 @@
    "body_type": null,
    "status": 200,
    "response": "LaneOut[]",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -219,6 +224,7 @@
    "body_type": null,
    "status": 200,
    "response": "ShipmentOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -242,6 +248,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "ShipmentOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -265,6 +272,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ShipmentOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -288,6 +296,7 @@
    "body_type": null,
    "status": 200,
    "response": "RatesOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -318,6 +327,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ShipmentOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -341,6 +351,7 @@
    "body_type": null,
    "status": 200,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -364,6 +375,7 @@
    "body_type": null,
    "status": 200,
    "response": "ShipmentOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -387,6 +399,7 @@
    "body_type": null,
    "status": 200,
    "response": "ShipmentOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -431,6 +444,7 @@
    "body_type": null,
    "status": 200,
    "response": "OrderPage",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -454,6 +468,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "CreateShipmentOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -477,6 +492,7 @@
    "body_type": null,
    "status": 200,
    "response": "OrderOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -507,6 +523,7 @@
    "body_type": null,
    "status": 200,
    "response": "DriverPage",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -537,6 +554,7 @@
    "body_type": null,
    "status": 200,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -567,6 +585,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "DriverOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -582,6 +601,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "DriverOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -605,6 +625,7 @@
    "body_type": null,
    "status": 200,
    "response": "DriverDetail",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -628,6 +649,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "DriverOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -651,6 +673,7 @@
    "body_type": null,
    "status": 204,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -674,6 +697,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "VehiclePhotoOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -697,6 +721,7 @@
    "body_type": null,
    "status": 200,
    "response": "VehiclePhotoOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -720,6 +745,7 @@
    "body_type": null,
    "status": 200,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -771,6 +797,7 @@
    "body_type": null,
    "status": 200,
    "response": "VehiclePage",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -786,6 +813,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "VehicleOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -809,6 +837,7 @@
    "body_type": null,
    "status": 200,
    "response": "VehicleDetail",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -832,6 +861,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "VehicleOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -855,6 +885,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "VehiclePhotoOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -878,6 +909,7 @@
    "body_type": null,
    "status": 200,
    "response": "VehiclePhotoOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -901,6 +933,7 @@
    "body_type": null,
    "status": 200,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -924,6 +957,7 @@
    "body_type": null,
    "status": 204,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -947,6 +981,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "VehicleDriverOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -970,6 +1005,7 @@
    "body_type": null,
    "status": 200,
    "response": "ServiceOut[]",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -993,6 +1029,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "ScheduledOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1023,6 +1060,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ServiceOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1053,6 +1091,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ServiceOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1083,6 +1122,7 @@
    "body_type": null,
    "status": 200,
    "response": "ServiceOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1113,6 +1153,7 @@
    "body_type": null,
    "status": 204,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -1136,6 +1177,7 @@
    "body_type": null,
    "status": 200,
    "response": "FuelOut[]",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1159,6 +1201,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "FuelOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1189,6 +1232,7 @@
    "body_type": null,
    "status": 204,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -1212,6 +1256,7 @@
    "body_type": null,
    "status": 200,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -1227,6 +1272,7 @@
    "body_type": null,
    "status": 200,
    "response": "ServiceSchedule",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1257,6 +1303,7 @@
    "body_type": null,
    "status": 200,
    "response": "DispatchTimeline",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1280,6 +1327,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ShipmentOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1317,6 +1365,7 @@
    "body_type": null,
    "status": 200,
    "response": "ReturnPage",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1340,6 +1389,7 @@
    "body_type": null,
    "status": 200,
    "response": "ShipmentReturnsOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1363,6 +1413,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "ReturnOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1386,6 +1437,7 @@
    "body_type": null,
    "status": 200,
    "response": "ReturnOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1409,6 +1461,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ReturnOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1432,6 +1485,7 @@
    "body_type": null,
    "status": 200,
    "response": "ReturnOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1455,6 +1509,7 @@
    "body_type": null,
    "status": 200,
    "response": "ReturnOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1470,6 +1525,7 @@
    "body_type": null,
    "status": 200,
    "response": "ShopifyStoresOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1493,6 +1549,7 @@
    "body_type": null,
    "status": 200,
    "response": "SyncOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1551,6 +1608,7 @@
    "body_type": null,
    "status": 200,
    "response": "CustomerPage",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1581,6 +1639,7 @@
    "body_type": null,
    "status": 200,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -1596,6 +1655,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "CustomerImportPreviewOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1611,6 +1671,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "CustomerImportOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1634,6 +1695,7 @@
    "body_type": null,
    "status": 200,
    "response": "CustomerOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1649,6 +1711,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "CustomerOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1672,6 +1735,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "CustomerOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1702,6 +1766,7 @@
    "body_type": null,
    "status": 200,
    "response": "CustomerOnTimeOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1725,6 +1790,7 @@
    "body_type": null,
    "status": 200,
    "response": "CustomerWeeklyReportOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1748,6 +1814,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "CustomerOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1778,6 +1845,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "CustomerOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1808,6 +1876,7 @@
    "body_type": null,
    "status": 200,
    "response": "CustomerOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1831,6 +1900,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "CustomerOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1861,6 +1931,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "CustomerOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1891,6 +1962,7 @@
    "body_type": null,
    "status": 200,
    "response": "CustomerOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1914,6 +1986,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "CustomerOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1944,6 +2017,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "CustomerOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1974,6 +2048,7 @@
    "body_type": null,
    "status": 200,
    "response": "CustomerOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -1997,6 +2072,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "EmailContactOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2020,6 +2096,7 @@
    "body_type": null,
    "status": 200,
    "response": "AccountBrief",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2092,6 +2169,7 @@
    "body_type": null,
    "status": 200,
    "response": "ConversationPage",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2107,6 +2185,7 @@
    "body_type": null,
    "status": 200,
    "response": "InboxCounts",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2137,6 +2216,7 @@
    "body_type": null,
    "status": 200,
    "response": "ConversationDetail",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2152,6 +2232,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "ConversationDetail",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2175,6 +2256,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ConversationDetail",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2198,6 +2280,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ConversationDetail",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2221,6 +2304,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ConversationOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2244,6 +2328,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "DraftOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2259,6 +2344,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "DraftOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2274,6 +2360,7 @@
    "body_type": null,
    "status": 200,
    "response": "AIDraftsOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2289,6 +2376,7 @@
    "body_type": null,
    "status": 200,
    "response": "TemplateOut[]",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2304,6 +2392,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "TemplateOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2327,6 +2416,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "TemplateOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2350,6 +2440,7 @@
    "body_type": null,
    "status": 204,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -2365,6 +2456,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "RenderOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2380,6 +2472,7 @@
    "body_type": null,
    "status": 200,
    "response": "CarrierAccountsOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2403,6 +2496,7 @@
    "body_type": null,
    "status": 200,
    "response": "ShipmentCustomsOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2426,6 +2520,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ShipmentCustomsOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2449,6 +2544,7 @@
    "body_type": null,
    "status": 200,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -2464,6 +2560,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "RateShopOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2479,6 +2576,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "RoutesOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2509,6 +2607,7 @@
    "body_type": null,
    "status": 200,
    "response": "PlanSummary[]",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2524,6 +2623,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "PlanOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2547,6 +2647,7 @@
    "body_type": null,
    "status": 200,
    "response": "PlanOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2570,6 +2671,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "PlanOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2593,6 +2695,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "PlanOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2616,6 +2719,7 @@
    "body_type": null,
    "status": 200,
    "response": "PlanOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2639,6 +2743,7 @@
    "body_type": null,
    "status": 200,
    "response": "PlanOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2662,6 +2767,7 @@
    "body_type": null,
    "status": 200,
    "response": "PlanOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2685,6 +2791,7 @@
    "body_type": null,
    "status": 200,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -2708,6 +2815,7 @@
    "body_type": null,
    "status": 204,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -2738,6 +2846,7 @@
    "body_type": null,
    "status": 200,
    "response": "ExceptionsOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2761,6 +2870,7 @@
    "body_type": null,
    "status": 200,
    "response": "AnalyticsOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2776,6 +2886,7 @@
    "body_type": null,
    "status": 200,
    "response": "RulesOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2791,6 +2902,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "RulesOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2814,6 +2926,7 @@
    "body_type": null,
    "status": 200,
    "response": "InsightOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2829,6 +2942,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "InsightOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2844,6 +2958,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "ReportOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2867,6 +2982,7 @@
    "body_type": "application/json",
    "status": 204,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -2918,6 +3034,7 @@
    "body_type": null,
    "status": 200,
    "response": "DocumentsOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2933,6 +3050,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "DocumentRequestOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2948,6 +3066,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "DocumentOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -2971,6 +3090,7 @@
    "body_type": null,
    "status": 200,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -2994,6 +3114,7 @@
    "body_type": "application/json",
    "status": 204,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -3017,6 +3138,7 @@
    "body_type": null,
    "status": 204,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -3032,6 +3154,7 @@
    "body_type": null,
    "status": 200,
    "response": "AISettingsOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3047,6 +3170,7 @@
    "body_type": null,
    "status": 200,
    "response": "PolicyOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3062,6 +3186,7 @@
    "body_type": null,
    "status": 200,
    "response": "AgentsOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3106,6 +3231,7 @@
    "body_type": null,
    "status": 200,
    "response": "SuggestionsOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3129,6 +3255,7 @@
    "body_type": null,
    "status": 200,
    "response": "RunOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3152,6 +3279,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "SuggestionOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3175,6 +3303,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "SuggestionOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3198,6 +3327,7 @@
    "body_type": null,
    "status": 200,
    "response": "OverviewOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3213,6 +3343,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "BulkApproveOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3278,6 +3409,7 @@
    "body_type": null,
    "status": 200,
    "response": "ActivityOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3329,6 +3461,7 @@
    "body_type": null,
    "status": 200,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -3359,6 +3492,7 @@
    "body_type": null,
    "status": 200,
    "response": "AgentDetailOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3382,6 +3516,7 @@
    "body_type": null,
    "status": 200,
    "response": "DryRunOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3397,6 +3532,7 @@
    "body_type": null,
    "status": 200,
    "response": "CompanyOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3412,6 +3548,7 @@
    "body_type": null,
    "status": 200,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -3427,6 +3564,7 @@
    "body_type": null,
    "status": 200,
    "response": "LiveOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3442,6 +3580,7 @@
    "body_type": null,
    "status": 200,
    "response": "ShippingRuleCatalogOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3457,6 +3596,7 @@
    "body_type": null,
    "status": 200,
    "response": "ShippingRuleOut[]",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3472,6 +3612,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "ShippingRuleOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3495,6 +3636,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ShippingRuleOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3518,6 +3660,7 @@
    "body_type": null,
    "status": 204,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -3533,6 +3676,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ShippingRuleOut[]",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3548,6 +3692,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ShippingRulePreviewOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3563,6 +3708,7 @@
    "body_type": null,
    "status": 200,
    "response": "ReportOptionsOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3593,6 +3739,7 @@
    "body_type": null,
    "status": 200,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -3608,6 +3755,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ReportPreviewOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3623,6 +3771,7 @@
    "body_type": null,
    "status": 200,
    "response": "ReportScheduleOut[]",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3638,6 +3787,7 @@
    "body_type": "application/json",
    "status": 201,
    "response": "ReportScheduleOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3661,6 +3811,7 @@
    "body_type": "application/json",
    "status": 200,
    "response": "ReportScheduleOut",
+   "deprecated": null,
    "response_type": "application/json"
   },
   {
@@ -3684,6 +3835,7 @@
    "body_type": null,
    "status": 204,
    "response": null,
+   "deprecated": null,
    "response_type": null
   },
   {
@@ -3707,6 +3859,7 @@
    "body_type": null,
    "status": 200,
    "response": "ReportSentOut",
+   "deprecated": null,
    "response_type": "application/json"
   }
  ],
@@ -16060,5 +16213,13 @@
    "type": "webhook.test",
    "description": "A test event (sent from Settings)"
   }
- ]
+ ],
+ "versions": [
+  {
+   "date": "2026-12-03",
+   "summary": "First dated version: the API as documented in the reference on this date.",
+   "changes": []
+  }
+ ],
+ "latest_version": "2026-12-03"
 }

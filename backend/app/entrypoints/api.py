@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 import app.models  # noqa: F401  (registers all tables)
-from app.core import platform
+from app.core import platform, versioning
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.modules.ai.api import agents_router
@@ -66,6 +66,7 @@ def create_app() -> FastAPI:
     )
     install_error_handlers(app)
     api_usage.install(app)
+    versioning.install(app)  # outermost: sees the version a key's auth filled in
 
     @app.get("/health", tags=["ops"])
     async def health() -> dict[str, str]:

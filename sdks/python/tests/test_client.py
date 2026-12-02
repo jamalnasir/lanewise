@@ -9,6 +9,7 @@ import time
 import httpx
 import pytest
 
+import lanewise
 from lanewise import (
     InternalServerError,
     Lanewise,
@@ -55,6 +56,7 @@ def test_list_sends_key_and_only_given_query():
     assert dict(req.url.params) == {"limit": "5", "unassigned": "true"}
     assert req.headers["Authorization"] == "Bearer lw_test_abc"
     assert req.headers["User-Agent"].startswith("lanewise-python/")
+    assert req.headers["Lanewise-Version"] == lanewise.API_VERSION
     assert c.test_mode is True
 
 

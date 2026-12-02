@@ -10524,6 +10524,63 @@
       }
     },
     "/v1/api-keys/{key_id}": {
+      "patch": {
+        "tags": [
+          "api keys"
+        ],
+        "summary": "Update Key",
+        "description": "Moves a key to another API version (usually the latest, after testing against it).",
+        "operationId": "update_key_v1_api_keys__key_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Key Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "api keys"
@@ -13361,6 +13418,20 @@
           "usage": {
             "$ref": "#/components/schemas/ApiKeyUsageOut"
           },
+          "api_version": {
+            "type": "string",
+            "title": "Api Version",
+            "description": "Used when a request sends no Lanewise-Version header"
+          },
+          "latest_version": {
+            "type": "string",
+            "title": "Latest Version"
+          },
+          "deprecated_calls": {
+            "type": "integer",
+            "title": "Deprecated Calls",
+            "description": "Calls to deprecated endpoints in the last 30 days"
+          },
           "secret": {
             "type": "string",
             "title": "Secret",
@@ -13379,6 +13450,9 @@
           "created_at",
           "last_used_at",
           "usage",
+          "api_version",
+          "latest_version",
+          "deprecated_calls",
           "secret"
         ],
         "title": "ApiKeyCreated"
@@ -13499,6 +13573,20 @@
           },
           "usage": {
             "$ref": "#/components/schemas/ApiKeyUsageOut"
+          },
+          "api_version": {
+            "type": "string",
+            "title": "Api Version",
+            "description": "Used when a request sends no Lanewise-Version header"
+          },
+          "latest_version": {
+            "type": "string",
+            "title": "Latest Version"
+          },
+          "deprecated_calls": {
+            "type": "integer",
+            "title": "Deprecated Calls",
+            "description": "Calls to deprecated endpoints in the last 30 days"
           }
         },
         "type": "object",
@@ -13512,9 +13600,26 @@
           "created_by",
           "created_at",
           "last_used_at",
-          "usage"
+          "usage",
+          "api_version",
+          "latest_version",
+          "deprecated_calls"
         ],
         "title": "ApiKeyOut"
+      },
+      "ApiKeyPatch": {
+        "properties": {
+          "api_version": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Api Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "api_version"
+        ],
+        "title": "ApiKeyPatch"
       },
       "ApiKeyUsageOut": {
         "properties": {
@@ -13587,6 +13692,15 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "api_version": {
+            "type": "string",
+            "title": "Api Version"
+          },
+          "deprecated": {
+            "type": "boolean",
+            "title": "Deprecated",
+            "description": "The endpoint called is deprecated"
+          },
           "request_id": {
             "type": "string",
             "title": "Request Id",
@@ -13634,6 +13748,8 @@
           "key_mode",
           "key_revoked",
           "created_at",
+          "api_version",
+          "deprecated",
           "request_id",
           "method",
           "path",

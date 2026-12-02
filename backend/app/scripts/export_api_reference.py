@@ -139,6 +139,15 @@ def _fields(schema: dict) -> list[dict]:
     ]
 
 
+def _deprecation(endpoint: str) -> dict[str, str | None] | None:
+    from app.core import versioning
+
+    d = versioning.DEPRECATIONS.get(endpoint)
+    if d is None:
+        return None
+    return {"since": d.since, "sunset": d.sunset, "replacement": d.replacement, "note": d.note}
+
+
 def build() -> dict[str, Any]:
     app = create_app()
     spec = app.openapi()
@@ -194,6 +203,7 @@ def build() -> dict[str, Any]:
                     "response": _ref_name(resp_schema)
                     or (_type(resp_schema) if resp_schema else None),
                     # FastAPI labels file downloads JSON with an empty schema: say nothing.
+                    "deprecated": _deprecation(f"{method} {route.path}"),
                     "response_type": next(iter(resp), None) if resp_schema else None,
                 }
             )
@@ -210,6 +220,7 @@ def build() -> dict[str, Any]:
         for name in sorted(used)
         if name in schemas and schemas[name].get("type") == "object"
     }
+    from app.core import versioning
     from app.modules.webhooks.service import TOPICS
 
     return {
@@ -217,6 +228,18 @@ def build() -> dict[str, Any]:
         "endpoints": endpoints,
         "models": models,
         "webhook_topics": [{"type": k, "description": v} for k, v in TOPICS.items()],
+        "versions": [
+            {
+                "date": v.date,
+                "summary": v.summary,
+                "changes": [
+                    {"description": c.description, "endpoints": list(c.endpoints)}
+                    for c in v.changes
+                ],
+            }
+            for v in reversed(versioning.VERSIONS)  # newest first
+        ],
+        "latest_version": versioning.latest(),
     }
 
 
