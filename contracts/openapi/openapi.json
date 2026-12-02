@@ -11054,6 +11054,300 @@
           }
         ]
       }
+    },
+    "/v1/shipping-rules/catalog": {
+      "get": {
+        "tags": [
+          "shipping rules"
+        ],
+        "summary": "Catalog",
+        "operationId": "catalog_v1_shipping_rules_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingRuleCatalogOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/shipping-rules": {
+      "get": {
+        "tags": [
+          "shipping rules"
+        ],
+        "summary": "Get Rules",
+        "operationId": "get_rules_v1_shipping_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShippingRuleOut"
+                  },
+                  "type": "array",
+                  "title": "Response Get Rules V1 Shipping Rules Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "shipping rules"
+        ],
+        "summary": "Create Rule",
+        "operationId": "create_rule_v1_shipping_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShippingRuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingRuleOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/shipping-rules/{rule_id}": {
+      "patch": {
+        "tags": [
+          "shipping rules"
+        ],
+        "summary": "Update Rule",
+        "operationId": "update_rule_v1_shipping_rules__rule_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShippingRulePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingRuleOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "shipping rules"
+        ],
+        "summary": "Delete Rule",
+        "operationId": "delete_rule_v1_shipping_rules__rule_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shipping-rules/reorder": {
+      "post": {
+        "tags": [
+          "shipping rules"
+        ],
+        "summary": "Reorder",
+        "operationId": "reorder_v1_shipping_rules_reorder_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShippingRuleReorderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShippingRuleOut"
+                  },
+                  "type": "array",
+                  "title": "Response Reorder V1 Shipping Rules Reorder Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/shipping-rules/preview": {
+      "post": {
+        "tags": [
+          "shipping rules"
+        ],
+        "summary": "Preview",
+        "description": "Which rule a shipment matches, condition by condition, without asking any carrier.",
+        "operationId": "preview_v1_shipping_rules_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShippingRulePreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingRulePreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -12514,6 +12808,35 @@
           "last_used_at"
         ],
         "title": "ApiKeyOut"
+      },
+      "AppliedRuleOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "summary"
+        ],
+        "title": "AppliedRuleOut"
       },
       "ApproveIn": {
         "properties": {
@@ -22981,6 +23304,16 @@
             },
             "type": "array",
             "title": "Failures"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppliedRuleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -25933,6 +26266,16 @@
           "test_carrier": {
             "type": "boolean",
             "title": "Test Carrier"
+          },
+          "recommended": {
+            "type": "boolean",
+            "title": "Recommended",
+            "default": false
+          },
+          "excluded_reason": {
+            "type": "string",
+            "title": "Excluded Reason",
+            "default": ""
           }
         },
         "type": "object",
@@ -26017,6 +26360,447 @@
           "exceptions"
         ],
         "title": "ShipmentView"
+      },
+      "ShippingRuleActionIn": {
+        "properties": {
+          "select": {
+            "type": "string",
+            "enum": [
+              "cheapest",
+              "fastest",
+              "service"
+            ],
+            "title": "Select",
+            "default": "cheapest"
+          },
+          "carriers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Carriers"
+          },
+          "max_transit_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Transit Days"
+          },
+          "carrier": {
+            "type": "string",
+            "title": "Carrier",
+            "default": ""
+          },
+          "service_code": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Service Code",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "ShippingRuleActionIn"
+      },
+      "ShippingRuleCarrierOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          },
+          "test": {
+            "type": "boolean",
+            "title": "Test"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ShippingRuleServiceOut"
+            },
+            "type": "array",
+            "title": "Services"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "connected",
+          "test",
+          "services"
+        ],
+        "title": "ShippingRuleCarrierOut"
+      },
+      "ShippingRuleCatalogOut": {
+        "properties": {
+          "fields": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "ops": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Ops"
+          },
+          "selects": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Selects"
+          },
+          "carriers": {
+            "items": {
+              "$ref": "#/components/schemas/ShippingRuleCarrierOut"
+            },
+            "type": "array",
+            "title": "Carriers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fields",
+          "ops",
+          "selects",
+          "carriers"
+        ],
+        "title": "ShippingRuleCatalogOut"
+      },
+      "ShippingRuleCheckOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "ok"
+        ],
+        "title": "ShippingRuleCheckOut"
+      },
+      "ShippingRuleConditionIn": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "op": {
+            "type": "string",
+            "title": "Op"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "op",
+          "value"
+        ],
+        "title": "ShippingRuleConditionIn"
+      },
+      "ShippingRuleIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/ShippingRuleConditionIn"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Conditions"
+          },
+          "action": {
+            "$ref": "#/components/schemas/ShippingRuleActionIn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "action"
+        ],
+        "title": "ShippingRuleIn"
+      },
+      "ShippingRuleOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "conditions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Conditions"
+          },
+          "action": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Action"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "position",
+          "enabled",
+          "conditions",
+          "action",
+          "summary"
+        ],
+        "title": "ShippingRuleOut"
+      },
+      "ShippingRulePatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "conditions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ShippingRuleConditionIn"
+                },
+                "type": "array",
+                "maxItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShippingRuleActionIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ShippingRulePatch"
+      },
+      "ShippingRulePreviewIn": {
+        "properties": {
+          "shipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Shipment Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shipment_id"
+        ],
+        "title": "ShippingRulePreviewIn"
+      },
+      "ShippingRulePreviewItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "matched": {
+            "type": "boolean",
+            "title": "Matched"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ShippingRuleCheckOut"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "enabled",
+          "matched",
+          "checks"
+        ],
+        "title": "ShippingRulePreviewItem"
+      },
+      "ShippingRulePreviewOut": {
+        "properties": {
+          "shipment_number": {
+            "type": "string",
+            "title": "Shipment Number"
+          },
+          "matched": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShippingRulePreviewItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/ShippingRulePreviewItem"
+            },
+            "type": "array",
+            "title": "Rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shipment_number",
+          "matched",
+          "rules"
+        ],
+        "title": "ShippingRulePreviewOut"
+      },
+      "ShippingRuleReorderIn": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "ShippingRuleReorderIn"
+      },
+      "ShippingRuleServiceOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "ShippingRuleServiceOut"
       },
       "ShopifyStoreIn": {
         "properties": {

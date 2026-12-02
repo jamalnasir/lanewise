@@ -34,6 +34,7 @@ from app.modules.returns.api import router as returns_router
 from app.modules.routeplans.api import router as route_plans_router
 from app.modules.routing.api import router as routing_router
 from app.modules.shipments.api import router as shipments_router
+from app.modules.shipping_rules.api import router as shipping_rules_router
 from app.modules.telematics.api import router as telematics_router
 from app.modules.tracking.api import router as tracking_router
 from app.modules.tracking.public import router as public_tracking_router
@@ -107,6 +108,7 @@ def create_app() -> FastAPI:
         api_keys_router,
         webhooks_router,
         telematics_router,
+        shipping_rules_router,
     ):
         app.include_router(router)
     return app

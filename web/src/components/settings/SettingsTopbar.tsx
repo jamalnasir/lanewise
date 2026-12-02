@@ -10,6 +10,7 @@ const SECTIONS: Record<string, string> = {
   organization: "Organization",
   team: "Team & roles",
   carriers: "Carriers",
+  "shipping-rules": "Shipping rules",
   notifications: "Notifications",
   integrations: "Integrations",
   developers: "API and webhooks",

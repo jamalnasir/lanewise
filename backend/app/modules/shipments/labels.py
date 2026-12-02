@@ -27,6 +27,7 @@ from app.modules.carriers import service as carriers
 from app.modules.customs import service as customs_service
 from app.modules.shipments.models import Shipment, ShipmentEvent, ShipmentStatus
 from app.modules.shipments.schemas import (
+    AppliedRuleOut,
     BuyLabelIn,
     RatesOut,
     ShipmentQuoteFailureOut,
@@ -148,7 +149,33 @@ async def get_rates(session: AsyncSession, tenant_id: uuid.UUID, shipment: Shipm
             for q in result
         ]
     quotes.sort(key=lambda q: (q.test_carrier, q.amount))  # real carriers first, cheapest first
-    return RatesOut(quotes=quotes, failures=failures)
+    return RatesOut(
+        quotes=quotes,
+        failures=failures,
+        rule=await _apply_rule(session, tenant_id, shipment, quotes),
+    )
+
+
+async def _apply_rule(
+    session: AsyncSession, tenant_id: uuid.UUID, shipment: Shipment, quotes: list[ShipmentQuoteOut]
+) -> AppliedRuleOut | None:
+    """Marks the quote the first matching shipping rule recommends, and those it sets aside."""
+    from app.modules.shipping_rules import engine
+    from app.modules.shipping_rules import service as rules_service
+
+    rules = await rules_service.list_rules(session, tenant_id)
+    rule = engine.first_match(rules, shipment)
+    if rule is None:
+        return None
+    choice = engine.choose(rule.action or {}, quotes)
+    for i, reason in choice.excluded.items():
+        quotes[i].excluded_reason = reason
+    if choice.recommended is not None:
+        quotes[choice.recommended].recommended = True
+    names = await rules_service.customer_names(session, tenant_id, [rule])
+    return AppliedRuleOut(
+        id=rule.id, name=rule.name, summary=rules_service.summary(rule, names), note=choice.note
+    )
 
 
 # ---------------------------------------------------------------- buy / download / void

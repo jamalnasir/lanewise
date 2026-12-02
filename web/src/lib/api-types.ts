@@ -3065,6 +3065,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shipping-rules/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalog */
+        get: operations["catalog_v1_shipping_rules_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shipping-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rules */
+        get: operations["get_rules_v1_shipping_rules_get"];
+        put?: never;
+        /** Create Rule */
+        post: operations["create_rule_v1_shipping_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shipping-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Rule */
+        delete: operations["delete_rule_v1_shipping_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Rule */
+        patch: operations["update_rule_v1_shipping_rules__rule_id__patch"];
+        trace?: never;
+    };
+    "/v1/shipping-rules/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reorder */
+        post: operations["reorder_v1_shipping_rules_reorder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shipping-rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description Which rule a shipment matches, condition by condition, without asking any carrier.
+         */
+        post: operations["preview_v1_shipping_rules_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3654,6 +3744,23 @@ export interface components {
             created_at: string;
             /** Last Used At */
             last_used_at: string | null;
+        };
+        /** AppliedRuleOut */
+        AppliedRuleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /**
          * ApproveIn
@@ -7969,6 +8076,7 @@ export interface components {
             quotes: components["schemas"]["ShipmentQuoteOut"][];
             /** Failures */
             failures: components["schemas"]["ShipmentQuoteFailureOut"][];
+            rule?: components["schemas"]["AppliedRuleOut"] | null;
         };
         /** ReasonOut */
         ReasonOut: {
@@ -9189,6 +9297,16 @@ export interface components {
             transit_days: number | null;
             /** Test Carrier */
             test_carrier: boolean;
+            /**
+             * Recommended
+             * @default false
+             */
+            recommended: boolean;
+            /**
+             * Excluded Reason
+             * @default
+             */
+            excluded_reason: string;
         };
         /** ShipmentReturnsOut */
         ShipmentReturnsOut: {
@@ -9211,6 +9329,168 @@ export interface components {
          * @enum {string}
          */
         ShipmentView: "all" | "active" | "in_transit" | "at_risk" | "delayed" | "delivered" | "exceptions";
+        /** ShippingRuleActionIn */
+        ShippingRuleActionIn: {
+            /**
+             * Select
+             * @default cheapest
+             * @enum {string}
+             */
+            select: "cheapest" | "fastest" | "service";
+            /** Carriers */
+            carriers?: string[];
+            /** Max Transit Days */
+            max_transit_days?: number | null;
+            /**
+             * Carrier
+             * @default
+             */
+            carrier: string;
+            /**
+             * Service Code
+             * @default
+             */
+            service_code: string;
+        };
+        /** ShippingRuleCarrierOut */
+        ShippingRuleCarrierOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Connected */
+            connected: boolean;
+            /** Test */
+            test: boolean;
+            /** Services */
+            services: components["schemas"]["ShippingRuleServiceOut"][];
+        };
+        /** ShippingRuleCatalogOut */
+        ShippingRuleCatalogOut: {
+            /** Fields */
+            fields: {
+                [key: string]: unknown;
+            }[];
+            /** Ops */
+            ops: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** Selects */
+            selects: {
+                [key: string]: string;
+            };
+            /** Carriers */
+            carriers: components["schemas"]["ShippingRuleCarrierOut"][];
+        };
+        /** ShippingRuleCheckOut */
+        ShippingRuleCheckOut: {
+            /** Text */
+            text: string;
+            /** Ok */
+            ok: boolean;
+        };
+        /** ShippingRuleConditionIn */
+        ShippingRuleConditionIn: {
+            /** Field */
+            field: string;
+            /** Op */
+            op: string;
+            /** Value */
+            value: number | boolean | string | string[];
+        };
+        /** ShippingRuleIn */
+        ShippingRuleIn: {
+            /** Name */
+            name: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Conditions */
+            conditions?: components["schemas"]["ShippingRuleConditionIn"][];
+            action: components["schemas"]["ShippingRuleActionIn"];
+        };
+        /** ShippingRuleOut */
+        ShippingRuleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Position */
+            position: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Conditions */
+            conditions: {
+                [key: string]: unknown;
+            }[];
+            /** Action */
+            action: {
+                [key: string]: unknown;
+            };
+            /** Summary */
+            summary: string;
+        };
+        /** ShippingRulePatch */
+        ShippingRulePatch: {
+            /** Name */
+            name?: string | null;
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Conditions */
+            conditions?: components["schemas"]["ShippingRuleConditionIn"][] | null;
+            action?: components["schemas"]["ShippingRuleActionIn"] | null;
+        };
+        /** ShippingRulePreviewIn */
+        ShippingRulePreviewIn: {
+            /**
+             * Shipment Id
+             * Format: uuid
+             */
+            shipment_id: string;
+        };
+        /** ShippingRulePreviewItem */
+        ShippingRulePreviewItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Matched */
+            matched: boolean;
+            /** Checks */
+            checks: components["schemas"]["ShippingRuleCheckOut"][];
+        };
+        /** ShippingRulePreviewOut */
+        ShippingRulePreviewOut: {
+            /** Shipment Number */
+            shipment_number: string;
+            matched: components["schemas"]["ShippingRulePreviewItem"] | null;
+            /** Rules */
+            rules: components["schemas"]["ShippingRulePreviewItem"][];
+        };
+        /** ShippingRuleReorderIn */
+        ShippingRuleReorderIn: {
+            /** Ids */
+            ids: string[];
+        };
+        /** ShippingRuleServiceOut */
+        ShippingRuleServiceOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
         /** ShopifyStoreIn */
         ShopifyStoreIn: {
             /**
@@ -17074,6 +17354,209 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LiveOut"];
+                };
+            };
+        };
+    };
+    catalog_v1_shipping_rules_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShippingRuleCatalogOut"];
+                };
+            };
+        };
+    };
+    get_rules_v1_shipping_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShippingRuleOut"][];
+                };
+            };
+        };
+    };
+    create_rule_v1_shipping_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShippingRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShippingRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_rule_v1_shipping_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_rule_v1_shipping_rules__rule_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShippingRulePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShippingRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_v1_shipping_rules_reorder_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShippingRuleReorderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShippingRuleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_v1_shipping_rules_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShippingRulePreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShippingRulePreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

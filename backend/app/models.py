@@ -33,6 +33,7 @@ from app.modules.orders.models import ChannelOrder, ShopifyStore
 from app.modules.returns.models import ReturnRequest
 from app.modules.routeplans.models import RoutePlan, RouteStop
 from app.modules.shipments.models import Shipment, ShipmentEvent
+from app.modules.shipping_rules.models import ShippingRule
 from app.modules.telematics.models import DriverHos, TelematicsConnection, VehiclePosition
 from app.modules.tracking.models import TrackingIndex
 from app.modules.webhooks.models import WebhookDelivery, WebhookEndpoint
@@ -89,6 +90,7 @@ TENANT_MODELS = [
     TelematicsConnection,
     VehiclePosition,
     DriverHos,
+    ShippingRule,
 ]
 
 __all__ = ["CONTROL_MODELS", "TENANT_MODELS", "ControlBase", "TenantBase"]

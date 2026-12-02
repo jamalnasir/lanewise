@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Ban, Check, Copy, Download, ExternalLink, FileText, Printer, RefreshCw, Tag, TriangleAlert } from "lucide-react";
+import { Ban, Check, Copy, Download, ExternalLink, FileText, ListOrdered, Printer, RefreshCw, Tag, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -35,7 +35,8 @@ function RatesPicker({ shipmentId, canBuy, customsMissing }: { shipmentId: strin
       const r = await getRatesAction(shipmentId);
       if (r.ok) {
         setRates(r.rates);
-        setPicked(r.rates.quotes[0] ?? null);
+        // A shipping rule's recommendation is picked for you; otherwise the first (cheapest) quote.
+        setPicked(r.rates.quotes.find((q) => q.recommended) ?? r.rates.quotes[0] ?? null);
       } else setError(r.error);
     });
 
@@ -80,6 +81,21 @@ function RatesPicker({ shipmentId, canBuy, customsMissing }: { shipmentId: strin
           <TriangleAlert size={16} className="mt-0.5 shrink-0" /> {error}
         </p>
       )}
+      {rates.rule && (
+        <div className="mb-3 flex gap-2.5 rounded-2xl bg-brand-50 px-3.5 py-2.5 text-[12.5px]">
+          <ListOrdered size={15} className="mt-0.5 shrink-0 text-brand" />
+          <div className="min-w-0">
+            <p>
+              Shipping rule{" "}
+              <Link href="/settings/shipping-rules" className="font-medium text-brand hover:underline">
+                {rates.rule.name}
+              </Link>
+            </p>
+            <p className="text-ink-2">{rates.rule.summary}</p>
+            {rates.rule.note && <p className="mt-0.5 text-warn">{rates.rule.note}</p>}
+          </div>
+        </div>
+      )}
       <ul className="space-y-2" role="radiogroup" aria-label="Carrier rates">
         {rates.quotes.map((q) => {
           const key = `${q.carrier_account_id ?? q.carrier}:${q.service_code}`;
@@ -93,7 +109,9 @@ function RatesPicker({ shipmentId, canBuy, customsMissing }: { shipmentId: strin
                 className={clsx(
                   "flex w-full items-center gap-3 rounded-2xl border bg-white px-3.5 py-3 text-left transition",
                   active ? "border-brand ring-2 ring-brand-100" : "border-line hover:border-line-strong",
+                  q.excluded_reason && !active && "opacity-60",
                 )}
+                title={q.excluded_reason || undefined}
               >
                 <CarrierBadge carrier={q.carrier} />
                 <span className="min-w-0 flex-1 leading-tight">
@@ -102,7 +120,9 @@ function RatesPicker({ shipmentId, canBuy, customsMissing }: { shipmentId: strin
                     {q.carrier_name}
                     {q.transit_days ? ` · ${q.transit_days} business day${q.transit_days === 1 ? "" : "s"}` : ""}
                   </span>
+                  {q.excluded_reason && <span className="block truncate text-[11.5px] text-muted">Set aside: {q.excluded_reason.toLowerCase()}</span>}
                 </span>
+                {q.recommended && <Pill tone="ok">Recommended</Pill>}
                 {q.test_carrier && <Pill tone="neutral">Test</Pill>}
                 <span className="num text-[14px] font-semibold">{money(q.amount, q.currency)}</span>
               </button>

@@ -160,6 +160,9 @@ class ShipmentQuoteOut(BaseModel):
     currency: str
     transit_days: int | None
     test_carrier: bool
+    # Set by the first shipping rule that matches the shipment.
+    recommended: bool = False
+    excluded_reason: str = ""  # why the rule set this quote aside ("" = allowed)
 
 
 class ShipmentQuoteFailureOut(BaseModel):
@@ -168,9 +171,17 @@ class ShipmentQuoteFailureOut(BaseModel):
     reason: str
 
 
+class AppliedRuleOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    summary: str
+    note: str = ""  # e.g. no quote met the rule
+
+
 class RatesOut(BaseModel):
     quotes: list[ShipmentQuoteOut]
     failures: list[ShipmentQuoteFailureOut]
+    rule: AppliedRuleOut | None = None  # the shipping rule that matched, if any
 
 
 class BuyLabelIn(BaseModel):
