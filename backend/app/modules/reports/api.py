@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_control_session, utcnow
 from app.core.errors import DomainError, NotFound
+from app.core.files import CSV, XLSX, file_route
 from app.core.outbox import record_event
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.identity.models import ADMIN_ROLES, OPERATOR_ROLES, Organization
@@ -181,7 +182,7 @@ async def options(
     )
 
 
-@router.get("/export")
+@router.get("/export", **file_route(XLSX, CSV))
 async def export_report(
     days: int = Query(default=30, ge=7, le=90),
     format: Literal["xlsx", "csv"] = "xlsx",

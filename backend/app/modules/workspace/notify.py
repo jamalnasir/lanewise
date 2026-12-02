@@ -119,7 +119,7 @@ def effective(pref: NotificationPreference | None, role: str) -> dict[str, dict[
 def company_zone(profile: CompanyProfile | None) -> ZoneInfo:
     try:
         return ZoneInfo(profile.time_zone if profile else "UTC")
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):
         return ZoneInfo("UTC")
 
 

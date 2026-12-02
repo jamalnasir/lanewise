@@ -386,7 +386,7 @@ async def list_conversations(
     customer_id: uuid.UUID | None = None,
     driver_id: uuid.UUID | None = None,
     limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=1_000_000),
     tenant: TenantContext = Depends(get_tenant),
     session: AsyncSession = Depends(get_tenant_session),
 ):

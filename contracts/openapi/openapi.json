@@ -1485,6 +1485,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -1864,10 +1865,19 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The file",
             "content": {
-              "application/json": {
-                "schema": {}
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -2044,6 +2054,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -2362,7 +2373,15 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response"
+            "description": "The file",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -2716,10 +2735,25 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The file",
             "content": {
-              "application/json": {
-                "schema": {}
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -3164,10 +3198,25 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The file",
             "content": {
-              "application/json": {
-                "schema": {}
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -4009,6 +4058,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -4677,6 +4727,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -4794,10 +4845,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The file",
             "content": {
-              "application/json": {
-                "schema": {}
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -5904,6 +5958,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -6883,10 +6938,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The file",
             "content": {
-              "application/json": {
-                "schema": {}
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -7482,10 +7540,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The file",
             "content": {
-              "application/json": {
-                "schema": {}
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -8126,10 +8187,37 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The file",
             "content": {
-              "application/json": {
-                "schema": {}
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/heic": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -9230,6 +9318,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -9369,10 +9458,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The file",
             "content": {
-              "application/json": {
-                "schema": {}
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -9666,10 +9758,25 @@
         "operationId": "get_logo_v1_company_logo_get",
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The file",
             "content": {
-              "application/json": {
-                "schema": {}
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           }
@@ -10194,6 +10301,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -10313,10 +10421,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The file",
             "content": {
-              "application/json": {
-                "schema": {}
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -11591,10 +11702,19 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The file",
             "content": {
-              "application/json": {
-                "schema": {}
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -23231,26 +23351,35 @@
         "properties": {
           "weight_lb": {
             "type": "number",
+            "maximum": 100000.0,
             "exclusiveMinimum": 0.0,
             "title": "Weight Lb"
           },
           "length_in": {
             "type": "number",
+            "maximum": 2000.0,
+            "minimum": 0.0,
             "title": "Length In",
             "default": 0
           },
           "width_in": {
             "type": "number",
+            "maximum": 2000.0,
+            "minimum": 0.0,
             "title": "Width In",
             "default": 0
           },
           "height_in": {
             "type": "number",
+            "maximum": 2000.0,
+            "minimum": 0.0,
             "title": "Height In",
             "default": 0
           },
           "pallets": {
             "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
             "title": "Pallets",
             "default": 0
           }

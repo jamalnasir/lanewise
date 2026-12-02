@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_control_session, utcnow
 from app.core.email import EmailMessage, get_email_sender
 from app.core.errors import DomainError, NotFound
+from app.core.files import CSV, IMAGES, file_route
 from app.core.outbox import OutboxEvent, record_event
 from app.core.storage import get_storage
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
@@ -81,7 +82,7 @@ class ProfileFields(BaseModel):
 
         try:
             ZoneInfo(v)
-        except (ZoneInfoNotFoundError, ValueError) as exc:
+        except (ZoneInfoNotFoundError, ValueError, OSError) as exc:
             raise ValueError("Unknown time zone") from exc
         return v
 
@@ -244,7 +245,7 @@ async def delete_logo(
     return await _company(session, control, tenant.tenant_id)
 
 
-@company_router.get("/logo")
+@company_router.get("/logo", **file_route(*IMAGES))
 async def get_logo(
     tenant: TenantContext = Depends(get_tenant),
     session: AsyncSession = Depends(get_tenant_session),
@@ -900,7 +901,7 @@ async def audit_log(
     category: Category | None = None,
     q: str = Query(default="", max_length=80),
     limit: int = Query(default=25, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=1_000_000),
     tenant: TenantContext = Depends(admin_only),
     session: AsyncSession = Depends(get_tenant_session),
     control: AsyncSession = Depends(get_control_session),
@@ -958,7 +959,7 @@ async def audit_log(
     )
 
 
-@audit_router.get("/export")
+@audit_router.get("/export", **file_route(CSV))
 async def audit_export(
     days: int = Query(default=30, ge=0, le=730),
     actor: ActorKind | None = None,

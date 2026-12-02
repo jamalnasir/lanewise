@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import utcnow
 from app.core.errors import DomainError, NotFound
+from app.core.files import CSV, IMAGES, file_route
 from app.core.outbox import current_actor, record_event
 from app.core.storage import get_storage
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
@@ -283,7 +284,7 @@ async def list_drivers(
     )
 
 
-@drivers_router.get("/export.csv", response_class=Response)
+@drivers_router.get("/export.csv", **file_route(CSV))
 async def export_drivers(
     q: str | None = Query(default=None, max_length=100),
     status_filter: DriverStatus | None = Query(default=None, alias="status"),
@@ -729,7 +730,7 @@ async def delete_vehicle_photo(
     return VehiclePhotoOut(has_photo=False, photo_version="")
 
 
-@vehicles_router.get("/{vehicle_id}/photo")
+@vehicles_router.get("/{vehicle_id}/photo", **file_route(*IMAGES))
 async def get_vehicle_photo(
     vehicle_id: uuid.UUID,
     tenant: TenantContext = Depends(get_tenant),
@@ -870,7 +871,7 @@ async def delete_driver_photo(
     return VehiclePhotoOut(has_photo=False, photo_version="")
 
 
-@drivers_router.get("/{driver_id}/photo")
+@drivers_router.get("/{driver_id}/photo", **file_route(*IMAGES))
 async def get_driver_photo(
     driver_id: uuid.UUID,
     tenant: TenantContext = Depends(get_tenant),

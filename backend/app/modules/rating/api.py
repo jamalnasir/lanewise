@@ -20,11 +20,13 @@ class AddressIn(BaseModel):
 
 
 class ParcelIn(BaseModel):
-    weight_lb: float = Field(gt=0)
-    length_in: float = 0
-    width_in: float = 0
-    height_in: float = 0
-    pallets: int = 0
+    # Bounds keep the input realistic (a full truckload is ~45,000 lb) and stop absurd numbers
+    # from breaking the price arithmetic.
+    weight_lb: float = Field(gt=0, le=100_000, allow_inf_nan=False)
+    length_in: float = Field(default=0, ge=0, le=2_000, allow_inf_nan=False)
+    width_in: float = Field(default=0, ge=0, le=2_000, allow_inf_nan=False)
+    height_in: float = Field(default=0, ge=0, le=2_000, allow_inf_nan=False)
+    pallets: int = Field(default=0, ge=0, le=100)
 
 
 class RateShopIn(BaseModel):

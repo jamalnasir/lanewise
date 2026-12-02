@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.files import CSV, file_route
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.ai.models import AgentSuggestion, SuggestionStatus
 from app.modules.fleet import service as fleet
@@ -334,7 +335,7 @@ async def dismiss(
     return await _out(session, tenant.tenant_id, p)
 
 
-@router.get("/{plan_id}/manifest")
+@router.get("/{plan_id}/manifest", **file_route(CSV))
 async def manifest(
     plan_id: uuid.UUID,
     tenant: TenantContext = Depends(get_tenant),

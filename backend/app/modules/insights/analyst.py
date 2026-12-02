@@ -65,7 +65,7 @@ async def _shipment_facts(session: AsyncSession, t: uuid.UUID, sid: uuid.UUID, t
 
     try:
         zone = ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):
         zone = ZoneInfo("UTC")
     s = await session.scalar(select(Shipment).where(Shipment.tenant_id == t, Shipment.id == sid))
     if s is None:

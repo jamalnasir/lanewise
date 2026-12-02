@@ -20,7 +20,7 @@ DECISIONS = ["automatic", "approved", "dismissed", "waiting", "expired", "failed
 def zone(tz: str | None) -> ZoneInfo:
     try:
         return ZoneInfo(tz or "UTC")
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):
         return ZoneInfo("UTC")
 
 

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_control_session, utcnow
 from app.core.errors import Conflict, DomainError
+from app.core.files import CSV, file_route
 from app.core.outbox import record_event
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.ai import agents, policy, providers, reporting, service
@@ -1047,7 +1048,7 @@ async def agent_activity(
     decision: Decision | None = None,
     q: str = Query(default="", max_length=80, description="Searches the title and reference"),
     limit: int = Query(default=25, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=1_000_000),
     tz: str = Query(default="UTC", max_length=60),
     tenant: TenantContext = Depends(get_tenant),
     session: AsyncSession = Depends(get_tenant_session),
@@ -1068,7 +1069,7 @@ async def agent_activity(
     return ActivityOut(items=items[offset : offset + limit], total=len(items), counts=counts)
 
 
-@agents_router.get("/activity/export")
+@agents_router.get("/activity/export", **file_route(CSV))
 async def agent_activity_export(
     days: int = Query(default=30, ge=1, le=90),
     agent: AgentName | None = None,

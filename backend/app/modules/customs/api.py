@@ -3,6 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.files import PDF, file_route
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.customs import service
 from app.modules.customs.schemas import CustomsIn, ShipmentCustomsOut
@@ -38,7 +39,7 @@ async def save_customs(
     return await service.save_declaration(session, tenant.tenant_id, shipment, body)
 
 
-@router.get("/{shipment_id}/customs/invoice")
+@router.get("/{shipment_id}/customs/invoice", **file_route(PDF))
 async def download_invoice(
     shipment_id: uuid.UUID,
     tenant: TenantContext = Depends(get_tenant),

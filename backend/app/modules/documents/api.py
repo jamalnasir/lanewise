@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_control_session, utcnow
 from app.core.errors import DomainError, NotFound
+from app.core.files import IMAGES, PDF, file_route
 from app.core.outbox import record_event
 from app.core.storage import get_storage
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
@@ -482,7 +483,7 @@ async def _get(session: AsyncSession, tenant_id: uuid.UUID, doc_id: uuid.UUID) -
     return d
 
 
-@router.get("/{doc_id}/file")
+@router.get("/{doc_id}/file", **file_route(PDF, *IMAGES, "image/heic"))
 async def download(
     doc_id: uuid.UUID,
     tenant: TenantContext = Depends(get_tenant),

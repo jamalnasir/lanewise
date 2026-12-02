@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import idempotency
 from app.core.db import get_control_session, utcnow
+from app.core.files import PDF, file_route
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.identity.models import OPERATOR_ROLES, Organization
 from app.modules.orders import service as orders
@@ -39,7 +40,7 @@ def _day_window(day: str | None, tz: str) -> tuple[datetime, datetime] | None:
         return None
     try:
         zone = ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):
         zone = ZoneInfo("UTC")
     start = datetime.combine(utcnow().astimezone(zone).date(), time(0), tzinfo=zone)
     spans = {
@@ -67,7 +68,7 @@ async def list_shipments(
     sort: Literal["priority", "number", "status", "eta", "risk", "pickup"] = "priority",
     order: Literal["asc", "desc"] = "asc",
     limit: int = Query(default=25, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=1_000_000),
     tenant: TenantContext = Depends(get_tenant),
     session: AsyncSession = Depends(get_tenant_session),
 ) -> ShipmentPage:
@@ -215,7 +216,7 @@ async def buy_label(
     return out
 
 
-@router.get("/{shipment_id}/label")
+@router.get("/{shipment_id}/label", **file_route(PDF, "text/plain"))
 async def download_label(
     shipment_id: uuid.UUID,
     tenant: TenantContext = Depends(get_tenant),

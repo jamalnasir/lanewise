@@ -240,6 +240,8 @@ cancels that fulfillment. If Shopify refuses the update, the order shows why, an
 |---|---|
 | Backend tests (SQLite) | `cd backend; uv run pytest` |
 | Backend tests (Postgres + Redis) | `cd backend; $env:TEST_POSTGRES_URL="postgresql+asyncpg://logistics:logistics@localhost:5432/postgres?ssl=disable"; $env:TEST_REDIS_URL="redis://localhost:6379/15"; uv run pytest` |
+| API fuzzing (Schemathesis; not in the default run, about 8 minutes) | `cd backend; uv run pytest -m fuzz` |
+| Deeper fuzzing, or one area | `cd backend; $env:FUZZ_EXAMPLES="500"; uv run pytest -m fuzz -k shipments` |
 | Backend lint | `cd backend; uv run ruff check .` |
 | Migrate the control database | `cd backend; uv run alembic -n control upgrade head` |
 | Migrate every company database | `cd backend; uv run alembic -n tenant upgrade head` |

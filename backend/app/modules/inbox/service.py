@@ -103,7 +103,7 @@ async def company_zone(session: AsyncSession, t: uuid.UUID) -> ZoneInfo:
     profile = await get_profile(session, t)
     try:
         return ZoneInfo(profile.time_zone or "UTC")
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):
         return ZoneInfo("UTC")
 
 

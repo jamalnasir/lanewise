@@ -129,7 +129,7 @@ class ExceptionsOut(BaseModel):
 def _day_start(tz: str, days_ago: int = 0) -> datetime:
     try:
         zone = ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):
         zone = ZoneInfo("UTC")
     local = utcnow().astimezone(zone).date() - timedelta(days=days_ago)
     return datetime.combine(local, time.min, zone)

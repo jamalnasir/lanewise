@@ -30,6 +30,7 @@ dev = [
   "pytest-asyncio>=0.24",
   "aiosqlite>=0.20",
   "ruff>=0.8",
+  "schemathesis>=4",
 ]
 
 [tool.uv]
@@ -38,6 +39,9 @@ package = false
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+# Fuzzing (tests/test_fuzz.py) is slow: run it with `pytest -m fuzz`.
+markers = ["fuzz: Schemathesis API fuzzing (pytest -m fuzz)"]
+addopts = "-m 'not fuzz'"
 testpaths = ["tests"]
 
 [tool.ruff]
