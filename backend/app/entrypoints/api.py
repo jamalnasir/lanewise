@@ -10,6 +10,7 @@ from app.modules.ai.api import policy_router as ai_policy_router
 from app.modules.ai.api import settings_router as ai_settings_router
 from app.modules.carriers.api import router as carriers_router
 from app.modules.crm.api import router as crm_router
+from app.modules.crm.brief import router as crm_brief_router
 from app.modules.customs.api import router as customs_router
 from app.modules.dashboard.api import router as dashboard_router
 from app.modules.dashboard.search import router as search_router
@@ -75,6 +76,7 @@ def create_app() -> FastAPI:
         public_returns_router,
         stores_router,
         crm_router,
+        crm_brief_router,
         inbox_router,
         carriers_router,
         customs_router,

@@ -6,8 +6,8 @@ import { ApiErrorState } from "@/components/ApiErrorState";
 import { FleetAgentPanel } from "@/components/fleet/FleetAgentPanel";
 import { VehicleCard } from "@/components/fleet/FleetCards";
 import { Chip, ChipMenu, DotPill, KpiBadge, KpiRow, Meter, Segmented, TableFrame, tdClass, theadRowClass, thClass, trClass } from "@/components/fleet/FleetUI";
-import { Topbar } from "@/components/shell/Topbar";
-import { Avatar, ButtonLink } from "@/components/ui";
+import { SearchBox, Topbar } from "@/components/shell/Topbar";
+import { Avatar, ButtonLink, driverPhoto } from "@/components/ui";
 import { api, getMe, type Me, type Vehicle, type VehiclePage } from "@/lib/api";
 import { serviceUrgency, URGENCY_CLASS, VEHICLE_STATUS } from "@/lib/fleet";
 import { fmtInt } from "@/lib/format";
@@ -70,7 +70,7 @@ function VehicleTable({ items }: { items: Vehicle[] }) {
                   <td className={tdClass}>
                     {v.driver ? (
                       <Link href={`/drivers/${v.driver.id}`} className="flex items-center gap-2 hover:text-brand">
-                        <Avatar name={v.driver.name} size={24} />
+                        <Avatar name={v.driver.name} size={24} src={driverPhoto(v.driver)} />
                         <span className="truncate">{v.driver.name}</span>
                       </Link>
                     ) : (
@@ -149,6 +149,7 @@ export default async function VehiclesPage({ searchParams }: { searchParams: Pro
         title="Vehicles"
         actions={
           <>
+            <SearchBox />
             <Segmented
               label="View"
               options={[
@@ -246,7 +247,7 @@ export default async function VehiclesPage({ searchParams }: { searchParams: Pro
                   driverSlot={
                     v.driver ? (
                       <Link href={`/drivers/${v.driver.id}`} title={v.driver.name} className="relative z-[2] shrink-0 rounded-full ring-2 ring-white hover:ring-brand-200">
-                        <Avatar name={v.driver.name} size={32} />
+                        <Avatar name={v.driver.name} size={32} src={driverPhoto(v.driver)} />
                       </Link>
                     ) : (
                       <span className="shrink-0 text-[12px] text-muted">No driver</span>

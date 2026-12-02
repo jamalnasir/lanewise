@@ -97,6 +97,7 @@ export type ExceptionsPage = S["ExceptionsOut"];
 export type ExceptionItem = S["ExceptionOut"];
 export type ResolvedException = S["ResolvedOut"];
 export type ExceptionRules = S["RulesOut"];
+export type AccountBrief = S["AccountBrief"];
 export type AnalystInsight = S["InsightOut"];
 export type ExceptionRule = S["RuleOut"];
 export type ExceptionRuleIn = S["RuleIn"];
@@ -424,6 +425,7 @@ export const api = {
     request<Shipment>("/v1/shipments", json("POST", body, { headers: { "Idempotency-Key": idempotencyKey } })),
   customers: (limit = 50, offset = 0) => request<CustomerPage>(`/v1/customers?limit=${limit}&offset=${offset}`),
   customer: (id: string) => request<Customer>(`/v1/customers/${id}`),
+  customerBrief: (id: string) => request<AccountBrief>(`/v1/customers/${id}/brief`),
   createCustomer: (body: S["CustomerIn"]) => request<Customer>("/v1/customers", json("POST", body)),
   emailCustomer: (id: string, body: { contact_id?: string | null; subject?: string; body: string }) =>
     request<{ to: string; name: string }>(`/v1/customers/${id}/email`, json("POST", body)),

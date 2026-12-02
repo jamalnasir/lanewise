@@ -102,6 +102,18 @@ class DriverRef(BaseModel):
     id: uuid.UUID
     code: str
     name: str
+    has_photo: bool = False
+    photo_version: str = ""
+
+
+def driver_ref(d: Driver) -> DriverRef:
+    return DriverRef(
+        id=d.id,
+        code=d.code,
+        name=d.name,
+        has_photo=bool(d.photo_key),
+        photo_version=photo_version(d),
+    )
 
 
 # ---------------------------------------------------------------- drivers
@@ -533,7 +545,7 @@ def _vehicle_out(
         **{k: getattr(v, k) for k in VehicleIn.model_fields if k != "code"},
         id=v.id,
         code=v.code,
-        driver=DriverRef(id=d.id, code=d.code, name=d.name) if d else None,
+        driver=driver_ref(d) if d else None,
         current_shipment=_brief(st.current),
         deliveries_30d=st.deliveries_30d,
         alerts=service.vehicle_alerts(v, today),
@@ -760,7 +772,7 @@ async def reassign_vehicle_driver(
     """Set which driver regularly uses this vehicle (any other driver who had it loses it)."""
     v = await service.get_vehicle(session, tenant.tenant_id, vehicle_id)
     d = await maintenance.reassign_driver(session, tenant.tenant_id, v, body.driver_id)
-    return VehicleDriverOut(driver=DriverRef(id=d.id, code=d.code, name=d.name) if d else None)
+    return VehicleDriverOut(driver=driver_ref(d) if d else None)
 
 
 # ---------------------------------------------------------------- assignment

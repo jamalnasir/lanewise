@@ -1566,6 +1566,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/customers/{customer_id}/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Account Brief */
+        get: operations["account_brief_v1_customers__customer_id__brief_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/inbox/conversations": {
         parameters: {
             query?: never;
@@ -2931,6 +2948,37 @@ export interface components {
             /** Code */
             code?: string | null;
         };
+        /** AccountBrief */
+        AccountBrief: {
+            /** Headline */
+            headline: string;
+            /** Active Shipments */
+            active_shipments: number;
+            /** Arriving Today */
+            arriving_today: number;
+            /** On Time 30D */
+            on_time_30d: number | null;
+            /** Open Exceptions */
+            open_exceptions: number;
+            /** Delivered 30D */
+            delivered_30d: number;
+            /** Volume Change */
+            volume_change: number | null;
+            /** Revenue 30D */
+            revenue_30d: string;
+            /** Revenue Prev 30D */
+            revenue_prev_30d: string;
+            /** Revenue Change */
+            revenue_change: number | null;
+            /** Avg Charge 30D */
+            avg_charge_30d: string | null;
+            /** Top Lane */
+            top_lane: string;
+            /** Top Lane Loads */
+            top_lane_loads: number;
+            /** Actions */
+            actions: components["schemas"]["BriefAction"][];
+        };
         /** ActivityCounts */
         ActivityCounts: {
             /**
@@ -3478,6 +3526,18 @@ export interface components {
             last_run_at: string | null;
             /** Engine */
             engine: string | null;
+        };
+        /** BriefAction */
+        BriefAction: {
+            /**
+             * Suggestion Id
+             * Format: uuid
+             */
+            suggestion_id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
         };
         /** BulkApproveIn */
         BulkApproveIn: {
@@ -5526,6 +5586,16 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+            /**
+             * Has Photo
+             * @default false
+             */
+            has_photo: boolean;
+            /**
+             * Photo Version
+             * @default
+             */
+            photo_version: string;
         };
         /** DriverStat */
         DriverStat: {
@@ -13154,6 +13224,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmailContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    account_brief_v1_customers__customer_id__brief_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountBrief"];
                 };
             };
             /** @description Validation Error */

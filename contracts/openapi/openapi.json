@@ -5727,6 +5727,54 @@
         }
       }
     },
+    "/v1/customers/{customer_id}/brief": {
+      "get": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Account Brief",
+        "operationId": "account_brief_v1_customers__customer_id__brief_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountBrief"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/inbox/conversations": {
       "get": {
         "tags": [
@@ -10504,6 +10552,115 @@
         ],
         "title": "AcceptInviteIn"
       },
+      "AccountBrief": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "active_shipments": {
+            "type": "integer",
+            "title": "Active Shipments"
+          },
+          "arriving_today": {
+            "type": "integer",
+            "title": "Arriving Today"
+          },
+          "on_time_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time 30D"
+          },
+          "open_exceptions": {
+            "type": "integer",
+            "title": "Open Exceptions"
+          },
+          "delivered_30d": {
+            "type": "integer",
+            "title": "Delivered 30D"
+          },
+          "volume_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Change"
+          },
+          "revenue_30d": {
+            "type": "string",
+            "title": "Revenue 30D"
+          },
+          "revenue_prev_30d": {
+            "type": "string",
+            "title": "Revenue Prev 30D"
+          },
+          "revenue_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Change"
+          },
+          "avg_charge_30d": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Charge 30D"
+          },
+          "top_lane": {
+            "type": "string",
+            "title": "Top Lane"
+          },
+          "top_lane_loads": {
+            "type": "integer",
+            "title": "Top Lane Loads"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/BriefAction"
+            },
+            "type": "array",
+            "title": "Actions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "active_shipments",
+          "arriving_today",
+          "on_time_30d",
+          "open_exceptions",
+          "delivered_30d",
+          "volume_change",
+          "revenue_30d",
+          "revenue_prev_30d",
+          "revenue_change",
+          "avg_charge_30d",
+          "top_lane",
+          "top_lane_loads",
+          "actions"
+        ],
+        "title": "AccountBrief"
+      },
       "ActivityCounts": {
         "properties": {
           "all": {
@@ -11874,6 +12031,30 @@
           "engine"
         ],
         "title": "Brief"
+      },
+      "BriefAction": {
+        "properties": {
+          "suggestion_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Suggestion Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestion_id",
+          "title",
+          "kind"
+        ],
+        "title": "BriefAction"
       },
       "BulkApproveIn": {
         "properties": {
@@ -16892,6 +17073,16 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "has_photo": {
+            "type": "boolean",
+            "title": "Has Photo",
+            "default": false
+          },
+          "photo_version": {
+            "type": "string",
+            "title": "Photo Version",
+            "default": ""
           }
         },
         "type": "object",

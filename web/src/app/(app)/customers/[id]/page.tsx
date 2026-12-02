@@ -3,6 +3,7 @@ import { ArrowRight, Check, Download, FileText, Mail, MessageSquare, Pencil, Plu
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AccountBrief } from "@/components/customers/AccountBrief";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { TablePager } from "@/components/customers/TablePager";
 import { Topbar } from "@/components/shell/Topbar";
@@ -17,6 +18,7 @@ import {
   type DocumentsPage,
   type Shipment,
   type ShipmentPage,
+  type AccountBrief as AccountBriefData,
 } from "@/lib/api";
 import {
   CUSTOMER_PAGE_SIZE,
@@ -30,7 +32,7 @@ import {
   type CustomerTab,
 } from "@/lib/customers";
 import { DOC_KINDS } from "@/lib/documents";
-import { fmtDateWith, fmtInt, fmtPct, fmtTime } from "@/lib/format";
+import { fmtDateWith, fmtInt, fmtMoney, fmtPct, fmtTime } from "@/lib/format";
 import { listTime } from "@/lib/inbox";
 import { canOperate } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
@@ -151,6 +153,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
 
   // Tab data (only what the open tab needs) plus the counts every tab label shows.
   let onTime: CustomerOnTime | null = null;
+  let brief: AccountBriefData | null = null;
   let shipmentsPage: ShipmentPage | null = null;
   let tabError: unknown = null;
   const [convRes, docsRes] = await Promise.allSettled([
@@ -161,7 +164,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   const conversationTotal = convRes.status === "fulfilled" ? convRes.value.total : undefined;
   const documents: DocumentsPage | null = docsRes.status === "fulfilled" ? docsRes.value : null;
   try {
-    if (tab === "overview") onTime = await api.customerOnTime(c.id, range);
+    if (tab === "overview") [onTime, brief] = await Promise.all([api.customerOnTime(c.id, range), api.customerBrief(c.id).catch(() => null)]);
     if (tab === "shipments")
       shipmentsPage = await api.shipments({ customer_id: c.id, view, limit: CUSTOMER_PAGE_SIZE, offset: (page - 1) * CUSTOMER_PAGE_SIZE });
     if (tab === "documents" && docsRes.status === "rejected") throw docsRes.reason;
@@ -349,6 +352,14 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                 </div>
               )}
 
+              {brief && (
+                <AccountBrief
+                  brief={brief}
+                  canAct={canEdit}
+                  laneHref={brief.top_lane ? `/shipments?${new URLSearchParams({ lane: brief.top_lane.replace(" → ", "|"), q: c.name })}` : null}
+                />
+              )}
+
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,320px)] gap-5">
                 {onTime ? (
                   <section className="rounded-3xl bg-panel p-5">
@@ -383,15 +394,19 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                   <div />
                 )}
                 <div className="grid grid-cols-2 content-start gap-4">
-                  <Tile label="Active" value={String(active.length)} note={`${active.filter((s) => s.status === "out_for_delivery").length} out for delivery`} />
+                  <Tile label="Active" value={String(active.length)} note={brief ? `${brief.arriving_today} arriving today` : `${active.filter((s) => s.status === "out_for_delivery").length} out for delivery`} />
                   <Tile label="Completed" value={fmtInt(c.stats.completed_shipments)} note="all time" />
                   <Tile
-                    label="On-time"
-                    value={fmtPct(c.stats.on_time_rate)}
-                    note="delivered in window"
-                    noteTone={c.stats.on_time_rate != null && c.stats.on_time_rate < 0.95 ? "warn" : "ok"}
+                    label="Revenue · 30d"
+                    value={fmtMoney(Number(brief?.revenue_30d ?? c.stats.revenue_30d ?? 0), true)}
+                    note={brief?.revenue_change != null ? `${brief.revenue_change >= 0 ? "+" : "−"}${Math.abs(brief.revenue_change * 100).toFixed(1)}% vs prior 30d` : "delivered loads' charges"}
+                    noteTone={brief?.revenue_change != null ? (brief.revenue_change >= 0 ? "ok" : "warn") : undefined}
                   />
-                  <Tile label="Health" value={`${c.health_score}`} note={healthy} noteTone={c.health_score >= 80 ? "ok" : "warn"} />
+                  <Tile
+                    label="Avg charge / load"
+                    value={brief?.avg_charge_30d != null ? fmtMoney(Number(brief.avg_charge_30d)) : "—"}
+                    note={`${fmtInt(brief?.delivered_30d ?? 0)} delivered · 30 days`}
+                  />
                 </div>
               </div>
 

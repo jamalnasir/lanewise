@@ -313,3 +313,28 @@ async def test_documents_filter_by_customer(client: AsyncClient, customer_id: st
         assert r.status_code == 201, r.text
     docs = (await client.get(f"/v1/documents?customer_id={customer_id}")).json()["items"]
     assert [d["shipment_id"] for d in docs] == [mine["id"]]
+
+
+async def test_shipment_counts_follow_the_customer_filter(client: AsyncClient, customer_id: str):
+    other = await _new(client, "Counts Other Co")
+    await client.post("/v1/shipments", json=shipment_payload(customer_id))
+    for _ in range(2):
+        await client.post("/v1/shipments", json=shipment_payload(other["id"]))
+    mine = (await client.get("/v1/shipments", params={"customer_id": customer_id})).json()
+    assert mine["counts"]["all"] == 1 == mine["total"]
+    everyone = (await client.get("/v1/shipments")).json()
+    assert everyone["counts"]["all"] == 3
+
+
+async def test_account_brief_from_the_account_data(client: AsyncClient, customer_id: str):
+    s = (await client.post("/v1/shipments", json=shipment_payload(customer_id))).json()
+    brief = await client.get(f"/v1/customers/{customer_id}/brief")
+    assert brief.status_code == 200, brief.text
+    b = brief.json()
+    assert b["active_shipments"] == 1 and b["delivered_30d"] == 0
+    assert b["on_time_30d"] is None and b["volume_change"] is None  # no history yet
+    assert b["headline"].endswith("has 1 active shipment.") or "1 active shipment" in b["headline"]
+    assert b["top_lane"] == f"{s['origin_city']} → {s['destination_city']}"
+    assert b["top_lane_loads"] == 1
+    missing = await client.get("/v1/customers/00000000-0000-4000-8000-000000000000/brief")
+    assert missing.status_code == 404

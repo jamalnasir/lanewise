@@ -54,8 +54,14 @@ _risk_rank = case(
 )
 
 
-async def _counts(session: AsyncSession, tenant_id: uuid.UUID) -> ShipmentCounts:
+async def _counts(
+    session: AsyncSession, tenant_id: uuid.UUID, customer_id: uuid.UUID | None = None
+) -> ShipmentCounts:
+    """Per-view counts for the tabs: the whole company, or one customer's shipments."""
     active = Shipment.status.in_(ACTIVE_STATUSES)
+    scope = [Shipment.tenant_id == tenant_id]
+    if customer_id:
+        scope.append(Shipment.customer_id == customer_id)
     row = (
         await session.execute(
             select(
@@ -65,7 +71,7 @@ async def _counts(session: AsyncSession, tenant_id: uuid.UUID) -> ShipmentCounts
                 func.sum(case((active & (Shipment.delay_minutes > 0), 1), else_=0)),
                 func.sum(case((Shipment.status == ShipmentStatus.DELIVERED, 1), else_=0)),
                 func.sum(case((Shipment.status == ShipmentStatus.FAILED, 1), else_=0)),
-            ).where(Shipment.tenant_id == tenant_id)
+            ).where(*scope)
         )
     ).one()
     values = [int(v or 0) for v in row]
@@ -170,7 +176,7 @@ async def list_shipments(
         "pickup": [d(Shipment.pickup_window_start), Shipment.number],
     }[sort if sort in SORTS else "priority"]
     rows = await session.scalars(stmt.order_by(*order).limit(limit).offset(offset))
-    return list(rows), int(total or 0), await _counts(session, tenant_id)
+    return list(rows), int(total or 0), await _counts(session, tenant_id, customer_id)
 
 
 async def lanes(session: AsyncSession, tenant_id: uuid.UUID, limit: int = 30) -> list[dict]:
