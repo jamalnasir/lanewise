@@ -2048,6 +2048,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/exception-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rules */
+        get: operations["get_rules_v1_exception_rules_get"];
+        /** Save Rules */
+        put: operations["save_rules_v1_exception_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/documents": {
         parameters: {
             query?: never;
@@ -5418,6 +5436,22 @@ export interface components {
             owner: string;
             /** Occurred At */
             occurred_at: string | null;
+            /** Window Start */
+            window_start?: string | null;
+            /** Window End */
+            window_end?: string | null;
+            /** Value */
+            value?: string | null;
+            /** Delay Minutes */
+            delay_minutes?: number | null;
+            /** Hours To Pickup */
+            hours_to_pickup?: number | null;
+            recommendation?: components["schemas"]["RecommendationOut"] | null;
+            /**
+             * Status
+             * @default open
+             */
+            status: string;
         };
         /** ExceptionsOut */
         ExceptionsOut: {
@@ -5432,6 +5466,61 @@ export interface components {
             late_minutes_total: number;
             /** Value At Risk */
             value_at_risk: string;
+            /**
+             * Monitoring
+             * @default 0
+             */
+            monitoring: number;
+            summary?: components["schemas"]["ExceptionsSummary"] | null;
+            /**
+             * Resolved
+             * @default []
+             */
+            resolved: components["schemas"]["ResolvedOut"][];
+        };
+        /** ExceptionsSummary */
+        ExceptionsSummary: {
+            /**
+             * Auto Resolved Today
+             * @default 0
+             */
+            auto_resolved_today: number;
+            /**
+             * Auto Resolved Yesterday
+             * @default 0
+             */
+            auto_resolved_yesterday: number;
+            /**
+             * Resolved Today
+             * @default 0
+             */
+            resolved_today: number;
+            /** Avg Resolve Minutes */
+            avg_resolve_minutes?: number | null;
+            /** Avg Resolve Minutes 7D */
+            avg_resolve_minutes_7d?: number | null;
+            /**
+             * Customers Notified Today
+             * @default 0
+             */
+            customers_notified_today: number;
+            /**
+             * Customers Notified By Ai
+             * @default 0
+             */
+            customers_notified_by_ai: number;
+            /**
+             * Escalations Today
+             * @default 0
+             */
+            escalations_today: number;
+            /**
+             * Awaiting Approval
+             * @default 0
+             */
+            awaiting_approval: number;
+            /** Oldest Awaiting At */
+            oldest_awaiting_at?: string | null;
         };
         /** FailureOut */
         FailureOut: {
@@ -6883,6 +6972,33 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** RecommendationOut */
+        RecommendationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Agent */
+            agent: string;
+            /** Agent Label */
+            agent_label: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Impact */
+            impact: string;
+            /** Decision */
+            decision: string;
+            /** Actionable */
+            actionable: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** RecoveryCodesOut */
         RecoveryCodesOut: {
             /** Recovery Codes */
@@ -6964,6 +7080,38 @@ export interface components {
             token: string;
             /** Password */
             password: string;
+        };
+        /**
+         * ResolvedOut
+         * @description An agent suggestion approved today: what got handled, and by whom.
+         */
+        ResolvedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Agent */
+            agent: string;
+            /** Agent Label */
+            agent_label: string;
+            /** Title */
+            title: string;
+            /** Impact */
+            impact: string;
+            /** Href */
+            href: string;
+            /** Ref */
+            ref: string;
+            /** Resolved By */
+            resolved_by: string;
+            /**
+             * Resolved At
+             * Format: date-time
+             */
+            resolved_at: string;
+            /** Automatic */
+            automatic: boolean;
         };
         /** ReturnCounts */
         ReturnCounts: {
@@ -7137,6 +7285,69 @@ export interface components {
             routes: (components["schemas"]["RouteOut"] | null)[];
             /** Enabled */
             enabled: boolean;
+        };
+        /** RuleIn */
+        RuleIn: {
+            /** Trigger */
+            trigger: string;
+            /** Threshold */
+            threshold?: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low";
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+        };
+        /** RuleOut */
+        RuleOut: {
+            /** Id */
+            id: string | null;
+            /** Trigger */
+            trigger: string;
+            /** Threshold */
+            threshold: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low";
+            /** Enabled */
+            enabled: boolean;
+            /** When */
+            when: string;
+            /** Action */
+            action: string;
+            /** Agent */
+            agent: string;
+            /** Agent Label */
+            agent_label: string;
+            /** Mode */
+            mode: string;
+            /** Mode Label */
+            mode_label: string;
+            /** Icon */
+            icon: string;
+        };
+        /** RulesIn */
+        RulesIn: {
+            /** Rules */
+            rules: components["schemas"]["RuleIn"][];
+        };
+        /** RulesOut */
+        RulesOut: {
+            /** Rules */
+            rules: components["schemas"]["RuleOut"][];
+            /** Suggested */
+            suggested: components["schemas"]["SuggestedOut"][];
+            /** Triggers */
+            triggers: components["schemas"]["TriggerOut"][];
+            /** Saved */
+            saved: boolean;
         };
         /** RunOut */
         RunOut: {
@@ -8046,6 +8257,26 @@ export interface components {
             /** Stops */
             stops: components["schemas"]["app__modules__routeplans__api__StopIn"][];
         };
+        /** SuggestedOut */
+        SuggestedOut: {
+            /** Trigger */
+            trigger: string;
+            /** Threshold */
+            threshold: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low";
+            /** When */
+            when: string;
+            /** Action */
+            action: string;
+            /** Source Ref */
+            source_ref: string;
+            /** Reason */
+            reason: string;
+        };
         /** SuggestionGroup */
         SuggestionGroup: {
             /** Agent */
@@ -8359,6 +8590,33 @@ export interface components {
              * @default
              */
             location: string;
+        };
+        /** TriggerOut */
+        TriggerOut: {
+            /** Key */
+            key: string;
+            /** When */
+            when: string;
+            /** Unit */
+            unit: string | null;
+            /** Min */
+            min: number | null;
+            /** Max */
+            max: number | null;
+            /** Default */
+            default: number | null;
+            /** Icon */
+            icon: string;
+            /** Action */
+            action: string;
+            /** Agent */
+            agent: string;
+            /** Agent Label */
+            agent_label: string;
+            /** Mode */
+            mode: string;
+            /** Mode Label */
+            mode_label: string;
         };
         /** TwoFactorCodeIn */
         TwoFactorCodeIn: {
@@ -13343,6 +13601,7 @@ export interface operations {
         parameters: {
             query?: {
                 severity?: ("critical" | "high" | "medium" | "low") | null;
+                tz?: string;
             };
             header?: never;
             path?: never;
@@ -13388,6 +13647,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalyticsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rules_v1_exception_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesOut"];
+                };
+            };
+        };
+    };
+    save_rules_v1_exception_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesOut"];
                 };
             };
             /** @description Validation Error */

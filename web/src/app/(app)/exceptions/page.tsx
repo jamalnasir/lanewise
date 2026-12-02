@@ -1,21 +1,28 @@
 import clsx from "clsx";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { FilterChip } from "@/components/exceptions/FilterChip";
+import { RecommendationCell } from "@/components/exceptions/RecommendationCell";
 import { RowLink } from "@/components/exceptions/RowLink";
+import { RulesButton } from "@/components/exceptions/RulesDialog";
 import { SeverityBadge } from "@/components/exceptions/SeverityBadge";
 import { Kpi, KpiStrip } from "@/components/home/HomeWidgets";
-import { Topbar } from "@/components/shell/Topbar";
-import { Avatar } from "@/components/ui";
-import { api, type ExceptionItem, type ExceptionsPage } from "@/lib/api";
-import { fmtDate, fmtInt, fmtMoney, fmtTime } from "@/lib/format";
+import { SearchBox, Topbar } from "@/components/shell/Topbar";
+import { AgentOrb, Avatar } from "@/components/ui";
+import { api, getMe, type ExceptionItem, type ExceptionRules, type ExceptionsPage, type ResolvedException } from "@/lib/api";
+import { fmtDate, fmtInt, fmtMoney, fmtTime, fmtWindow } from "@/lib/format";
+import { canOperate } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
 
 export const metadata = { title: "Exceptions" };
 
+const requestTime = () => Date.now();
+
 const SEVERITIES = ["all", "critical", "high", "medium", "low"] as const;
+const TABS = [...SEVERITIES, "resolved"] as const;
+type Tab = (typeof TABS)[number];
 const RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
 const KIND: Record<string, string> = {
   failed_delivery: "Failed delivery",
@@ -40,6 +47,15 @@ const IMPACT_CLASS: Record<string, string> = {
   medium: "font-semibold text-warn",
   low: "font-medium text-ink",
 };
+const STATUS: Record<string, { label: string; cls: string }> = {
+  needs_approval: { label: "Needs approval", cls: "bg-warn-bg text-warn" },
+  in_progress: { label: "In progress", cls: "bg-brand-50 text-brand" },
+  auto_resolving: { label: "Auto‑resolving", cls: "bg-brand-50 text-brand" },
+  monitoring: { label: "Monitoring", cls: "bg-panel-2 text-ink-2" },
+  open: { label: "Open", cls: "border border-line-strong text-ink-2" },
+  resolved: { label: "Resolved", cls: "bg-ok-bg text-ok" },
+  auto_resolved: { label: "Auto‑resolved", cls: "bg-ok-bg text-ok" },
+};
 
 type SP = { severity?: string; kind?: string; owner?: string; sort?: string; page?: string; per?: string };
 
@@ -47,6 +63,23 @@ type SP = { severity?: string; kind?: string; owner?: string; sort?: string; pag
 const shortName = (n: string) => {
   const [first, ...rest] = n.trim().split(/\s+/);
   return rest.length ? `${first} ${rest[rest.length - 1]![0]}.` : (first ?? n);
+};
+
+/** 42 → "42m", 135 → "2h 15m". */
+const fmtSpan = (min: number) => {
+  const m = Math.round(min);
+  if (m < 1) return "<1m";
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  return m % 60 ? `${h}h ${m % 60}m` : `${h}h`;
+};
+
+const ago = (iso: string, now: number) => {
+  const m = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  if (m < 60 * 24) return `${Math.floor(m / 60)} h ago`;
+  return `${Math.floor(m / 1440)} d ago`;
 };
 
 function pageList(page: number, pages: number): (number | "…")[] {
@@ -77,17 +110,45 @@ function SeverityTab({ href, active, label, count }: { href: string; active: boo
   );
 }
 
+function StatusChip({ status }: { status: string }) {
+  const s = STATUS[status] ?? STATUS.open!;
+  return <span className={clsx("inline-flex h-[22px] items-center rounded-full px-2 text-[12px] font-medium whitespace-nowrap", s.cls)}>{s.label}</span>;
+}
+
+function Owner({ name }: { name: string }) {
+  return name ? (
+    <span className="flex items-center gap-2 text-[13px] font-medium" title={name}>
+      <Avatar name={name} size={22} /> <span className="truncate">{shortName(name)}</span>
+    </span>
+  ) : (
+    <span className="inline-flex h-[22px] items-center rounded-full bg-panel-2 px-2 text-[12px] font-medium text-muted">No owner</span>
+  );
+}
+
+/** The line under the impact: the promised window for shipments, else nothing. */
+function impactNote(e: ExceptionItem, tz: string) {
+  if (e.window_start && e.window_end) return `Window ${fmtWindow(e.window_start, e.window_end, tz)}`;
+  if (e.value != null && Number(e.value) > 0) return `${fmtMoney(Number(e.value))} charge`;
+  return "";
+}
+
 export default async function ExceptionsRoute({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const tz = await getTimeZone();
-  const severity = SEVERITIES.find((s) => s === sp.severity) ?? "all";
+  const tab: Tab = TABS.find((s) => s === sp.severity) ?? "all";
+  const severity = tab === "resolved" ? "all" : tab;
   const kind = sp.kind && sp.kind in KIND ? sp.kind : undefined;
   const sort = SORTS.find((s) => s.v === sp.sort)?.v ?? "impact";
-  const per = SIZES.includes(sp.per ?? "") ? Number(sp.per) : 25;
+  const per = SIZES.includes(sp.per ?? "") ? Number(sp.per) : 10;
   let data: ExceptionsPage;
+  let canAct = false;
+  let rules: ExceptionRules | null = null;
   try {
     // Always the full list: the KPIs, owner counts and kind filter need every item.
-    data = await api.exceptions();
+    const [d, me, r] = await Promise.all([api.exceptions({ tz }), getMe(), api.exceptionRules().catch(() => null)]);
+    data = d;
+    rules = r;
+    canAct = canOperate(me.role);
   } catch (e) {
     return (
       <>
@@ -96,20 +157,23 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
       </>
     );
   }
+  const now = requestTime();
   const c = data.counts;
   const k = data.by_kind;
+  const sum = data.summary;
   const all = data.items;
+  const resolved = data.resolved ?? [];
   const owners = [...new Set(all.map((e) => e.owner).filter(Boolean))].sort();
   const owner = sp.owner === "none" || (sp.owner && owners.includes(sp.owner)) ? sp.owner : undefined;
   const unowned = all.filter((e) => !e.owner).length;
 
   const href = (patch: Partial<SP>) => {
     const next: SP = {
-      severity: severity === "all" ? undefined : severity,
+      severity: tab === "all" ? undefined : tab,
       kind,
       owner,
       sort: sort === "impact" ? undefined : sort,
-      per: per === 25 ? undefined : String(per),
+      per: per === 10 ? undefined : String(per),
       ...patch,
     };
     const p = new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][]);
@@ -129,16 +193,46 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
       return RANK[a.e.severity]! - RANK[b.e.severity]! || a.i - b.i;
     })
     .map((r) => r.e);
-  const pages = Math.max(1, Math.ceil(rows.length / per));
+  const total = tab === "resolved" ? resolved.length : rows.length;
+  const pages = Math.max(1, Math.ceil(total / per));
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
   const shown = rows.slice((page - 1) * per, page * per);
-  const today = fmtDate(new Date().toISOString(), tz);
+  const shownResolved: ResolvedException[] = resolved.slice((page - 1) * per, page * per);
+  const today = fmtDate(new Date(now).toISOString(), tz);
   const filtered = Boolean(kind || owner);
-  const scopeWord = severity === "all" ? "open exceptions" : `${severity} exceptions`;
+  const scopeWord = tab === "resolved" ? "resolved today" : tab === "all" ? "open exceptions" : `${tab} exceptions`;
+  const when = (iso: string | null | undefined) => (iso ? (fmtDate(iso, tz) === today ? fmtTime(iso, tz) : fmtDate(iso, tz)) : "—");
+
+  const autoDelta = sum ? sum.auto_resolved_today - sum.auto_resolved_yesterday : 0;
+  const avg = sum?.avg_resolve_minutes;
+  const avg7 = sum?.avg_resolve_minutes_7d;
+  const avgDelta = avg != null && avg7 != null ? Math.round(avg - avg7) : null;
+  const awaiting = sum?.awaiting_approval ?? 0;
 
   return (
     <>
-      <Topbar breadcrumb="Operations / Exceptions" title="Exceptions" />
+      <Topbar
+        breadcrumb="Operations / Exceptions"
+        title="Exceptions"
+        actions={
+          <>
+            <SearchBox />
+            <Link
+              href="/agents/exception"
+              className="flex h-10 items-center gap-2 rounded-full bg-brand-50 pr-4 pl-2 text-[12px] font-medium hover:bg-brand-100"
+              title="Open the Exception agent"
+            >
+              <AgentOrb size={26} />
+              <span className="num">Monitoring {fmtInt(data.monitoring ?? 0)}</span>
+              <span aria-hidden className="h-3 w-px bg-brand-200" />
+              <span className="num text-brand-600">
+                {awaiting} approval{awaiting === 1 ? "" : "s"}
+              </span>
+            </Link>
+            {rules && <RulesButton data={rules} canWrite={canAct} />}
+          </>
+        }
+      />
 
       <div className="mb-6">
         <KpiStrip>
@@ -149,22 +243,57 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
               value={fmtInt(c.all)}
               compare={{ chip: c.critical ? `${c.critical} critical` : undefined, tone: "bad", text: unowned ? `${unowned} need an owner` : "All have an owner" }}
             />,
-            <Kpi key="failed" label="Failed deliveries" value={fmtInt(k.failed_delivery ?? 0)} href={href({ kind: "failed_delivery", page: undefined })} compare={{ text: "Need a redelivery" }} />,
             <Kpi
-              key="late"
-              label="Running late"
-              value={fmtInt(k.late ?? 0)}
-              href={href({ kind: "late", page: undefined })}
-              compare={{ chip: data.late_minutes_total ? `${fmtInt(data.late_minutes_total)} min` : undefined, tone: "warn", text: "Behind plan, in total" }}
+              key="auto"
+              label="Auto‑resolved today"
+              value={fmtInt(sum?.auto_resolved_today ?? 0)}
+              href="/agents/activity"
+              compare={{
+                chip: autoDelta ? `${autoDelta > 0 ? "+" : "−"}${Math.abs(autoDelta)}` : undefined,
+                tone: autoDelta > 0 ? "lime" : "neutral",
+                title: `${sum?.auto_resolved_yesterday ?? 0} yesterday`,
+                text: "by the agents, no approval needed",
+              }}
             />,
-            <Kpi key="risk" label="Freight at risk" value={fmtMoney(Number(data.value_at_risk), Number(data.value_at_risk) >= 10000)} compare={{ text: "Charges on failed and late loads" }} />,
             <Kpi
-              key="stores"
-              label="Stores and returns"
-              value={fmtInt((k.store_sync ?? 0) + (k.tracking_update ?? 0) + (k.return_request ?? 0))}
-              compare={{ text: "Sync, tracking and return requests" }}
+              key="avg"
+              label="Avg time to resolve"
+              value={avg != null ? fmtSpan(avg) : "—"}
+              compare={{
+                chip: avgDelta ? `${avgDelta > 0 ? "+" : "−"}${fmtSpan(Math.abs(avgDelta))}` : undefined,
+                tone: avgDelta != null && avgDelta < 0 ? "lime" : "warn",
+                title: "Agent suggestions, from raised to decided",
+                text: avg != null ? (avg7 != null ? `vs ${fmtSpan(avg7)} 7‑day average` : "agent suggestions today") : "Nothing decided yet today",
+              }}
             />,
-            <Kpi key="fleet" label="Fleet and papers" value={fmtInt((k.vehicle ?? 0) + (k.driver_document ?? 0))} compare={{ text: "Vehicles and driver documents" }} />,
+            <Kpi
+              key="notified"
+              label="Customers notified"
+              value={fmtInt(sum?.customers_notified_today ?? 0)}
+              href="/inbox"
+              compare={{
+                chip: sum?.customers_notified_by_ai ? `${sum.customers_notified_by_ai} by AI` : undefined,
+                tone: "neutral",
+                text: `${fmtInt(sum?.escalations_today ?? 0)} escalation${sum?.escalations_today === 1 ? "" : "s"} today`,
+              }}
+            />,
+            <Kpi
+              key="approval"
+              label="Need your approval"
+              value={fmtInt(awaiting)}
+              href="/agents"
+              compare={{
+                chip: awaiting ? "AI drafted" : undefined,
+                tone: "brandSolid",
+                text: sum?.oldest_awaiting_at ? `oldest ${ago(sum.oldest_awaiting_at, now)}` : "Nothing waiting",
+              }}
+            />,
+            <Kpi
+              key="exposure"
+              label="Cost exposure"
+              value={fmtMoney(Number(data.value_at_risk), Number(data.value_at_risk) >= 10000)}
+              compare={{ text: "Charges on failed and late loads" }}
+            />,
           ]}
         </KpiStrip>
       </div>
@@ -175,106 +304,155 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
             <SeverityTab
               key={s}
               href={href({ severity: s === "all" ? undefined : s, page: undefined })}
-              active={severity === s}
+              active={tab === s}
               label={s === "all" ? "Open" : s[0]!.toUpperCase() + s.slice(1)}
               count={filtered ? tabCount(s) : c[s]}
             />
           ))}
+          <SeverityTab href={href({ severity: "resolved", page: undefined })} active={tab === "resolved"} label="Resolved today" count={resolved.length} />
         </nav>
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          {filtered && (
-            <Link href={href({ kind: undefined, owner: undefined, page: undefined })} className="px-2 text-[12px] text-muted hover:text-ink">
-              Clear filters
-            </Link>
-          )}
-          <FilterChip
-            label="Type"
-            value={kind ? KIND[kind]! : "All"}
-            align="right"
-            options={[
-              { label: "All types", href: href({ kind: undefined, page: undefined }), active: !kind, count: c.all },
-              ...Object.entries(KIND)
-                .filter(([id]) => (k[id] ?? 0) > 0)
-                .map(([id, l]) => ({ label: l, href: href({ kind: id, page: undefined }), active: kind === id, count: k[id] })),
-            ]}
-          />
-          <FilterChip
-            label="Owner"
-            value={owner === "none" ? "Unassigned" : owner ? shortName(owner) : "Anyone"}
-            align="right"
-            options={[
-              { label: "Anyone", href: href({ owner: undefined, page: undefined }), active: !owner },
-              { label: "No owner", href: href({ owner: "none", page: undefined }), active: owner === "none", count: unowned },
-              ...owners.map((o) => ({ label: o, href: href({ owner: o, page: undefined }), active: owner === o, count: all.filter((e) => e.owner === o).length })),
-            ]}
-          />
-          <FilterChip
-            label="Sort"
-            value={SORTS.find((s) => s.v === sort)!.label}
-            align="right"
-            options={SORTS.map((s) => ({ label: s.label, href: href({ sort: s.v === "impact" ? undefined : s.v, page: undefined }), active: sort === s.v }))}
-          />
-        </div>
+        {tab !== "resolved" && (
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            {filtered && (
+              <Link href={href({ kind: undefined, owner: undefined, page: undefined })} className="px-2 text-[12px] text-muted hover:text-ink">
+                Clear filters
+              </Link>
+            )}
+            <FilterChip
+              label="Type"
+              value={kind ? KIND[kind]! : "All"}
+              align="right"
+              options={[
+                { label: "All types", href: href({ kind: undefined, page: undefined }), active: !kind, count: c.all },
+                ...Object.entries(KIND)
+                  .filter(([id]) => (k[id] ?? 0) > 0)
+                  .map(([id, l]) => ({ label: l, href: href({ kind: id, page: undefined }), active: kind === id, count: k[id] })),
+              ]}
+            />
+            <FilterChip
+              label="Owner"
+              value={owner === "none" ? "Unassigned" : owner ? shortName(owner) : "Anyone"}
+              align="right"
+              options={[
+                { label: "Anyone", href: href({ owner: undefined, page: undefined }), active: !owner },
+                { label: "No owner", href: href({ owner: "none", page: undefined }), active: owner === "none", count: unowned },
+                ...owners.map((o) => ({ label: o, href: href({ owner: o, page: undefined }), active: owner === o, count: all.filter((e) => e.owner === o).length })),
+              ]}
+            />
+            <FilterChip
+              label="Sort"
+              value={SORTS.find((s) => s.v === sort)!.label}
+              align="right"
+              options={SORTS.map((s) => ({ label: s.label, href: href({ sort: s.v === "impact" ? undefined : s.v, page: undefined }), active: sort === s.v }))}
+            />
+          </div>
+        )}
       </div>
 
       <div className="overflow-hidden rounded-3xl border border-line bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] text-left text-[13px]">
+          <table className="w-full min-w-[1100px] table-fixed text-left text-[13px]">
             <thead>
               <tr className="eyebrow h-10 bg-[#f6f6f4]">
-                <th className="w-[130px] pr-2 pl-4 font-medium">Severity</th>
-                <th className="w-[96px] px-2 font-medium">Time</th>
-                <th className="w-[110px] px-2 font-medium">Ref</th>
+                <th className="w-[120px] pr-2 pl-4 font-medium">Severity</th>
+                <th className="w-[84px] px-2 font-medium">Time</th>
+                <th className="w-[104px] px-2 font-medium">{tab === "resolved" ? "Ref" : "Shipment"}</th>
                 <th className="px-2 font-medium">Exception</th>
-                <th className="w-[22%] px-2 font-medium">Impact</th>
-                <th className="w-[170px] px-2 font-medium">Owner</th>
-                <th className="w-[72px] pr-4 pl-2" />
+                <th className="w-[15%] px-2 font-medium">Impact</th>
+                <th className="w-[24%] px-2 font-medium">AI recommendation</th>
+                <th className="w-[130px] px-2 font-medium">Owner</th>
+                <th className="w-[130px] pr-4 pl-2 font-medium">Status</th>
               </tr>
             </thead>
             <tbody>
-              {shown.map((e) => {
-                const sameDay = e.occurred_at && fmtDate(e.occurred_at, tz) === today;
-                return (
-                  <RowLink key={e.id} href={e.href} className="h-15 border-t border-line transition-colors hover:bg-[#fafafb]">
+              {tab !== "resolved" &&
+                shown.map((e) => {
+                  const note = impactNote(e, tz);
+                  return (
+                    <RowLink key={e.id} href={e.href} className="h-15 border-t border-line transition-colors hover:bg-[#fafafb]">
+                      <td className="py-2.5 pr-2 pl-4">
+                        <SeverityBadge severity={e.severity} />
+                      </td>
+                      <td className="num px-2 py-2.5 text-[12px] font-medium whitespace-nowrap text-ink-2">{when(e.occurred_at)}</td>
+                      <td className="num truncate px-2 py-2.5 text-[12px] font-medium whitespace-nowrap" title={e.ref}>
+                        {e.ref}
+                      </td>
+                      <td className="px-2 py-2.5">
+                        <Link href={e.href} className="block truncate font-medium hover:underline" title={e.title}>
+                          {e.title}
+                        </Link>
+                        <p className="truncate text-[12px] text-muted" title={e.detail}>
+                          {KIND[e.kind]} · {e.detail}
+                        </p>
+                      </td>
+                      <td className="px-2 py-2.5">
+                        <p className={clsx("truncate", IMPACT_CLASS[e.severity])} title={e.impact}>
+                          {e.impact}
+                        </p>
+                        {note && <p className="num truncate text-[12px] text-muted">{note}</p>}
+                      </td>
+                      <td className="px-2 py-2.5">
+                        {e.recommendation ? (
+                          <RecommendationCell rec={e.recommendation} canAct={canAct} />
+                        ) : (
+                          <span className="text-[12px] text-faint">No agent suggestion yet</span>
+                        )}
+                      </td>
+                      <td className="px-2 py-2.5">
+                        <Owner name={e.owner} />
+                      </td>
+                      <td className="py-2.5 pr-4 pl-2">
+                        <StatusChip status={e.status ?? "open"} />
+                      </td>
+                    </RowLink>
+                  );
+                })}
+              {tab === "resolved" &&
+                shownResolved.map((r) => (
+                  <RowLink key={r.id} href={r.href || `/agents/${r.agent}`} className="h-15 border-t border-line transition-colors hover:bg-[#fafafb]">
                     <td className="py-2.5 pr-2 pl-4">
-                      <SeverityBadge severity={e.severity} />
+                      <span className="inline-flex h-[22px] items-center gap-2 rounded-[6px] bg-ok-bg px-2 text-[11px] font-medium tracking-[0.055em] text-ok uppercase">
+                        <span className="size-1.5 rounded-[2px] bg-ok" />
+                        Resolved
+                      </span>
                     </td>
-                    <td className="num px-2 py-2.5 text-[12px] font-medium whitespace-nowrap text-ink-2">
-                      {e.occurred_at ? (sameDay ? fmtTime(e.occurred_at, tz) : fmtDate(e.occurred_at, tz)) : "—"}
+                    <td className="num px-2 py-2.5 text-[12px] font-medium whitespace-nowrap text-ink-2">{fmtTime(r.resolved_at, tz)}</td>
+                    <td className="num truncate px-2 py-2.5 text-[12px] font-medium whitespace-nowrap" title={r.ref}>
+                      {r.ref || "—"}
                     </td>
-                    <td className="num px-2 py-2.5 text-[12px] font-medium whitespace-nowrap">{e.ref}</td>
-                    <td className="max-w-0 px-2 py-2.5">
-                      <Link href={e.href} className="block truncate font-medium hover:underline" title={e.title}>
-                        {e.title}
-                      </Link>
-                      <p className="truncate text-[12px] text-muted" title={e.detail}>
-                        {KIND[e.kind]} · {e.detail}
-                      </p>
+                    <td className="truncate px-2 py-2.5 font-medium" title={r.title}>
+                      {r.title}
                     </td>
-                    <td className={clsx("max-w-0 truncate px-2 py-2.5", IMPACT_CLASS[e.severity])} title={e.impact}>
-                      {e.impact}
+                    <td className="truncate px-2 py-2.5 font-medium text-ok" title={r.impact}>
+                      {r.impact || "—"}
                     </td>
                     <td className="px-2 py-2.5">
-                      {e.owner ? (
-                        <span className="flex items-center gap-2 text-[13px] font-medium" title={e.owner}>
-                          <Avatar name={e.owner} size={22} /> {shortName(e.owner)}
+                      <Link
+                        href={`/agents/${r.agent}`}
+                        className="mb-1 inline-flex h-5 items-center gap-1.5 rounded-md bg-brand-50 pr-2 pl-1 text-[11px] font-medium text-brand hover:bg-brand-100"
+                      >
+                        <AgentOrb size={12} /> {r.agent_label}
+                      </Link>
+                      <p className="truncate text-[12px] text-muted">{r.automatic ? "Carried out under policy" : `Approved by ${r.resolved_by || "someone"}`}</p>
+                    </td>
+                    <td className="px-2 py-2.5">
+                      {r.automatic ? (
+                        <span className="flex items-center gap-2 text-[13px] font-medium">
+                          <AgentOrb size={22} /> Agent
                         </span>
                       ) : (
-                        <span className="inline-flex h-[22px] items-center rounded-full bg-panel-2 px-2 text-[12px] font-medium text-muted">No owner</span>
+                        <Owner name={r.resolved_by} />
                       )}
                     </td>
-                    <td className="py-2.5 pr-4 pl-2 text-right">
-                      <Link href={e.href} aria-label={`Open ${e.ref}`} className="inline-flex items-center gap-1 text-[12px] font-medium text-brand hover:underline">
-                        Open <ArrowRight size={13} />
-                      </Link>
+                    <td className="py-2.5 pr-4 pl-2">
+                      <StatusChip status={r.automatic ? "auto_resolved" : "resolved"} />
                     </td>
                   </RowLink>
-                );
-              })}
-              {shown.length === 0 && (
+                ))}
+              {total === 0 && (
                 <tr className="border-t border-line">
-                  <td colSpan={7} className="py-14 text-center text-muted">
-                    Nothing needs attention here.
+                  <td colSpan={8} className="py-14 text-center text-muted">
+                    {tab === "resolved" ? "No agent fixes approved yet today." : "Nothing needs attention here."}
                   </td>
                 </tr>
               )}
@@ -286,9 +464,9 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
           <span>
             Showing{" "}
             <span className="num font-medium text-ink">
-              {rows.length ? (page - 1) * per + 1 : 0}–{Math.min(page * per, rows.length)}
+              {total ? (page - 1) * per + 1 : 0}–{Math.min(page * per, total)}
             </span>{" "}
-            of {fmtInt(rows.length)} {scopeWord}
+            of {fmtInt(total)} {scopeWord}
           </span>
           <nav className="flex items-center gap-1" aria-label="Pages">
             {page > 1 ? (
@@ -331,7 +509,7 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
             value={String(per)}
             align="right"
             up
-            options={SIZES.map((s) => ({ label: `${s} rows`, href: href({ per: s === "25" ? undefined : s, page: undefined }), active: String(per) === s }))}
+            options={SIZES.map((s) => ({ label: `${s} rows`, href: href({ per: s === "10" ? undefined : s, page: undefined }), active: String(per) === s }))}
           />
         </div>
       </div>

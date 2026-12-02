@@ -95,6 +95,10 @@ export type RoutePlanIn = S["PlanIn"];
 export type RouteStopIn = S["app__modules__routeplans__api__StopIn"];
 export type ExceptionsPage = S["ExceptionsOut"];
 export type ExceptionItem = S["ExceptionOut"];
+export type ResolvedException = S["ResolvedOut"];
+export type ExceptionRules = S["RulesOut"];
+export type ExceptionRule = S["RuleOut"];
+export type ExceptionRuleIn = S["RuleIn"];
 export type Analytics = S["AnalyticsOut"];
 export type DispatchTimeline = S["DispatchTimeline"];
 export type TimelineBlock = S["TimelineBlock"];
@@ -324,7 +328,12 @@ export const api = {
   applyRoutePlan: (id: string) => request<RoutePlan>(`/v1/route-plans/${id}/apply`, json("POST")),
   dismissRoutePlan: (id: string) => request<RoutePlan>(`/v1/route-plans/${id}/dismiss`, json("POST")),
   // Insights and documents
-  exceptions: (severity?: string) => request<ExceptionsPage>(`/v1/exceptions${severity ? `?severity=${severity}` : ""}`),
+  exceptionRules: () => request<ExceptionRules>("/v1/exception-rules"),
+  saveExceptionRules: (rules: ExceptionRuleIn[]) => request<ExceptionRules>("/v1/exception-rules", json("PUT", { rules })),
+  exceptions: (params: { severity?: string; tz?: string } = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]);
+    return request<ExceptionsPage>(`/v1/exceptions${qs.size ? `?${qs}` : ""}`);
+  },
   analytics: (days: number) => request<Analytics>(`/v1/analytics?days=${days}`),
   dispatchTimeline: (tz: string, day?: string) =>
     request<DispatchTimeline>(`/v1/dispatch/timeline?${new URLSearchParams({ tz, ...(day ? { day } : {}) })}`),

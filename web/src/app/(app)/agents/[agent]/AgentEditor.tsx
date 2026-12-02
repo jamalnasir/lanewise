@@ -299,7 +299,7 @@ const firstSentence = (help: string) => help.split(/(?<=\.)\s+/)[0]!.replace(/\.
 export function Guardrails() {
   const e = useEditor();
   return (
-    <section className="rounded-3xl bg-panel p-4">
+    <section id="guardrails" className="scroll-mt-6 rounded-3xl bg-panel p-4">
       <div className="px-1">
         <p className="text-[15px] font-medium">Guardrails</p>
         <p className="text-[12px] text-muted">Limits the agent works within on every run. Click a value to change it.</p>

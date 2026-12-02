@@ -224,7 +224,7 @@ def _cause(kind: str, s: Shipment | None, title: str) -> str:
     if kind == "failed_delivery":
         return f"Failed delivery · {note.lower()}" if note else "Failed delivery"
     if kind == "unassigned":
-        return "No driver for a pickup within 24 h"
+        return title
     if note:
         return note[:1].upper() + note[1:]
     if kind == "late":

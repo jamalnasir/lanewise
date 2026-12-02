@@ -7181,6 +7181,17 @@
               ],
               "title": "Severity"
             }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "default": "UTC",
+              "title": "Tz"
+            }
           }
         ],
         "responses": {
@@ -7255,6 +7266,76 @@
             }
           }
         }
+      }
+    },
+    "/v1/exception-rules": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Get Rules",
+        "operationId": "get_rules_v1_exception_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Save Rules",
+        "operationId": "save_rules_v1_exception_rules_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/v1/documents": {
@@ -16459,6 +16540,78 @@
               }
             ],
             "title": "Occurred At"
+          },
+          "window_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Start"
+          },
+          "window_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "delay_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delay Minutes"
+          },
+          "hours_to_pickup": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours To Pickup"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecommendationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "open"
           }
         },
         "type": "object",
@@ -16502,6 +16655,29 @@
           "value_at_risk": {
             "type": "string",
             "title": "Value At Risk"
+          },
+          "monitoring": {
+            "type": "integer",
+            "title": "Monitoring",
+            "default": 0
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExceptionsSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolved": {
+            "items": {
+              "$ref": "#/components/schemas/ResolvedOut"
+            },
+            "type": "array",
+            "title": "Resolved",
+            "default": []
           }
         },
         "type": "object",
@@ -16513,6 +16689,81 @@
           "value_at_risk"
         ],
         "title": "ExceptionsOut"
+      },
+      "ExceptionsSummary": {
+        "properties": {
+          "auto_resolved_today": {
+            "type": "integer",
+            "title": "Auto Resolved Today",
+            "default": 0
+          },
+          "auto_resolved_yesterday": {
+            "type": "integer",
+            "title": "Auto Resolved Yesterday",
+            "default": 0
+          },
+          "resolved_today": {
+            "type": "integer",
+            "title": "Resolved Today",
+            "default": 0
+          },
+          "avg_resolve_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Resolve Minutes"
+          },
+          "avg_resolve_minutes_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Resolve Minutes 7D"
+          },
+          "customers_notified_today": {
+            "type": "integer",
+            "title": "Customers Notified Today",
+            "default": 0
+          },
+          "customers_notified_by_ai": {
+            "type": "integer",
+            "title": "Customers Notified By Ai",
+            "default": 0
+          },
+          "escalations_today": {
+            "type": "integer",
+            "title": "Escalations Today",
+            "default": 0
+          },
+          "awaiting_approval": {
+            "type": "integer",
+            "title": "Awaiting Approval",
+            "default": 0
+          },
+          "oldest_awaiting_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Awaiting At"
+          }
+        },
+        "type": "object",
+        "title": "ExceptionsSummary"
       },
       "FailureOut": {
         "properties": {
@@ -19926,6 +20177,61 @@
         ],
         "title": "ReasonOut"
       },
+      "RecommendationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "agent_label": {
+            "type": "string",
+            "title": "Agent Label"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "impact": {
+            "type": "string",
+            "title": "Impact"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "actionable": {
+            "type": "boolean",
+            "title": "Actionable"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "agent",
+          "agent_label",
+          "kind",
+          "title",
+          "impact",
+          "decision",
+          "actionable",
+          "created_at"
+        ],
+        "title": "RecommendationOut"
+      },
       "RecoveryCodesOut": {
         "properties": {
           "recovery_codes": {
@@ -20144,6 +20450,67 @@
           "password"
         ],
         "title": "ResetIn"
+      },
+      "ResolvedOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "agent_label": {
+            "type": "string",
+            "title": "Agent Label"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "impact": {
+            "type": "string",
+            "title": "Impact"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "resolved_by": {
+            "type": "string",
+            "title": "Resolved By"
+          },
+          "resolved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Resolved At"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "agent",
+          "agent_label",
+          "title",
+          "impact",
+          "href",
+          "ref",
+          "resolved_by",
+          "resolved_at",
+          "automatic"
+        ],
+        "title": "ResolvedOut",
+        "description": "An agent suggestion approved today: what got handled, and by whom."
       },
       "ReturnCounts": {
         "properties": {
@@ -20566,6 +20933,189 @@
           "enabled"
         ],
         "title": "RoutesOut"
+      },
+      "RuleIn": {
+        "properties": {
+          "trigger": {
+            "type": "string",
+            "title": "Trigger"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Severity"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "trigger",
+          "severity"
+        ],
+        "title": "RuleIn"
+      },
+      "RuleOut": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "trigger": {
+            "type": "string",
+            "title": "Trigger"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Severity"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "when": {
+            "type": "string",
+            "title": "When"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "agent_label": {
+            "type": "string",
+            "title": "Agent Label"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "mode_label": {
+            "type": "string",
+            "title": "Mode Label"
+          },
+          "icon": {
+            "type": "string",
+            "title": "Icon"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "trigger",
+          "threshold",
+          "severity",
+          "enabled",
+          "when",
+          "action",
+          "agent",
+          "agent_label",
+          "mode",
+          "mode_label",
+          "icon"
+        ],
+        "title": "RuleOut"
+      },
+      "RulesIn": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleIn"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rules"
+        ],
+        "title": "RulesIn"
+      },
+      "RulesOut": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOut"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "suggested": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestedOut"
+            },
+            "type": "array",
+            "title": "Suggested"
+          },
+          "triggers": {
+            "items": {
+              "$ref": "#/components/schemas/TriggerOut"
+            },
+            "type": "array",
+            "title": "Triggers"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rules",
+          "suggested",
+          "triggers",
+          "saved"
+        ],
+        "title": "RulesOut"
       },
       "RunOut": {
         "properties": {
@@ -22789,6 +23339,62 @@
         ],
         "title": "StopsIn"
       },
+      "SuggestedOut": {
+        "properties": {
+          "trigger": {
+            "type": "string",
+            "title": "Trigger"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Severity"
+          },
+          "when": {
+            "type": "string",
+            "title": "When"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "source_ref": {
+            "type": "string",
+            "title": "Source Ref"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trigger",
+          "threshold",
+          "severity",
+          "when",
+          "action",
+          "source_ref",
+          "reason"
+        ],
+        "title": "SuggestedOut"
+      },
       "SuggestionGroup": {
         "properties": {
           "agent": {
@@ -23484,6 +24090,102 @@
           "status"
         ],
         "title": "TransitionIn"
+      },
+      "TriggerOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "when": {
+            "type": "string",
+            "title": "When"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          },
+          "icon": {
+            "type": "string",
+            "title": "Icon"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "agent_label": {
+            "type": "string",
+            "title": "Agent Label"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "mode_label": {
+            "type": "string",
+            "title": "Mode Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "when",
+          "unit",
+          "min",
+          "max",
+          "default",
+          "icon",
+          "action",
+          "agent",
+          "agent_label",
+          "mode",
+          "mode_label"
+        ],
+        "title": "TriggerOut"
       },
       "TwoFactorCodeIn": {
         "properties": {
