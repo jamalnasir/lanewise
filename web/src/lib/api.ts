@@ -227,11 +227,28 @@ export const api = {
   dashboardHome: (tz: string) => request<DashboardHome>(`/v1/dashboard/home?${new URLSearchParams({ tz })}`),
   /** Global search (command palette): up to `limit` best matches per group, plus counts. */
   search: (q: string, limit = 5) => request<SearchResults>(`/v1/search?${new URLSearchParams({ q, limit: String(limit) })}`),
-  shipments: (params: { view?: string; q?: string; customer_id?: string; limit?: number; offset?: number } = {}) => {
+  shipments: (
+    params: {
+      view?: string;
+      q?: string;
+      customer_id?: string;
+      driver_id?: string;
+      unassigned?: boolean;
+      risk?: string;
+      lane?: string;
+      day?: string;
+      tz?: string;
+      sort?: string;
+      order?: string;
+      limit?: number;
+      offset?: number;
+    } = {},
+  ) => {
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") qs.set(k, String(v));
     return request<ShipmentPage>(`/v1/shipments?${qs}`);
   },
+  shipmentLanes: () => request<{ origin: string; destination: string; shipments: number }[]>("/v1/shipments/lanes"),
   shipment: (id: string) => request<Shipment>(`/v1/shipments/${id}`),
   shipmentRates: (id: string) => request<Rates>(`/v1/shipments/${id}/rates`, json("POST")),
   buyLabel: (

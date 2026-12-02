@@ -90,6 +90,9 @@ async def to_out(
     return out
 
 
+SORTS = ("priority", "number", "status", "eta", "risk", "pickup")
+
+
 async def list_shipments(
     session: AsyncSession,
     tenant_id: uuid.UUID,
@@ -98,10 +101,32 @@ async def list_shipments(
     q: str | None,
     limit: int,
     offset: int,
+    *,
+    driver_id: uuid.UUID | None = None,
+    unassigned: bool = False,
+    risk: RiskLevel | None = None,
+    lane: tuple[str, str] | None = None,
+    window: tuple[datetime, datetime] | None = None,
+    sort: str = "priority",
+    descending: bool = False,
 ) -> tuple[list[Shipment], int, ShipmentCounts]:
+    """Shipments in a view, with optional filters. `window` keeps loads whose delivery window
+    overlaps it (e.g. "today" in the viewer's zone); `lane` is (origin city, destination city)."""
     stmt = _view_filter(select(Shipment).where(Shipment.tenant_id == tenant_id), view)
     if customer_id:
         stmt = stmt.where(Shipment.customer_id == customer_id)
+    if driver_id:
+        stmt = stmt.where(Shipment.driver_id == driver_id)
+    if unassigned:
+        stmt = stmt.where(Shipment.driver_id.is_(None))
+    if risk:
+        stmt = stmt.where(Shipment.risk_level == risk)
+    if lane:
+        stmt = stmt.where(Shipment.origin_city == lane[0], Shipment.destination_city == lane[1])
+    if window:
+        stmt = stmt.where(
+            Shipment.delivery_window_start < window[1], Shipment.delivery_window_end >= window[0]
+        )
     if q:
         like = f"%{q.lower()}%"
         stmt = stmt.where(
@@ -112,12 +137,33 @@ async def list_shipments(
             | func.lower(Shipment.tracking_number).like(like)
         )
     total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
-    rows = await session.scalars(
-        stmt.order_by(_risk_rank, Shipment.eta.is_(None), Shipment.eta, Shipment.number)
-        .limit(limit)
-        .offset(offset)
-    )
+
+    def d(col):
+        return col.desc() if descending else col.asc()
+
+    order = {
+        "priority": [_risk_rank, Shipment.eta.is_(None), Shipment.eta, Shipment.number],
+        "number": [d(Shipment.number)],
+        "status": [d(Shipment.status), Shipment.number],
+        "eta": [Shipment.eta.is_(None), d(Shipment.eta), Shipment.number],
+        # Risk: high first by default (rank ascending); descending flips to low first.
+        "risk": [_risk_rank.desc() if descending else _risk_rank, Shipment.eta, Shipment.number],
+        "pickup": [d(Shipment.pickup_window_start), Shipment.number],
+    }[sort if sort in SORTS else "priority"]
+    rows = await session.scalars(stmt.order_by(*order).limit(limit).offset(offset))
     return list(rows), int(total or 0), await _counts(session, tenant_id)
+
+
+async def lanes(session: AsyncSession, tenant_id: uuid.UUID, limit: int = 30) -> list[dict]:
+    """The busiest lanes (origin → destination), for the lane filter."""
+    rows = await session.execute(
+        select(Shipment.origin_city, Shipment.destination_city, func.count())
+        .where(Shipment.tenant_id == tenant_id)
+        .group_by(Shipment.origin_city, Shipment.destination_city)
+        .order_by(func.count().desc())
+        .limit(limit)
+    )
+    return [{"origin": o, "destination": dst, "shipments": n} for o, dst, n in rows]
 
 
 async def get_shipment(session: AsyncSession, tenant_id: uuid.UUID, shipment_id: uuid.UUID):

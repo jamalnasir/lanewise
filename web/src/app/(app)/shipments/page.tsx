@@ -1,15 +1,33 @@
 import clsx from "clsx";
-import { ArrowDownUp, ChevronLeft, ChevronRight, Download, Plus, Search } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Columns3,
+  Download,
+  List,
+  Map as MapIcon,
+  Plus,
+  Search,
+} from "lucide-react";
 import Link from "next/link";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { Topbar } from "@/components/shell/Topbar";
 import { FilterChip } from "@/components/shipments/FilterChip";
+import { ShipmentsBoard } from "@/components/shipments/ShipmentsBoard";
+import { ShipmentsMap } from "@/components/shipments/ShipmentsMap";
 import { AgentOrb, ButtonLink, TabLink } from "@/components/ui";
-import { api, type CustomerPage, type ShipmentPage, type Suggestion } from "@/lib/api";
+import {
+  api,
+  type CustomerPage,
+  type DriverPage,
+  type ShipmentPage,
+  type Suggestion,
+} from "@/lib/api";
 import { fmtInt } from "@/lib/format";
+import { getTimeZone } from "@/lib/timezone";
 
-import { ShipmentsTable } from "./ShipmentsTable";
+import { ShipmentsTable, type SortState } from "./ShipmentsTable";
 
 export const metadata = { title: "Shipments" };
 
@@ -23,15 +41,62 @@ const views = [
   { key: "exceptions", label: "Exceptions" },
 ] as const;
 
-type Params = { view?: string; q?: string; customer_id?: string; page?: number; per?: number };
+/** When this page was rendered: estimated map positions are worked out for this moment. */
+const requestTime = () => Date.now();
 
-function href({ view, q, customer_id, page, per }: Params) {
+const DAYS = [
+  { key: "today", label: "Today" },
+  { key: "tomorrow", label: "Tomorrow" },
+  { key: "week", label: "Next 7 days" },
+  { key: "past7", label: "Past 7 days" },
+] as const;
+const RISKS = [
+  { key: "high", label: "High" },
+  { key: "medium", label: "Medium" },
+  { key: "low", label: "Low" },
+] as const;
+const MODES = [
+  { key: "list", label: "List", icon: List },
+  { key: "board", label: "Board", icon: Columns3 },
+  { key: "map", label: "Map", icon: MapIcon },
+] as const;
+const SORT_LABEL: Record<string, string> = {
+  priority: "Sorted by risk, then soonest ETA",
+  number: "Sorted by shipment number",
+  status: "Sorted by status",
+  eta: "Sorted by ETA",
+  risk: "Sorted by risk",
+};
+
+type Params = {
+  view?: string;
+  q?: string;
+  customer_id?: string;
+  page?: number;
+  per?: number;
+  day?: string;
+  lane?: string;
+  driver?: string;
+  risk?: string;
+  sort?: string;
+  order?: string;
+  mode?: string;
+};
+
+function href(p: Params) {
   const qs = new URLSearchParams();
-  if (view && view !== "all") qs.set("view", view);
-  if (q) qs.set("q", q);
-  if (customer_id) qs.set("customer_id", customer_id);
-  if (page && page > 1) qs.set("page", String(page));
-  if (per && per !== SIZES[0]) qs.set("per", String(per));
+  if (p.view && p.view !== "all") qs.set("view", p.view);
+  if (p.q) qs.set("q", p.q);
+  if (p.customer_id) qs.set("customer_id", p.customer_id);
+  if (p.day) qs.set("day", p.day);
+  if (p.lane) qs.set("lane", p.lane);
+  if (p.driver) qs.set("driver", p.driver);
+  if (p.risk) qs.set("risk", p.risk);
+  if (p.sort && p.sort !== "priority") qs.set("sort", p.sort);
+  if (p.order === "desc") qs.set("order", "desc");
+  if (p.mode && p.mode !== "list") qs.set("mode", p.mode);
+  if (p.page && p.page > 1) qs.set("page", String(p.page));
+  if (p.per && p.per !== SIZES[0]) qs.set("per", String(p.per));
   const s = qs.toString();
   return `/shipments${s ? `?${s}` : ""}`;
 }
@@ -51,7 +116,7 @@ function pageList(page: number, pages: number): (number | "…")[] {
 export default async function ShipmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; q?: string; page?: string; per?: string; customer_id?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const sp = await searchParams;
   const view = views.some((v) => v.key === sp.view) ? sp.view! : "all";
@@ -59,13 +124,49 @@ export default async function ShipmentsPage({
   const per = SIZES.find((s) => String(s) === sp.per) ?? SIZES[0];
   const q = sp.q?.trim().slice(0, 100) || undefined;
 
-  const customerId = /^[0-9a-f-]{36}$/i.test(sp.customer_id ?? "") ? sp.customer_id : undefined;
+  const customerId = /^[0-9a-f-]{36}$/i.test(sp.customer_id ?? "")
+    ? sp.customer_id
+    : undefined;
+  const day = DAYS.find((d) => d.key === sp.day)?.key;
+  const risk = RISKS.find((r) => r.key === sp.risk)?.key;
+  const lane =
+    sp.lane && sp.lane.includes("|") ? sp.lane.slice(0, 200) : undefined;
+  const driver =
+    sp.driver === "none" || /^[0-9a-f-]{36}$/i.test(sp.driver ?? "")
+      ? sp.driver
+      : undefined;
+  const sort = ["number", "status", "eta", "risk"].includes(sp.sort ?? "")
+    ? sp.sort!
+    : "priority";
+  const order = sp.order === "desc" ? "desc" : "asc";
+  const mode = MODES.find((m) => m.key === sp.mode)?.key ?? "list";
+  const tz = await getTimeZone();
+  // Board and map show the whole filtered set (up to 200); the list pages through it.
+  const paged = mode === "list";
   let data: ShipmentPage;
   let customers: CustomerPage;
+  let drivers: DriverPage | null;
+  let lanes: { origin: string; destination: string; shipments: number }[];
   try {
-    [data, customers] = await Promise.all([
-      api.shipments({ view, q, customer_id: customerId, limit: per, offset: (page - 1) * per }),
+    [data, customers, drivers, lanes] = await Promise.all([
+      api.shipments({
+        view,
+        q,
+        customer_id: customerId,
+        driver_id: driver && driver !== "none" ? driver : undefined,
+        unassigned: driver === "none" ? true : undefined,
+        risk,
+        lane,
+        day,
+        tz,
+        sort,
+        order,
+        limit: paged ? per : 200,
+        offset: paged ? (page - 1) * per : 0,
+      }),
       api.customers(200),
+      api.drivers().catch(() => null),
+      api.shipmentLanes().catch(() => []),
     ]);
   } catch (e) {
     return (
@@ -81,14 +182,55 @@ export default async function ShipmentsPage({
     .then((r) => r.items)
     .catch(() => []);
   const flaggedRefs = [...new Set(open.map((s) => s.ref).filter(Boolean))];
-  const flagged = Object.fromEntries(open.filter((s) => s.ref).map((s) => [s.ref, s.agent_label]));
+  const flagged = Object.fromEntries(
+    open.filter((s) => s.ref).map((s) => [s.ref, s.agent_label]),
+  );
 
-  const base = { view, q, customer_id: customerId, per };
+  const base: Params = {
+    view,
+    q,
+    customer_id: customerId,
+    per,
+    day,
+    lane,
+    driver,
+    risk,
+    sort,
+    order,
+    mode,
+  };
+  const sortState: SortState = {
+    key: sort,
+    order,
+    hrefs: Object.fromEntries(
+      (["number", "status", "eta", "risk"] as const).map((k) => [
+        k,
+        href({
+          ...base,
+          sort: k,
+          order: sort === k && order === "asc" ? "desc" : "asc",
+          page: 1,
+        }),
+      ]),
+    ) as SortState["hrefs"],
+  };
+  const driverName =
+    driver === "none"
+      ? "Unassigned"
+      : drivers?.items.find((d) => d.id === driver)?.name;
+  const anyFilter = Boolean(
+    customerId || q || view !== "all" || day || lane || driver || risk,
+  );
+  const now = requestTime();
   const pages = Math.max(1, Math.ceil(data.total / per));
   const from = data.total ? (page - 1) * per + 1 : 0;
   const to = Math.min(page * per, data.total);
   const customer = customers.items.find((c) => c.id === customerId);
-  const exportQs = new URLSearchParams(Object.entries({ view, q: q ?? "", customer_id: customerId ?? "" }).filter(([, v]) => v && v !== "all"));
+  const exportQs = new URLSearchParams(
+    Object.entries({ view, q: q ?? "", customer_id: customerId ?? "" }).filter(
+      ([, v]) => v && v !== "all",
+    ),
+  );
 
   return (
     <>
@@ -97,11 +239,24 @@ export default async function ShipmentsPage({
         title="Shipments"
         actions={
           <>
-            <form action="/shipments" role="search" className="relative hidden lg:block">
-              {view !== "all" && <input type="hidden" name="view" value={view} />}
-              {customerId && <input type="hidden" name="customer_id" value={customerId} />}
-              {per !== SIZES[0] && <input type="hidden" name="per" value={per} />}
-              <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
+            <form
+              action="/shipments"
+              role="search"
+              className="relative hidden lg:block"
+            >
+              {view !== "all" && (
+                <input type="hidden" name="view" value={view} />
+              )}
+              {customerId && (
+                <input type="hidden" name="customer_id" value={customerId} />
+              )}
+              {per !== SIZES[0] && (
+                <input type="hidden" name="per" value={per} />
+              )}
+              <Search
+                size={16}
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+              />
               <input
                 name="q"
                 defaultValue={q}
@@ -111,6 +266,26 @@ export default async function ShipmentsPage({
                 className="h-10 w-[240px] rounded-full bg-panel pr-4 pl-10 text-[13px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
               />
             </form>
+            <nav
+              className="flex h-10 items-center rounded-full bg-panel p-1"
+              aria-label="View as"
+            >
+              {MODES.map((m) => (
+                <Link
+                  key={m.key}
+                  href={href({ ...base, mode: m.key, page: 1 })}
+                  aria-current={mode === m.key ? "page" : undefined}
+                  className={clsx(
+                    "flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px]",
+                    mode === m.key
+                      ? "bg-white font-medium shadow-card"
+                      : "text-muted hover:text-ink",
+                  )}
+                >
+                  <m.icon size={13} /> {m.label}
+                </Link>
+              ))}
+            </nav>
             <a
               href={`/api/shipments/export?${exportQs}`}
               className="flex h-10 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel"
@@ -118,7 +293,11 @@ export default async function ShipmentsPage({
             >
               <Download size={15} /> Export
             </a>
-            <ButtonLink href="/shipments/new" variant="primary" className="!h-10">
+            <ButtonLink
+              href="/shipments/new"
+              variant="primary"
+              className="!h-10"
+            >
               <Plus size={16} /> New shipment
             </ButtonLink>
           </>
@@ -128,7 +307,12 @@ export default async function ShipmentsPage({
       <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-line">
         <nav className="flex flex-wrap gap-x-7" aria-label="Shipment views">
           {views.map((v) => (
-            <TabLink key={v.key} href={href({ ...base, view: v.key })} active={view === v.key} count={fmtInt(data.counts[v.key])}>
+            <TabLink
+              key={v.key}
+              href={href({ ...base, view: v.key })}
+              active={view === v.key}
+              count={fmtInt(data.counts[v.key])}
+            >
               {v.label}
             </TabLink>
           ))}
@@ -140,96 +324,255 @@ export default async function ShipmentsPage({
             title="Shipments with an open suggestion from an AI agent"
           >
             <AgentOrb size={20} />
-            Agents flagged {fmtInt(flaggedRefs.length)} load{flaggedRefs.length === 1 ? "" : "s"}
+            Agents flagged {fmtInt(flaggedRefs.length)} load
+            {flaggedRefs.length === 1 ? "" : "s"}
           </Link>
         )}
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <FilterChip
-          label="Customer"
-          value={customer?.name ?? "All"}
+          label="Date"
+          value={DAYS.find((d) => d.key === day)?.label ?? "Any"}
           options={[
-            { label: "All customers", href: href({ ...base, customer_id: undefined }), active: !customerId },
-            ...customers.items.map((c) => ({ label: c.name, href: href({ ...base, customer_id: c.id }), active: c.id === customerId })),
+            {
+              label: "Any date",
+              href: href({ ...base, day: undefined, page: 1 }),
+              active: !day,
+            },
+            ...DAYS.map((d) => ({
+              label: d.label,
+              href: href({ ...base, day: d.key, page: 1 }),
+              active: d.key === day,
+            })),
           ]}
         />
         <FilterChip
-          label="Status"
-          value={views.find((v) => v.key === view)!.label}
-          options={views.map((v) => ({ label: v.label, href: href({ ...base, view: v.key }), active: v.key === view, hint: fmtInt(data.counts[v.key]) }))}
+          label="Customer"
+          value={customer?.name ?? "All"}
+          options={[
+            {
+              label: "All customers",
+              href: href({ ...base, customer_id: undefined, page: 1 }),
+              active: !customerId,
+            },
+            ...customers.items.map((c) => ({
+              label: c.name,
+              href: href({ ...base, customer_id: c.id, page: 1 }),
+              active: c.id === customerId,
+            })),
+          ]}
+        />
+        <FilterChip
+          label="Lane"
+          value={lane ? lane.replace("|", " → ") : "Any"}
+          options={[
+            {
+              label: "Any lane",
+              href: href({ ...base, lane: undefined, page: 1 }),
+              active: !lane,
+            },
+            ...lanes.map((l) => {
+              const key = `${l.origin}|${l.destination}`;
+              return {
+                label: `${l.origin} → ${l.destination}`,
+                href: href({ ...base, lane: key, page: 1 }),
+                active: key === lane,
+                hint: fmtInt(l.shipments),
+              };
+            }),
+          ]}
+        />
+        <FilterChip
+          label="Driver"
+          value={driverName ?? "Any"}
+          options={[
+            {
+              label: "Any driver",
+              href: href({ ...base, driver: undefined, page: 1 }),
+              active: !driver,
+            },
+            {
+              label: "Unassigned",
+              href: href({ ...base, driver: "none", page: 1 }),
+              active: driver === "none",
+            },
+            ...(drivers?.items ?? []).map((d) => ({
+              label: d.name,
+              href: href({ ...base, driver: d.id, page: 1 }),
+              active: d.id === driver,
+            })),
+          ]}
+        />
+        <FilterChip
+          label="Risk"
+          value={RISKS.find((r) => r.key === risk)?.label ?? "Any"}
+          options={[
+            {
+              label: "Any risk",
+              href: href({ ...base, risk: undefined, page: 1 }),
+              active: !risk,
+            },
+            ...RISKS.map((r) => ({
+              label: r.label,
+              href: href({ ...base, risk: r.key, page: 1 }),
+              active: r.key === risk,
+            })),
+          ]}
         />
         {q && (
-          <Link href={href({ ...base, q: undefined })} className="flex h-8 items-center gap-2 rounded-full bg-ink px-3 text-[12px] text-white" title="Clear search">
-            <span className="text-white/60">Search</span> “{q}” <span className="text-white/60">✕</span>
+          <Link
+            href={href({ ...base, q: undefined, page: 1 })}
+            className="flex h-8 items-center gap-2 rounded-full bg-ink px-3 text-[12px] text-white"
+            title="Clear search"
+          >
+            <span className="text-white/60">Search</span> “{q}”{" "}
+            <span className="text-white/60">✕</span>
           </Link>
         )}
-        {(customerId || q || view !== "all") && (
-          <Link href={href({ per })} className="px-2 text-[12px] text-muted hover:text-ink">
+        {anyFilter && (
+          <Link
+            href={href({ per, mode, sort, order })}
+            className="px-2 text-[12px] text-muted hover:text-ink"
+          >
             Clear filters
           </Link>
         )}
-        <p className="ml-auto flex items-center gap-2 text-[12px] text-muted">
-          Sorted by risk, then soonest ETA
-          <span className="flex h-8 w-8 items-center justify-center rounded-full border border-line-strong text-ink-2" aria-hidden>
-            <ArrowDownUp size={14} />
+        <div className="ml-auto flex items-center gap-2 text-[12px] text-muted">
+          <span>
+            {SORT_LABEL[sort]}
+            {sort !== "priority" && order === "desc" ? ", descending" : ""}
           </span>
-        </p>
-      </div>
-
-      <div className="rounded-2xl border border-line bg-white">
-        <ShipmentsTable items={data.items} flagged={flagged} />
-
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-2xl border-t border-line bg-panel px-5 py-3 text-[12px] text-muted">
-          <p>
-            Showing <span className="num font-medium text-ink">{from}–{to}</span> of {fmtInt(data.total)} shipments
-          </p>
-          <nav className="flex items-center gap-1" aria-label="Pagination">
-            {page > 1 ? (
-              <Link href={href({ ...base, page: page - 1 })} aria-label="Previous page" className="rounded-md p-1 text-ink hover:bg-white">
-                <ChevronLeft size={15} />
-              </Link>
-            ) : (
-              <span className="p-1 text-faint">
-                <ChevronLeft size={15} />
-              </span>
-            )}
-            {pageList(page, pages).map((p, i) =>
-              p === "…" ? (
-                <span key={`gap-${i}`} className="px-1">
-                  …
-                </span>
-              ) : (
-                <Link
-                  key={p}
-                  href={href({ ...base, page: p })}
-                  aria-current={p === page ? "page" : undefined}
-                  className={clsx("num min-w-7 rounded-md px-2 py-1 text-center", p === page ? "bg-ink font-medium text-white" : "text-ink-2 hover:bg-white")}
-                >
-                  {p}
-                </Link>
-              ),
-            )}
-            {page < pages ? (
-              <Link href={href({ ...base, page: page + 1 })} aria-label="Next page" className="rounded-md p-1 text-ink hover:bg-white">
-                <ChevronRight size={15} />
-              </Link>
-            ) : (
-              <span className="p-1 text-faint">
-                <ChevronRight size={15} />
-              </span>
-            )}
-          </nav>
           <FilterChip
-            label="Rows"
-            value={String(per)}
+            label="Sort"
+            value=""
             align="right"
-            up
-            className="[&>summary]:bg-white"
-            options={SIZES.map((s) => ({ label: `${s} rows`, href: href({ ...base, per: s, page: 1 }), active: s === per }))}
+            options={[
+              {
+                label: "Risk, then soonest ETA",
+                href: href({
+                  ...base,
+                  sort: "priority",
+                  order: "asc",
+                  page: 1,
+                }),
+                active: sort === "priority",
+              },
+              {
+                label: "ETA, soonest first",
+                href: href({ ...base, sort: "eta", order: "asc", page: 1 }),
+                active: sort === "eta" && order === "asc",
+              },
+              {
+                label: "ETA, latest first",
+                href: href({ ...base, sort: "eta", order: "desc", page: 1 }),
+                active: sort === "eta" && order === "desc",
+              },
+              {
+                label: "Shipment number",
+                href: href({ ...base, sort: "number", order: "asc", page: 1 }),
+                active: sort === "number",
+              },
+              {
+                label: "Status",
+                href: href({ ...base, sort: "status", order: "asc", page: 1 }),
+                active: sort === "status",
+              },
+            ]}
           />
         </div>
       </div>
+
+      {mode === "board" && (
+        <ShipmentsBoard
+          items={data.items}
+          tz={tz}
+          flagged={flagged}
+          total={data.total}
+        />
+      )}
+      {mode === "map" && <ShipmentsMap items={data.items} now={now} />}
+
+      {mode === "list" && (
+        <div className="rounded-2xl border border-line bg-white">
+          <ShipmentsTable
+            items={data.items}
+            flagged={flagged}
+            sort={sortState}
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-2xl border-t border-line bg-panel px-5 py-3 text-[12px] text-muted">
+            <p>
+              Showing{" "}
+              <span className="num font-medium text-ink">
+                {from}–{to}
+              </span>{" "}
+              of {fmtInt(data.total)} shipments
+            </p>
+            <nav className="flex items-center gap-1" aria-label="Pagination">
+              {page > 1 ? (
+                <Link
+                  href={href({ ...base, page: page - 1 })}
+                  aria-label="Previous page"
+                  className="rounded-md p-1 text-ink hover:bg-white"
+                >
+                  <ChevronLeft size={15} />
+                </Link>
+              ) : (
+                <span className="p-1 text-faint">
+                  <ChevronLeft size={15} />
+                </span>
+              )}
+              {pageList(page, pages).map((p, i) =>
+                p === "…" ? (
+                  <span key={`gap-${i}`} className="px-1">
+                    …
+                  </span>
+                ) : (
+                  <Link
+                    key={p}
+                    href={href({ ...base, page: p })}
+                    aria-current={p === page ? "page" : undefined}
+                    className={clsx(
+                      "num min-w-7 rounded-md px-2 py-1 text-center",
+                      p === page
+                        ? "bg-ink font-medium text-white"
+                        : "text-ink-2 hover:bg-white",
+                    )}
+                  >
+                    {p}
+                  </Link>
+                ),
+              )}
+              {page < pages ? (
+                <Link
+                  href={href({ ...base, page: page + 1 })}
+                  aria-label="Next page"
+                  className="rounded-md p-1 text-ink hover:bg-white"
+                >
+                  <ChevronRight size={15} />
+                </Link>
+              ) : (
+                <span className="p-1 text-faint">
+                  <ChevronRight size={15} />
+                </span>
+              )}
+            </nav>
+            <FilterChip
+              label="Rows"
+              value={String(per)}
+              align="right"
+              up
+              className="[&>summary]:bg-white"
+              options={SIZES.map((s) => ({
+                label: `${s} rows`,
+                href: href({ ...base, per: s, page: 1 }),
+                active: s === per,
+              }))}
+            />
+          </div>
+        </div>
+      )}
     </>
   );
 }

@@ -1,18 +1,23 @@
 import logging
 import uuid
+from datetime import datetime, time, timedelta
+from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, Header, Query, Response, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import idempotency
-from app.core.db import get_control_session
+from app.core.db import get_control_session, utcnow
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.identity.models import OPERATOR_ROLES, Organization
 from app.modules.orders import service as orders
 from app.modules.returns import service as returns
 from app.modules.shipments import labels, service
+from app.modules.shipments.models import RiskLevel
 from app.modules.shipments.schemas import (
     BuyLabelIn,
     RatesOut,
@@ -28,21 +33,78 @@ log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/shipments", tags=["shipments"])
 
 
+def _day_window(day: str | None, tz: str) -> tuple[datetime, datetime] | None:
+    """today / tomorrow / week (next 7 days) / past7 in the viewer's zone, as UTC bounds."""
+    if not day:
+        return None
+    try:
+        zone = ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError):
+        zone = ZoneInfo("UTC")
+    start = datetime.combine(utcnow().astimezone(zone).date(), time(0), tzinfo=zone)
+    spans = {
+        "today": (start, start + timedelta(days=1)),
+        "tomorrow": (start + timedelta(days=1), start + timedelta(days=2)),
+        "week": (start, start + timedelta(days=7)),
+        "past7": (start - timedelta(days=7), start + timedelta(days=1)),
+    }
+    return spans.get(day)
+
+
 @router.get("", response_model=ShipmentPage)
 async def list_shipments(
     view: ShipmentView = ShipmentView.ALL,
     customer_id: uuid.UUID | None = None,
     q: str | None = Query(default=None, max_length=100),
+    driver_id: uuid.UUID | None = None,
+    unassigned: bool = Query(default=False, description="Only loads with no driver"),
+    risk: RiskLevel | None = None,
+    lane: str | None = Query(default=None, max_length=200, description="Origin|Destination"),
+    day: Literal["today", "tomorrow", "week", "past7"] | None = Query(
+        default=None, description="Delivery window overlaps this day/range (viewer's zone)"
+    ),
+    tz: str = Query(default="UTC", max_length=60),
+    sort: Literal["priority", "number", "status", "eta", "risk", "pickup"] = "priority",
+    order: Literal["asc", "desc"] = "asc",
     limit: int = Query(default=25, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     tenant: TenantContext = Depends(get_tenant),
     session: AsyncSession = Depends(get_tenant_session),
 ) -> ShipmentPage:
+    pair = tuple(lane.split("|", 1)) if lane and "|" in lane else None
     rows, total, counts = await service.list_shipments(
-        session, tenant.tenant_id, view, customer_id, q, limit, offset
+        session,
+        tenant.tenant_id,
+        view,
+        customer_id,
+        q,
+        limit,
+        offset,
+        driver_id=driver_id,
+        unassigned=unassigned,
+        risk=risk,
+        lane=pair,  # type: ignore[arg-type]
+        window=_day_window(day, tz),
+        sort=sort,
+        descending=order == "desc",
     )
     items = await service.to_out(session, tenant.tenant_id, rows)
     return ShipmentPage(items=items, total=total, counts=counts)
+
+
+class LaneOut(BaseModel):
+    origin: str
+    destination: str
+    shipments: int
+
+
+@router.get("/lanes", response_model=list[LaneOut])
+async def shipment_lanes(
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    """The busiest origin → destination lanes, for the lane filter."""
+    return [LaneOut(**x) for x in await service.lanes(session, tenant.tenant_id)]
 
 
 @router.get("/{shipment_id}", response_model=ShipmentOut)

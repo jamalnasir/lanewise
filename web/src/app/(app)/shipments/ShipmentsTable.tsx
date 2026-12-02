@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowRight, Check, Download } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Check, Download } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -30,7 +30,22 @@ function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: ()
   );
 }
 
-export function ShipmentsTable({ items, flagged = {} }: { items: Shipment[]; flagged?: Record<string, string> }) {
+type SortKey = "number" | "status" | "eta" | "risk";
+export type SortState = { key: string; order: "asc" | "desc"; hrefs: Record<SortKey, string> };
+
+/** A header that sorts the list when clicked (a link, so it works without JS). */
+function SortHeader({ k, label, sort }: { k: SortKey; label: string; sort?: SortState }) {
+  if (!sort) return <>{label}</>;
+  const active = sort.key === k;
+  const Icon = !active ? ArrowUpDown : sort.order === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <Link href={sort.hrefs[k]} className={clsx("inline-flex items-center gap-1 hover:text-ink", active && "text-ink")} aria-label={`Sort by ${label}`}>
+      {label} <Icon size={11} className={active ? "" : "opacity-50"} />
+    </Link>
+  );
+}
+
+export function ShipmentsTable({ items, flagged = {}, sort }: { items: Shipment[]; flagged?: Record<string, string>; sort?: SortState }) {
   const tz = useTimeZone();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const all = items.length > 0 && selected.size === items.length;
@@ -68,13 +83,21 @@ export function ShipmentsTable({ items, flagged = {} }: { items: Shipment[]; fla
                   onChange={() => setSelected(all ? new Set() : new Set(items.map((s) => s.id)))}
                 />
               </th>
-              <th className={clsx(th, "w-[150px]")}>Shipment</th>
+              <th className={clsx(th, "w-[150px]")}>
+                <SortHeader k="number" label="Shipment" sort={sort} />
+              </th>
               <th className={th}>Customer</th>
               <th className={clsx(th, "w-[22%]")}>Route</th>
               <th className={clsx(th, "w-[180px]")}>Driver</th>
-              <th className={clsx(th, "w-[190px]")}>Status</th>
-              <th className={clsx(th, "w-[150px]")}>ETA</th>
-              <th className={clsx(th, "w-[96px]")}>Risk</th>
+              <th className={clsx(th, "w-[190px]")}>
+                <SortHeader k="status" label="Status" sort={sort} />
+              </th>
+              <th className={clsx(th, "w-[150px]")}>
+                <SortHeader k="eta" label="ETA" sort={sort} />
+              </th>
+              <th className={clsx(th, "w-[96px]")}>
+                <SortHeader k="risk" label="Risk" sort={sort} />
+              </th>
               <th className={clsx(th, "w-12 pr-4")}>
                 <span className="sr-only">Actions</span>
               </th>

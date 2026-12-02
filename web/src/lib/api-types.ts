@@ -558,6 +558,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shipments/lanes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shipment Lanes
+         * @description The busiest origin → destination lanes, for the lane filter.
+         */
+        get: operations["shipment_lanes_v1_shipments_lanes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/shipments/{shipment_id}": {
         parameters: {
             query?: never;
@@ -5733,6 +5753,15 @@ export interface components {
             /** Existing Account */
             existing_account: boolean;
         };
+        /** LaneOut */
+        LaneOut: {
+            /** Origin */
+            origin: string;
+            /** Destination */
+            destination: string;
+            /** Shipments */
+            shipments: number;
+        };
         /** LaneStat */
         LaneStat: {
             /** Lane */
@@ -9856,6 +9885,17 @@ export interface operations {
                 view?: components["schemas"]["ShipmentView"];
                 customer_id?: string | null;
                 q?: string | null;
+                driver_id?: string | null;
+                /** @description Only loads with no driver */
+                unassigned?: boolean;
+                risk?: components["schemas"]["RiskLevel"] | null;
+                /** @description Origin|Destination */
+                lane?: string | null;
+                /** @description Delivery window overlaps this day/range (viewer's zone) */
+                day?: ("today" | "tomorrow" | "week" | "past7") | null;
+                tz?: string;
+                sort?: "priority" | "number" | "status" | "eta" | "risk" | "pickup";
+                order?: "asc" | "desc";
                 limit?: number;
                 offset?: number;
             };
@@ -9916,6 +9956,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shipment_lanes_v1_shipments_lanes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaneOut"][];
                 };
             };
         };

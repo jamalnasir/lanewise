@@ -1326,6 +1326,137 @@
             }
           },
           {
+            "name": "driver_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Driver Id"
+            }
+          },
+          {
+            "name": "unassigned",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only loads with no driver",
+              "default": false,
+              "title": "Unassigned"
+            },
+            "description": "Only loads with no driver"
+          },
+          {
+            "name": "risk",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RiskLevel"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Risk"
+            }
+          },
+          {
+            "name": "lane",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Origin|Destination",
+              "title": "Lane"
+            },
+            "description": "Origin|Destination"
+          },
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "today",
+                    "tomorrow",
+                    "week",
+                    "past7"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Delivery window overlaps this day/range (viewer's zone)",
+              "title": "Day"
+            },
+            "description": "Delivery window overlaps this day/range (viewer's zone)"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "UTC",
+              "title": "Tz"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "priority",
+                "number",
+                "status",
+                "eta",
+                "risk",
+                "pickup"
+              ],
+              "type": "string",
+              "default": "priority",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "default": "asc",
+              "title": "Order"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -1434,6 +1565,37 @@
             }
           }
         }
+      }
+    },
+    "/v1/shipments/lanes": {
+      "get": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "Shipment Lanes",
+        "description": "The busiest origin \u2192 destination lanes, for the lane filter.",
+        "operationId": "shipment_lanes_v1_shipments_lanes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LaneOut"
+                  },
+                  "type": "array",
+                  "title": "Response Shipment Lanes V1 Shipments Lanes Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/v1/shipments/{shipment_id}": {
@@ -17142,6 +17304,29 @@
           "existing_account"
         ],
         "title": "InvitePreviewOut"
+      },
+      "LaneOut": {
+        "properties": {
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "shipments": {
+            "type": "integer",
+            "title": "Shipments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "origin",
+          "destination",
+          "shipments"
+        ],
+        "title": "LaneOut"
       },
       "LaneStat": {
         "properties": {
