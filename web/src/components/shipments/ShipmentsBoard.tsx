@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
-import { AgentOrb, Avatar, CompanyMark, RiskMeter, StatusPill } from "@/components/ui";
+import { AgentOrb, Avatar, CompanyMark, RiskMeter, shipmentDriverPhoto, StatusPill } from "@/components/ui";
 import type { Shipment } from "@/lib/api";
 import { fmtTime, fmtWindow } from "@/lib/format";
 
@@ -54,7 +54,7 @@ export function ShipmentsBoard({ items, tz, flagged, total }: { items: Shipment[
                       </div>
                       <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2 text-[12px]">
                         <span className="flex min-w-0 items-center gap-1.5 truncate text-muted">
-                          {s.driver_name ? <Avatar name={s.driver_name} size={18} /> : null}
+                          {s.driver_name ? <Avatar name={s.driver_name} size={18} src={shipmentDriverPhoto(s)} /> : null}
                           <span className="truncate">{s.driver_name || "Unassigned"}</span>
                         </span>
                         <span className={clsx("num shrink-0", s.delay_minutes > 0 ? "text-bad" : "text-ink-2")} title={`Window ${fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}`}>

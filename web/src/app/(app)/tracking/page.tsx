@@ -9,7 +9,7 @@ import { LoadCard } from "@/components/tracking/LoadCard";
 import { dayKey, DONE_COLOR, isAlert, isMoving, isWaiting, loadTone, scheduleProgress, TONE_COLOR } from "@/components/tracking/progress";
 import { SelectedLoad } from "@/components/tracking/SelectedLoad";
 import { ShareEtaLink } from "@/components/tracking/ShareEtaLink";
-import { AgentOrb, Avatar, StatusPill } from "@/components/ui";
+import { AgentOrb, Avatar, shipmentDriverPhoto, StatusPill } from "@/components/ui";
 import { api, getMe, type Driver, type Shipment, type Suggestion, type VehiclePage } from "@/lib/api";
 import { fmtDay, fmtInt, fmtTime, fmtWindow } from "@/lib/format";
 import { alongPath, coord } from "@/lib/geo";
@@ -402,7 +402,7 @@ function LoadTable({
                   </td>
                   <td className="px-4 py-3">
                     <span className="flex items-center gap-2">
-                      <Avatar name={s.driver_name || s.number} size={28} />
+                      <Avatar name={s.driver_name || s.number} size={28} src={shipmentDriverPhoto(s)} />
                       <span className="min-w-0 leading-tight">
                         <span className="block truncate font-medium">{s.driver_name || "No driver"}</span>
                         <span className="block truncate text-[12px] text-muted">{s.vehicle_label || "—"}</span>

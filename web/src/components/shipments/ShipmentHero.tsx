@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { scheduleProgress } from "@/components/tracking/progress";
 import { TruckArt } from "@/components/tracking/TruckArt";
-import { AgentOrb, Avatar, StatusPill } from "@/components/ui";
+import { AgentOrb, Avatar, shipmentDriverPhoto, StatusPill } from "@/components/ui";
 import type { Driver, Shipment, Suggestion, Vehicle } from "@/lib/api";
 import { fmtInt, fmtTime, fmtWindow, timeAgo } from "@/lib/format";
 
@@ -109,7 +109,7 @@ export function ShipmentHero({
         <Callout className="top-1 left-0">
           {s.driver_name ? (
             <span className="flex items-center gap-2">
-              <Avatar name={s.driver_name} size={24} />
+              <Avatar name={s.driver_name} size={24} src={shipmentDriverPhoto(s)} />
               <span className="min-w-0 leading-tight">
                 {s.driver_id ? (
                   <Link href={`/drivers/${s.driver_id}`} className="block truncate hover:underline">

@@ -139,7 +139,30 @@ const avatarPalette = [
   "bg-[#e5e7eb] text-[#1f2937]",
 ];
 
-export function Avatar({ name, size = 36, className }: { name: string; size?: number; className?: string }) {
+/** A driver's uploaded headshot, if they have one (for `Avatar`'s `src`). */
+export function driverPhoto(d: { id: string; has_photo?: boolean; photo_version?: string } | null | undefined): string | null {
+  return d?.has_photo ? `/api/drivers/${d.id}/photo?v=${d.photo_version ?? ""}` : null;
+}
+
+/** The headshot of a shipment's driver, if they have one. */
+export function shipmentDriverPhoto(s: { driver_id?: string | null; driver_photo_version?: string } | null | undefined): string | null {
+  return s?.driver_id && s.driver_photo_version ? `/api/drivers/${s.driver_id}/photo?v=${s.driver_photo_version}` : null;
+}
+
+export function Avatar({ name, size = 36, className, src }: { name: string; size?: number; className?: string; src?: string | null }) {
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- served by our own route with the session cookie
+      <img
+        src={src}
+        alt=""
+        aria-hidden
+        className={clsx("inline-block shrink-0 rounded-full bg-panel-2 object-cover", className)}
+        style={{ width: size, height: size }}
+        draggable={false}
+      />
+    );
+  }
   return (
     <span
       aria-hidden

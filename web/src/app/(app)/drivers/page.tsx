@@ -4,8 +4,9 @@ import Link from "next/link";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { DotPill, KpiBadge, KpiRow, Meter, Segmented, TableFooter, TableFrame, tdClass, theadRowClass, thClass, trClass } from "@/components/fleet/FleetUI";
+import { DriversMap } from "@/components/fleet/DriversMap";
 import { Topbar } from "@/components/shell/Topbar";
-import { AgentOrb, Avatar, ButtonLink, TabLink, type Tone } from "@/components/ui";
+import { AgentOrb, Avatar, ButtonLink, driverPhoto, TabLink, type Tone } from "@/components/ui";
 import { api, getMe, type Driver, type DriverPage, type Me, type Suggestion } from "@/lib/api";
 import { DRIVER_STATUS, pct } from "@/lib/fleet";
 import { fmtTime } from "@/lib/format";
@@ -89,7 +90,7 @@ function DriverCard({ d }: { d: Driver }) {
   return (
     <Link href={`/drivers/${d.id}`} className="group flex w-full flex-col gap-3 rounded-[20px] bg-panel p-4 transition-shadow hover:shadow-pop">
       <div className="flex items-center gap-3">
-        <Avatar name={d.name} size={44} />
+        <Avatar name={d.name} size={44} src={driverPhoto(d)} />
         <div className="flex min-w-0 flex-1 flex-col gap-1 leading-tight">
           <p className="truncate text-[14px] font-medium group-hover:text-brand">{d.name}</p>
           <p className="truncate text-[12px] text-muted">
@@ -131,11 +132,14 @@ function DriverCard({ d }: { d: Driver }) {
   );
 }
 
+/** The time this request is rendered (server component). */
+const requestTime = () => Date.now();
+
 export default async function DriversPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const tz = await getTimeZone();
   const status = TABS.find((t) => t === sp.status) ?? "all";
-  const view = sp.view === "cards" ? "cards" : "table";
+  const view = sp.view === "cards" ? "cards" : sp.view === "map" ? "map" : "table";
   const rows = ROWS.includes(Number(sp.rows)) ? Number(sp.rows) : 10;
   let data: DriverPage;
   let me: Me;
@@ -178,7 +182,7 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
         actions={
           <>
             <form action="/drivers" className="relative hidden xl:block" role="search">
-              {view === "cards" && <input type="hidden" name="view" value="cards" />}
+              {view !== "table" && <input type="hidden" name="view" value={view} />}
               {status !== "all" && <input type="hidden" name="status" value={status} />}
               <Search size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
               <input
@@ -194,6 +198,7 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
               options={[
                 { key: "table", label: "Table", href: href({ view: undefined, page: undefined }), active: view === "table" },
                 { key: "cards", label: "Cards", href: href({ view: "cards", page: undefined }), active: view === "cards" },
+                { key: "map", label: "Map", href: href({ view: "map", page: undefined }), active: view === "map" },
               ]}
             />
             <a href={`/api/drivers/export?${exportQs}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-white px-5 text-[13px] font-medium hover:bg-panel">
@@ -244,7 +249,9 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
         )}
       </div>
 
-      {view === "cards" ? (
+      {view === "map" ? (
+        <DriversMap drivers={data.items} now={requestTime()} />
+      ) : view === "cards" ? (
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {shown.map((d) => (
@@ -287,7 +294,7 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
                   <tr key={d.id} className={clsx(trClass, "h-15")}>
                     <td className={tdClass}>
                       <Link href={`/drivers/${d.id}`} className="group flex min-w-0 items-center gap-3">
-                        <Avatar name={d.name} size={28} />
+                        <Avatar name={d.name} size={28} src={driverPhoto(d)} />
                         <span className="min-w-0 leading-tight">
                           <span className="block truncate font-medium group-hover:text-brand">{d.name}</span>
                           <span className="text-[12px] text-muted">{d.code}</span>

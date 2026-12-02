@@ -172,6 +172,8 @@ class DriverOut(DriverProfileFields):
     notes: str
     onboarding: bool
     checks: list[CheckOut]
+    has_photo: bool = False
+    photo_version: str = ""
 
 
 class DriverCounts(BaseModel):
@@ -220,6 +222,8 @@ def _driver_out(
         notes=d.notes,
         onboarding=d.onboarding,
         checks=[CheckOut(**c) for c in service.check_list(d)],
+        has_photo=bool(d.photo_key),
+        photo_version=photo_version(d),
         **{k: getattr(d, k) for k in PROFILE_FIELDS if k != "endorsements"},
         endorsements=d.endorsements or [],
     )
@@ -543,7 +547,7 @@ def _vehicle_out(
     )
 
 
-def photo_version(v: Vehicle) -> str:
+def photo_version(v: Vehicle | Driver) -> str:
     return v.photo_key.rsplit("/", 1)[-1][:12] if v.photo_key else ""
 
 
@@ -786,3 +790,69 @@ async def assign_shipment(
         ).vehicle_id
     s = await service.assign(session, tenant.tenant_id, s, body.driver_id, vehicle_id)
     return (await shipments.to_out(session, tenant.tenant_id, [s]))[0]
+
+
+async def _store_photo(tenant_id: uuid.UUID, folder: str, body: VehiclePhotoIn) -> tuple[str, str]:
+    """Checks and stores an uploaded photo; returns its storage key and type."""
+    kind = body.content_type.lower()
+    if kind not in PHOTO_TYPES:
+        raise DomainError("Upload a JPEG, PNG or WebP photo")
+    try:
+        data = base64.b64decode(body.data_base64, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise DomainError("The photo couldn't be read") from exc
+    if not data:
+        raise DomainError("The photo is empty")
+    if len(data) > PHOTO_MAX:
+        raise DomainError("The photo must be 8 MB or smaller")
+    key = f"{tenant_id}/{folder}/{uuid.uuid4().hex}"
+    await get_storage().put(key, data, kind)
+    return key, kind
+
+
+async def _photo_response(obj: Vehicle | Driver, what: str) -> Response:
+    if not obj.photo_key:
+        raise NotFound(f"No photo for this {what}")
+    data = await get_storage().get(obj.photo_key)
+    return Response(
+        data,
+        media_type=obj.photo_type,
+        headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@drivers_router.put("/{driver_id}/photo", response_model=VehiclePhotoOut)
+async def upload_driver_photo(
+    driver_id: uuid.UUID,
+    body: VehiclePhotoIn,
+    tenant: TenantContext = Depends(operators_only),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    d = await service.get_driver(session, tenant.tenant_id, driver_id)
+    d.photo_key, d.photo_type = await _store_photo(tenant.tenant_id, f"drivers/{d.id}", body)
+    record_event(session, tenant.tenant_id, "driver.photo_changed", str(d.id), {"name": d.name})
+    await session.commit()
+    return VehiclePhotoOut(has_photo=True, photo_version=photo_version(d))
+
+
+@drivers_router.delete("/{driver_id}/photo", response_model=VehiclePhotoOut)
+async def delete_driver_photo(
+    driver_id: uuid.UUID,
+    tenant: TenantContext = Depends(operators_only),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    d = await service.get_driver(session, tenant.tenant_id, driver_id)
+    d.photo_key, d.photo_type = "", ""
+    record_event(session, tenant.tenant_id, "driver.photo_removed", str(d.id), {"name": d.name})
+    await session.commit()
+    return VehiclePhotoOut(has_photo=False, photo_version="")
+
+
+@drivers_router.get("/{driver_id}/photo")
+async def get_driver_photo(
+    driver_id: uuid.UUID,
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_tenant_session),
+) -> Response:
+    d = await service.get_driver(session, tenant.tenant_id, driver_id)
+    return await _photo_response(d, "driver")

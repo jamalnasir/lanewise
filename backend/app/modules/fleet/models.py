@@ -85,6 +85,9 @@ class Driver(TenantMixin, TimestampMixin, TenantBase):
     email: Mapped[str] = mapped_column(String(254), default="")
     home_base: Mapped[str] = mapped_column(String(120), default="")
     license_class: Mapped[str] = mapped_column(String(20), default="")  # CDL-A, CDL-B, ...
+    # A headshot uploaded by the team (shown wherever the driver appears).
+    photo_key: Mapped[str] = mapped_column(String(300), default="")
+    photo_type: Mapped[str] = mapped_column(String(60), default="")
     license_expires_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     medical_expires_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     hired_on: Mapped[date | None] = mapped_column(Date, nullable=True)

@@ -8,7 +8,7 @@ import { AutoAssignButton } from "@/components/dispatch/AutoAssignButton";
 import { DriverTimeline } from "@/components/DriverTimeline";
 import { MapView, type MapLine, type MapPoint } from "@/components/MapView";
 import { SearchBox, Topbar } from "@/components/shell/Topbar";
-import { AgentOrb, Avatar, ButtonLink, CompanyMark, RiskMeter, StatusPill } from "@/components/ui";
+import { AgentOrb, Avatar, ButtonLink, CompanyMark, RiskMeter, shipmentDriverPhoto, StatusPill } from "@/components/ui";
 import { api, getMe, type Shipment, type Suggestion } from "@/lib/api";
 import { fmtDay, fmtInt, fmtTime, fmtWindow } from "@/lib/format";
 import { DRIVER_STATUS } from "@/lib/fleet";
@@ -79,7 +79,7 @@ async function QueueCard({ s, queue, selected, aiMatch }: { s: Shipment; queue: 
       <div className="flex items-center justify-between gap-2">
         {s.driver_name ? (
           <span className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-ink-2">
-            <Avatar name={s.driver_name} size={24} />
+            <Avatar name={s.driver_name} size={24} src={shipmentDriverPhoto(s)} />
             <span className="truncate">{s.driver_name}</span>
           </span>
         ) : (

@@ -10,10 +10,11 @@ import { CurrentLoadCard, StatTile, VehicleCard } from "@/components/fleet/Fleet
 import { AssignLoadButton, DutyStatusSelect, RemoveButton } from "@/components/fleet/FleetControls";
 import { DotPill, Meter } from "@/components/fleet/FleetUI";
 import { Topbar } from "@/components/shell/Topbar";
-import { Avatar, ButtonLink, CompanyMark, StatusPill, type Tone } from "@/components/ui";
+import { Avatar, ButtonLink, CompanyMark, driverPhoto, StatusPill, type Tone } from "@/components/ui";
 import { api, ApiError, getMe, type DocumentsPage, type DriverDetail, type Me, type ShipmentPage, type Vehicle } from "@/lib/api";
 import { daysUntil, DRIVER_STATUS, DRIVER_TYPES, ENDORSEMENTS, HOS_RULES, pct, PREFERRED_CONTACT } from "@/lib/fleet";
 import { fmtDateWith, fmtDay, fmtTime } from "@/lib/format";
+import { VehiclePhotoEditor } from "@/components/fleet/VehiclePhotoEditor";
 import { canOperate } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
 
@@ -104,7 +105,7 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
     <>
       <Topbar
         back="/drivers"
-        leading={<Avatar name={d.name} size={56} />}
+        leading={<Avatar name={d.name} size={56} src={driverPhoto(d)} />}
         breadcrumb={`Drivers / ${d.code}${d.license_class ? ` · ${d.license_class}` : ""}${d.home_base ? ` · ${d.home_base}` : ""}`}
         title={d.name}
         actions={
@@ -116,6 +117,15 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
               <ButtonLink href={`tel:${d.phone.replace(/[^\d+]/g, "")}`}>
                 <Phone size={16} /> Call
               </ButtonLink>
+            )}
+            {manage && (
+              <VehiclePhotoEditor
+                of="driver"
+                id={d.id}
+                code={d.name}
+                hasPhoto={d.has_photo}
+                className="flex items-center gap-1.5 [&>button]:h-10 [&>button]:border [&>button]:border-line-strong [&>button]:shadow-none"
+              />
             )}
             {manage && <DutyStatusSelect driverId={d.id} value={d.duty_status} />}
             {manage && !d.onboarding && <AssignLoadButton driverId={d.id} driverName={d.name} open={unassigned} variant="dark" />}

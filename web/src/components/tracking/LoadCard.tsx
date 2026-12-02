@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { MapPin } from "lucide-react";
 import Link from "next/link";
 
-import { Avatar, StatusPill } from "@/components/ui";
+import { Avatar, shipmentDriverPhoto, StatusPill } from "@/components/ui";
 import type { Shipment } from "@/lib/api";
 import { fmtTime, fmtWindow } from "@/lib/format";
 
@@ -26,7 +26,7 @@ export function LoadCard({ s, href, selected, progress, tz, now }: { s: Shipment
       )}
     >
       <div className="flex gap-3">
-        <Avatar name={s.driver_name || s.number} size={36} />
+        <Avatar name={s.driver_name || s.number} size={36} src={shipmentDriverPhoto(s)} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="truncate text-[13px] leading-[18px] font-medium">{s.driver_name || "No driver"}</p>
           <p className="truncate text-[12px] leading-4 text-muted">

@@ -2577,6 +2577,154 @@
         }
       }
     },
+    "/v1/drivers/{driver_id}/photo": {
+      "put": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Upload Driver Photo",
+        "operationId": "upload_driver_photo_v1_drivers__driver_id__photo_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "driver_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Driver Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehiclePhotoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclePhotoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Delete Driver Photo",
+        "operationId": "delete_driver_photo_v1_drivers__driver_id__photo_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "driver_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Driver Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclePhotoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Get Driver Photo",
+        "operationId": "get_driver_photo_v1_drivers__driver_id__photo_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "driver_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Driver Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/vehicles": {
       "get": {
         "tags": [
@@ -15769,6 +15917,16 @@
             "type": "array",
             "title": "Checks"
           },
+          "has_photo": {
+            "type": "boolean",
+            "title": "Has Photo",
+            "default": false
+          },
+          "photo_version": {
+            "type": "string",
+            "title": "Photo Version",
+            "default": ""
+          },
           "recent_shipments": {
             "items": {
               "$ref": "#/components/schemas/ShipmentOut"
@@ -16282,6 +16440,16 @@
             },
             "type": "array",
             "title": "Checks"
+          },
+          "has_photo": {
+            "type": "boolean",
+            "title": "Has Photo",
+            "default": false
+          },
+          "photo_version": {
+            "type": "string",
+            "title": "Photo Version",
+            "default": ""
           }
         },
         "type": "object",
@@ -23499,6 +23667,12 @@
             "type": "string",
             "title": "Share Url",
             "description": "Public ETA page for this shipment (no sign-in; no prices or contacts)",
+            "default": ""
+          },
+          "driver_photo_version": {
+            "type": "string",
+            "title": "Driver Photo Version",
+            "description": "Set when the assigned driver has an uploaded photo",
             "default": ""
           }
         },

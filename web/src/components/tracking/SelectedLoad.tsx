@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { ArrowRight, MessageSquare, Phone, X } from "lucide-react";
 import Link from "next/link";
 
-import { Avatar, StatusPill } from "@/components/ui";
+import { Avatar, shipmentDriverPhoto, StatusPill } from "@/components/ui";
 import type { Driver, Shipment, Suggestion, Vehicle } from "@/lib/api";
 import { fmtDay, fmtInt, fmtTime, fmtWindow, readableStatus } from "@/lib/format";
 
@@ -102,7 +102,7 @@ export function SelectedLoad({
 
       {s.driver_name ? (
         <div className="flex items-center gap-3">
-          <Avatar name={s.driver_name} size={36} />
+          <Avatar name={s.driver_name} size={36} src={shipmentDriverPhoto(s)} />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             {s.driver_id ? (
               <Link href={`/drivers/${s.driver_id}`} className="w-fit max-w-full truncate text-[13px] leading-[18px] font-medium hover:underline">

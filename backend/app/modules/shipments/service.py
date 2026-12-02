@@ -82,11 +82,27 @@ async def _counts(session: AsyncSession, tenant_id: uuid.UUID) -> ShipmentCounts
 async def to_out(
     session: AsyncSession, tenant_id: uuid.UUID, shipments: list[Shipment]
 ) -> list[ShipmentOut]:
+    from app.modules.fleet.models import Driver  # fleet reads shipments; import late
+
     names = await customer_names(session, tenant_id, {s.customer_id for s in shipments})
+    driver_ids = {s.driver_id for s in shipments if s.driver_id}
+    photos = (
+        {
+            i: k.rsplit("/", 1)[-1][:12]
+            for i, k in await session.execute(
+                select(Driver.id, Driver.photo_key).where(
+                    Driver.id.in_(driver_ids), Driver.photo_key != ""
+                )
+            )
+        }
+        if driver_ids
+        else {}
+    )
     out = []
     for s in shipments:
         item = ShipmentOut.model_validate(s)
         item.customer_name = names.get(s.customer_id, "")
+        item.driver_photo_version = photos.get(s.driver_id, "") if s.driver_id else ""
         if s.status not in (ShipmentStatus.DRAFT, ShipmentStatus.CANCELLED):
             item.share_url = share_url(tenant_id, s.id)
         out.append(item)

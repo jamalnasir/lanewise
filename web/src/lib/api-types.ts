@@ -820,6 +820,25 @@ export interface paths {
         patch: operations["update_driver_v1_drivers__driver_id__patch"];
         trace?: never;
     };
+    "/v1/drivers/{driver_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Driver Photo */
+        get: operations["get_driver_photo_v1_drivers__driver_id__photo_get"];
+        /** Upload Driver Photo */
+        put: operations["upload_driver_photo_v1_drivers__driver_id__photo_put"];
+        post?: never;
+        /** Delete Driver Photo */
+        delete: operations["delete_driver_photo_v1_drivers__driver_id__photo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vehicles": {
         parameters: {
             query?: never;
@@ -5182,6 +5201,16 @@ export interface components {
             onboarding: boolean;
             /** Checks */
             checks: components["schemas"]["CheckOut"][];
+            /**
+             * Has Photo
+             * @default false
+             */
+            has_photo: boolean;
+            /**
+             * Photo Version
+             * @default
+             */
+            photo_version: string;
             /** Recent Shipments */
             recent_shipments: components["schemas"]["ShipmentOut"][];
         };
@@ -5396,6 +5425,16 @@ export interface components {
             onboarding: boolean;
             /** Checks */
             checks: components["schemas"]["CheckOut"][];
+            /**
+             * Has Photo
+             * @default false
+             */
+            has_photo: boolean;
+            /**
+             * Photo Version
+             * @default
+             */
+            photo_version: string;
         };
         /** DriverPage */
         DriverPage: {
@@ -8347,6 +8386,12 @@ export interface components {
              * @default
              */
             share_url: string;
+            /**
+             * Driver Photo Version
+             * @description Set when the assigned driver has an uploaded photo
+             * @default
+             */
+            driver_photo_version: string;
         };
         /** ShipmentPage */
         ShipmentPage: {
@@ -11215,6 +11260,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DriverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_driver_photo_v1_drivers__driver_id__photo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                driver_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_driver_photo_v1_drivers__driver_id__photo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                driver_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehiclePhotoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclePhotoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_driver_photo_v1_drivers__driver_id__photo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                driver_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclePhotoOut"];
                 };
             };
             /** @description Validation Error */

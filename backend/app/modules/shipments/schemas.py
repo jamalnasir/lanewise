@@ -127,6 +127,9 @@ class ShipmentOut(BaseModel):
         default="",
         description="Public ETA page for this shipment (no sign-in; no prices or contacts)",
     )
+    driver_photo_version: str = Field(
+        default="", description="Set when the assigned driver has an uploaded photo"
+    )
 
 
 class ShipmentCounts(BaseModel):

@@ -43,3 +43,20 @@ async def test_photo_must_be_an_image(client: AsyncClient):
     assert (await client.put(f"/v1/vehicles/{v['id']}/photo", json=pdf)).status_code == 400
     bad = {"content_type": "image/png", "data_base64": "not base64!"}
     assert (await client.put(f"/v1/vehicles/{v['id']}/photo", json=bad)).status_code == 400
+
+
+async def test_driver_photo_upload_and_remove(client: AsyncClient):
+    body = {"name": "Ana Photo", "skip_onboarding": True, "home_base": "Oakland"}
+    d = (await client.post("/v1/drivers", json=body)).json()
+    assert d["has_photo"] is False
+    up = await client.put(
+        f"/v1/drivers/{d['id']}/photo",
+        json={"content_type": "image/png", "data_base64": base64.b64encode(PNG).decode()},
+    )
+    assert up.status_code == 200, up.text
+    assert (await client.get(f"/v1/drivers/{d['id']}/photo")).content == PNG
+    listed = (await client.get("/v1/drivers")).json()["items"]
+    mine = next(x for x in listed if x["id"] == d["id"])
+    assert mine["photo_version"] == up.json()["photo_version"]
+    assert (await client.delete(f"/v1/drivers/{d['id']}/photo")).json()["has_photo"] is False
+    assert (await client.get(f"/v1/drivers/{d['id']}/photo")).status_code == 404

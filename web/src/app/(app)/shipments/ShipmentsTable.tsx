@@ -8,7 +8,7 @@ import { useState } from "react";
 import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
 import { RowMenu } from "@/components/shipments/RowMenu";
-import { AgentOrb, Avatar, CompanyMark, RiskMeter, StatusPill } from "@/components/ui";
+import { AgentOrb, Avatar, CompanyMark, RiskMeter, shipmentDriverPhoto, StatusPill } from "@/components/ui";
 import type { Shipment } from "@/lib/api";
 import { fmtInt, fmtTime, fmtWindow } from "@/lib/format";
 import { csvFilename, shipmentsCsv } from "@/lib/shipments-csv";
@@ -140,7 +140,7 @@ export function ShipmentsTable({ items, flagged = {}, sort }: { items: Shipment[
                   <td className={td}>
                     {s.driver_name ? (
                       <div className="flex min-w-0 items-center gap-2.5">
-                        <Avatar name={s.driver_name} size={28} />
+                        <Avatar name={s.driver_name} size={28} src={shipmentDriverPhoto(s)} />
                         <div className="min-w-0 leading-tight">
                           {s.driver_id ? (
                             <Link href={`/drivers/${s.driver_id}`} className="block truncate hover:text-brand hover:underline">

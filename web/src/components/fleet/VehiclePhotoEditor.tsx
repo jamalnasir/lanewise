@@ -5,10 +5,28 @@ import { useRef, useTransition } from "react";
 
 import { toast } from "@/components/shell/Toaster";
 
+import { deleteDriverPhotoAction, uploadDriverPhotoAction } from "@/app/(app)/drivers/actions";
 import { deleteVehiclePhotoAction, uploadVehiclePhotoAction } from "@/app/(app)/vehicles/actions";
 
 /** Upload, replace or remove the vehicle's photo; it then shows wherever this truck is pictured. */
-export function VehiclePhotoEditor({ id, code, hasPhoto, compact, className }: { id: string; code: string; hasPhoto: boolean; compact?: boolean; className?: string }) {
+export function VehiclePhotoEditor({
+  id,
+  code,
+  hasPhoto,
+  compact,
+  className,
+  of = "vehicle",
+}: {
+  id: string;
+  code: string;
+  hasPhoto: boolean;
+  compact?: boolean;
+  className?: string;
+  /** Whose photo: a vehicle's picture or a driver's headshot. */
+  of?: "vehicle" | "driver";
+}) {
+  const uploadAction = of === "driver" ? uploadDriverPhotoAction : uploadVehiclePhotoAction;
+  const deleteAction = of === "driver" ? deleteDriverPhotoAction : deleteVehiclePhotoAction;
   const input = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
 
@@ -18,8 +36,8 @@ export function VehiclePhotoEditor({ id, code, hasPhoto, compact, className }: {
     const form = new FormData();
     form.set("photo", file);
     start(async () => {
-      const r = await uploadVehiclePhotoAction(id, form);
-      toast(r.ok ? `Photo saved for ${code}` : "Couldn't save the photo", r.ok ? "It shows on its loads, tracking and the overview." : r.error);
+      const r = await uploadAction(id, form);
+      toast(r.ok ? `Photo saved for ${code}` : "Couldn't save the photo", r.ok ? "It shows wherever they appear: loads, tracking and the overview." : r.error);
     });
   };
 
@@ -58,9 +76,9 @@ export function VehiclePhotoEditor({ id, code, hasPhoto, compact, className }: {
           aria-label={`Remove the photo of ${code}`}
           title="Remove photo"
           onClick={() =>
-            confirm(`Remove the photo of ${code}? The drawing is shown instead.`) &&
+            confirm(`Remove the photo of ${code}?`) &&
             start(async () => {
-              const r = await deleteVehiclePhotoAction(id);
+              const r = await deleteAction(id);
               toast(r.ok ? "Photo removed" : "Couldn't remove it", r.ok ? undefined : r.error);
             })
           }

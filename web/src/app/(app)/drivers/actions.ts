@@ -41,3 +41,18 @@ export async function assignShipmentAction(shipmentId: string, driverId: string 
     ["/drivers", "/vehicles", "/dispatch", "/shipments", `/shipments/${shipmentId}`],
   );
 }
+
+/** A driver's headshot: sent as FormData, passed on base64-encoded. */
+export async function uploadDriverPhotoAction(id: string, form: FormData) {
+  const file = form.get("photo");
+  if (!(file instanceof File) || file.size === 0) return { ok: false as const, error: "Choose a photo" };
+  if (file.size > 8 * 1024 * 1024) return { ok: false as const, error: "The photo must be 8 MB or smaller" };
+  return attempt(
+    async () => api.uploadDriverPhoto(id, { content_type: file.type, data_base64: Buffer.from(await file.arrayBuffer()).toString("base64") }),
+    ["/drivers", `/drivers/${id}`, "/", "/shipments", "/tracking", "/dispatch"],
+  );
+}
+
+export async function deleteDriverPhotoAction(id: string) {
+  return attempt(() => api.deleteDriverPhoto(id), ["/drivers", `/drivers/${id}`, "/", "/shipments", "/tracking", "/dispatch"]);
+}

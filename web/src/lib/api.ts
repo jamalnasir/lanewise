@@ -295,6 +295,8 @@ export const api = {
   createDriver: (body: DriverIn) => request<Driver>("/v1/drivers", json("POST", body)),
   updateDriver: (id: string, body: DriverPatch) => request<Driver>(`/v1/drivers/${id}`, json("PATCH", body)),
   removeDriver: (id: string) => request<void>(`/v1/drivers/${id}`, json("DELETE")),
+  uploadDriverPhoto: (id: string, body: S["VehiclePhotoIn"]) => request<S["VehiclePhotoOut"]>(`/v1/drivers/${id}/photo`, json("PUT", body)),
+  deleteDriverPhoto: (id: string) => request<S["VehiclePhotoOut"]>(`/v1/drivers/${id}/photo`, json("DELETE")),
   setDriverCheck: (id: string, key: string, body: DriverCheckIn) => request<Driver>(`/v1/drivers/${id}/checks/${key}`, json("PUT", body)),
   vehicles: (params: { q?: string; status?: string; service_due?: boolean; low_fuel?: boolean; kind?: string } = {}) => {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "" && v !== false).map(([k, v]) => [k, String(v)]));
