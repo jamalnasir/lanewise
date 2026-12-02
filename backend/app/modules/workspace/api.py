@@ -592,8 +592,8 @@ async def billing(
     await session.commit()
     return BillingOut(
         plan="",
-        plan_note="Billing isn't connected yet, so there's no plan, payment method or invoice. "
-        "Usage below is counted from your own data.",
+        plan_note="Labels take a Lanewise fee from prepaid credit; postage is billed by your "
+        "carriers. Usage below is counted from your own data.",
         period_start=start,
         period_end=end,
         usage=[
@@ -724,6 +724,9 @@ AUDIT: dict[str, tuple[str, str]] = {
     "location.updated": ("settings", "Changed a location"),
     "location.removed": ("settings", "Removed a location"),
     "billing_details.updated": ("settings", "Changed billing details"),
+    "billing.credit_added": ("settings", "Added Lanewise credit"),
+    "billing.alert_changed": ("settings", "Changed the low-credit alert"),
+    "billing.low_credit": ("settings", "Lanewise credit fell below the alert"),
     "audit.exported": ("settings", "Exported the audit log"),
 }
 AUTH: dict[str, str] = {

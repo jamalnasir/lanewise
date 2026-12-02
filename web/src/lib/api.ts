@@ -159,6 +159,10 @@ export type NotificationPrefs = S["NotificationPrefsOut"];
 export type NotificationPrefsIn = S["NotificationPrefsIn"];
 export type Billing = S["BillingOut"];
 export type BillingDetails = S["BillingDetails"];
+export type Wallet = S["WalletOut"];
+export type WalletEntry = S["WalletEntryOut"];
+export type CreditConfirm = S["CreditConfirmOut"];
+export type LabelCredit = S["LabelCreditOut"];
 export type AuditPage = S["AuditOut"];
 export type AuditItem = S["AuditItem"];
 export type InboxCounts = S["InboxCounts"];
@@ -422,6 +426,10 @@ export const api = {
   testNotification: () => request<void>("/v1/notifications/test", json("POST")),
   billing: () => request<Billing>("/v1/billing"),
   saveBillingDetails: (body: BillingDetails) => request<BillingDetails>("/v1/billing/details", json("PUT", body)),
+  wallet: () => request<Wallet>("/v1/billing/wallet"),
+  updateWallet: (low_balance_alert: string) => request<Wallet>("/v1/billing/wallet", json("PATCH", { low_balance_alert })),
+  startCreditCheckout: (amount: string) => request<{ url: string }>("/v1/billing/credit/checkout", json("POST", { amount })),
+  confirmCredit: (session_id: string) => request<CreditConfirm>("/v1/billing/credit/confirm", json("POST", { session_id })),
   audit: (params: { days?: number; actor?: string; category?: string; q?: string; limit?: number; offset?: number }) => {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return request<AuditPage>(`/v1/audit?${qs}`);

@@ -171,6 +171,15 @@ class ShipmentQuoteFailureOut(BaseModel):
     reason: str
 
 
+class LabelCreditOut(BaseModel):
+    """The Lanewise fee each label takes from prepaid credit, and what's left."""
+
+    fee: Decimal
+    balance: Decimal
+    currency: str
+    enough: bool
+
+
 class AppliedRuleOut(BaseModel):
     id: uuid.UUID
     name: str
@@ -182,6 +191,7 @@ class RatesOut(BaseModel):
     quotes: list[ShipmentQuoteOut]
     failures: list[ShipmentQuoteFailureOut]
     rule: AppliedRuleOut | None = None  # the shipping rule that matched, if any
+    credit: LabelCreditOut | None = None  # None when Lanewise label fees are off
 
 
 class BuyLabelIn(BaseModel):

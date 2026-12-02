@@ -3269,6 +3269,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/billing/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Wallet */
+        get: operations["get_wallet_v1_billing_wallet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Wallet */
+        patch: operations["update_wallet_v1_billing_wallet_patch"];
+        trace?: never;
+    };
+    "/v1/billing/credit/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Checkout
+         * @description Opens Stripe's hosted payment page for `amount`. Credit is added once Stripe says the
+         *     payment went through (webhook, or the return to Lanewise, whichever comes first).
+         */
+        post: operations["start_checkout_v1_billing_credit_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/credit/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Checkout
+         * @description Called when the browser comes back from Stripe: adds the credit if it's paid.
+         */
+        post: operations["confirm_checkout_v1_billing_credit_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4762,6 +4821,32 @@ export interface components {
              */
             shipment_id: string;
             order: components["schemas"]["OrderOut"];
+        };
+        /** CreditCheckoutIn */
+        CreditCheckoutIn: {
+            /** Amount */
+            amount: number | string;
+        };
+        /** CreditCheckoutOut */
+        CreditCheckoutOut: {
+            /** Url */
+            url: string;
+        };
+        /** CreditConfirmIn */
+        CreditConfirmIn: {
+            /** Session Id */
+            session_id: string;
+        };
+        /** CreditConfirmOut */
+        CreditConfirmOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "added" | "already_added" | "pending";
+            /** Amount */
+            amount?: string | null;
+            wallet: components["schemas"]["WalletOut"];
         };
         /** CustomerContactPatch */
         CustomerContactPatch: {
@@ -7062,6 +7147,20 @@ export interface components {
             /** Existing Account */
             existing_account: boolean;
         };
+        /**
+         * LabelCreditOut
+         * @description The Lanewise fee each label takes from prepaid credit, and what's left.
+         */
+        LabelCreditOut: {
+            /** Fee */
+            fee: string;
+            /** Balance */
+            balance: string;
+            /** Currency */
+            currency: string;
+            /** Enough */
+            enough: boolean;
+        };
         /** LaneOut */
         LaneOut: {
             /** Origin */
@@ -8191,6 +8290,7 @@ export interface components {
             /** Failures */
             failures: components["schemas"]["ShipmentQuoteFailureOut"][];
             rule?: components["schemas"]["AppliedRuleOut"] | null;
+            credit?: components["schemas"]["LabelCreditOut"] | null;
         };
         /** ReasonOut */
         ReasonOut: {
@@ -10961,6 +11061,70 @@ export interface components {
          * @enum {string}
          */
         VehicleStatus: "in_service" | "in_shop" | "out_of_service";
+        /** WalletEntryOut */
+        WalletEntryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "credit" | "label_fee" | "label_refund" | "adjustment";
+            /** Amount */
+            amount: string;
+            /** Balance After */
+            balance_after: string;
+            /** Description */
+            description: string;
+            /** Shipment Id */
+            shipment_id: string | null;
+            /** Receipt Url */
+            receipt_url: string;
+            /** Created By Name */
+            created_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** WalletOut */
+        WalletOut: {
+            /** Balance */
+            balance: string;
+            /** Currency */
+            currency: string;
+            /** Label Fee */
+            label_fee: string;
+            /** Labels Left */
+            labels_left: number | null;
+            /** Low Balance Alert */
+            low_balance_alert: string;
+            /** Can Add Credit */
+            can_add_credit: boolean;
+            /** Test Mode */
+            test_mode: boolean;
+            /** Min Top Up */
+            min_top_up: string;
+            /** Max Top Up */
+            max_top_up: string;
+            /** Month Fees */
+            month_fees: string;
+            /** Month Labels */
+            month_labels: number;
+            /** Month Credit */
+            month_credit: string;
+            /** Entries */
+            entries: components["schemas"]["WalletEntryOut"][];
+        };
+        /** WalletPatch */
+        WalletPatch: {
+            /** Low Balance Alert */
+            low_balance_alert: number | string;
+        };
         /** WebhookAck */
         WebhookAck: {
             /** Accepted */
@@ -18095,6 +18259,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportSentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_wallet_v1_billing_wallet_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletOut"];
+                };
+            };
+        };
+    };
+    update_wallet_v1_billing_wallet_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalletPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_checkout_v1_billing_credit_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditCheckoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditCheckoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_checkout_v1_billing_credit_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditConfirmOut"];
                 };
             };
             /** @description Validation Error */

@@ -21,6 +21,11 @@ class Conflict(DomainError):
     code = "conflict"
 
 
+class PaymentRequired(DomainError):
+    status_code = 402
+    code = "payment_required"
+
+
 class InvalidTransition(DomainError):
     status_code = 422
     code = "invalid_transition"

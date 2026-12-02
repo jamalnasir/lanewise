@@ -14,6 +14,7 @@ from app.core.db import utcnow
 from app.core.errors import Conflict, DomainError
 from app.core.outbox import record_event
 from app.core.storage import get_storage
+from app.modules.billing import service as billing
 from app.modules.carrier_gateway.base import (
     Address,
     CarrierError,
@@ -29,6 +30,7 @@ from app.modules.shipments.models import Shipment, ShipmentEvent, ShipmentStatus
 from app.modules.shipments.schemas import (
     AppliedRuleOut,
     BuyLabelIn,
+    LabelCreditOut,
     RatesOut,
     ShipmentQuoteFailureOut,
     ShipmentQuoteOut,
@@ -149,10 +151,18 @@ async def get_rates(session: AsyncSession, tenant_id: uuid.UUID, shipment: Shipm
             for q in result
         ]
     quotes.sort(key=lambda q: (q.test_carrier, q.amount))  # real carriers first, cheapest first
+    credit = None
+    fee = billing.label_fee()
+    if fee > 0:
+        balance = (await billing.wallet(session, tenant_id)).balance
+        credit = LabelCreditOut(
+            fee=fee, balance=balance, currency=billing.currency(), enough=balance >= fee
+        )
     return RatesOut(
         quotes=quotes,
         failures=failures,
         rule=await _apply_rule(session, tenant_id, shipment, quotes),
+        credit=credit,
     )
 
 
@@ -203,6 +213,8 @@ async def buy_label(
         )
     request = rate_request_for(shipment, customs)
     option = await carriers.option_for(session, tenant_id, body.carrier_account_id, body.carrier)
+    # Check the Lanewise fee can be paid before the carrier charges for a label.
+    await billing.check_label_credit(session, tenant_id, option.account)
 
     try:
         result = await option.adapter.purchase_label(
@@ -277,7 +289,11 @@ async def buy_label(
             "amount": str(result.amount) if result.amount is not None else None,
         },
     )
+    low_credit = await billing.charge_label(session, tenant_id, shipment, option.account)
     await session.commit()
+    if low_credit:
+        w = await billing.wallet(session, tenant_id)
+        await billing.email_low_credit(control, tenant_id, w.balance, w.low_balance_alert)
 
     # Carrier webhooks only know the tracking number: index it so they reach this company.
     from app.modules.tracking.api import register_tracking_number
@@ -339,6 +355,7 @@ async def void_label(session: AsyncSession, tenant_id: uuid.UUID, shipment: Ship
     except CarrierError as exc:
         raise CarrierFailed(f"{option.adapter.name}: {exc.message}") from exc
     shipment.label_voided_at = utcnow()
+    await billing.refund_label(session, tenant_id, shipment)
     session.add(
         ShipmentEvent(
             tenant_id=tenant_id,

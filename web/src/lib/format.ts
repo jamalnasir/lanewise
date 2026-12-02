@@ -45,6 +45,15 @@ export function fmtMoney(n: number, compact = false) {
   }).format(n);
 }
 
+/** Dollars with cents ($24.95); `cents = false` drops them for whole amounts ($50). */
+export const fmtUsd = (v: string | number, cents = true) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: cents ? 2 : 0,
+    maximumFractionDigits: 2,
+  }).format(Number(v));
+
 export const fmtPct = (n: number | null | undefined, digits = 1) =>
   n === null || n === undefined ? "—" : `${(n * 100).toFixed(digits)}%`;
 

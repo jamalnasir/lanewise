@@ -95,3 +95,32 @@ export async function testNotificationAction() {
 export async function saveBillingDetailsAction(body: BillingDetails) {
   return run(() => api.saveBillingDetails(body), "/settings/billing", "Billing details saved");
 }
+
+// Lanewise credit
+
+/** Starts a Stripe Checkout for `amount` and returns the hosted page to send the browser to. */
+export async function addCreditAction(amount: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  try {
+    const { url } = await api.startCreditCheckout(amount);
+    return { ok: true, url };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, error: e.message };
+    throw e;
+  }
+}
+
+/** Back from Stripe: adds the credit if the payment went through. */
+export async function confirmCreditAction(sessionId: string) {
+  try {
+    const r = await api.confirmCredit(sessionId);
+    revalidatePath("/settings/billing");
+    return { ok: true as const, status: r.status, amount: r.amount ?? null };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false as const, error: e.message };
+    throw e;
+  }
+}
+
+export async function saveCreditAlertAction(value: string) {
+  return run(() => api.updateWallet(value), "/settings/billing", "Low-credit alert saved");
+}

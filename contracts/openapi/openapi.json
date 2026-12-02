@@ -11704,6 +11704,170 @@
           }
         }
       }
+    },
+    "/v1/billing/wallet": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Get Wallet",
+        "operationId": "get_wallet_v1_billing_wallet_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Update Wallet",
+        "operationId": "update_wallet_v1_billing_wallet_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/billing/credit/checkout": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Start Checkout",
+        "description": "Opens Stripe's hosted payment page for `amount`. Credit is added once Stripe says the\npayment went through (webhook, or the return to Lanewise, whichever comes first).",
+        "operationId": "start_checkout_v1_billing_credit_checkout_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditCheckoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditCheckoutOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/billing/credit/confirm": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Confirm Checkout",
+        "description": "Called when the browser comes back from Stripe: adds the credit if it's paid.",
+        "operationId": "confirm_checkout_v1_billing_credit_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditConfirmOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -15226,6 +15390,88 @@
           "order"
         ],
         "title": "CreateShipmentOut"
+      },
+      "CreditCheckoutIn": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "CreditCheckoutIn"
+      },
+      "CreditCheckoutOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "CreditCheckoutOut"
+      },
+      "CreditConfirmIn": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 8,
+            "pattern": "^cs_[A-Za-z0-9_]+$",
+            "title": "Session Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id"
+        ],
+        "title": "CreditConfirmIn"
+      },
+      "CreditConfirmOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "added",
+              "already_added",
+              "pending"
+            ],
+            "title": "Status"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "wallet": {
+            "$ref": "#/components/schemas/WalletOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "wallet"
+        ],
+        "title": "CreditConfirmOut"
       },
       "CustomerContactPatch": {
         "properties": {
@@ -21038,6 +21284,35 @@
         ],
         "title": "InvitePreviewOut"
       },
+      "LabelCreditOut": {
+        "properties": {
+          "fee": {
+            "type": "string",
+            "title": "Fee"
+          },
+          "balance": {
+            "type": "string",
+            "title": "Balance"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "enough": {
+            "type": "boolean",
+            "title": "Enough"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fee",
+          "balance",
+          "currency",
+          "enough"
+        ],
+        "title": "LabelCreditOut",
+        "description": "The Lanewise fee each label takes from prepaid credit, and what's left."
+      },
       "LaneOut": {
         "properties": {
           "origin": {
@@ -23665,6 +23940,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/AppliedRuleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "credit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabelCreditOut"
               },
               {
                 "type": "null"
@@ -30837,6 +31122,180 @@
           "out_of_service"
         ],
         "title": "VehicleStatus"
+      },
+      "WalletEntryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "credit",
+              "label_fee",
+              "label_refund",
+              "adjustment"
+            ],
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "balance_after": {
+            "type": "string",
+            "title": "Balance After"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          },
+          "receipt_url": {
+            "type": "string",
+            "title": "Receipt Url"
+          },
+          "created_by_name": {
+            "type": "string",
+            "title": "Created By Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "balance_after",
+          "description",
+          "shipment_id",
+          "receipt_url",
+          "created_by_name",
+          "created_at"
+        ],
+        "title": "WalletEntryOut"
+      },
+      "WalletOut": {
+        "properties": {
+          "balance": {
+            "type": "string",
+            "title": "Balance"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "label_fee": {
+            "type": "string",
+            "title": "Label Fee"
+          },
+          "labels_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels Left"
+          },
+          "low_balance_alert": {
+            "type": "string",
+            "title": "Low Balance Alert"
+          },
+          "can_add_credit": {
+            "type": "boolean",
+            "title": "Can Add Credit"
+          },
+          "test_mode": {
+            "type": "boolean",
+            "title": "Test Mode"
+          },
+          "min_top_up": {
+            "type": "string",
+            "title": "Min Top Up"
+          },
+          "max_top_up": {
+            "type": "string",
+            "title": "Max Top Up"
+          },
+          "month_fees": {
+            "type": "string",
+            "title": "Month Fees"
+          },
+          "month_labels": {
+            "type": "integer",
+            "title": "Month Labels"
+          },
+          "month_credit": {
+            "type": "string",
+            "title": "Month Credit"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/WalletEntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "balance",
+          "currency",
+          "label_fee",
+          "labels_left",
+          "low_balance_alert",
+          "can_add_credit",
+          "test_mode",
+          "min_top_up",
+          "max_top_up",
+          "month_fees",
+          "month_labels",
+          "month_credit",
+          "entries"
+        ],
+        "title": "WalletOut"
+      },
+      "WalletPatch": {
+        "properties": {
+          "low_balance_alert": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Low Balance Alert"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low_balance_alert"
+        ],
+        "title": "WalletPatch"
       },
       "WebhookAck": {
         "properties": {

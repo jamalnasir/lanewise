@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Ban, Check, Copy, Download, ExternalLink, FileText, ListOrdered, Printer, RefreshCw, Tag, TriangleAlert } from "lucide-react";
+import { Ban, Check, Copy, Download, ExternalLink, FileText, ListOrdered, Printer, RefreshCw, Tag, TriangleAlert, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -141,6 +141,24 @@ function RatesPicker({ shipmentId, canBuy, customsMissing }: { shipmentId: strin
           ))}
         </ul>
       )}
+      {rates.credit &&
+        (rates.credit.enough ? (
+          <p className="mt-3 flex items-center gap-1.5 text-[12px] text-muted">
+            <Wallet size={13} className="shrink-0" />
+            Lanewise fee {money(rates.credit.fee, rates.credit.currency)} from credit · {money(rates.credit.balance, rates.credit.currency)} left
+          </p>
+        ) : (
+          <p className="mt-3 flex gap-2 rounded-xl bg-warn-bg px-3.5 py-2.5 text-[12.5px] text-warn">
+            <Wallet size={16} className="mt-0.5 shrink-0" />
+            <span>
+              Not enough Lanewise credit for the {money(rates.credit.fee, rates.credit.currency)} label fee ({money(rates.credit.balance, rates.credit.currency)}{" "}
+              left).{" "}
+              <Link href="/settings/billing" className="font-medium underline">
+                Add credit in Billing
+              </Link>
+            </span>
+          </p>
+        ))}
       <div className="mt-4 flex gap-2">
         <Button onClick={() => setRates(null)} disabled={pending}>
           Cancel

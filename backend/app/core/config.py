@@ -1,3 +1,4 @@
+from decimal import Decimal
 from functools import lru_cache
 
 from pydantic import AliasChoices, Field, model_validator
@@ -67,6 +68,15 @@ class Settings(BaseSettings):
     mail_password: str = ""
     mail_encryption: str = "null"  # null | tls (STARTTLS) | ssl
     mail_from: str = "Lanewise <no-reply@lanewise.example.com>"
+
+    # Lanewise billing. Companies prepay credit by card (Stripe Checkout); each label bought
+    # takes LABEL_FEE from it and a voided label gets it back. Postage itself is billed by the
+    # carrier to the company's own carrier account. LABEL_FEE=0 turns fees off.
+    label_fee: Decimal = Decimal("0")
+    stripe_key: str = ""  # publishable key (pk_...)
+    stripe_secret: str = ""  # secret key (sk_...); empty: adding credit is unavailable
+    stripe_webhook_secret: str = ""  # whsec_..., from `stripe listen` locally
+    stripe_currency: str = "usd"
 
     # Peers allowed to set X-Forwarded-For (web server, load balancer). Comma-separated.
     trusted_proxies: str = "127.0.0.1,::1"

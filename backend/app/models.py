@@ -8,6 +8,7 @@ from app.core.db import ControlBase, TenantBase
 from app.core.idempotency import IdempotencyRecord
 from app.core.outbox import OutboxEvent
 from app.modules.ai.models import AgentSuggestion, AISettings
+from app.modules.billing.models import Wallet, WalletEntry
 from app.modules.carriers.models import CarrierAccount
 from app.modules.crm.models import Contact, Customer, CustomerContract, CustomerLocation
 from app.modules.customs.models import CustomsDeclaration, CustomsItemRow
@@ -93,6 +94,8 @@ TENANT_MODELS = [
     DriverHos,
     ShippingRule,
     ScheduledReport,
+    Wallet,
+    WalletEntry,
 ]
 
 __all__ = ["CONTROL_MODELS", "TENANT_MODELS", "ControlBase", "TenantBase"]

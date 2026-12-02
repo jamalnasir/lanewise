@@ -8,6 +8,7 @@ from app.core.errors import install_error_handlers
 from app.modules.ai.api import agents_router
 from app.modules.ai.api import policy_router as ai_policy_router
 from app.modules.ai.api import settings_router as ai_settings_router
+from app.modules.billing.api import router as wallet_router
 from app.modules.carriers.api import router as carriers_router
 from app.modules.crm.api import router as crm_router
 from app.modules.crm.brief import router as crm_brief_router
@@ -111,6 +112,7 @@ def create_app() -> FastAPI:
         telematics_router,
         shipping_rules_router,
         reports_router,
+        wallet_router,
     ):
         app.include_router(router)
     return app

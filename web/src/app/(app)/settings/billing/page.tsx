@@ -1,13 +1,16 @@
-import { Bot, Box, CalendarDays, Info, Mail, Tag, Truck, Users } from "lucide-react";
+import { AlertTriangle, Bot, Box, CalendarDays, FlaskConical, Mail, ReceiptText, Tag, Truck, Users } from "lucide-react";
+import { Suspense } from "react";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { DefRow, SettingsCard, SettingsHeader, tableFrame, theadRow } from "@/components/settings/ui";
 import { Pill } from "@/components/ui";
-import { api, getMe, type Billing, type Me } from "@/lib/api";
-import { fmtDateWith, fmtInt } from "@/lib/format";
+import { api, getMe, type Billing, type Me, type Wallet, type WalletEntry } from "@/lib/api";
+import { fmtDateWith, fmtInt, fmtUsd as usd } from "@/lib/format";
 import { isAdmin } from "@/lib/roles";
+import { getTimeZone } from "@/lib/timezone";
 
 import { BillingDetailsForm } from "./BillingDetailsForm";
+import { AddCredit, CreditAlert, CreditReturn } from "./Credit";
 
 export const metadata = { title: "Billing" };
 
@@ -18,6 +21,13 @@ const ICONS: Record<string, React.ReactNode> = {
   labels: <Tag size={15} />,
   ai: <Bot size={15} />,
   emails: <Mail size={15} />,
+};
+
+const KIND: Record<WalletEntry["kind"], string> = {
+  credit: "Credit added",
+  label_fee: "Label fee",
+  label_refund: "Fee refunded",
+  adjustment: "Adjustment",
 };
 
 type Month = { month: string; shipments: number; labels: number; ai_suggestions: number; customer_emails: number };
@@ -33,11 +43,17 @@ export default async function BillingPage() {
     return <p className="rounded-3xl bg-panel p-8 text-center text-[13px] text-muted">Only owners and admins can see billing.</p>;
   }
   let b: Billing;
+  let w: Wallet;
   try {
-    b = await api.billing();
+    [b, w] = await Promise.all([api.billing(), api.wallet()]);
   } catch (e) {
     return <ApiErrorState error={e} />;
   }
+  const tz = await getTimeZone();
+  const balance = Number(w.balance);
+  const fee = Number(w.label_fee);
+  const low = fee > 0 && balance < Number(w.low_balance_alert);
+  const empty = fee > 0 && balance < fee;
   const history = b.history as unknown as Month[];
   const peak = Math.max(1, ...history.map((h) => h.shipments));
   const lastDay = new Date(new Date(b.period_end).getTime() - 86400000).toISOString();
@@ -47,37 +63,61 @@ export default async function BillingPage() {
     <>
       <SettingsHeader
         title="Billing"
-        subtitle={`Plan, usage and invoices for ${me.organization.name}.`}
+        subtitle={`Lanewise credit, usage and billing details for ${me.organization.name.replace(/\.$/, "")}.`}
         badges={
           <>
             <Pill tone="neutral" icon={<CalendarDays size={13} />}>
               Cycle {period}
             </Pill>
-            <Pill tone="brand" icon={<Info size={13} />}>
-              Billing not connected
-            </Pill>
+            {w.test_mode && (
+              <Pill tone="warn" icon={<FlaskConical size={13} />}>
+                Stripe test mode
+              </Pill>
+            )}
           </>
         }
       />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2.15fr)]">
-        <section className="flex min-w-0 flex-col gap-3 rounded-3xl bg-ink p-5 text-white">
-          <p className="text-[11px] leading-[14px] font-medium tracking-[0.055em] text-white/60 uppercase">Current plan</p>
-          <div>
-            <p className="text-[18px] font-medium tracking-[-0.01em]">No plan yet</p>
-            <p className="mt-1 text-[13px] leading-snug text-white/70">{b.plan_note}</p>
+        <section className="flex min-w-0 flex-col gap-4 rounded-3xl bg-ink p-5 text-white">
+          <Suspense>
+            <CreditReturn />
+          </Suspense>
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-[11px] leading-[14px] font-medium tracking-[0.055em] text-white/60 uppercase">Lanewise credit</p>
+            {low && (
+              <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${empty ? "bg-bad text-white" : "bg-lime text-lime-ink"}`}>
+                <AlertTriangle size={12} /> {empty ? "Labels paused" : "Running low"}
+              </span>
+            )}
           </div>
-          <ul className="space-y-2 text-[13px] text-white/90">
-            {b.usage
-              .filter((u) => u.key === "vehicles" || u.key === "seats")
-              .map((u) => (
-                <li key={u.key} className="flex items-center gap-2">
-                  <span className="text-lime">{ICONS[u.key]}</span>
-                  {fmtInt(u.used)} {u.label.toLowerCase()} in use today
-                </li>
-              ))}
-          </ul>
-          <p className="mt-auto border-t border-white/15 pt-3 text-[12px] text-white/60">Usage is counted from your own data, so it&apos;s ready when billing is.</p>
+          <div>
+            <p className="num text-[34px] leading-none font-light tracking-[-0.02em]">{usd(balance)}</p>
+            <p className="mt-2 text-[13px] leading-snug text-white/70">
+              {fee > 0
+                ? empty
+                  ? `Not enough for the next label (${usd(fee)} each). Add credit to keep buying labels.`
+                  : `Covers about ${(w.labels_left ?? 0).toLocaleString("en-US")} labels at ${usd(fee)} each.`
+                : "Label fees are off, so labels don't use credit."}
+            </p>
+          </div>
+          <AddCredit wallet={w} className="self-start" />
+          {!w.can_add_credit && <p className="text-[12px] text-white/60">Adding credit needs the Stripe keys set on the server.</p>}
+          <dl className="mt-auto grid grid-cols-3 gap-3 border-t border-white/15 pt-3 text-[12px]">
+            <div>
+              <dt className="text-white/55">Labels this month</dt>
+              <dd className="num mt-0.5 text-[15px]">{fmtInt(w.month_labels)}</dd>
+            </div>
+            <div>
+              <dt className="text-white/55">Fees this month</dt>
+              <dd className="num mt-0.5 text-[15px]">{usd(w.month_fees)}</dd>
+            </div>
+            <div>
+              <dt className="text-white/55">Added this month</dt>
+              <dd className="num mt-0.5 text-[15px]">{usd(w.month_credit)}</dd>
+            </div>
+          </dl>
+          <p className="text-[11.5px] leading-snug text-white/55">Postage is billed by each carrier to your own carrier account, not from this credit.</p>
         </section>
 
         <SettingsCard title="Usage this cycle" subtitle={`${period} · counted from your own data`}>
@@ -104,23 +144,57 @@ export default async function BillingPage() {
 
       <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="min-w-0 space-y-5">
-          <SettingsCard title="Invoices">
+          <SettingsCard title="Credit activity" subtitle="Every top-up, label fee and refund, newest first">
             <div className={tableFrame}>
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className={theadRow}>
-                    <th className="pl-4 font-medium">Invoice</th>
-                    <th className="font-medium">Date</th>
-                    <th className="font-medium">Amount</th>
-                    <th className="pr-4 font-medium">Status</th>
+                    <th className="pl-4 font-medium">Date</th>
+                    <th className="font-medium">Activity</th>
+                    <th className="text-right font-medium">Amount</th>
+                    <th className="text-right font-medium">Balance</th>
+                    <th className="pr-4 text-right font-medium">Receipt</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td colSpan={4} className="py-8 text-center text-muted">
-                      No invoices yet. They appear here once billing is connected.
-                    </td>
-                  </tr>
+                  {w.entries.map((e) => {
+                    const amount = Number(e.amount);
+                    return (
+                      <tr key={e.id} className="h-12 border-b border-line last:border-0">
+                        <td className="pr-3 pl-4 whitespace-nowrap text-muted">
+                          {fmtDateWith(e.created_at, tz, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                        </td>
+                        <td className="w-full max-w-0">
+                          <span className="block truncate font-medium">{KIND[e.kind]}</span>
+                          <span className="block truncate text-[12px] text-muted">
+                            {e.description}
+                            {e.created_by_name && ` · ${e.created_by_name}`}
+                          </span>
+                        </td>
+                        <td className={`num pl-3 text-right whitespace-nowrap ${amount > 0 ? "text-ok" : ""}`}>
+                          {amount > 0 ? "+" : "−"}
+                          {usd(Math.abs(amount))}
+                        </td>
+                        <td className="num pl-3 text-right whitespace-nowrap text-muted">{usd(e.balance_after)}</td>
+                        <td className="pr-4 pl-3 text-right">
+                          {e.receipt_url ? (
+                            <a href={e.receipt_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-brand hover:underline">
+                              <ReceiptText size={14} /> View
+                            </a>
+                          ) : (
+                            <span className="text-faint">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {w.entries.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-muted">
+                        No credit activity yet. Top-ups, label fees and refunds will show here.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -161,11 +235,16 @@ export default async function BillingPage() {
           </SettingsCard>
         </div>
 
-        <SettingsCard title="Payment and billing details" subtitle="Printed on invoices once billing is connected">
+        <SettingsCard title="Payment and billing details" subtitle="For your records and future Lanewise invoices">
           <div>
             <DefRow label="Payment method">
-              <span className="text-muted">Not connected</span>
+              <span className="text-muted">Card, entered on Stripe&apos;s page each time you add credit</span>
             </DefRow>
+            {fee > 0 && (
+              <DefRow label="Low-credit alert">
+                <CreditAlert value={w.low_balance_alert} />
+              </DefRow>
+            )}
             <BillingDetailsForm details={b.details} canEdit />
           </div>
         </SettingsCard>

@@ -59,6 +59,10 @@ async def databases(tmp_path, monkeypatch) -> AsyncIterator[None]:
     # Labels go to this test's temp folder, never the developer's backend/data/files.
     monkeypatch.setenv("FILES_BUCKET", "")
     monkeypatch.setenv("FILES_LOCAL_DIR", (tmp_path / "files").as_posix())
+    # No Lanewise label fee and no Stripe unless a test turns them on (tests/test_billing.py).
+    monkeypatch.setenv("LABEL_FEE", "0")
+    monkeypatch.setenv("STRIPE_SECRET", "")
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", "")
     control_db = ""
     if TEST_POSTGRES_URL:
         control_db = f"lwtest_{uuid.uuid4().hex[:16]}"
