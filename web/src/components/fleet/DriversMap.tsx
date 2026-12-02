@@ -2,10 +2,11 @@ import Link from "next/link";
 
 import { MapView, type MapLine, type MapPoint } from "@/components/MapView";
 import { TONE_COLOR } from "@/components/tracking/progress";
-import type { Driver } from "@/lib/api";
+import type { Driver, VehicleLive } from "@/lib/api";
 import { DRIVER_STATUS } from "@/lib/fleet";
 import { alongPath, CITY_COORDS } from "@/lib/geo";
 import { roadPaths } from "@/lib/routing";
+import { isFresh, motion } from "@/lib/telematics";
 
 /** "Oakland DC" / "Stockton Cross-dock" → the city we can place. */
 function placeOf(home: string): [number, number] | null {
@@ -15,10 +16,16 @@ function placeOf(home: string): [number, number] | null {
 }
 
 /**
- * The drivers on the map: a driver on a load sits at the load's estimated position on its real
- * road route (by schedule, there is no live GPS); a driver without one sits at their home base.
+ * The drivers on the map: where their truck's GPS last put it (Samsara or Motive, within 30
+ * minutes); otherwise a driver on a load sits at the load's estimated position on its road route
+ * and a driver without one at their home base.
  */
-export async function DriversMap({ drivers, now }: { drivers: Driver[]; now: number }) {
+export async function DriversMap({ drivers, now, gps }: { drivers: Driver[]; now: number; gps?: Map<string, VehicleLive> }) {
+  const fixOf = (d: Driver) => {
+    const v = d.vehicle ? gps?.get(d.vehicle.id) : undefined;
+    return isFresh(v, now) ? v : undefined;
+  };
+  let onGps = 0;
   const onLoad = drivers.filter((d) => d.current_shipment && CITY_COORDS[d.current_shipment.origin_city] && CITY_COORDS[d.current_shipment.destination_city]);
   const roads = await roadPaths(onLoad.map((d) => [CITY_COORDS[d.current_shipment!.origin_city]!, CITY_COORDS[d.current_shipment!.destination_city]!]));
   const lines: MapLine[] = [];
@@ -33,18 +40,30 @@ export async function DriversMap({ drivers, now }: { drivers: Driver[]; now: num
     const late = s.delay_minutes > 0 || s.status === "failed";
     const risk = !late && s.risk_level !== "low";
     lines.push({ coords: road, color: late ? TONE_COLOR.late : risk ? TONE_COLOR.risk : "#9b9ba5", width: moving ? 3 : 2, dashed: !moving });
-    const [lng, lat] = alongPath(road, t);
+    const fix = fixOf(d);
+    if (fix) onGps += 1;
+    const [lng, lat] = fix ? [fix.lon, fix.lat] : alongPath(road, t);
     points.push({
       lng,
       lat,
       kind: s.status === "failed" ? "alert" : "vehicle",
       tone: late ? "bad" : risk ? "warn" : "dark",
-      callout: { title: d.name, note: `${s.number} · ${late ? `+${s.delay_minutes} min` : (DRIVER_STATUS[d.status]?.label ?? d.status)}`, tone: late ? "bad" : risk ? "warn" : undefined },
+      callout: {
+        title: d.name,
+        note: `${s.number} · ${late ? `+${s.delay_minutes} min` : (DRIVER_STATUS[d.status]?.label ?? d.status)}${fix ? ` · GPS ${motion(fix)}` : ""}`,
+        tone: late ? "bad" : risk ? "warn" : undefined,
+      },
     });
   });
   const parked = drivers.filter((d) => !onLoad.includes(d));
   let unplaced = 0;
   parked.forEach((d, i) => {
+    const fix = fixOf(d);
+    if (fix) {
+      onGps += 1;
+      points.push({ lng: fix.lon, lat: fix.lat, kind: "dot", tone: "dark", callout: { title: d.name, note: `${DRIVER_STATUS[d.status]?.label ?? d.status} · GPS ${motion(fix)}` } });
+      return;
+    }
     const at = placeOf(d.home_base);
     if (!at) {
       unplaced += 1;
@@ -72,7 +91,7 @@ export async function DriversMap({ drivers, now }: { drivers: Driver[]; now: num
             <span className="size-2 rounded-full" style={{ background: c }} /> {l}
           </span>
         ))}
-        <span className="text-muted">Positions estimated from the schedule</span>
+        <span className="text-muted">{onGps ? `${onGps} on live GPS · others estimated from the schedule` : "Positions estimated from the schedule"}</span>
       </div>
       <Link href="/tracking" className="absolute top-4 right-16 rounded-full bg-white px-3 py-1.5 text-[12px] font-medium text-brand shadow-card hover:underline">
         Live tracking →

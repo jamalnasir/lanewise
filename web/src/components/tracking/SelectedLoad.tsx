@@ -1,10 +1,11 @@
 import clsx from "clsx";
-import { ArrowRight, MessageSquare, Phone, X } from "lucide-react";
+import { ArrowRight, MessageSquare, Phone, Satellite, X } from "lucide-react";
 import Link from "next/link";
 
 import { Avatar, shipmentDriverPhoto, StatusPill } from "@/components/ui";
-import type { Driver, Shipment, Suggestion, Vehicle } from "@/lib/api";
+import type { Driver, DriverLive, Shipment, Suggestion, Vehicle, VehicleLive } from "@/lib/api";
 import { fmtDay, fmtInt, fmtTime, fmtWindow, readableStatus } from "@/lib/format";
+import { ago, ELD_DUTY, hosLine, isFresh, motion, PROVIDER_NAME } from "@/lib/telematics";
 
 import { AgentCard } from "./AgentCard";
 import { isWaiting, loadTone } from "./progress";
@@ -40,6 +41,8 @@ export function SelectedLoad({
   progress,
   vehicle,
   driver,
+  gps,
+  hos,
   suggestion,
   canAct,
   closeHref,
@@ -50,6 +53,10 @@ export function SelectedLoad({
   progress: number;
   vehicle?: Vehicle;
   driver?: Driver;
+  /** The truck's latest GPS reading from Samsara or Motive, when connected. */
+  gps?: VehicleLive;
+  /** The driver's hours-of-service clocks from their ELD, when connected. */
+  hos?: DriverLive;
   suggestion?: Suggestion;
   canAct: boolean;
   closeHref: string;
@@ -113,7 +120,7 @@ export function SelectedLoad({
             )}
             {driver && (
               <p className="truncate text-[12px] leading-4 text-muted">
-                {[driver.license_class, DUTY[driver.duty_status] ?? null, driver.home_base].filter(Boolean).join(" · ")}
+                {[driver.license_class, hos ? (ELD_DUTY[hos.duty_status] ?? null) : (DUTY[driver.duty_status] ?? null), driver.home_base].filter(Boolean).join(" · ")}
               </p>
             )}
           </div>
@@ -182,6 +189,33 @@ export function SelectedLoad({
           tone={!waiting && pastWindow ? "bad" : "muted"}
         />
       </dl>
+
+      {gps && (
+        <div className="flex items-start gap-2.5 rounded-3xl bg-panel p-3 text-[12px] leading-4" title={`Reported by ${PROVIDER_NAME[gps.provider] ?? gps.provider}`}>
+          <Satellite size={15} className={clsx("mt-px shrink-0", isFresh(gps, now) ? "text-ok" : "text-muted")} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium text-ink">
+              {motion(gps)}
+              {gps.location ? ` · ${gps.location}` : ""}
+            </span>
+            <span className="num block truncate text-muted">
+              GPS {ago(gps.recorded_at, now)} · {PROVIDER_NAME[gps.provider] ?? gps.provider}
+              {isFresh(gps, now) ? "" : " · last known"}
+            </span>
+          </span>
+        </div>
+      )}
+      {hos && (
+        <div className="flex items-start gap-2.5 rounded-3xl bg-panel p-3 text-[12px] leading-4" title="Time left on each hours-of-service clock, from the driver's ELD">
+          <span className="eyebrow mt-px shrink-0 !tracking-[0.6px]">HOS</span>
+          <span className="min-w-0 flex-1">
+            <span className="num block truncate font-medium text-ink">{hosLine(hos)}</span>
+            <span className="num block truncate text-muted">
+              {ELD_DUTY[hos.duty_status] ?? "Status not reported"} · {PROVIDER_NAME[hos.provider] ?? hos.provider} {ago(hos.recorded_at, now)}
+            </span>
+          </span>
+        </div>
+      )}
 
       {/* Route progress: estimated from the schedule, not GPS */}
       <div className="flex flex-col gap-2" title="Progress estimated from pickup time and ETA. No live GPS is connected.">

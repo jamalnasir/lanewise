@@ -15,10 +15,13 @@ from app.modules.customs.api import router as customs_router
 from app.modules.dashboard.api import router as dashboard_router
 from app.modules.dashboard.search import router as search_router
 from app.modules.documents.api import router as documents_router
+from app.modules.feedback.api import public_router as public_feedback_router
+from app.modules.feedback.api import router as feedback_router
 from app.modules.fleet.api import assignment_router, drivers_router, vehicles_router
 from app.modules.fleet.maintenance_api import router as vehicle_maintenance_router
 from app.modules.fleet.timeline import router as dispatch_timeline_router
 from app.modules.identity.api import include_routers as include_identity_routers
+from app.modules.identity.api_keys import router as api_keys_router
 from app.modules.inbox.api import router as inbox_router
 from app.modules.insights.analyst import router as analyst_router
 from app.modules.insights.api import router as insights_router
@@ -31,8 +34,10 @@ from app.modules.returns.api import router as returns_router
 from app.modules.routeplans.api import router as route_plans_router
 from app.modules.routing.api import router as routing_router
 from app.modules.shipments.api import router as shipments_router
+from app.modules.telematics.api import router as telematics_router
 from app.modules.tracking.api import router as tracking_router
 from app.modules.tracking.public import router as public_tracking_router
+from app.modules.webhooks.api import router as webhooks_router
 from app.modules.workspace.api import (
     audit_router,
     billing_router,
@@ -90,6 +95,8 @@ def create_app() -> FastAPI:
         documents_router,
         tracking_router,
         public_tracking_router,
+        feedback_router,
+        public_feedback_router,
         ai_settings_router,
         ai_policy_router,
         agents_router,
@@ -97,6 +104,9 @@ def create_app() -> FastAPI:
         notifications_router,
         billing_router,
         audit_router,
+        api_keys_router,
+        webhooks_router,
+        telematics_router,
     ):
         app.include_router(router)
     return app

@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { AlertTriangle, Download, MapPin, Plus, Search, Truck } from "lucide-react";
+import { AlertTriangle, Download, MapPin, Plus, Search, Star, Truck } from "lucide-react";
 import Link from "next/link";
 
 import { ApiErrorState } from "@/components/ApiErrorState";
@@ -11,6 +11,7 @@ import { api, getMe, type Driver, type DriverPage, type Me, type Suggestion } fr
 import { DRIVER_STATUS, pct } from "@/lib/fleet";
 import { fmtTime } from "@/lib/format";
 import { canOperate } from "@/lib/roles";
+import { ago, ELD_DUTY, hm, hosLine, liveIndex } from "@/lib/telematics";
 import { getTimeZone } from "@/lib/timezone";
 
 export const metadata = { title: "Drivers" };
@@ -164,6 +165,11 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
   // The KPI is fleet-wide, so a filtered list needs the whole roster for it.
   const everyone = status === "all" && !sp.q ? data.items : ((await api.drivers().catch(() => null))?.items ?? data.items);
   const withAlerts = everyone.filter((d) => d.alerts.length > 0).length;
+  // Hours of service and truck GPS from Samsara or Motive, when one is connected.
+  const liveData = await api.telematicsLive().catch(() => null);
+  const live = liveIndex(liveData);
+  const showHos = live.drivers.size > 0;
+  const now = requestTime();
   const pages = Math.max(1, Math.ceil(data.items.length / rows));
   const page = Math.min(Math.max(1, Number(sp.page) || 1), pages);
   const shown = data.items.slice((page - 1) * rows, page * rows);
@@ -219,7 +225,12 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
           { label: "On duty now", value: String(onDuty), badge: roster ? <KpiBadge tone="neutral">{Math.round((onDuty / roster) * 100)}%</KpiBadge> : undefined, note: "of roster" },
           { label: "Available", value: String(c.available), note: "ready for loads" },
           { label: "On-time, 30 days", value: pct(data.on_time_30d), note: `${data.deliveries_30d} deliveries` },
-          { label: "Driving", value: String(c.driving), note: "on a load right now" },
+          (() => {
+            const rated = everyone.filter((d) => d.rating != null && d.ratings > 0);
+            const n = rated.reduce((k, d) => k + d.ratings, 0);
+            const avg = n ? rated.reduce((k, d) => k + (d.rating ?? 0) * d.ratings, 0) / n : null;
+            return { label: "Avg rating · 90 days", value: avg != null ? avg.toFixed(1) : "—", note: n ? `${n} delivery ratings` : "No ratings yet" };
+          })(),
           {
             label: "Compliance alerts",
             value: String(withAlerts),
@@ -250,7 +261,7 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
       </div>
 
       {view === "map" ? (
-        <DriversMap drivers={data.items} now={requestTime()} />
+        <DriversMap drivers={data.items} now={now} gps={live.vehicles} />
       ) : view === "cards" ? (
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -275,6 +286,7 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
                 <col />
                 <col className="w-[110px]" />
                 <col className="w-[120px]" />
+                <col className="w-[90px]" />
                 <col className="w-[110px]" />
                 <col className="w-[22%]" />
               </colgroup>
@@ -285,6 +297,8 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
                   <th className={thClass}>Current load</th>
                   <th className={thClass}>Shipment</th>
                   <th className={thClass}>On-time · 30 d</th>
+                  <th className={thClass}>Rating</th>
+                  {showHos && <th className={thClass}>Drive left</th>}
                   <th className={thClass}>Vehicle</th>
                   <th className={thClass}>Licence</th>
                 </tr>
@@ -326,6 +340,30 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
                       </span>
                     </td>
                     <td className={tdClass}>
+                      {d.rating != null ? (
+                        <span className="num flex items-center gap-1" title={`${d.ratings} delivery ratings, last 90 days`}>
+                          <Star size={13} className="fill-[#f5b301] text-[#f5b301]" /> {d.rating.toFixed(1)}
+                        </span>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
+                    {showHos && (
+                      <td className={tdClass}>
+                        {(() => {
+                          const h = live.drivers.get(d.id);
+                          if (!h) return <span className="text-muted">—</span>;
+                          const low = h.drive_left_s != null && h.drive_left_s < 3600;
+                          return (
+                            <span className="block leading-tight" title={`${hosLine(h)} · from the ELD ${ago(h.recorded_at, now)}`}>
+                              <span className={clsx("num block", low && "text-bad")}>{hm(h.drive_left_s)}</span>
+                              <span className="block truncate text-[12px] text-muted">{ELD_DUTY[h.duty_status] ?? "ELD"}</span>
+                            </span>
+                          );
+                        })()}
+                      </td>
+                    )}
+                    <td className={tdClass}>
                       {d.vehicle ? (
                         <Link href={`/vehicles/${d.vehicle.id}`} className="block leading-tight hover:text-brand">
                           <span className="block">{d.vehicle.code}</span>
@@ -342,7 +380,7 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
                 ))}
                 {shown.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="py-14 text-center text-muted">
+                    <td colSpan={showHos ? 9 : 8} className="py-14 text-center text-muted">
                       No drivers here.
                     </td>
                   </tr>

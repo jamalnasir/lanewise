@@ -59,6 +59,8 @@ async def get_tenant(
 
     if creds is None or creds.scheme.lower() != "bearer":
         raise _unauthorized()
+    if creds.credentials.startswith(API_KEY_PREFIX):
+        return await _api_key_tenant(request, creds.credentials, control)
     try:
         claims = decode_access_token(creds.credentials)
     except InvalidToken as exc:
@@ -100,6 +102,41 @@ async def get_tenant(
         role=str(row.role),
         session_id=claims.session_id,
         two_factor_ok=not row.require_two_factor or row.totp_enabled_at is not None,
+    )
+
+
+API_KEY_PREFIX = "lw_"
+
+
+async def _api_key_tenant(request: Request, secret: str, control: AsyncSession) -> TenantContext:
+    """An API key instead of a signed-in person: acts with the key's own role, in its company.
+    Revoked keys, and keys whose creator has left the company, stop working at once."""
+    from app.modules.identity.api_keys import hash_secret
+    from app.modules.identity.models import ApiKey, Membership
+
+    row = (
+        await control.execute(
+            select(ApiKey)
+            .join(
+                Membership,
+                (Membership.user_id == ApiKey.created_by)
+                & (Membership.tenant_id == ApiKey.tenant_id),
+            )
+            .where(ApiKey.secret_hash == hash_secret(secret), ApiKey.revoked_at.is_(None))
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise _unauthorized("API key not recognised or revoked")
+    now = utcnow()
+    if row.last_used_at is None or (now - row.last_used_at).total_seconds() > 300:
+        row.last_used_at = now
+        await control.commit()
+    set_actor(Actor("api_key", row.name, str(row.id), "API key"))
+    return TenantContext(
+        tenant_id=row.tenant_id,
+        user_id=row.created_by,
+        role=row.role,
+        session_id=row.id,
     )
 
 

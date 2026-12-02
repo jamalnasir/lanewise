@@ -10,11 +10,12 @@ import { dayKey, DONE_COLOR, isAlert, isMoving, isWaiting, loadTone, schedulePro
 import { SelectedLoad } from "@/components/tracking/SelectedLoad";
 import { ShareEtaLink } from "@/components/tracking/ShareEtaLink";
 import { AgentOrb, Avatar, shipmentDriverPhoto, StatusPill } from "@/components/ui";
-import { api, getMe, type Driver, type Shipment, type Suggestion, type VehiclePage } from "@/lib/api";
+import { api, getMe, type Driver, type Shipment, type Suggestion, type TelematicsLive, type VehiclePage } from "@/lib/api";
 import { fmtDay, fmtInt, fmtTime, fmtWindow } from "@/lib/format";
 import { alongPath, coord } from "@/lib/geo";
 import { roadPaths } from "@/lib/routing";
 import { canOperate } from "@/lib/roles";
+import { motion, isFresh, liveIndex } from "@/lib/telematics";
 import { getTimeZone } from "@/lib/timezone";
 
 export const metadata = { title: "Tracking" };
@@ -95,7 +96,19 @@ export default async function TrackingPage({
       </>
     );
   }
-  const [driversRes, openRes, meRes] = await Promise.allSettled([api.drivers(), api.suggestions({ status: "open", limit: 100 }), getMe()]);
+  const [driversRes, openRes, meRes, liveRes] = await Promise.allSettled([
+    api.drivers(),
+    api.suggestions({ status: "open", limit: 100 }),
+    getMe(),
+    api.telematicsLive(),
+  ]);
+  const liveData: TelematicsLive | null = liveRes.status === "fulfilled" ? liveRes.value : null;
+  const live = liveIndex(liveData);
+  // A load's truck position: its GPS fix when fresh, otherwise estimated along the route.
+  const gpsFor = (s: Shipment) => {
+    const v = s.vehicle_id ? live.vehicles.get(s.vehicle_id) : undefined;
+    return isMoving(s) && isFresh(v, now) ? v : undefined;
+  };
   const canAct = meRes.status === "fulfilled" && canOperate(meRes.value.role);
   const drivers: Driver[] = driversRes.status === "fulfilled" ? driversRes.value.items : [];
   const open: Suggestion[] = openRes.status === "fulfilled" ? openRes.value.items : [];
@@ -144,6 +157,7 @@ export default async function TrackingPage({
   const lines: MapLine[] = [];
   let selectedLine: MapLine | null = null;
   let selectedPoint: MapPoint | null = null;
+  let gpsShown = 0;
   if (showMap && mapFilter === "completed") {
     for (const s of done.slice(0, MAP_DONE)) {
       if (s.id === selected?.id) continue;
@@ -156,7 +170,9 @@ export default async function TrackingPage({
     const tone = loadTone(s);
     const waiting = isWaiting(s);
     const isSel = s.id === selected?.id;
-    const [lng, lat] = alongPath(road, scheduleProgress(s, now));
+    const fix = gpsFor(s);
+    const [lng, lat] = fix ? [fix.lon, fix.lat] : alongPath(road, scheduleProgress(s, now));
+    if (fix) gpsShown++;
     if (isSel) {
       selectedLine = { coords: road, color: SELECTED, width: 6, layer: "routes", dashed: waiting };
       selectedPoint = {
@@ -166,7 +182,9 @@ export default async function TrackingPage({
         tone: "brand",
         callout: waiting
           ? { title: s.number, note: `Pickup ${fmtTime(s.pickup_window_start, tz)} · not picked up`, tone: "muted" }
-          : { title: s.number, note: s.status === "failed" ? "Exception · est. position" : s.delay_minutes > 0 ? `+${s.delay_minutes} min · est. position` : "Estimated position", tone: tone === "late" ? "bad" : "muted" },
+          : fix
+            ? { title: s.number, note: `GPS · ${motion(fix)}`, tone: tone === "late" ? "bad" : "muted" }
+            : { title: s.number, note: s.status === "failed" ? "Exception · est. position" : s.delay_minutes > 0 ? `+${s.delay_minutes} min · est. position` : "Estimated position", tone: tone === "late" ? "bad" : "muted" },
       };
     } else if (waiting) {
       lines.push({ coords: road, color: TONE_COLOR[tone], width: 2, dashed: true, layer: "routes" });
@@ -195,6 +213,8 @@ export default async function TrackingPage({
       progress={scheduleProgress(selected, now)}
       vehicle={vehicle}
       driver={driver}
+      gps={selected.vehicle_id ? live.vehicles.get(selected.vehicle_id) : undefined}
+      hos={selected.driver_id ? live.drivers.get(selected.driver_id) : undefined}
       suggestion={suggestion}
       canAct={canAct}
       closeHref={href({ selected: "none" })}
@@ -261,8 +281,16 @@ export default async function TrackingPage({
           <section className="flex min-h-0 shrink-0 flex-col gap-3 max-xl:max-h-[640px] xl:w-[312px]">
             <header className="flex flex-col gap-1">
               <h2 className="text-[15px] leading-5 font-medium">On the road</h2>
-              <p className="truncate text-[12px] leading-4 text-muted" title="Positions are estimated along each road route from pickup time and ETA until vehicle GPS is connected.">
-                {fmtInt(tabCounts.moving)} moving · {fmtInt(todays.length - tabCounts.moving)} other today · positions estimated
+              <p
+                className="truncate text-[12px] leading-4 text-muted"
+                title={
+                  liveData?.connected
+                    ? "Trucks with a GPS fix from the last 30 minutes are shown where they are; the others are estimated along the road route from pickup time and ETA."
+                    : "Positions are estimated along each road route from pickup time and ETA. Connect Samsara or Motive in Settings › Integrations for live GPS."
+                }
+              >
+                {fmtInt(tabCounts.moving)} moving · {fmtInt(todays.length - tabCounts.moving)} other today ·{" "}
+                {liveData?.connected ? `${fmtInt(todays.filter((s) => gpsFor(s)).length)} on live GPS` : "positions estimated"}
               </p>
             </header>
             <TabChips tab={tab} counts={tabCounts} href={href} />
@@ -323,7 +351,9 @@ export default async function TrackingPage({
                 </>
               )}
               {selected && <li className="flex shrink-0 items-center gap-2 text-brand"><span className="h-1 w-4 rounded-full bg-brand" /> Selected route</li>}
-              <li className="shrink-0 font-normal text-muted">Positions estimated from schedule</li>
+              <li className="shrink-0 font-normal text-muted">
+                {gpsShown ? `${fmtInt(gpsShown)} on live GPS · others estimated from schedule` : "Positions estimated from schedule"}
+              </li>
             </ul>
             {overlay && <div className="absolute top-4 right-4 bottom-4 z-[2] w-[340px] overflow-y-auto rounded-3xl [scrollbar-width:none]">{panel}</div>}
           </div>

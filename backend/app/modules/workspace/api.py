@@ -671,6 +671,14 @@ AUDIT: dict[str, tuple[str, str]] = {
     "vehicle.photo_removed": ("fleet", "Removed a vehicle photo"),
     "driver.photo_changed": ("fleet", "Changed a driver photo"),
     "driver.photo_removed": ("fleet", "Removed a driver photo"),
+    "api_key.created": ("settings", "Created an API key"),
+    "api_key.revoked": ("settings", "Revoked an API key"),
+    "telematics.connected": ("settings", "Connected a GPS / ELD provider"),
+    "telematics.disconnected": ("settings", "Disconnected a GPS / ELD provider"),
+    "webhook.created": ("settings", "Added a webhook endpoint"),
+    "webhook.updated": ("settings", "Changed a webhook endpoint"),
+    "webhook.deleted": ("settings", "Removed a webhook endpoint"),
+    "webhook.secret_rotated": ("settings", "Rotated a webhook secret"),
     "customer.created": ("customers", "Added a customer"),
     "customer.emailed": ("customers", "Emailed a customer"),
     "conversation.created": ("customers", "Started a conversation"),
@@ -737,7 +745,7 @@ Category = Literal[
     "settings",
     "security",
 ]
-ActorKind = Literal["person", "agent", "customer", "system"]
+ActorKind = Literal["person", "agent", "customer", "system", "api_key"]
 
 
 class AuditItem(BaseModel):

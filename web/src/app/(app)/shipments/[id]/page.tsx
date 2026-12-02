@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { FileText, MapPin, MessageSquare, Navigation, Phone, Truck, Warehouse } from "lucide-react";
+import { FileText, MapPin, MessageSquare, Navigation, Phone, Satellite, Truck, Warehouse } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -27,6 +27,7 @@ import {
 } from "@/lib/api";
 import { fmtDay, fmtInt, fmtWindow, timeAgo } from "@/lib/format";
 import { canOperate } from "@/lib/roles";
+import { ago, ELD_DUTY, hosLine, isFresh, liveIndex, motion, PROVIDER_NAME } from "@/lib/telematics";
 import { getTimeZone } from "@/lib/timezone";
 
 import { CustomsPanel } from "./CustomsPanel";
@@ -122,6 +123,11 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
       .catch(() => undefined) as Promise<Suggestion | undefined>,
     api.documents({ shipment_id: s.id }).catch(() => null),
   ]);
+  // Live truck GPS and the driver's hours of service, from Samsara or Motive when connected.
+  const onRoad = !["delivered", "cancelled"].includes(s.status);
+  const live = liveIndex(onRoad ? await api.telematicsLive().catch(() => null) : null);
+  const gps = s.vehicle_id ? live.vehicles.get(s.vehicle_id) : undefined;
+  const hos = s.driver_id ? live.drivers.get(s.driver_id) : undefined;
 
   const canAct = canOperate(me.role);
   const driver = s.driver_id ? drivers.items.find((d) => d.id === s.driver_id) : undefined;
@@ -305,6 +311,39 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
                   )}
                   {s.vehicle_label && <span className="text-muted"> · {s.vehicle_label}</span>}
                 </p>
+              )}
+              {(gps || hos) && (
+                <dl className="mt-4 space-y-2 border-t border-line pt-3 text-[12.5px]">
+                  {gps && (
+                    <div className="flex items-start gap-2" title={`Reported by ${PROVIDER_NAME[gps.provider] ?? gps.provider}`}>
+                      <Satellite size={14} className={clsx("mt-0.5 shrink-0", isFresh(gps, now) ? "text-ok" : "text-muted")} />
+                      <div className="min-w-0">
+                        <dt className="sr-only">Truck GPS</dt>
+                        <dd className="font-medium">
+                          {motion(gps)}
+                          {gps.location ? ` · ${gps.location}` : ""}
+                        </dd>
+                        <dd className="text-[12px] text-muted">
+                          GPS {ago(gps.recorded_at, now)}
+                          {isFresh(gps, now) ? "" : " · last known"}
+                          {gps.fuel_pct != null ? ` · fuel ${gps.fuel_pct}%` : ""}
+                        </dd>
+                      </div>
+                    </div>
+                  )}
+                  {hos && (
+                    <div className="flex items-start gap-2" title="Time left on each hours-of-service clock, from the driver's ELD">
+                      <span className="eyebrow mt-0.5 w-[14px] shrink-0 text-[9px]">HOS</span>
+                      <div className="min-w-0">
+                        <dt className="sr-only">Hours of service</dt>
+                        <dd className="num font-medium">{hosLine(hos)}</dd>
+                        <dd className="text-[12px] text-muted">
+                          {ELD_DUTY[hos.duty_status] ?? "Status not reported"} · ELD {ago(hos.recorded_at, now)}
+                        </dd>
+                      </div>
+                    </div>
+                  )}
+                </dl>
               )}
             </Panel>
             <LabelPanel shipment={s} canBuy={canAct} customs={{ required: customs.required, declared: !!customs.declaration }} />

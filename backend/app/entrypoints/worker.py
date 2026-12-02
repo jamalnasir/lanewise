@@ -49,7 +49,46 @@ async def relay_tenant(db_name: str, batch_size: int = 100) -> int:
         await session.commit()
         if events:
             await notify_people(session, events)
+            await queue_webhooks(session, events)
         return len(events)
+
+
+async def queue_webhooks(session, events: list[OutboxEvent]) -> None:
+    """Turns the events into deliveries for the company's webhook endpoints."""
+    from app.modules.webhooks.service import enqueue
+
+    try:
+        await enqueue(session, events)
+    except Exception:  # webhooks must not stop the relay
+        log.exception("queueing webhooks failed")
+
+
+async def deliver_webhooks_once() -> int:
+    """Sends due webhook deliveries in every company database."""
+    from app.modules.webhooks.service import deliver_due
+
+    sent = 0
+    for db_name in await active_tenant_databases():
+        try:
+            async with open_tenant_session(db_name) as session:
+                sent += await deliver_due(session)
+        except Exception:
+            log.exception("webhook delivery failed for %s", db_name)
+    return sent
+
+
+async def sync_telematics_once() -> int:
+    """Pulls the latest GPS / ELD readings for every connected provider in every company."""
+    from app.modules.telematics.service import sync_due
+
+    total = 0
+    for db_name in await active_tenant_databases():
+        try:
+            async with open_tenant_session(db_name) as session:
+                total += await sync_due(session, TELEMATICS_SYNC_SECONDS)
+        except Exception:  # one company's failure must not stop the others
+            log.exception("telematics sync failed for %s", db_name)
+    return total
 
 
 async def notify_people(session, events: list[OutboxEvent]) -> None:
@@ -153,6 +192,8 @@ async def run_agents_once() -> int:
 
 
 TRACKING_CHECK_SECONDS = 300
+WEBHOOK_CHECK_SECONDS = 5
+TELEMATICS_SYNC_SECONDS = 120  # Samsara and Motive allow far more; two minutes is plenty
 AGENTS_CHECK_SECONDS = 900  # 15 minutes  # how often to look for shipments due a tracking refresh
 
 
@@ -161,6 +202,8 @@ async def main() -> None:
     platform.apply()  # before any outbound TLS connection is created
     last_tracking = 0.0
     last_agents = 0.0
+    last_webhooks = 0.0
+    last_telematics = 0.0
     loop = asyncio.get_running_loop()
     while True:
         if loop.time() - last_tracking >= TRACKING_CHECK_SECONDS:
@@ -177,7 +220,14 @@ async def main() -> None:
             made = await run_agents_once()
             if made:
                 log.info("agents made %d suggestions", made)
-        if await relay_once() == 0:
+        if loop.time() - last_telematics >= TELEMATICS_SYNC_SECONDS:
+            last_telematics = loop.time()
+            await sync_telematics_once()
+        relayed = await relay_once()
+        if loop.time() - last_webhooks >= WEBHOOK_CHECK_SECONDS:
+            last_webhooks = loop.time()
+            await deliver_webhooks_once()
+        if relayed == 0:
             await asyncio.sleep(1)
 
 

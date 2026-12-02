@@ -11,6 +11,8 @@ from tests.test_inbox import _customer, _shipment
 
 ALLOWED = {
     "company",
+    "can_rate",  # delivered recently: the customer may rate it
+    "feedback",  # their earlier answer, if any
     "number",
     "status",
     "eta",

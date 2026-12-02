@@ -7,7 +7,7 @@ import { AgentDraftCards } from "@/components/customers/AgentDraftCards";
 import { TablePager } from "@/components/customers/TablePager";
 import { Topbar } from "@/components/shell/Topbar";
 import { Avatar, ButtonLink, CompanyMark, Eyebrow, Pill } from "@/components/ui";
-import { api, type AIDraft, type CustomerPage, type InboxCounts } from "@/lib/api";
+import { api, type AIDraft, type CustomerPage, type InboxCounts, type FeedbackSummary } from "@/lib/api";
 import {
   CUSTOMER_PAGE_SIZE,
   CUSTOMER_STATUSES,
@@ -78,8 +78,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   let all: CustomerPage;
   let inbox: InboxCounts | null = null;
   let drafts: AIDraft[] = [];
+  let feedback: FeedbackSummary | null = null;
   try {
-    [data, all, inbox, drafts] = await Promise.all([
+    [data, all, inbox, drafts, feedback] = await Promise.all([
       api.customerList({
         q,
         status: status === "all" ? undefined : status,
@@ -94,6 +95,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         .aiDrafts()
         .then((r) => r.items)
         .catch(() => [] as AIDraft[]), // the agent row simply hides
+      api.feedbackSummary({ days: 90 }).catch(() => null),
     ]);
   } catch (e) {
     return (
@@ -193,6 +195,21 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             badge={atRisk.length > 0 ? <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[12px] font-medium text-warn">At risk</span> : undefined}
             note={atRisk.map((c) => c.name.split(" ")[0]).join(", ") || "None"}
           />
+          {feedback && (
+            <Stat
+              label="NPS · 90 days"
+              value={feedback.overall.nps != null ? String(feedback.overall.nps) : "—"}
+              badge={
+                feedback.overall.nps != null && feedback.previous.nps != null && feedback.overall.nps !== feedback.previous.nps ? (
+                  <span className={clsx("num rounded-full px-2 py-0.5 text-[12px] font-medium", feedback.overall.nps > feedback.previous.nps ? "bg-lime text-ink" : "bg-bad-bg text-bad")}>
+                    {feedback.overall.nps > feedback.previous.nps ? "+" : "−"}
+                    {Math.abs(feedback.overall.nps - feedback.previous.nps)}
+                  </span>
+                ) : undefined
+              }
+              note={feedback.overall.nps_responses ? `${fmtInt(feedback.overall.nps_responses)} responses` : "No ratings yet · asked on tracking pages"}
+            />
+          )}
         </div>
 
         <AgentDraftCards drafts={drafts} />

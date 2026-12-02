@@ -236,6 +236,18 @@ export default async function CustomerPage({ params, searchParams }: { params: P
             </div>
           </section>
           <dl className="mt-4 border-t border-line">
+            <Row
+              k="NPS · 90 days"
+              v={
+                c.stats.nps != null ? (
+                  <span title={`${c.stats.nps_responses} responses${c.stats.avg_rating != null ? ` · ${c.stats.avg_rating.toFixed(1)} / 5 stars` : ""}`}>
+                    {c.stats.nps} · {c.stats.nps_responses} resp.
+                  </span>
+                ) : (
+                  <span className="text-muted">No ratings yet</span>
+                )
+              }
+            />
             {c.legal_name && <Row k="Legal name" v={c.legal_name} />}
             {c.industry && <Row k="Industry" v={c.industry} />}
             {c.website && (

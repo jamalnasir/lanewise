@@ -98,6 +98,18 @@ export type ExceptionItem = S["ExceptionOut"];
 export type ResolvedException = S["ResolvedOut"];
 export type ExceptionRules = S["RulesOut"];
 export type AccountBrief = S["AccountBrief"];
+export type FeedbackSummary = S["FeedbackSummary"];
+export type ApiKey = S["ApiKeyOut"];
+export type ApiKeyCreated = S["ApiKeyCreated"];
+export type WebhookEndpoint = S["EndpointOut"];
+export type WebhookEndpointCreated = S["EndpointCreated"];
+export type WebhookDelivery = S["DeliveryOut"];
+export type WebhookTopic = S["TopicOut"];
+export type TelematicsProvider = "samsara" | "motive";
+export type TelematicsConnection = S["ConnectionOut"];
+export type TelematicsLive = S["LiveOut"];
+export type VehicleLive = S["VehicleLive"];
+export type DriverLive = S["DriverLive"];
 export type AnalystInsight = S["InsightOut"];
 export type ExceptionRule = S["RuleOut"];
 export type ExceptionRuleIn = S["RuleIn"];
@@ -426,6 +438,29 @@ export const api = {
   customers: (limit = 50, offset = 0) => request<CustomerPage>(`/v1/customers?limit=${limit}&offset=${offset}`),
   customer: (id: string) => request<Customer>(`/v1/customers/${id}`),
   customerBrief: (id: string) => request<AccountBrief>(`/v1/customers/${id}/brief`),
+  apiKeys: () => request<ApiKey[]>("/v1/api-keys"),
+  createApiKey: (body: { name: string; access: "read" | "write" }) => request<ApiKeyCreated>("/v1/api-keys", json("POST", body)),
+  revokeApiKey: (id: string) => request<void>(`/v1/api-keys/${id}`, json("DELETE")),
+  webhooks: () => request<WebhookEndpoint[]>("/v1/webhooks"),
+  webhookTopics: () => request<WebhookTopic[]>("/v1/webhooks/topics"),
+  createWebhook: (body: { url: string; description: string; events: string[] }) => request<WebhookEndpointCreated>("/v1/webhooks", json("POST", body)),
+  updateWebhook: (id: string, body: { url?: string; description?: string; events?: string[]; active?: boolean }) =>
+    request<WebhookEndpoint>(`/v1/webhooks/${id}`, json("PATCH", body)),
+  deleteWebhook: (id: string) => request<void>(`/v1/webhooks/${id}`, json("DELETE")),
+  rotateWebhookSecret: (id: string) => request<WebhookEndpointCreated>(`/v1/webhooks/${id}/rotate-secret`, json("POST")),
+  testWebhook: (id: string) => request<WebhookDelivery>(`/v1/webhooks/${id}/test`, json("POST")),
+  webhookDeliveries: (id: string) => request<WebhookDelivery[]>(`/v1/webhooks/${id}/deliveries`),
+  retryWebhookDelivery: (id: string) => request<WebhookDelivery>(`/v1/webhooks/deliveries/${id}/retry`, json("POST")),
+  telematicsConnections: () => request<TelematicsConnection[]>("/v1/telematics/connections"),
+  connectTelematics: (provider: TelematicsProvider, body: { token: string; region?: "us" | "eu" | "ca" }) =>
+    request<TelematicsConnection>(`/v1/telematics/connections/${provider}`, json("PUT", body)),
+  syncTelematics: (provider: TelematicsProvider) => request<TelematicsConnection>(`/v1/telematics/connections/${provider}/sync`, json("POST")),
+  disconnectTelematics: (provider: TelematicsProvider) => request<void>(`/v1/telematics/connections/${provider}`, json("DELETE")),
+  telematicsLive: () => request<TelematicsLive>("/v1/telematics/live"),
+  feedbackSummary: (params: { days?: number; customer_id?: string; driver_id?: string } = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]));
+    return request<FeedbackSummary>(`/v1/feedback/summary?${qs}`);
+  },
   createCustomer: (body: S["CustomerIn"]) => request<Customer>("/v1/customers", json("POST", body)),
   emailCustomer: (id: string, body: { contact_id?: string | null; subject?: string; body: string }) =>
     request<{ to: string; name: string }>(`/v1/customers/${id}/email`, json("POST", body)),

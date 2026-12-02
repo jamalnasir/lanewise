@@ -184,6 +184,9 @@ class DriverOut(DriverProfileFields):
     notes: str
     onboarding: bool
     checks: list[CheckOut]
+    # Customers' delivery ratings (1-5) on this driver's loads, last 90 days.
+    rating: float | None = None
+    ratings: int = 0
     has_photo: bool = False
     photo_version: str = ""
 
@@ -241,6 +244,15 @@ def _driver_out(
     )
 
 
+async def _add_ratings(session: AsyncSession, tenant_id: uuid.UUID, items: list[DriverOut]) -> None:
+    from app.modules.feedback.api import scores_by  # feedback reads shipments; import late
+
+    scores = await scores_by(session, tenant_id, "driver_id", [i.id for i in items])
+    for i in items:
+        if i.id in scores:
+            i.rating, i.ratings = scores[i.id].avg_rating, scores[i.id].responses
+
+
 async def _vehicles(session: AsyncSession, tenant_id: uuid.UUID) -> dict[uuid.UUID, Vehicle]:
     return {v.id: v for v in await service.list_vehicles(session, tenant_id)}
 
@@ -257,6 +269,7 @@ async def list_drivers(
     vehicles = await _vehicles(session, tenant.tenant_id)
     today = utcnow().date()
     items = [_driver_out(d, stats[d.id], vehicles, today) for d in drivers]
+    await _add_ratings(session, tenant.tenant_id, items)
     counts = DriverCounts(all=len(items))
     for i in items:
         setattr(counts, i.status, getattr(counts, i.status) + 1)
@@ -350,6 +363,7 @@ async def get_driver(
     d = await service.get_driver(session, tenant.tenant_id, driver_id)
     st = (await service.driver_stats(session, tenant.tenant_id, [d.id], recent=10))[d.id]
     out = _driver_out(d, st, await _vehicles(session, tenant.tenant_id), utcnow().date())
+    await _add_ratings(session, tenant.tenant_id, [out])
     return DriverDetail(
         **out.model_dump(),
         recent_shipments=await shipments.to_out(session, tenant.tenant_id, st.recent),

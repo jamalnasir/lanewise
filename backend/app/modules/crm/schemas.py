@@ -124,6 +124,10 @@ class CustomerStats(BaseModel):
     on_time_rate: float | None = None
     revenue_30d: Decimal = Decimal(0)
     revenue_prev_30d: Decimal = Decimal(0)
+    # Delivery feedback, last 90 days (see the feedback module).
+    nps: int | None = None
+    nps_responses: int = 0
+    avg_rating: float | None = None
 
 
 class CustomerLastInteraction(BaseModel):

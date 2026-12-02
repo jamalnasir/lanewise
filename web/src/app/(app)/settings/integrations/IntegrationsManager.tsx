@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { CheckCircle2, ExternalLink, Lock, Plug, Plus, RefreshCcw, ShoppingBag, Store, Tag, TriangleAlert, Truck, X } from "lucide-react";
+import { CheckCircle2, ExternalLink, Lock, Plug, Plus, RefreshCcw, Satellite, ShoppingBag, Store, Tag, TriangleAlert, Truck, Webhook, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useTransition, type FormEvent, type ReactNode } from "react";
 
@@ -11,10 +11,17 @@ import { SettingsCard, SettingsHeader } from "@/components/settings/ui";
 import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
-import type { ShopifyStore, ShopifyStores } from "@/lib/api";
+import type { ShopifyStore, ShopifyStores, TelematicsConnection, TelematicsProvider } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 
-import { connectShopifyAction, disconnectShopifyAction, syncShopifyAction } from "./actions";
+import {
+  connectShopifyAction,
+  connectTelematicsAction,
+  disconnectShopifyAction,
+  disconnectTelematicsAction,
+  syncShopifyAction,
+  syncTelematicsAction,
+} from "./actions";
 
 type CustomerOption = { id: string; name: string };
 
@@ -329,22 +336,201 @@ function StoreCard({ s, canManage, canSync }: { s: ShopifyStore; canManage: bool
   );
 }
 
+const ELD: Record<TelematicsProvider, { name: string; token: string; where: ReactNode; scopes: string }> = {
+  samsara: {
+    name: "Samsara",
+    token: "API token",
+    where: (
+      <>
+        In the Samsara dashboard, open Settings › Organization › API Tokens and create a token.
+      </>
+    ),
+    scopes: "Read Vehicles, Read Vehicle Statistics and Read ELD Compliance Settings (US)",
+  },
+  motive: {
+    name: "Motive",
+    token: "API key",
+    where: <>In the Motive dashboard, open the admin menu › Developers › Create an API Key.</>,
+    scopes: "read access to vehicle locations and drivers' available time",
+  },
+};
+
+function TelematicsDialog({ provider, onClose }: { provider: TelematicsProvider; onClose: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const p = ELD[provider];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const region = (String(f.get("region") ?? "us") as "us" | "eu" | "ca") || "us";
+    setError(null);
+    start(async () => {
+      const r = await connectTelematicsAction(provider, String(f.get("token") ?? "").trim(), region);
+      if (r.ok) {
+        toast(r.message, "Positions and hours of service refresh every two minutes.");
+        onClose();
+      } else setError(r.error);
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-labelledby="eld-title">
+      <button className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
+      <form onSubmit={submit} className="relative w-full max-w-[520px] space-y-4 rounded-[28px] bg-white p-7 shadow-pop">
+        <div className="flex items-start gap-4">
+          <Mark>
+            <Satellite size={18} />
+          </Mark>
+          <div className="flex-1">
+            <h2 id="eld-title" className="text-[20px] font-medium tracking-[-0.02em]">
+              Connect {p.name}
+            </h2>
+            <p className="text-[13px] text-muted">Live GPS, speed and hours of service for your trucks and drivers.</p>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-panel" aria-label="Close">
+            <X size={18} />
+          </button>
+        </div>
+        <ol className="list-decimal space-y-1 rounded-2xl bg-panel py-3 pr-4 pl-9 text-[12.5px] text-ink-2">
+          <li>{p.where}</li>
+          <li>Give it {p.scopes}.</li>
+          <li>
+            Trucks are matched by VIN, or by the {p.name} vehicle name equal to the Lanewise vehicle code or plate. Drivers are
+            matched by email or full name.
+          </li>
+        </ol>
+        {error && <Notice tone="bad">{error}</Notice>}
+        {field(p.token, <PasswordInput name="token" required minLength={8} autoComplete="off" className="font-mono" />)}
+        {provider === "samsara" &&
+          field(
+            "Data region",
+            <select name="region" defaultValue="us" className={inputClass}>
+              <option value="us">United States (api.samsara.com)</option>
+              <option value="eu">Europe (api.eu.samsara.com)</option>
+              <option value="ca">Canada (api.ca.samsara.com)</option>
+            </select>,
+          )}
+        <p className="flex items-start gap-2 rounded-xl bg-panel px-3.5 py-2.5 text-[12px] text-ink-2">
+          <Lock size={15} className="mt-0.5 shrink-0 text-ok" />
+          Lanewise checks the {p.token.toLowerCase()} with {p.name} before saving, stores it encrypted in your company&apos;s
+          database, and never shows it again.
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button type="button" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={pending}>
+            <Plug size={16} /> {pending ? `Checking with ${p.name}…` : "Connect"}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function TelematicsTile({ c, canManage, onConnect }: { c: TelematicsConnection; canManage: boolean; onConnect: () => void }) {
+  const tz = useTimeZone();
+  const [pending, start] = useTransition();
+  const provider = c.provider as TelematicsProvider;
+  const p = ELD[provider];
+  const run = (fn: () => ReturnType<typeof syncTelematicsAction>) =>
+    start(async () => {
+      const r = await fn();
+      toast(r.ok ? r.message : "Couldn't do that", r.ok ? undefined : r.error);
+    });
+  return (
+    <Tile
+      className={clsx(pending && "opacity-60")}
+      mark={
+        <Mark>
+          <Satellite size={18} />
+        </Mark>
+      }
+      status={<StatusPill tone={!c.connected ? "available" : c.last_error ? "attention" : "connected"} />}
+      name={p.name}
+      kind="GPS and ELD"
+      footer={
+        !c.connected ? (
+          "Not connected"
+        ) : c.last_error ? (
+          <span className="text-warn" title={c.last_error}>
+            {c.last_error}
+          </span>
+        ) : (
+          `Synced ${timeAgo(c.last_synced_at ?? null, tz).toLowerCase()}`
+        )
+      }
+      action={
+        !canManage ? (
+          !c.connected && <span className="text-faint">Ask an owner or admin</span>
+        ) : c.connected ? (
+          <>
+            <button
+              type="button"
+              disabled={pending}
+              className="font-medium text-muted hover:text-bad disabled:opacity-50"
+              onClick={() => {
+                if (confirm(`Disconnect ${p.name}? Its positions and hours of service are removed from Lanewise.`)) {
+                  run(() => disconnectTelematicsAction(provider));
+                }
+              }}
+            >
+              Disconnect
+            </button>
+            <button
+              type="button"
+              disabled={pending}
+              className="inline-flex items-center gap-1 font-medium text-ink hover:text-brand disabled:opacity-50"
+              onClick={() => run(() => syncTelematicsAction(provider))}
+            >
+              <RefreshCcw size={12} /> Sync now
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={onConnect} className="font-medium text-brand hover:underline">
+            Connect
+          </button>
+        )
+      }
+    >
+      {c.connected ? (
+        <>
+          {c.vehicles_matched} of {c.vehicles_seen} vehicles and {c.drivers_matched} of {c.drivers_seen} drivers matched to your fleet.
+        </>
+      ) : (
+        <>Live truck positions and speed on Tracking, and drivers&apos; hours of service on Drivers and shipments.</>
+      )}
+    </Tile>
+  );
+}
+
 export function IntegrationsManager({
   data,
   customers,
   carriers,
+  telematics,
   canManage,
   canSync,
 }: {
   data: ShopifyStores;
   customers: CustomerOption[];
   carriers: { connected: number; attention: number } | null;
+  telematics: TelematicsConnection[] | null;
   canManage: boolean;
   canSync: boolean;
 }) {
   const [connecting, setConnecting] = useState(false);
-  const attention = data.stores.filter((s) => s.last_error).length + (carriers?.attention ?? 0);
-  const connected = data.stores.length + (carriers?.connected ?? 0);
+  const [eld, setEld] = useState<TelematicsProvider | null>(null);
+  const eldOn = (telematics ?? []).filter((c) => c.connected);
+  const attention = data.stores.filter((s) => s.last_error).length + (carriers?.attention ?? 0) + eldOn.filter((c) => c.last_error).length;
+  const connected = data.stores.length + (carriers?.connected ?? 0) + eldOn.length;
   const canConnect = canManage && customers.length > 0;
   return (
     <>
@@ -357,7 +543,7 @@ export function IntegrationsManager({
       )}
       <SettingsHeader
         title="Integrations"
-        subtitle="Sales channels whose orders become shipments. Buying the label sends the tracking number back to the store."
+        subtitle="Sales channels whose orders become shipments, carrier accounts, and GPS / ELD providers for live truck positions."
         badges={
           <>
             <Pill tone={connected ? "ok" : "neutral"} icon={<CheckCircle2 size={13} />}>
@@ -421,6 +607,10 @@ export function IntegrationsManager({
           </Tile>
         )}
 
+        {telematics?.map((c) => (
+          <TelematicsTile key={c.provider} c={c} canManage={canManage} onConnect={() => setEld(c.provider as TelematicsProvider)} />
+        ))}
+
         {[
           { name: "WooCommerce", icon: <Store size={18} /> },
           { name: "Amazon", icon: <ShoppingBag size={18} /> },
@@ -439,11 +629,28 @@ export function IntegrationsManager({
         ))}
       </div>
 
+      {canManage && (
+        <Link
+          href="/settings/developers"
+          className="mt-4 flex items-center gap-4 rounded-3xl bg-panel px-5 py-4 transition-colors hover:bg-panel-2"
+        >
+          <Mark>
+            <Webhook size={18} />
+          </Mark>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-medium">API and webhooks</span>
+            <span className="block text-[12px] text-muted">API keys for other systems, and events pushed to your own endpoints, signed.</span>
+          </span>
+          <span className="text-[12px] font-medium text-brand">Manage keys and endpoints →</span>
+        </Link>
+      )}
+
       <p className="mt-5 flex items-center gap-1.5 text-[12px] text-muted">
-        <Lock size={13} className="text-ok" /> Store keys are checked with Shopify before saving and stored encrypted. Stores are checked for new
-        orders every few minutes; use Sync now to check right away.
+        <Lock size={13} className="text-ok" /> Keys and tokens are checked with the provider before saving and stored encrypted. Stores are checked
+        for new orders every few minutes and GPS / ELD readings every two minutes; use Sync now to check right away.
       </p>
 
+      {eld && <TelematicsDialog provider={eld} onClose={() => setEld(null)} />}
       {connecting && <ConnectDialog customers={customers} scopes={data.required_scopes} onClose={() => setConnecting(false)} />}
     </>
   );

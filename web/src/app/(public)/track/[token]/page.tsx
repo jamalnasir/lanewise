@@ -2,6 +2,7 @@ import { MapPin, PackageSearch } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 
+import { DeliveryFeedback } from "@/components/tracking/DeliveryFeedback";
 import { StatusPill } from "@/components/ui";
 import { API_URL } from "@/lib/api";
 import type { components } from "@/lib/api-types";
@@ -106,6 +107,12 @@ export default async function PublicTrackingPage({ params }: { params: Promise<{
           </p>
         </div>
       </Card>
+
+      {s.can_rate && (
+        <Card>
+          <DeliveryFeedback token={token} company={s.company} saved={s.feedback ?? null} />
+        </Card>
+      )}
 
       <Card>
         <h2 className="text-[15px] leading-5 font-medium">Latest updates</h2>

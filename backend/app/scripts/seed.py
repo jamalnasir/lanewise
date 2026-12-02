@@ -53,6 +53,7 @@ from app.modules.tracking.models import TrackingIndex
 from app.modules.workspace.models import CompanyProfile, Location
 from app.modules.workspace.service import get_profile
 from app.scripts.seed_documents import seed_documents
+from app.scripts.seed_feedback import seed_feedback
 from app.scripts.seed_vehicle_photos import seed_vehicle_photos
 
 # One account per role; the password is DEMO_PASSWORD in app/modules/identity/demo.py.
@@ -1550,6 +1551,11 @@ async def main() -> None:
             await seed_documents(session, DEMO_TENANT_ID)
         await reset_engines()
         return
+    if "--feedback" in sys.argv:  # demo delivery ratings only; keeps sign-ins and other data
+        async with open_tenant_session(tenant_db_name(DEMO_TENANT_ID)) as session:
+            await seed_feedback(session, DEMO_TENANT_ID)
+        await reset_engines()
+        return
     if "--photos" in sys.argv:  # demo vehicle photos only; keeps sign-ins and other data
         async with open_tenant_session(tenant_db_name(DEMO_TENANT_ID)) as session:
             await seed_vehicle_photos(session, DEMO_TENANT_ID)
@@ -1574,6 +1580,7 @@ async def main() -> None:
         await seed_vehicle_photos(session, DEMO_TENANT_ID)
         await seed_inbox(session)
         await seed_documents(session, DEMO_TENANT_ID)
+        await seed_feedback(session, DEMO_TENANT_ID)
         await seed_ai_settings(session)
     async with control_sessionmaker()() as control:
         for s in shipments:

@@ -12,9 +12,11 @@ from app.modules.carriers.models import CarrierAccount
 from app.modules.crm.models import Contact, Customer, CustomerContract, CustomerLocation
 from app.modules.customs.models import CustomsDeclaration, CustomsItemRow
 from app.modules.documents.models import Document
+from app.modules.feedback.models import DeliveryFeedback
 from app.modules.fleet.maintenance import FuelLog, ServiceRecord
 from app.modules.fleet.models import Driver, Vehicle
 from app.modules.identity.models import (
+    ApiKey,
     AuthEvent,
     AuthSession,
     Invitation,
@@ -31,10 +33,13 @@ from app.modules.orders.models import ChannelOrder, ShopifyStore
 from app.modules.returns.models import ReturnRequest
 from app.modules.routeplans.models import RoutePlan, RouteStop
 from app.modules.shipments.models import Shipment, ShipmentEvent
+from app.modules.telematics.models import DriverHos, TelematicsConnection, VehiclePosition
 from app.modules.tracking.models import TrackingIndex
+from app.modules.webhooks.models import WebhookDelivery, WebhookEndpoint
 from app.modules.workspace.models import CompanyProfile, Location, NotificationPreference
 
 CONTROL_MODELS = [
+    ApiKey,
     AuthEvent,
     AuthSession,
     Invitation,
@@ -62,6 +67,7 @@ TENANT_MODELS = [
     CustomsDeclaration,
     CustomsItemRow,
     Document,
+    DeliveryFeedback,
     Driver,
     ExceptionRule,
     ReportedException,
@@ -78,6 +84,11 @@ TENANT_MODELS = [
     ShopifyStore,
     Vehicle,
     ServiceRecord,
+    WebhookDelivery,
+    WebhookEndpoint,
+    TelematicsConnection,
+    VehiclePosition,
+    DriverHos,
 ]
 
 __all__ = ["CONTROL_MODELS", "TENANT_MODELS", "ControlBase", "TenantBase"]

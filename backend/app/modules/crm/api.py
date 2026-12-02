@@ -58,6 +58,17 @@ def _stats(raw: dict[uuid.UUID, CustomerShipmentStats]) -> dict[uuid.UUID, Custo
     }
 
 
+async def _add_feedback(
+    session: AsyncSession, tenant_id: uuid.UUID, stats: dict[uuid.UUID, CustomerStats]
+) -> None:
+    """Adds each customer's NPS and average rating from delivery feedback (last 90 days)."""
+    from app.modules.feedback.api import scores_by  # feedback reads crm; import late
+
+    for cid, sc in (await scores_by(session, tenant_id, "customer_id", list(stats))).items():
+        st = stats[cid]
+        st.nps, st.nps_responses, st.avg_rating = sc.nps, sc.nps_responses, sc.avg_rating
+
+
 async def _last_interactions(
     session: AsyncSession, tenant_id: uuid.UUID, ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, CustomerLastInteraction]:
@@ -120,6 +131,7 @@ async def _full(session: AsyncSession, tenant_id: uuid.UUID, customer_id: uuid.U
     session.expire_all()
     customer = await service.get_customer(session, tenant_id, customer_id)
     stats = _stats(await stats_by_customer(session, tenant_id, [customer.id]))
+    await _add_feedback(session, tenant_id, stats)
     last = await _last_interactions(session, tenant_id, [customer.id])
     return _out(customer, stats, last)
 
@@ -162,6 +174,9 @@ async def list_customers(
         offset=offset,
     )
     stats = _stats(found.stats)
+    for c in found.rows:
+        stats.setdefault(c.id, CustomerStats())
+    await _add_feedback(session, tenant.tenant_id, stats)
     last = await _last_interactions(session, tenant.tenant_id, [c.id for c in found.rows])
     return CustomerPage(
         items=[_out(c, stats, last) for c in found.rows], total=found.total, counts=found.counts

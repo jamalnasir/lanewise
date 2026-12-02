@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_control_session, open_tenant_session, utcnow
 from app.core.errors import NotFound
 from app.core.ratelimit import RateLimiter, client_ip
+from app.modules.feedback.api import FeedbackOut, feedback_state
 from app.modules.identity.models import Organization
 from app.modules.identity.provisioning import WorkspaceUnavailable, tenant_db_for
 from app.modules.shipments.models import Shipment, ShipmentStatus
@@ -65,6 +66,8 @@ class PublicTrackingOut(BaseModel):
         ge=0, le=1, description="Estimated from pickup time and ETA (not GPS): 0 to 1"
     )
     events: list[PublicTrackingEvent] = Field(description="Newest first")
+    can_rate: bool = Field(default=False, description="Delivered recently: feedback is open")
+    feedback: FeedbackOut | None = None
 
 
 def estimated_progress(s: Shipment, now: datetime) -> float:
@@ -103,7 +106,10 @@ async def public_tracking(
         if s is None or s.status in (ShipmentStatus.DRAFT, ShipmentStatus.CANCELLED):
             raise NotFound(NOT_FOUND)
         sender, _ = await customer_identity(session, tenant_id, org.name if org else "")
+        can_rate, feedback = await feedback_state(session, s)
         return PublicTrackingOut(
+            can_rate=can_rate,
+            feedback=feedback,
             company=sender or "Your shipper",
             number=s.number,
             status=ShipmentStatus(s.status),

@@ -17,11 +17,14 @@ export default async function IntegrationsPage() {
   }
   // Carrier accounts get their own page; here they're one tile. If they can't be read, the tile is left out.
   const carriers: CarrierAccounts | null = await api.carrierAccounts().catch(() => null);
+  // GPS / ELD connections are managed by owners and admins; others don't see the tiles' state.
+  const telematics = isAdmin(me.role) ? await api.telematicsConnections().catch(() => null) : null;
   return (
     <IntegrationsManager
       data={data}
       customers={customers.items.map((c) => ({ id: c.id, name: c.name }))}
       carriers={carriers && { connected: carriers.accounts.length, attention: carriers.accounts.filter((a) => a.last_error).length }}
+      telematics={telematics}
       canManage={isAdmin(me.role)}
       canSync={canOperate(me.role)}
     />
