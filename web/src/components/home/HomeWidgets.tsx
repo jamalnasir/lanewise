@@ -1,4 +1,5 @@
 import { TractorPicture, VehiclePhoto } from "@/components/tracking/TruckArt";
+import { TruckCallouts } from "@/components/home/TruckCallouts";
 import clsx from "clsx";
 import {
   BarChart3,
@@ -144,8 +145,9 @@ function Callout({
 }) {
   return (
     <div
+      data-callout={side}
       className={clsx(
-        "flex items-center",
+        "flex items-center self-stretch",
         side === "left" ? "flex-row" : "flex-row-reverse",
       )}
     >
@@ -164,9 +166,10 @@ function Callout({
           {sub && <dd className="truncate text-[12px] text-muted">{sub}</dd>}
         </dl>
       </div>
-      <span aria-hidden className="hidden h-px w-8 bg-ink/25 @4xl:block" />
+      <span aria-hidden className="hidden h-px min-w-8 flex-1 bg-ink/25 @4xl:block" />
       <span
         aria-hidden
+        data-dot
         className="hidden h-2 w-2 shrink-0 rounded-full bg-ink @4xl:block"
       />
     </div>
@@ -347,8 +350,8 @@ export function FlaggedShipment({ f, tz }: { f: HomeFeatured; tz: string }) {
 
       {/* Truck with the facts we actually hold about this load: no live telemetry is shown. */}
       <div className="@container flex flex-1 flex-col justify-center py-2">
-        <div className="grid grid-cols-2 items-center gap-3 @4xl:grid-cols-[minmax(0,1fr)_minmax(220px,500px)_minmax(0,1fr)]">
-          <div className="order-2 flex min-w-0 flex-col items-end gap-3 @4xl:order-1">
+        <TruckCallouts className="grid grid-cols-2 items-center gap-3 @4xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @4xl:gap-x-0">
+          <div className="relative z-[1] order-2 flex min-w-0 flex-col items-start gap-3 @4xl:order-1">
             <Callout
               side="left"
               avatar={s.driver_name || undefined}
@@ -367,19 +370,19 @@ export function FlaggedShipment({ f, tz }: { f: HomeFeatured; tz: string }) {
               />
             )}
           </div>
-          <div className="order-1 col-span-2 flex justify-center @4xl:order-2 @4xl:col-span-1">
+          <div data-truck-slot className="order-1 col-span-2 flex justify-center @4xl:order-2 @4xl:col-span-1 @4xl:max-w-[500px]">
             {f.vehicle_id && f.vehicle_photo_version ? (
               <VehiclePhoto
                 id={f.vehicle_id}
                 version={f.vehicle_photo_version}
                 label={f.vehicle_code || "the truck"}
-                className="h-[190px] w-full max-w-[500px] rounded-2xl object-contain @4xl:h-[230px]"
+                className="h-[190px] w-auto max-w-full rounded-2xl object-contain @4xl:h-[230px]"
               />
             ) : (
-              <TractorPicture label={s.equipment || "Tractor-trailer"} className="h-[190px] w-full max-w-[500px] object-contain @4xl:h-[230px]" />
+              <TractorPicture label={s.equipment || "Tractor-trailer"} className="h-[190px] w-auto max-w-full object-contain @4xl:h-[230px]" />
             )}
           </div>
-          <div className="order-3 flex min-w-0 flex-col items-start gap-3">
+          <div className="relative z-[1] order-3 flex min-w-0 flex-col items-start gap-3">
             {s.equipment && (
               <Callout
                 side="right"
@@ -395,7 +398,7 @@ export function FlaggedShipment({ f, tz }: { f: HomeFeatured; tz: string }) {
               sub={s.commodity || undefined}
             />
           </div>
-        </div>
+        </TruckCallouts>
       </div>
 
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">

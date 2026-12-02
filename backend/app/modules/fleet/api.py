@@ -15,7 +15,7 @@ from app.core.errors import DomainError, NotFound
 from app.core.outbox import current_actor, record_event
 from app.core.storage import get_storage
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
-from app.modules.fleet import maintenance, service
+from app.modules.fleet import maintenance, photos, service
 from app.modules.fleet.maintenance_api import FuelOut, ServiceOut, fuel_out, service_out
 from app.modules.fleet.models import Driver, DutyStatus, Vehicle, VehicleStatus
 from app.modules.identity.models import OPERATOR_ROLES
@@ -708,20 +708,9 @@ async def upload_vehicle_photo(
     session: AsyncSession = Depends(get_tenant_session),
 ):
     v = await service.get_vehicle(session, tenant.tenant_id, vehicle_id)
-    kind = body.content_type.lower()
-    if kind not in PHOTO_TYPES:
-        raise DomainError("Upload a JPEG, PNG or WebP photo")
-    try:
-        data = base64.b64decode(body.data_base64, validate=True)
-    except (binascii.Error, ValueError) as exc:
-        raise DomainError("The photo couldn't be read") from exc
-    if not data:
-        raise DomainError("The photo is empty")
-    if len(data) > PHOTO_MAX:
-        raise DomainError("The photo must be 8 MB or smaller")
-    key = f"{tenant.tenant_id}/vehicles/{v.id}/{uuid.uuid4().hex}"
-    await get_storage().put(key, data, kind)
-    v.photo_key, v.photo_type = key, kind
+    v.photo_key, v.photo_type = await _store_photo(
+        tenant.tenant_id, f"vehicles/{v.id}", body, photos.VEHICLE_MAX_SIDE
+    )
     record_event(session, tenant.tenant_id, "vehicle.photo_changed", str(v.id), {"code": v.code})
     await session.commit()
     return VehiclePhotoOut(has_photo=True, photo_version=photo_version(v))
@@ -818,8 +807,12 @@ async def assign_shipment(
     return (await shipments.to_out(session, tenant.tenant_id, [s]))[0]
 
 
-async def _store_photo(tenant_id: uuid.UUID, folder: str, body: VehiclePhotoIn) -> tuple[str, str]:
-    """Checks and stores an uploaded photo; returns its storage key and type."""
+async def _store_photo(
+    tenant_id: uuid.UUID, folder: str, body: VehiclePhotoIn, max_side: int
+) -> tuple[str, str]:
+    """Checks an uploaded photo, shrinks it to WebP without metadata, and stores it.
+
+    Returns its storage key and type."""
     kind = body.content_type.lower()
     if kind not in PHOTO_TYPES:
         raise DomainError("Upload a JPEG, PNG or WebP photo")
@@ -831,9 +824,10 @@ async def _store_photo(tenant_id: uuid.UUID, folder: str, body: VehiclePhotoIn) 
         raise DomainError("The photo is empty")
     if len(data) > PHOTO_MAX:
         raise DomainError("The photo must be 8 MB or smaller")
+    data = photos.normalize(data, max_side)
     key = f"{tenant_id}/{folder}/{uuid.uuid4().hex}"
-    await get_storage().put(key, data, kind)
-    return key, kind
+    await get_storage().put(key, data, "image/webp")
+    return key, "image/webp"
 
 
 async def _photo_response(obj: Vehicle | Driver, what: str) -> Response:
@@ -855,7 +849,9 @@ async def upload_driver_photo(
     session: AsyncSession = Depends(get_tenant_session),
 ):
     d = await service.get_driver(session, tenant.tenant_id, driver_id)
-    d.photo_key, d.photo_type = await _store_photo(tenant.tenant_id, f"drivers/{d.id}", body)
+    d.photo_key, d.photo_type = await _store_photo(
+        tenant.tenant_id, f"drivers/{d.id}", body, photos.DRIVER_MAX_SIDE
+    )
     record_event(session, tenant.tenant_id, "driver.photo_changed", str(d.id), {"name": d.name})
     await session.commit()
     return VehiclePhotoOut(has_photo=True, photo_version=photo_version(d))
