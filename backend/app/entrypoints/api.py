@@ -21,6 +21,7 @@ from app.modules.feedback.api import router as feedback_router
 from app.modules.fleet.api import assignment_router, drivers_router, vehicles_router
 from app.modules.fleet.maintenance_api import router as vehicle_maintenance_router
 from app.modules.fleet.timeline import router as dispatch_timeline_router
+from app.modules.identity import api_usage
 from app.modules.identity.api import include_routers as include_identity_routers
 from app.modules.identity.api_keys import router as api_keys_router
 from app.modules.inbox.api import router as inbox_router
@@ -64,6 +65,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     install_error_handlers(app)
+    api_usage.install(app)
 
     @app.get("/health", tags=["ops"])
     async def health() -> dict[str, str]:

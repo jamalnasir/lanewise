@@ -18,6 +18,7 @@ from app.modules.fleet.maintenance import FuelLog, ServiceRecord
 from app.modules.fleet.models import Driver, Vehicle
 from app.modules.identity.models import (
     ApiKey,
+    ApiKeyUsage,
     AuthEvent,
     AuthSession,
     Invitation,
@@ -43,6 +44,7 @@ from app.modules.workspace.models import CompanyProfile, Location, NotificationP
 
 CONTROL_MODELS = [
     ApiKey,
+    ApiKeyUsage,
     AuthEvent,
     AuthSession,
     Invitation,

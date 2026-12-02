@@ -11,7 +11,7 @@ async def test_read_key_reads_and_cannot_write(
     made = await client.post("/v1/api-keys", json={"name": "Warehouse system", "access": "read"})
     assert made.status_code == 201, made.text
     key = made.json()
-    assert key["secret"].startswith("lw_") and key["prefix"] == key["secret"][:11]
+    assert key["secret"].startswith("lw_live_") and key["prefix"] == key["secret"][:16]
     listed = (await client.get("/v1/api-keys")).json()
     assert [k["name"] for k in listed] == ["Warehouse system"]
     assert "secret" not in listed[0] and listed[0]["access"] == "read"

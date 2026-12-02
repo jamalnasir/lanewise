@@ -131,3 +131,48 @@ login_limiter = RateLimiter("login", limit=10, window_seconds=15 * 60)
 reset_limiter = RateLimiter("reset", limit=5, window_seconds=60 * 60)
 # 5 second-factor attempts per account per 10 minutes (a 6-digit code has 1M combinations).
 mfa_limiter = RateLimiter("mfa", limit=5, window_seconds=10 * 60)
+
+
+# ---------------------------------------------------------------- API key quotas
+
+
+class Quota:
+    """Fixed one-minute windows for API keys, so callers get exact X-RateLimit-* headers:
+    the limit, what's left in this window and when it resets. Fails open like RateLimiter."""
+
+    def __init__(self, name: str, window_seconds: int = 60):
+        self.name = name
+        self.window = window_seconds
+        self._memory: dict[str, tuple[int, int]] = {}  # key -> (window start, count)
+
+    async def hit(self, key: str) -> tuple[int, int]:
+        """Count one request; returns (requests in this window, seconds until it resets)."""
+        now = int(time.time())
+        start = now - now % self.window
+        reset = start + self.window - now
+        from app.core.config import get_settings
+
+        url = get_settings().redis_url
+        if not url:
+            prev_start, count = self._memory.get(key, (start, 0))
+            count = count + 1 if prev_start == start else 1
+            self._memory[key] = (start, count)
+            return count, reset
+        backend = _backend()
+        assert isinstance(backend, _RedisBackend)
+        full_key = f"lw:q:{self.name}:{key}:{start}"
+        try:
+            async with backend.client.pipeline(transaction=True) as pipe:
+                pipe.incr(full_key)
+                pipe.expire(full_key, self.window + 5)
+                count, _ = await pipe.execute()
+        except Exception:
+            log.exception("quota backend failed; allowing request (%s)", self.name)
+            return 0, reset
+        return int(count), reset
+
+    def reset(self) -> None:
+        self._memory.clear()
+
+
+api_quota = Quota("api")

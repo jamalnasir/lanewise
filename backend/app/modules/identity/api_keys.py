@@ -1,14 +1,19 @@
 """API keys: other systems call the API as `Authorization: Bearer lw_...`.
 
-Owners and admins create them in Settings › Integrations. A key acts with one of two roles:
+Owners and admins create them in Settings › Developers. A key acts with one of two roles:
 read only ("viewer") or read and write ("operations_manager"); never admin. Only a SHA-256 of
 the secret is stored and the secret is shown once. Revoking takes effect on the next request.
+
+Keys are live (`lw_live_...`) or test (`lw_test_...`). A test key works on the same workspace
+data but can only rate and buy labels through carrier sandbox accounts and the test carriers,
+pays no Lanewise fee, and doesn't push tracking to store orders or email return labels.
+Keys made before modes existed start with `lw_` and are live.
 """
 
 import hashlib
 import secrets
 import uuid
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Response, status
@@ -19,14 +24,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_control_session, utcnow
 from app.core.errors import DomainError, NotFound
 from app.core.outbox import record_event
-from app.core.tenancy import API_KEY_PREFIX, TenantContext, get_tenant_session, require_role
-from app.modules.identity.models import ADMIN_ROLES, ApiKey, Role, User
+from app.core.tenancy import (
+    API_KEY_PREFIX,
+    TenantContext,
+    get_tenant_session,
+    key_limit,
+    require_role,
+)
+from app.modules.identity import api_usage
+from app.modules.identity.models import ADMIN_ROLES, ApiKey, ApiKeyUsage, Role, User
 
 router = APIRouter(prefix="/v1/api-keys", tags=["api keys"])
 admin_only = require_role(ADMIN_ROLES)
 MAX_KEYS = 20
 
 Access = Literal["read", "write"]
+Mode = Literal["live", "test"]
 ROLE_FOR: dict[str, str] = {"read": Role.VIEWER, "write": Role.OPERATIONS_MANAGER}
 
 
@@ -37,6 +50,21 @@ def hash_secret(secret: str) -> str:
 class ApiKeyIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     access: Access = "read"
+    mode: Mode = "live"
+
+
+class ApiKeyDayOut(BaseModel):
+    day: date
+    requests: int
+    errors: int
+
+
+class ApiKeyUsageOut(BaseModel):
+    today: int
+    last_7_days: int
+    errors_7_days: int
+    limited_7_days: int = Field(description="Requests refused for going over the rate limit")
+    days: list[ApiKeyDayOut] = Field(description="The last 14 days, oldest first (UTC)")
 
 
 class ApiKeyOut(BaseModel):
@@ -44,24 +72,53 @@ class ApiKeyOut(BaseModel):
     name: str
     prefix: str
     access: Access
+    mode: Mode
+    rate_limit: int = Field(description="Requests per minute")
     created_by: str
     created_at: datetime
     last_used_at: datetime | None
+    usage: ApiKeyUsageOut
 
 
 class ApiKeyCreated(ApiKeyOut):
     secret: str = Field(description="Shown once: store it now")
 
 
-def _out(k: ApiKey, creator: str) -> ApiKeyOut:
+def _usage(rows: list[ApiKeyUsage]) -> ApiKeyUsageOut:
+    by_day = {r.day: r for r in rows}
+    end = api_usage.today()
+    days = [end - timedelta(days=i) for i in range(api_usage.USAGE_DAYS - 1, -1, -1)]
+    out = [
+        ApiKeyDayOut(
+            day=d,
+            requests=by_day[d].requests if d in by_day else 0,
+            errors=by_day[d].errors if d in by_day else 0,
+        )
+        for d in days
+    ]
+    week = [by_day[d] for d in days[-7:] if d in by_day]
+    return ApiKeyUsageOut(
+        today=out[-1].requests,
+        last_7_days=sum(r.requests for r in week),
+        errors_7_days=sum(r.errors for r in week),
+        limited_7_days=sum(r.limited for r in week),
+        days=out,
+    )
+
+
+def _out(k: ApiKey, creator: str, usage: list[ApiKeyUsage] | None = None) -> ApiKeyOut:
+    mode = k.mode or "live"
     return ApiKeyOut(
         id=k.id,
         name=k.name,
         prefix=k.prefix,
         access="write" if k.role == Role.OPERATIONS_MANAGER else "read",
+        mode="test" if mode == "test" else "live",
+        rate_limit=key_limit(mode),
         created_by=creator,
         created_at=k.created_at,
         last_used_at=k.last_used_at,
+        usage=_usage(usage or []),
     )
 
 
@@ -76,7 +133,9 @@ async def list_keys(
         .where(ApiKey.tenant_id == tenant.tenant_id, ApiKey.revoked_at.is_(None))
         .order_by(ApiKey.created_at.desc())
     )
-    return [_out(k, name) for k, name in rows]
+    rows = list(rows)
+    usage = await api_usage.usage_by_key(control, [k.id for k, _ in rows])
+    return [_out(k, name, usage.get(k.id)) for k, name in rows]
 
 
 @router.post("", response_model=ApiKeyCreated, status_code=status.HTTP_201_CREATED)
@@ -91,13 +150,14 @@ async def create_key(
     )
     if len(list(live)) >= MAX_KEYS:
         raise DomainError(f"A workspace can have up to {MAX_KEYS} keys; revoke one first")
-    secret = API_KEY_PREFIX + secrets.token_urlsafe(32)
+    secret = f"{API_KEY_PREFIX}{body.mode}_{secrets.token_urlsafe(32)}"
     k = ApiKey(
         tenant_id=tenant.tenant_id,
         name=body.name.strip(),
-        prefix=secret[:11],
+        prefix=secret[:16],
         secret_hash=hash_secret(secret),
         role=ROLE_FOR[body.access],
+        mode=body.mode,
         created_by=tenant.user_id,
     )
     control.add(k)
@@ -108,7 +168,7 @@ async def create_key(
         tenant.tenant_id,
         "api_key.created",
         str(k.id),
-        {"name": k.name, "access": body.access},
+        {"name": k.name, "access": body.access, "mode": body.mode},
     )
     await session.commit()
     return ApiKeyCreated(**_out(k, user.name if user else "").model_dump(), secret=secret)

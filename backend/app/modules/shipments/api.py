@@ -169,7 +169,7 @@ async def shipment_rates(
 ) -> RatesOut:
     """Live prices from every connected carrier account (and the test carriers locally)."""
     shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
-    return await labels.get_rates(session, tenant.tenant_id, shipment)
+    return await labels.get_rates(session, tenant.tenant_id, shipment, test_mode=tenant.test_mode)
 
 
 @router.post("/{shipment_id}/label", response_model=ShipmentOut)
@@ -192,14 +192,18 @@ async def buy_label(
                 headers={"Idempotent-Replayed": "true"},
             )
     shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
-    shipment = await labels.buy_label(session, control, tenant.tenant_id, shipment, body)
+    shipment = await labels.buy_label(
+        session, control, tenant.tenant_id, shipment, body, test_mode=tenant.test_mode
+    )
     try:  # a store order gets the tracking number; failures stay on the order
-        await orders.label_bought(session, tenant.tenant_id, shipment)
-        org = await control.get(Organization, tenant.tenant_id)
-        # A return shipment: its label is emailed to the buyer.
-        await returns.label_bought(
-            session, tenant.tenant_id, shipment, company=org.name if org else "The store"
-        )
+        # Test keys never reach a store or a buyer's inbox.
+        if not tenant.test_mode:
+            await orders.label_bought(session, tenant.tenant_id, shipment)
+            org = await control.get(Organization, tenant.tenant_id)
+            # A return shipment: its label is emailed to the buyer.
+            await returns.label_bought(
+                session, tenant.tenant_id, shipment, company=org.name if org else "The store"
+            )
     except Exception:
         log.exception("order update after label failed for %s", shipment.number)
         await session.rollback()

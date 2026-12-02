@@ -13208,6 +13208,19 @@
             ],
             "title": "Access"
           },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ],
+            "title": "Mode"
+          },
+          "rate_limit": {
+            "type": "integer",
+            "title": "Rate Limit",
+            "description": "Requests per minute"
+          },
           "created_by": {
             "type": "string",
             "title": "Created By"
@@ -13229,6 +13242,9 @@
             ],
             "title": "Last Used At"
           },
+          "usage": {
+            "$ref": "#/components/schemas/ApiKeyUsageOut"
+          },
           "secret": {
             "type": "string",
             "title": "Secret",
@@ -13241,12 +13257,39 @@
           "name",
           "prefix",
           "access",
+          "mode",
+          "rate_limit",
           "created_by",
           "created_at",
           "last_used_at",
+          "usage",
           "secret"
         ],
         "title": "ApiKeyCreated"
+      },
+      "ApiKeyDayOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "requests",
+          "errors"
+        ],
+        "title": "ApiKeyDayOut"
       },
       "ApiKeyIn": {
         "properties": {
@@ -13264,6 +13307,15 @@
             ],
             "title": "Access",
             "default": "read"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ],
+            "title": "Mode",
+            "default": "live"
           }
         },
         "type": "object",
@@ -13295,6 +13347,19 @@
             ],
             "title": "Access"
           },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ],
+            "title": "Mode"
+          },
+          "rate_limit": {
+            "type": "integer",
+            "title": "Rate Limit",
+            "description": "Requests per minute"
+          },
           "created_by": {
             "type": "string",
             "title": "Created By"
@@ -13315,6 +13380,9 @@
               }
             ],
             "title": "Last Used At"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/ApiKeyUsageOut"
           }
         },
         "type": "object",
@@ -13323,11 +13391,52 @@
           "name",
           "prefix",
           "access",
+          "mode",
+          "rate_limit",
           "created_by",
           "created_at",
-          "last_used_at"
+          "last_used_at",
+          "usage"
         ],
         "title": "ApiKeyOut"
+      },
+      "ApiKeyUsageOut": {
+        "properties": {
+          "today": {
+            "type": "integer",
+            "title": "Today"
+          },
+          "last_7_days": {
+            "type": "integer",
+            "title": "Last 7 Days"
+          },
+          "errors_7_days": {
+            "type": "integer",
+            "title": "Errors 7 Days"
+          },
+          "limited_7_days": {
+            "type": "integer",
+            "title": "Limited 7 Days",
+            "description": "Requests refused for going over the rate limit"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyDayOut"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "The last 14 days, oldest first (UTC)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "today",
+          "last_7_days",
+          "errors_7_days",
+          "limited_7_days",
+          "days"
+        ],
+        "title": "ApiKeyUsageOut"
       },
       "AppliedRuleOut": {
         "properties": {

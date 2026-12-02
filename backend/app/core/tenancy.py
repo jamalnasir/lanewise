@@ -34,6 +34,9 @@ class TenantContext:
     session_id: uuid.UUID
     # False when the workspace requires two-factor and this user hasn't set it up yet.
     two_factor_ok: bool = True
+    # Set when the caller is an API key; test keys only reach sandbox carriers.
+    api_key_id: uuid.UUID | None = None
+    test_mode: bool = False
 
 
 class TwoFactorRequired(DomainError):
@@ -127,6 +130,7 @@ async def _api_key_tenant(request: Request, secret: str, control: AsyncSession) 
     ).scalar_one_or_none()
     if row is None:
         raise _unauthorized("API key not recognised or revoked")
+    await _apply_quota(request, row)
     now = utcnow()
     if row.last_used_at is None or (now - row.last_used_at).total_seconds() > 300:
         row.last_used_at = now
@@ -137,7 +141,34 @@ async def _api_key_tenant(request: Request, secret: str, control: AsyncSession) 
         user_id=row.created_by,
         role=row.role,
         session_id=row.id,
+        api_key_id=row.id,
+        test_mode=row.mode == "test",
     )
+
+
+def key_limit(mode: str) -> int:
+    from app.core.config import get_settings
+
+    s = get_settings()
+    return s.api_test_rate_limit if mode == "test" else s.api_rate_limit
+
+
+async def _apply_quota(request: Request, key) -> None:
+    """Per-key requests per minute. The numbers go on request.state; the API-usage middleware
+    turns them into X-RateLimit-* headers and counts the request against the key."""
+    from app.core.ratelimit import api_quota
+
+    limit = key_limit(key.mode)
+    count, reset = await api_quota.hit(str(key.id))
+    request.state.api_key_id = key.id
+    request.state.rate_limit = (limit, max(0, limit - count), reset)
+    if count > limit:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Rate limit reached: {limit} requests a minute for this key. "
+            f"Try again in {reset}s.",
+            headers={"Retry-After": str(max(1, reset))},
+        )
 
 
 async def get_verified_tenant(tenant: TenantContext = Depends(get_tenant)) -> TenantContext:

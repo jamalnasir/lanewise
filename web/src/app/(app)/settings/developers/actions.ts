@@ -17,8 +17,8 @@ async function run<T>(fn: () => Promise<T>): Promise<R<T>> {
   }
 }
 
-export async function createApiKeyAction(name: string, access: "read" | "write") {
-  return run(() => api.createApiKey({ name, access }));
+export async function createApiKeyAction(name: string, access: "read" | "write", mode: "live" | "test") {
+  return run(() => api.createApiKey({ name, access, mode }));
 }
 export async function revokeApiKeyAction(id: string) {
   return run(() => api.revokeApiKey(id));

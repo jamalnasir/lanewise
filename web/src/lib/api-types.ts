@@ -3866,6 +3866,16 @@ export interface components {
              * @enum {string}
              */
             access: "read" | "write";
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "live" | "test";
+            /**
+             * Rate Limit
+             * @description Requests per minute
+             */
+            rate_limit: number;
             /** Created By */
             created_by: string;
             /**
@@ -3875,11 +3885,24 @@ export interface components {
             created_at: string;
             /** Last Used At */
             last_used_at: string | null;
+            usage: components["schemas"]["ApiKeyUsageOut"];
             /**
              * Secret
              * @description Shown once: store it now
              */
             secret: string;
+        };
+        /** ApiKeyDayOut */
+        ApiKeyDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Requests */
+            requests: number;
+            /** Errors */
+            errors: number;
         };
         /** ApiKeyIn */
         ApiKeyIn: {
@@ -3891,6 +3914,12 @@ export interface components {
              * @enum {string}
              */
             access: "read" | "write";
+            /**
+             * Mode
+             * @default live
+             * @enum {string}
+             */
+            mode: "live" | "test";
         };
         /** ApiKeyOut */
         ApiKeyOut: {
@@ -3908,6 +3937,16 @@ export interface components {
              * @enum {string}
              */
             access: "read" | "write";
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "live" | "test";
+            /**
+             * Rate Limit
+             * @description Requests per minute
+             */
+            rate_limit: number;
             /** Created By */
             created_by: string;
             /**
@@ -3917,6 +3956,26 @@ export interface components {
             created_at: string;
             /** Last Used At */
             last_used_at: string | null;
+            usage: components["schemas"]["ApiKeyUsageOut"];
+        };
+        /** ApiKeyUsageOut */
+        ApiKeyUsageOut: {
+            /** Today */
+            today: number;
+            /** Last 7 Days */
+            last_7_days: number;
+            /** Errors 7 Days */
+            errors_7_days: number;
+            /**
+             * Limited 7 Days
+             * @description Requests refused for going over the rate limit
+             */
+            limited_7_days: number;
+            /**
+             * Days
+             * @description The last 14 days, oldest first (UTC)
+             */
+            days: components["schemas"]["ApiKeyDayOut"][];
         };
         /** AppliedRuleOut */
         AppliedRuleOut: {

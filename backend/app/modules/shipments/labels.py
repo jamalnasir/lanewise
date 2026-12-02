@@ -110,10 +110,25 @@ def rate_request_for(s: Shipment, customs: Customs | None = None) -> RateRequest
 # ---------------------------------------------------------------- rates
 
 
-async def get_rates(session: AsyncSession, tenant_id: uuid.UUID, shipment: Shipment) -> RatesOut:
+class TestModeOnly(DomainError):
+    status_code = 403
+    code = "test_mode"
+
+
+def is_sandbox(option: carriers.CarrierOption) -> bool:
+    """A built-in test carrier, or a carrier account connected to the carrier's sandbox."""
+    return option.account is None or str(option.account.environment) == "sandbox"
+
+
+async def get_rates(
+    session: AsyncSession, tenant_id: uuid.UUID, shipment: Shipment, *, test_mode: bool = False
+) -> RatesOut:
+    """`test_mode` (a test API key): only sandbox accounts and test carriers are asked."""
     customs = await customs_service.customs_for(session, tenant_id, shipment)
     request = rate_request_for(shipment, customs)
     options = await carriers.carrier_options(session, tenant_id)
+    if test_mode:
+        options = [o for o in options if is_sandbox(o)]
     timeout = get_settings().carrier_timeout_seconds
 
     async def one(option: carriers.CarrierOption) -> list[RateQuote] | str:
@@ -153,7 +168,7 @@ async def get_rates(session: AsyncSession, tenant_id: uuid.UUID, shipment: Shipm
     quotes.sort(key=lambda q: (q.test_carrier, q.amount))  # real carriers first, cheapest first
     credit = None
     fee = billing.label_fee()
-    if fee > 0:
+    if fee > 0 and not test_mode:
         balance = (await billing.wallet(session, tenant_id)).balance
         credit = LabelCreditOut(
             fee=fee, balance=balance, currency=billing.currency(), enough=balance >= fee
@@ -201,7 +216,10 @@ async def buy_label(
     tenant_id: uuid.UUID,
     shipment: Shipment,
     body: BuyLabelIn,
+    *,
+    test_mode: bool = False,
 ) -> Shipment:
+    """`test_mode` (a test API key): sandbox accounts and test carriers only, no Lanewise fee."""
     if shipment.label_created_at and not shipment.label_voided_at:
         raise Conflict("This shipment already has a label. Void it to buy a new one.")
     if shipment.status not in LABEL_ALLOWED:
@@ -213,8 +231,14 @@ async def buy_label(
         )
     request = rate_request_for(shipment, customs)
     option = await carriers.option_for(session, tenant_id, body.carrier_account_id, body.carrier)
+    if test_mode and not is_sandbox(option):
+        raise TestModeOnly(
+            "Test API keys can only buy labels on carrier sandbox accounts or the test carriers. "
+            "Use a live key to buy a real label."
+        )
     # Check the Lanewise fee can be paid before the carrier charges for a label.
-    await billing.check_label_credit(session, tenant_id, option.account)
+    if not test_mode:
+        await billing.check_label_credit(session, tenant_id, option.account)
 
     try:
         result = await option.adapter.purchase_label(
@@ -289,7 +313,11 @@ async def buy_label(
             "amount": str(result.amount) if result.amount is not None else None,
         },
     )
-    low_credit = await billing.charge_label(session, tenant_id, shipment, option.account)
+    low_credit = (
+        False
+        if test_mode
+        else await billing.charge_label(session, tenant_id, shipment, option.account)
+    )
     await session.commit()
     if low_credit:
         w = await billing.wallet(session, tenant_id)

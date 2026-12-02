@@ -1,7 +1,8 @@
 "use client";
 
 import clsx from "clsx";
-import { Check, Copy, KeyRound, Plus, RefreshCw, Send, Trash2, Webhook } from "lucide-react";
+import { ArrowUpRight, BookOpen, Check, Copy, FlaskConical, KeyRound, Plus, RefreshCw, Send, Trash2, Webhook } from "lucide-react";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { SettingsCard, SettingsHeader, tableFrame, theadRow } from "@/components/settings/ui";
@@ -9,7 +10,7 @@ import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
 import type { ApiKey, WebhookDelivery, WebhookEndpoint, WebhookTopic } from "@/lib/api";
-import { fmtDateWith, timeAgo } from "@/lib/format";
+import { fmtDateWith, fmtInt, timeAgo } from "@/lib/format";
 
 import {
   createApiKeyAction,
@@ -52,18 +53,37 @@ function SecretOnce({ label, secret, onDone }: { label: string; secret: string; 
   );
 }
 
+/** Requests per day over the last 14 days; errors drawn in red on top. */
+function UsageBars({ usage }: { usage: ApiKey["usage"] }) {
+  const peak = Math.max(1, ...usage.days.map((d) => d.requests));
+  return (
+    <span className="flex h-6 items-end gap-[2px]" aria-hidden>
+      {usage.days.map((d) => (
+        <span key={d.day} title={`${d.day}: ${d.requests} requests, ${d.errors} errors`} className="flex h-full w-[5px] flex-col justify-end">
+          <span className="block rounded-t-[1px] bg-bad" style={{ height: `${(d.errors / peak) * 100}%` }} />
+          <span
+            className={clsx("block", d.requests ? "bg-brand" : "bg-line")}
+            style={{ height: d.requests ? `${((d.requests - d.errors) / peak) * 100}%` : "2px" }}
+          />
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function ApiKeys({ keys }: { keys: ApiKey[] }) {
   const tz = useTimeZone();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [access, setAccess] = useState<"read" | "write">("read");
+  const [mode, setMode] = useState<"live" | "test">("test");
   const [secret, setSecret] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   return (
     <SettingsCard
       title="API keys"
-      subtitle="Other systems call the API with Authorization: Bearer <key>. A key reads, or reads and writes; it can never manage the workspace."
+      subtitle="Other systems call the API with Authorization: Bearer <key>. Test keys only reach carrier sandbox accounts, so they never buy a real label."
       action={
         !adding && (
           <Button variant="primary" className="h-9" onClick={() => setAdding(true)}>
@@ -72,14 +92,14 @@ function ApiKeys({ keys }: { keys: ApiKey[] }) {
         )
       }
     >
-      {secret && <SecretOnce label="Your new API key" secret={secret} onDone={() => setSecret(null)} />}
+      {secret && <SecretOnce label={secret.startsWith("lw_test_") ? "Your new test key" : "Your new live key"} secret={secret} onDone={() => setSecret(null)} />}
       {adding && (
         <form
           className="flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4"
           onSubmit={(e) => {
             e.preventDefault();
             start(async () => {
-              const r = await createApiKeyAction(name, access);
+              const r = await createApiKeyAction(name, access, mode);
               if (!r.ok) return toast("Couldn't create the key", r.error);
               setSecret(r.data.secret);
               setAdding(false);
@@ -98,6 +118,13 @@ function ApiKeys({ keys }: { keys: ApiKey[] }) {
               <option value="write">Read and write</option>
             </select>
           </label>
+          <label>
+            <span className="mb-1 block text-[12px] text-muted">Mode</span>
+            <select value={mode} onChange={(e) => setMode(e.target.value as "live" | "test")} className={clsx(field, "w-56")}>
+              <option value="test">Test (sandbox carriers only)</option>
+              <option value="live">Live (real labels and fees)</option>
+            </select>
+          </label>
           <Button type="button" className="h-10" onClick={() => setAdding(false)}>
             Cancel
           </Button>
@@ -113,23 +140,46 @@ function ApiKeys({ keys }: { keys: ApiKey[] }) {
               <th className="pl-4 font-medium">Name</th>
               <th className="font-medium">Key</th>
               <th className="font-medium">Access</th>
-              <th className="font-medium">Created</th>
+              <th className="font-medium">Requests, 14 days</th>
+              <th className="font-medium">Limit</th>
               <th className="font-medium">Last used</th>
               <th className="pr-4" />
             </tr>
           </thead>
           <tbody>
             {keys.map((k) => (
-              <tr key={k.id} className="h-12 border-b border-line last:border-b-0">
-                <td className="pl-4 font-medium">{k.name}</td>
-                <td className="font-mono text-[12px] text-ink-2">{k.prefix}…</td>
-                <td>
+              <tr key={k.id} className="h-14 border-b border-line last:border-b-0">
+                <td className="pr-3 pl-4">
+                  <span className="flex items-center gap-2 font-medium">
+                    {k.name}
+                    {k.mode === "test" && (
+                      <Pill tone="warn" icon={<FlaskConical size={12} />}>
+                        Test
+                      </Pill>
+                    )}
+                  </span>
+                  <span className="block text-[12px] text-muted">
+                    {fmtDateWith(k.created_at, tz, { month: "short", day: "numeric", year: "numeric" })} · {k.created_by}
+                  </span>
+                </td>
+                <td className="pr-3 font-mono text-[12px] whitespace-nowrap text-ink-2">{k.prefix}…</td>
+                <td className="pr-3">
                   <Pill tone={k.access === "write" ? "brand" : "neutral"}>{k.access === "write" ? "Read and write" : "Read only"}</Pill>
                 </td>
-                <td className="text-ink-2">
-                  {fmtDateWith(k.created_at, tz, { month: "short", day: "numeric", year: "numeric" })} · {k.created_by}
+                <td className="pr-3">
+                  <span className="flex items-center gap-3">
+                    <UsageBars usage={k.usage} />
+                    <span className="text-[12px] leading-tight whitespace-nowrap">
+                      <span className="num block">{fmtInt(k.usage.last_7_days)} this week</span>
+                      <span className={clsx("block", k.usage.errors_7_days ? "text-bad" : "text-muted")}>
+                        {fmtInt(k.usage.errors_7_days)} error{k.usage.errors_7_days === 1 ? "" : "s"}
+                        {k.usage.limited_7_days > 0 && ` · ${fmtInt(k.usage.limited_7_days)} over limit`}
+                      </span>
+                    </span>
+                  </span>
                 </td>
-                <td className="text-ink-2">{k.last_used_at ? timeAgo(k.last_used_at, tz) : "Never"}</td>
+                <td className="num pr-3 whitespace-nowrap text-ink-2">{k.rate_limit}/min</td>
+                <td className="pr-3 whitespace-nowrap text-ink-2">{k.last_used_at ? timeAgo(k.last_used_at, tz) : "Never"}</td>
                 <td className="pr-4 text-right">
                   <button
                     type="button"
@@ -150,8 +200,8 @@ function ApiKeys({ keys }: { keys: ApiKey[] }) {
             ))}
             {keys.length === 0 && (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-muted">
-                  No API keys yet.
+                <td colSpan={7} className="py-8 text-center text-muted">
+                  No API keys yet. Start with a test key: it can only use carrier sandbox accounts.
                 </td>
               </tr>
             )}
@@ -396,6 +446,13 @@ export function DevelopersManager({ keys, endpoints, topics }: { keys: ApiKey[];
         subtitle="Connect other systems to Lanewise: call the API with a key, and get events pushed to your own endpoints."
         badges={
           <>
+            <Link
+              href="/developers"
+              target="_blank"
+              className="flex h-7 items-center gap-1.5 rounded-full bg-ink px-3 text-[12px] font-medium text-white hover:bg-ink-2"
+            >
+              <BookOpen size={13} /> API docs <ArrowUpRight size={12} />
+            </Link>
             <Pill tone={keys.length ? "ok" : "neutral"}>
               {keys.length} key{keys.length === 1 ? "" : "s"}
             </Pill>

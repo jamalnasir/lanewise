@@ -73,6 +73,10 @@ class Settings(BaseSettings):
     # takes LABEL_FEE from it and a voided label gets it back. Postage itself is billed by the
     # carrier to the company's own carrier account. LABEL_FEE=0 turns fees off.
     label_fee: Decimal = Decimal("0")
+
+    # Requests per minute allowed for each API key (live and test keys).
+    api_rate_limit: int = 120
+    api_test_rate_limit: int = 60
     stripe_key: str = ""  # publishable key (pk_...)
     stripe_secret: str = ""  # secret key (sk_...); empty: adding credit is unavailable
     stripe_webhook_secret: str = ""  # whsec_..., from `stripe listen` locally

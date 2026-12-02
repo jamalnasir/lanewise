@@ -6,13 +6,15 @@ to exactly one of them, and requests are routed to that organization's database.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from sqlalchemy import (
     JSON,
+    Date,
     ForeignKey,
     Index,
+    Integer,
     String,
     UniqueConstraint,
     Uuid,
@@ -210,7 +212,25 @@ class ApiKey(ControlBase):
     secret_hash: Mapped[str] = mapped_column(String(64), unique=True)
     # The role the key acts with: "viewer" (read only) or "operations_manager" (read and write).
     role: Mapped[str] = mapped_column(String(32))
+    # "live" or "test". A test key only reaches carrier sandbox accounts and test carriers,
+    # pays no Lanewise fees and doesn't update store orders or email return labels.
+    mode: Mapped[str] = mapped_column(String(8), default="live", server_default="live")
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
     last_used_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+
+
+class ApiKeyUsage(ControlBase):
+    """Requests made with one key on one day (UTC). `errors` counts 4xx/5xx answers, including
+    `limited` (429: over the key's per-minute rate limit)."""
+
+    __tablename__ = "api_key_usage"
+
+    key_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("api_keys.id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    requests: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    errors: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    limited: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
