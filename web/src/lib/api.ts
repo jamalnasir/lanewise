@@ -97,6 +97,7 @@ export type ExceptionsPage = S["ExceptionsOut"];
 export type ExceptionItem = S["ExceptionOut"];
 export type ResolvedException = S["ResolvedOut"];
 export type ExceptionRules = S["RulesOut"];
+export type AnalystInsight = S["InsightOut"];
 export type ExceptionRule = S["RuleOut"];
 export type ExceptionRuleIn = S["RuleIn"];
 export type Analytics = S["AnalyticsOut"];
@@ -335,6 +336,8 @@ export const api = {
     return request<ExceptionsPage>(`/v1/exceptions${qs.size ? `?${qs}` : ""}`);
   },
   analytics: (days: number) => request<Analytics>(`/v1/analytics?days=${days}`),
+  analystInsight: (days: number) => request<AnalystInsight>(`/v1/analytics/insight?days=${days}`),
+  askAnalyst: (question: string, days: number) => request<AnalystInsight>("/v1/analytics/ask", json("POST", { question, days })),
   dispatchTimeline: (tz: string, day?: string) =>
     request<DispatchTimeline>(`/v1/dispatch/timeline?${new URLSearchParams({ tz, ...(day ? { day } : {}) })}`),
   documents: (params: { kind?: string; shipment_id?: string; driver_id?: string; vehicle_id?: string; customer_id?: string } = {}) => {

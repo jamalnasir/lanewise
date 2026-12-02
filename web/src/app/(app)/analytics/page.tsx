@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { CalendarClock, Download } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -9,8 +10,10 @@ import { VolumeBarChart } from "@/components/analytics/VolumeBarChart";
 import { ApiErrorState } from "@/components/ApiErrorState";
 import { Kpi, KpiStrip, type KpiCompare } from "@/components/home/HomeWidgets";
 import { Topbar } from "@/components/shell/Topbar";
+import { AnalystPanel } from "@/components/analytics/AnalystPanel";
 import { Avatar, CompanyMark } from "@/components/ui";
-import { api, type Analytics } from "@/lib/api";
+import { api, getMe, type AnalystInsight, type Analytics, type Me, type Suggestion } from "@/lib/api";
+import { canOperate } from "@/lib/roles";
 import { pct } from "@/lib/fleet";
 import { fmtDateWith, fmtInt, fmtMoney } from "@/lib/format";
 import { getTimeZone } from "@/lib/timezone";
@@ -48,8 +51,20 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const tz = await getTimeZone();
   const days = PERIODS.find((p) => String(p) === sp.days) ?? 30;
   let a: Analytics;
+  let insight: AnalystInsight | null = null;
+  let actions: Suggestion[] = [];
+  let me: Me | null = null;
   try {
-    a = await api.analytics(days);
+    const [aRes, iRes, sRes, meRes] = await Promise.all([
+      api.analytics(days),
+      api.analystInsight(days).catch(() => null),
+      api.suggestions({ status: "open", actionable: true, limit: 10 }).catch(() => null),
+      getMe().catch(() => null),
+    ]);
+    a = aRes;
+    insight = iRes;
+    actions = sRes?.items ?? [];
+    me = meRes;
   } catch (e) {
     return (
       <>
@@ -76,7 +91,8 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         breadcrumb={`Intelligence / Analytics · ${range}`}
         title="Analytics"
         actions={
-          <nav className="flex h-10 items-center rounded-full bg-panel p-1 text-[12px]" aria-label="Period">
+          <>
+            <nav className="flex h-10 items-center rounded-full bg-panel p-1 text-[12px]" aria-label="Period">
             {PERIODS.map((p) => (
               <Link
                 key={p}
@@ -87,7 +103,22 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
                 {p === 90 ? "Quarter" : `${p} days`}
               </Link>
             ))}
-          </nav>
+            </nav>
+            <a
+              href={`/api/analytics/export?days=${days}`}
+              download
+              className="flex h-10 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel"
+            >
+              <Download size={16} /> Export report
+            </a>
+            <Link
+              href="/agents/briefing"
+              title="The Operations analyst writes an on-time report every operating day"
+              className="flex h-10 items-center gap-2 rounded-full bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-600"
+            >
+              <CalendarClock size={16} /> Daily report
+            </Link>
+          </>
         }
       />
 
@@ -157,8 +188,8 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
               </ul>
             </Card>
 
-            <Card title="Shipment volume" sub={`Last ${periodWord} · late deliveries in red`}>
-              <VolumeBarChart days={a.series} today={today} />
+            <Card title="Shipment volume" sub={`Last ${Math.min(14, a.series.length)} days · late deliveries in red`}>
+              <VolumeBarChart days={a.series.slice(-14)} today={today} />
             </Card>
 
             <Card title="Exception mix" sub="Late and failed deliveries, by how late">
@@ -198,77 +229,86 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
             />
           </div>
 
-          <div className="overflow-hidden rounded-3xl border border-line bg-white">
-            <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
-              <h2 className="text-[15px] font-medium">Busiest lanes</h2>
-              <span className="text-[12px] text-muted">Top {a.lanes.length} by shipments</span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] text-left text-[13px]">
-                <thead>
-                  <tr className="eyebrow h-10 bg-[#f6f6f4]">
-                    <th className="pl-5 font-medium">Lane</th>
-                    <th className="px-2 text-right font-medium">Shipments</th>
-                    <th className="px-2 text-right font-medium">On-time</th>
-                    <th className="pr-5 pl-2 text-right font-medium">Avg delay</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {a.lanes.map((l) => (
-                    <tr key={l.lane} className="h-12 border-t border-line">
-                      <td className="pl-5 font-medium">{l.lane}</td>
-                      <td className="num px-2 text-right">{l.shipments}</td>
-                      <td className={clsx("num px-2 text-right font-medium", l.on_time_rate !== null && l.on_time_rate < TARGET ? "text-warn" : "text-ink")}>{pct(l.on_time_rate)}</td>
-                      <td className="num pr-5 pl-2 text-right text-muted">{l.avg_delay_minutes} min</td>
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="overflow-hidden rounded-3xl border border-line bg-white">
+              <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
+                <h2 className="text-[15px] font-medium">Busiest lanes</h2>
+                <span className="text-[12px] text-muted">Top {a.lanes.length} by shipments</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-left text-[13px]">
+                  <thead>
+                    <tr className="eyebrow h-10 bg-[#f6f6f4]">
+                      <th className="pl-5 font-medium">Lane</th>
+                      <th className="px-2 text-right font-medium">Shipments</th>
+                      <th className="px-2 text-right font-medium">On-time</th>
+                      <th className="pr-5 pl-2 text-right font-medium">Avg delay</th>
                     </tr>
-                  ))}
-                  {a.lanes.length === 0 && (
-                    <tr className="border-t border-line">
-                      <td colSpan={4} className="py-10 text-center text-muted">
-                        No shipments in this period.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {a.lanes.map((l) => (
+                      <tr key={l.lane} className="h-12 border-t border-line">
+                        <td className="pl-5 font-medium">{l.lane}</td>
+                        <td className="num px-2 text-right">{l.shipments}</td>
+                        <td className={clsx("num px-2 text-right font-medium", l.on_time_rate !== null && l.on_time_rate < TARGET ? "text-warn" : "text-ink")}>{pct(l.on_time_rate)}</td>
+                        <td className="num pr-5 pl-2 text-right text-muted">{l.avg_delay_minutes} min</td>
+                      </tr>
+                    ))}
+                    {a.lanes.length === 0 && (
+                      <tr className="border-t border-line">
+                        <td colSpan={4} className="py-10 text-center text-muted">
+                          No shipments in this period.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
+            <Card title="Drivers" sub={`Deliveries and on-time share, last ${periodWord}`} className="h-full">
+              <div className="flex items-center gap-2.5 text-[11px] font-medium tracking-[0.055em] text-muted uppercase">
+                <span className="flex-1">Driver</span>
+                <span className="w-10 text-right">Loads</span>
+                <span className="w-[108px] text-right">On-time</span>
+              </div>
+              <ul className="divide-y divide-line">
+                {a.drivers.map((d) => {
+                  const low = d.on_time_rate !== null && d.on_time_rate < TARGET;
+                  return (
+                    <li key={d.name} className="flex h-11 items-center gap-2.5 text-[13px]">
+                      <Avatar name={d.name} size={24} />
+                      {d.driver_id ? (
+                        <Link href={`/drivers/${d.driver_id}`} className="min-w-0 flex-1 truncate font-medium hover:text-brand">
+                          {d.name}
+                        </Link>
+                      ) : (
+                        <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
+                      )}
+                      <span className="num w-10 text-right text-muted">{d.deliveries}</span>
+                      <span className="flex w-[108px] items-center justify-end gap-2">
+                        <span className="block h-1.5 w-12 overflow-hidden rounded-full bg-[#ebebe8]">
+                          <span className={clsx("block h-full rounded-full", low ? "bg-[#f59e0b]" : "bg-ink")} style={{ width: `${(d.on_time_rate ?? 0) * 100}%` }} />
+                        </span>
+                        <span className={clsx("num w-12 text-right font-medium", low ? "text-warn" : "text-ink")}>{pct(d.on_time_rate)}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+                {a.drivers.length === 0 && <li className="py-6 text-center text-[13px] text-muted">No deliveries yet.</li>}
+              </ul>
+              <p className="mt-auto text-[12px] text-muted">Amber: below the {TARGET * 100}% target.</p>
+            </Card>
           </div>
         </div>
 
-        <aside className="min-w-0">
-          <Card title="Drivers" sub={`Deliveries and on-time share, last ${periodWord}`} className="h-full">
-            <div className="flex items-center gap-2.5 text-[11px] font-medium tracking-[0.055em] text-muted uppercase">
-              <span className="flex-1">Driver</span>
-              <span className="w-10 text-right">Loads</span>
-              <span className="w-[108px] text-right">On-time</span>
-            </div>
-            <ul className="divide-y divide-line">
-              {a.drivers.map((d) => {
-                const low = d.on_time_rate !== null && d.on_time_rate < TARGET;
-                return (
-                  <li key={d.name} className="flex h-11 items-center gap-2.5 text-[13px]">
-                    <Avatar name={d.name} size={24} />
-                    {d.driver_id ? (
-                      <Link href={`/drivers/${d.driver_id}`} className="min-w-0 flex-1 truncate font-medium hover:text-brand">
-                        {d.name}
-                      </Link>
-                    ) : (
-                      <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
-                    )}
-                    <span className="num w-10 text-right text-muted">{d.deliveries}</span>
-                    <span className="flex w-[108px] items-center justify-end gap-2">
-                      <span className="block h-1.5 w-12 overflow-hidden rounded-full bg-[#ebebe8]">
-                        <span className={clsx("block h-full rounded-full", low ? "bg-[#f59e0b]" : "bg-ink")} style={{ width: `${(d.on_time_rate ?? 0) * 100}%` }} />
-                      </span>
-                      <span className={clsx("num w-12 text-right font-medium", low ? "text-warn" : "text-ink")}>{pct(d.on_time_rate)}</span>
-                    </span>
-                  </li>
-                );
-              })}
-              {a.drivers.length === 0 && <li className="py-6 text-center text-[13px] text-muted">No deliveries yet.</li>}
-            </ul>
-            <p className="mt-auto text-[12px] text-muted">Amber: below the {TARGET * 100}% target.</p>
-          </Card>
+        <aside className="min-w-0 xl:sticky xl:top-4 xl:self-start">
+          {insight ? (
+            <AnalystPanel insight={insight} actions={actions} days={days} me={me?.user.name || me?.user.email || "You"} canAct={me ? canOperate(me.role) : false} />
+          ) : (
+            <Card title="Operations analyst" className="h-full">
+              <p className="text-[13px] text-muted">The analyst couldn&apos;t load right now.</p>
+            </Card>
+          )}
         </aside>
       </div>
     </>

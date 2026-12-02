@@ -19,6 +19,7 @@ from app.modules.fleet.maintenance_api import router as vehicle_maintenance_rout
 from app.modules.fleet.timeline import router as dispatch_timeline_router
 from app.modules.identity.api import include_routers as include_identity_routers
 from app.modules.inbox.api import router as inbox_router
+from app.modules.insights.analyst import router as analyst_router
 from app.modules.insights.api import router as insights_router
 from app.modules.insights.rules import router as exception_rules_router
 from app.modules.orders.api import orders_router, stores_router
@@ -81,6 +82,7 @@ def create_app() -> FastAPI:
         route_plans_router,
         insights_router,
         exception_rules_router,
+        analyst_router,
         documents_router,
         tracking_router,
         public_tracking_router,
