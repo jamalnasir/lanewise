@@ -12,6 +12,7 @@ from app.modules.crm.queries import customer_exists, customer_names
 from app.modules.shipments.models import RiskLevel, Shipment, ShipmentEvent, ShipmentStatus
 from app.modules.shipments.schemas import ShipmentCounts, ShipmentCreate, ShipmentOut
 from app.modules.shipments.state import ACTIVE_STATUSES, assert_transition
+from app.modules.tracking.share import share_url
 
 IN_MOTION = (ShipmentStatus.PICKED_UP, ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY)
 
@@ -86,6 +87,8 @@ async def to_out(
     for s in shipments:
         item = ShipmentOut.model_validate(s)
         item.customer_name = names.get(s.customer_id, "")
+        if s.status not in (ShipmentStatus.DRAFT, ShipmentStatus.CANCELLED):
+            item.share_url = share_url(tenant_id, s.id)
         out.append(item)
     return out
 

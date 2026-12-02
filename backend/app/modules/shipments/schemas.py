@@ -123,6 +123,10 @@ class ShipmentOut(BaseModel):
     delay_minutes: int
     status_note: str
     events: list[ShipmentEventOut] = []
+    share_url: str = Field(
+        default="",
+        description="Public ETA page for this shipment (no sign-in; no prices or contacts)",
+    )
 
 
 class ShipmentCounts(BaseModel):

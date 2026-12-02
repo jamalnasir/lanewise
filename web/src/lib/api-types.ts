@@ -2121,6 +2121,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/track/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Tracking
+         * @description No sign-in: the shipment named by a signed share link. Any bad link is a 404.
+         */
+        get: operations["public_tracking_v1_public_track__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ai/settings": {
         parameters: {
             query?: never;
@@ -6768,6 +6788,59 @@ export interface components {
             number: string;
             status: components["schemas"]["ReturnStatus"];
         };
+        /** PublicTrackingEvent */
+        PublicTrackingEvent: {
+            /** Description */
+            description: string;
+            /** City */
+            city: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+        };
+        /** PublicTrackingOut */
+        PublicTrackingOut: {
+            /**
+             * Company
+             * @description The sender's name, as on its customer emails
+             */
+            company: string;
+            /** Number */
+            number: string;
+            status: components["schemas"]["ShipmentStatus"];
+            /** Eta */
+            eta: string | null;
+            /**
+             * Delivery Window Start
+             * Format: date-time
+             */
+            delivery_window_start: string;
+            /**
+             * Delivery Window End
+             * Format: date-time
+             */
+            delivery_window_end: string;
+            /** Origin City */
+            origin_city: string;
+            /** Origin Region */
+            origin_region: string;
+            /** Destination City */
+            destination_city: string;
+            /** Destination Region */
+            destination_region: string;
+            /**
+             * Progress
+             * @description Estimated from pickup time and ETA (not GPS): 0 to 1
+             */
+            progress: number;
+            /**
+             * Events
+             * @description Newest first
+             */
+            events: components["schemas"]["PublicTrackingEvent"][];
+        };
         /** QuoteOut */
         QuoteOut: {
             /** Carrier */
@@ -7739,6 +7812,12 @@ export interface components {
              * @default []
              */
             events: components["schemas"]["ShipmentEventOut"][];
+            /**
+             * Share Url
+             * @description Public ETA page for this shipment (no sign-in; no prices or contacts)
+             * @default
+             */
+            share_url: string;
         };
         /** ShipmentPage */
         ShipmentPage: {
@@ -13505,6 +13584,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WebhookAck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_tracking_v1_public_track__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTrackingOut"];
                 };
             };
             /** @description Validation Error */

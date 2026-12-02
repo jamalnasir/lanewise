@@ -7,7 +7,7 @@ import type { Driver, Shipment, Suggestion, Vehicle } from "@/lib/api";
 import { fmtDay, fmtInt, fmtTime, fmtWindow, readableStatus } from "@/lib/format";
 
 import { AgentCard } from "./AgentCard";
-import { loadTone } from "./progress";
+import { isWaiting, loadTone } from "./progress";
 import { TruckArt } from "./TruckArt";
 
 const DUTY: Record<string, string> = { on_duty: "On duty", on_break: "On break", off_duty: "Off duty" };
@@ -56,7 +56,10 @@ export function SelectedLoad({
   now: number;
   tz: string;
 }) {
-  const late = s.delay_minutes > 0;
+  const failed = s.status === "failed";
+  const late = s.delay_minutes > 0 || failed;
+  const waiting = isWaiting(s);
+  const delivered = s.status === "delivered";
   const tone = loadTone(s);
   const last = s.events[s.events.length - 1];
   const events = [...s.events].reverse();
@@ -64,6 +67,7 @@ export function SelectedLoad({
   const tel = driver?.phone ? `tel:${driver.phone.replace(/[^\d+]/g, "")}` : null;
   const etaMs = s.eta ? new Date(s.eta).getTime() : null;
   const windowEnd = new Date(s.delivery_window_end).getTime();
+  const pickupMs = new Date(s.pickup_window_start).getTime();
   const pastWindow = etaMs != null && etaMs > windowEnd;
   const pct = Math.round(progress * 100);
   const vehicleLine = vehicle ? [[vehicle.make, vehicle.model].filter(Boolean).join(" "), vehicle.year, vehicle.plate].filter(Boolean).join(" · ") : "";
@@ -137,8 +141,20 @@ export function SelectedLoad({
         <Metric
           label="ETA"
           value={s.eta ? fmtTime(s.eta, tz) : "—"}
-          note={late ? `+${s.delay_minutes} min vs plan` : s.eta ? "On plan" : "Not tracked yet"}
-          tone={late ? "bad" : s.eta ? "ok" : "muted"}
+          note={
+            failed
+              ? "Exception"
+              : s.delay_minutes > 0
+                ? `+${s.delay_minutes} min vs plan`
+                : delivered
+                  ? "Delivered"
+                  : waiting
+                    ? `Pickup ${fmtTime(s.pickup_window_start, tz)}`
+                    : s.eta
+                      ? "On plan"
+                      : "Not tracked yet"
+          }
+          tone={late ? "bad" : waiting ? "muted" : s.eta ? "ok" : "muted"}
         />
         <Metric label="Load" value={`${fmtInt(s.pallets)} pallet${s.pallets === 1 ? "" : "s"}`} note={`${fmtInt(s.weight_lb)} lb`} />
         <Metric
@@ -148,10 +164,22 @@ export function SelectedLoad({
           tone={vehicle?.low_fuel ? "bad" : "muted"}
         />
         <Metric
-          label="Time left"
-          value={etaMs != null ? (etaMs > now ? duration(etaMs - now) : "Due now") : "—"}
-          note={`${pastWindow ? "Past window" : "Window"} ${fmtTime(s.delivery_window_end, tz)}`}
-          tone={pastWindow ? "bad" : "muted"}
+          label={waiting ? "Pickup in" : "Time left"}
+          value={
+            waiting
+              ? pickupMs > now
+                ? duration(pickupMs - now)
+                : "Due now"
+              : delivered
+                ? "Done"
+                : etaMs != null
+                  ? etaMs > now
+                    ? duration(etaMs - now)
+                    : "Due now"
+                  : "—"
+          }
+          note={waiting ? `Window ends ${fmtTime(s.pickup_window_end, tz)}` : `${pastWindow ? "Past window" : "Window"} ${fmtTime(s.delivery_window_end, tz)}`}
+          tone={!waiting && pastWindow ? "bad" : "muted"}
         />
       </dl>
 
@@ -167,7 +195,9 @@ export function SelectedLoad({
           <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
         </div>
         <div className="flex items-center justify-between gap-3 text-[12px] leading-4 text-muted">
-          <span className="num truncate">{doneMi != null ? `≈ ${fmtInt(doneMi)} of ${fmtInt(s.distance_mi)} mi (est.)` : "Distance not set"}</span>
+          <span className="num truncate">
+            {waiting ? "Not picked up" : doneMi != null ? `≈ ${fmtInt(doneMi)} of ${fmtInt(s.distance_mi)} mi (est.)` : "Distance not set"}
+          </span>
           <span className="num shrink-0">Window {fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}</span>
         </div>
       </div>
@@ -186,7 +216,7 @@ export function SelectedLoad({
               name: s.origin_name || s.origin_city,
               place: [s.origin_city, s.origin_region].filter(Boolean).join(", "),
               when: `${fmtDay(s.pickup_window_start, tz)} · ${fmtWindow(s.pickup_window_start, s.pickup_window_end, tz)}`,
-              done: true,
+              done: !waiting,
             },
             {
               key: "delivery",
@@ -194,7 +224,7 @@ export function SelectedLoad({
               name: s.destination_name || s.destination_city,
               place: [[s.destination_city, s.destination_region].filter(Boolean).join(", "), s.customer_name].filter(Boolean).join(" · "),
               when: `${fmtDay(s.delivery_window_start, tz)} · ${fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}`,
-              done: false,
+              done: delivered,
             },
           ].map((stop) => (
             <li key={stop.key} className="relative flex items-start gap-3">
@@ -205,7 +235,7 @@ export function SelectedLoad({
                   stop.done ? "bg-ink text-white" : "border border-line-strong bg-white text-ink-2",
                 )}
               >
-                {stop.done ? "A" : "B"}
+                {stop.key === "pickup" ? "A" : "B"}
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <div className="flex items-baseline justify-between gap-2">

@@ -4,12 +4,17 @@ import Link from "next/link";
 
 import { Avatar, StatusPill } from "@/components/ui";
 import type { Shipment } from "@/lib/api";
-import { fmtTime } from "@/lib/format";
+import { fmtTime, fmtWindow } from "@/lib/format";
 
-/** One moving load in the "On the road" list (the reference's vehicle card). */
-export function LoadCard({ s, href, selected, progress, tz }: { s: Shipment; href: string; selected: boolean; progress: number; tz: string }) {
+import { isWaiting } from "./progress";
+
+/** One load in the "On the road" list (the reference's vehicle card). Loads not picked up yet
+ *  show their pickup time and "Not picked up" instead of progress. */
+export function LoadCard({ s, href, selected, progress, tz, now }: { s: Shipment; href: string; selected: boolean; progress: number; tz: string; now: number }) {
   const pc = Math.round(progress * 100);
-  const late = s.delay_minutes > 0;
+  const late = s.delay_minutes > 0 || s.status === "failed";
+  const waiting = isWaiting(s);
+  const pickupLate = waiting && now > new Date(s.pickup_window_end).getTime();
   return (
     <Link
       href={href}
@@ -29,26 +34,44 @@ export function LoadCard({ s, href, selected, progress, tz }: { s: Shipment; hre
             {s.number}
           </p>
         </div>
-        <p className="flex shrink-0 flex-col items-end text-[12px] leading-4">
-          <span className="num font-medium" title="Estimated time of arrival">
-            ETA {fmtTime(s.eta, tz)}
-          </span>
-          <span className={clsx("num", late ? "text-bad" : "text-ok")}>{late ? `+${s.delay_minutes} min` : "On plan"}</span>
-        </p>
+        {waiting ? (
+          <p className="flex shrink-0 flex-col items-end text-[12px] leading-4">
+            <span className="num font-medium" title="Pickup window opens">
+              Pickup {fmtTime(s.pickup_window_start, tz)}
+            </span>
+            <span className={pickupLate ? "text-warn" : "text-muted"}>{pickupLate ? "Past pickup window" : "Planned"}</span>
+          </p>
+        ) : (
+          <p className="flex shrink-0 flex-col items-end text-[12px] leading-4">
+            <span className="num font-medium" title="Estimated time of arrival">
+              ETA {fmtTime(s.eta, tz)}
+            </span>
+            <span className={clsx("num", late ? "text-bad" : "text-ok")}>
+              {s.status === "failed" ? "Exception" : late ? `+${s.delay_minutes} min` : "On plan"}
+            </span>
+          </p>
+        )}
       </div>
       <div className="flex items-center justify-between gap-3">
         <StatusPill {...s} />
         <p className="flex min-w-0 items-center gap-1 text-[12px] text-ink-2">
           <MapPin size={12} className="shrink-0 text-muted" />
-          <span className="truncate">{s.destination_city}</span>
+          <span className="truncate">{waiting ? s.origin_city : s.destination_city}</span>
         </p>
       </div>
-      <div className="flex items-center gap-2">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-panel-2" title="Progress by schedule (estimated)">
-          <div className={clsx("h-full rounded-full", late ? "bg-bad" : "bg-brand")} style={{ width: `${pc}%` }} />
+      {waiting ? (
+        <p className="flex items-center justify-between gap-3 text-[12px] leading-4 text-muted">
+          <span className="shrink-0 font-medium text-ink-2">Not picked up</span>
+          <span className="num truncate">Window {fmtWindow(s.pickup_window_start, s.pickup_window_end, tz)}</span>
+        </p>
+      ) : (
+        <div className="flex items-center gap-2">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-panel-2" title="Progress by schedule (estimated)">
+            <div className={clsx("h-full rounded-full", late ? "bg-bad" : "bg-brand")} style={{ width: `${pc}%` }} />
+          </div>
+          <span className="num text-[12px] font-medium text-ink-2">{pc}%</span>
         </div>
-        <span className="num text-[12px] font-medium text-ink-2">{pc}%</span>
-      </div>
+      )}
     </Link>
   );
 }

@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 /**
  * Runs before every page request (Next.js 16 "proxy", formerly middleware).
  *
- *  - Public pages (sign-in, sign-up, password reset, invitations, the buyers' return page)
+ *  - Public pages (sign-in, sign-up, password reset, invitations, the buyers' return page, public ETA links)
  *    pass through.
  *  - Signed-in pages need a session. If the access token is missing or about to expire, the
  *    refresh token is exchanged for a new pair here, and the new access token is handed to
@@ -16,7 +16,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const ACCESS = "lw_at";
 const REFRESH = "lw_rt";
 const API_URL = process.env.API_URL ?? "http://localhost:8000";
-const PUBLIC = ["/login", "/signup", "/forgot-password", "/reset-password", "/invite", "/dev/mailbox", "/return"];
+const PUBLIC = ["/login", "/signup", "/forgot-password", "/reset-password", "/invite", "/dev/mailbox", "/return", "/track"];
 const REFRESH_AHEAD_SECONDS = 60;
 
 function isPublic(pathname: string) {

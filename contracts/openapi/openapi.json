@@ -7612,6 +7612,49 @@
         }
       }
     },
+    "/v1/public/track/{token}": {
+      "get": {
+        "tags": [
+          "tracking (public)"
+        ],
+        "summary": "Public Tracking",
+        "description": "No sign-in: the shipment named by a signed share link. Any bad link is a 404.",
+        "operationId": "public_tracking_v1_public_track__token__get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicTrackingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/ai/settings": {
       "get": {
         "tags": [
@@ -19646,6 +19689,115 @@
         ],
         "title": "PublicReturnOut"
       },
+      "PublicTrackingEvent": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "description",
+          "city",
+          "occurred_at"
+        ],
+        "title": "PublicTrackingEvent"
+      },
+      "PublicTrackingOut": {
+        "properties": {
+          "company": {
+            "type": "string",
+            "title": "Company",
+            "description": "The sender's name, as on its customer emails"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ShipmentStatus"
+          },
+          "eta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta"
+          },
+          "delivery_window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Delivery Window Start"
+          },
+          "delivery_window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Delivery Window End"
+          },
+          "origin_city": {
+            "type": "string",
+            "title": "Origin City"
+          },
+          "origin_region": {
+            "type": "string",
+            "title": "Origin Region"
+          },
+          "destination_city": {
+            "type": "string",
+            "title": "Destination City"
+          },
+          "destination_region": {
+            "type": "string",
+            "title": "Destination Region"
+          },
+          "progress": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Progress",
+            "description": "Estimated from pickup time and ETA (not GPS): 0 to 1"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/PublicTrackingEvent"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "Newest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "number",
+          "status",
+          "eta",
+          "delivery_window_start",
+          "delivery_window_end",
+          "origin_city",
+          "origin_region",
+          "destination_city",
+          "destination_region",
+          "progress",
+          "events"
+        ],
+        "title": "PublicTrackingOut"
+      },
       "QuoteOut": {
         "properties": {
           "carrier": {
@@ -21992,6 +22144,12 @@
             "type": "array",
             "title": "Events",
             "default": []
+          },
+          "share_url": {
+            "type": "string",
+            "title": "Share Url",
+            "description": "Public ETA page for this shipment (no sign-in; no prices or contacts)",
+            "default": ""
           }
         },
         "type": "object",

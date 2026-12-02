@@ -15,7 +15,7 @@ export type MapPoint = {
   lat: number;
   label?: string;
   kind?: "stop" | "depot" | "vehicle" | "alert" | "dot";
-  tone?: "dark" | "brand" | "warn" | "bad";
+  tone?: "dark" | "brand" | "warn" | "bad" | "muted";
   /** A key from `layers`: hidden while that layer is switched off. */
   layer?: string;
   /** Optional label card beside the marker (e.g. the selected load). */
@@ -41,7 +41,7 @@ const STYLES = {
 } as const;
 type StyleKey = keyof typeof STYLES;
 
-const toneColor = { dark: "#0e0e12", brand: "#5b3cf2", warn: "#f59e0b", bad: "#d92d20" };
+const toneColor = { dark: "#0e0e12", brand: "#5b3cf2", warn: "#f59e0b", bad: "#d92d20", muted: "#a1a1a8" };
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const calloutTone = { bad: "#d92d20", warn: "#b45309", muted: "#6c6c76" };

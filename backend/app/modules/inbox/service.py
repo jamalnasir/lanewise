@@ -40,6 +40,7 @@ from app.modules.inbox.models import (
 )
 from app.modules.shipments.models import Shipment
 from app.modules.shipments.models import ShipmentStatus as S
+from app.modules.tracking.share import share_url
 from app.modules.workspace.service import customer_identity, get_profile
 
 MOVING = (S.PICKED_UP, S.IN_TRANSIT, S.OUT_FOR_DELIVERY)
@@ -144,6 +145,13 @@ def tracking_link(carrier: str, number: str) -> str:
     return links[carrier].format(number) if carrier in links else ""
 
 
+def public_link(s: Shipment) -> str:
+    """Our own public ETA page, when the carrier has none (drafts and cancelled loads: none)."""
+    if s.status in (S.DRAFT, S.CANCELLED):
+        return ""
+    return share_url(s.tenant_id, s.id)
+
+
 def token_values(ctx: Context, tz: ZoneInfo) -> dict[str, str]:
     s = ctx.shipment
     person = ctx.contact.name if ctx.contact else ctx.driver.name if ctx.driver else ""
@@ -152,7 +160,7 @@ def token_values(ctx: Context, tz: ZoneInfo) -> dict[str, str]:
         "shipment": s.number if s else "",
         "eta": fmt_eta(s.eta, tz) if s and s.eta else "",
         "window": fmt_window(s.delivery_window_start, s.delivery_window_end, tz) if s else "",
-        "link": tracking_link(s.carrier, s.tracking_number) if s else "",
+        "link": (tracking_link(s.carrier, s.tracking_number) or public_link(s)) if s else "",
         "driver": (s.driver_name if s and s.driver_name else ctx.driver.name if ctx.driver else ""),
     }
 

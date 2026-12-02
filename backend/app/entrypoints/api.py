@@ -28,6 +28,7 @@ from app.modules.routeplans.api import router as route_plans_router
 from app.modules.routing.api import router as routing_router
 from app.modules.shipments.api import router as shipments_router
 from app.modules.tracking.api import router as tracking_router
+from app.modules.tracking.public import router as public_tracking_router
 from app.modules.workspace.api import (
     audit_router,
     billing_router,
@@ -80,6 +81,7 @@ def create_app() -> FastAPI:
         insights_router,
         documents_router,
         tracking_router,
+        public_tracking_router,
         ai_settings_router,
         ai_policy_router,
         agents_router,

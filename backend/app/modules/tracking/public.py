@@ -1,0 +1,126 @@
+"""The public ETA page for one shipment: /v1/public/track/{token}, no sign-in.
+
+Anyone with the share link (see `share.py`) sees the sender's name, the shipment number, status,
+ETA, delivery window, origin and destination cities, an estimated progress and the last few
+tracking events. Never prices, contacts, phone numbers, addresses or the customer's name.
+"""
+
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.db import get_control_session, open_tenant_session, utcnow
+from app.core.errors import NotFound
+from app.core.ratelimit import RateLimiter, client_ip
+from app.modules.identity.models import Organization
+from app.modules.identity.provisioning import WorkspaceUnavailable, tenant_db_for
+from app.modules.shipments.models import Shipment, ShipmentStatus
+from app.modules.tracking.share import read_share_token
+from app.modules.workspace.service import customer_identity
+
+router = APIRouter(prefix="/v1/public/track", tags=["tracking (public)"])
+
+# Like the return portal: per caller address, and per link (a page left open refreshes).
+public_ip_limiter = RateLimiter("track-ip", limit=120, window_seconds=60 * 60)
+public_token_limiter = RateLimiter("track-token", limit=60, window_seconds=10 * 60)
+
+NOT_FOUND = "This tracking link isn't valid"
+EVENTS_SHOWN = 5
+MOVING = (ShipmentStatus.PICKED_UP, ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY)
+# Events are described by their status only: staff notes and assignment events can name people.
+EVENT_LABELS = {
+    ShipmentStatus.DRAFT: "Shipment created",
+    ShipmentStatus.BOOKED: "Shipment booked",
+    ShipmentStatus.ASSIGNED: "Scheduled for pickup",
+    ShipmentStatus.PICKED_UP: "Picked up",
+    ShipmentStatus.IN_TRANSIT: "In transit",
+    ShipmentStatus.OUT_FOR_DELIVERY: "Out for delivery",
+    ShipmentStatus.DELIVERED: "Delivered",
+    ShipmentStatus.FAILED: "Delivery exception",
+    ShipmentStatus.CANCELLED: "Cancelled",
+}
+
+
+class PublicTrackingEvent(BaseModel):
+    description: str
+    city: str
+    occurred_at: datetime
+
+
+class PublicTrackingOut(BaseModel):
+    company: str = Field(description="The sender's name, as on its customer emails")
+    number: str
+    status: ShipmentStatus
+    eta: datetime | None
+    delivery_window_start: datetime
+    delivery_window_end: datetime
+    origin_city: str
+    origin_region: str
+    destination_city: str
+    destination_region: str
+    progress: float = Field(
+        ge=0, le=1, description="Estimated from pickup time and ETA (not GPS): 0 to 1"
+    )
+    events: list[PublicTrackingEvent] = Field(description="Newest first")
+
+
+def estimated_progress(s: Shipment, now: datetime) -> float:
+    """Share of the time from pickup to ETA that has passed, as on the tracking page."""
+    if s.status == ShipmentStatus.DELIVERED:
+        return 1.0
+    if s.status not in MOVING:
+        return 0.0
+    start, end = s.pickup_window_start, s.eta or s.delivery_window_end
+    span = (end - start).total_seconds()
+    if span <= 0:
+        return 0.5
+    return round(min(0.97, max(0.03, (now - start).total_seconds() / span)), 3)
+
+
+@router.get("/{token}", response_model=PublicTrackingOut)
+async def public_tracking(
+    token: str, request: Request, control: AsyncSession = Depends(get_control_session)
+):
+    """No sign-in: the shipment named by a signed share link. Any bad link is a 404."""
+    await public_ip_limiter.hit(client_ip(request))
+    ids = read_share_token(token)
+    if ids is None:
+        raise NotFound(NOT_FOUND)
+    tenant_id, shipment_id = ids
+    await public_token_limiter.hit(token)
+    try:
+        db_name = await tenant_db_for(control, tenant_id)
+    except WorkspaceUnavailable as exc:
+        raise NotFound(NOT_FOUND) from exc
+    org = await control.get(Organization, tenant_id)
+    async with open_tenant_session(db_name) as session:
+        s = await session.scalar(
+            select(Shipment).where(Shipment.tenant_id == tenant_id, Shipment.id == shipment_id)
+        )
+        if s is None or s.status in (ShipmentStatus.DRAFT, ShipmentStatus.CANCELLED):
+            raise NotFound(NOT_FOUND)
+        sender, _ = await customer_identity(session, tenant_id, org.name if org else "")
+        return PublicTrackingOut(
+            company=sender or "Your shipper",
+            number=s.number,
+            status=ShipmentStatus(s.status),
+            eta=s.eta,
+            delivery_window_start=s.delivery_window_start,
+            delivery_window_end=s.delivery_window_end,
+            origin_city=s.origin_city,
+            origin_region=s.origin_region,
+            destination_city=s.destination_city,
+            destination_region=s.destination_region,
+            progress=estimated_progress(s, utcnow()),
+            events=[
+                PublicTrackingEvent(
+                    description=EVENT_LABELS.get(ShipmentStatus(e.status), "Update"),
+                    city=e.location,
+                    occurred_at=e.occurred_at,
+                )
+                for e in sorted(s.events, key=lambda e: e.occurred_at, reverse=True)[:EVENTS_SHOWN]
+            ],
+        )

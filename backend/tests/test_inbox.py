@@ -134,8 +134,8 @@ async def test_templates_render_real_data(client: AsyncClient):
     assert r["subject"] == f"{s['number']} update"
     assert r["body"].startswith(f"Hi Laura, {s['number']} is due at ")
     assert "{eta}" not in r["body"] and "{window}" not in r["body"]
-    # The test carrier has no public tracking page: the token stays visible.
-    assert r["body"].endswith("{link}") and r["missing"] == ["link"]
+    # The test carrier has no public tracking page: {link} is our own public ETA page.
+    assert r["body"].endswith(s["share_url"]) and r["missing"] == []
 
     # Sending with the template counts a use.
     conv = (
