@@ -2,7 +2,9 @@ import { FlaskConical, KeyRound, Radio, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CodeBlock } from "@/components/docs/CodeBlock";
+import { CodeTabs } from "@/components/docs/CodeTabs";
 import { API_BASE, DocsShell, type NavGroup } from "@/components/docs/DocsShell";
+import { guideSamples } from "@/components/docs/samples";
 import reference from "@/lib/api-reference.json";
 
 export const metadata = { title: "Developers" };
@@ -92,6 +94,7 @@ const card = "rounded-2xl border border-line p-4";
 
 export default function DevelopersGuide() {
   const base = API_BASE;
+  const samples = guideSamples(base);
   return (
     <DocsShell current="guide" nav={NAV}>
       <div className="mb-10">
@@ -155,30 +158,15 @@ export default function DevelopersGuide() {
           <em>Read and write</em>. The key starts with <C>lw_test_</C> and is shown once.
         </p>
         <p>
-          <strong className="font-medium text-ink">2. Make a first call.</strong> List your five most recent shipments:
+          <strong className="font-medium text-ink">2. Make a first call.</strong> List your five most recent shipments. Pick your language: every
+          example on this page follows it.
         </p>
-        <CodeBlock
-          lang="curl"
-          code={`curl ${base}/v1/shipments?limit=5 \\
-  -H "Authorization: Bearer $LANEWISE_KEY"`}
-        />
+        <CodeTabs samples={samples.firstCall} />
         <p>
           <strong className="font-medium text-ink">3. Rate a shipment and buy a test label.</strong> Ask for rates, then buy the quote you want. With
           a test key only carrier sandbox accounts and the test carriers answer, so nothing is charged.
         </p>
-        <CodeBlock
-          lang="curl"
-          code={`# Rates from every carrier the key may use
-curl -X POST ${base}/v1/shipments/$SHIPMENT_ID/rates \\
-  -H "Authorization: Bearer $LANEWISE_KEY"
-
-# Buy one: copy carrier, carrier_account_id and service_code from a quote
-curl -X POST ${base}/v1/shipments/$SHIPMENT_ID/label \\
-  -H "Authorization: Bearer $LANEWISE_KEY" \\
-  -H "Content-Type: application/json" \\
-  -H "Idempotency-Key: $(uuidgen)" \\
-  -d '{"carrier": "ups", "carrier_account_id": "…", "service_code": "03"}'`}
-        />
+        <CodeTabs samples={samples.buyLabel} />
         <p>
           The answer is the shipment, now with a tracking number. Download the label from <C>GET /v1/shipments/&#123;id&#125;/label</C>.
         </p>
@@ -240,20 +228,7 @@ curl -X POST ${base}/v1/shipments/$SHIPMENT_ID/label \\
           Over the limit, the answer is <C>429 Too Many Requests</C> with a <C>Retry-After</C> header in seconds. Wait that long, then retry. Settings
           › Developers shows each key&apos;s requests, errors and refused requests for the last 14 days.
         </p>
-        <CodeBlock
-          lang="python"
-          code={`import time, httpx
-
-def call(client: httpx.Client, method: str, path: str, **kw) -> httpx.Response:
-    for _ in range(5):
-        r = client.request(method, path, **kw)
-        if r.status_code != 429:
-            return r
-        time.sleep(int(r.headers.get("Retry-After", "1")))
-    return r
-
-client = httpx.Client(base_url="${base}", headers={"Authorization": f"Bearer {KEY}"})`}
-        />
+        <CodeTabs samples={samples.retry} />
       </Section>
 
       <Section id="errors" title="Errors">
@@ -296,7 +271,7 @@ client = httpx.Client(base_url="${base}", headers={"Authorization": f"Bearer {KE
           Long lists take <C>limit</C> and <C>offset</C>, and answer with <C>items</C> and the <C>total</C> count. Ask for the next page until{" "}
           <C>offset</C> reaches <C>total</C>.
         </p>
-        <CodeBlock lang="curl" code={`curl "${base}/v1/shipments?limit=50&offset=50" -H "Authorization: Bearer $LANEWISE_KEY"`} />
+        <CodeTabs samples={samples.page} />
       </Section>
 
       <Section id="webhooks" title="Webhooks">
@@ -326,31 +301,7 @@ client = httpx.Client(base_url="${base}", headers={"Authorization": f"Bearer {KE
           <C>t + &quot;.&quot; + raw body</C>, keyed with your endpoint&apos;s secret. Check it against the raw bytes, before parsing the JSON, and
           refuse requests older than 5 minutes.
         </p>
-        <CodeBlock
-          lang="python"
-          code={`import hashlib, hmac, time
-
-def verify(secret: str, header: str, raw_body: bytes, tolerance: int = 300) -> bool:
-    parts = dict(p.split("=", 1) for p in header.split(","))
-    t, sig = parts.get("t", ""), parts.get("v1", "")
-    if not t.isdigit() or abs(time.time() - int(t)) > tolerance:
-        return False
-    expected = hmac.new(secret.encode(), f"{t}.".encode() + raw_body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, sig)`}
-        />
-        <CodeBlock
-          lang="node"
-          code={`import crypto from "node:crypto";
-
-export function verify(secret, header, rawBody, tolerance = 300) {
-  const parts = Object.fromEntries(header.split(",").map((p) => p.split("=", 2)));
-  const t = Number(parts.t);
-  if (!t || Math.abs(Date.now() / 1000 - t) > tolerance) return false;
-  const expected = crypto.createHmac("sha256", secret).update(\`\${t}.\`).update(rawBody).digest("hex");
-  const a = Buffer.from(expected), b = Buffer.from(parts.v1 ?? "");
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}`}
-        />
+        <CodeTabs samples={samples.verify} />
       </Section>
 
       <Section id="topics" title="Event types">
