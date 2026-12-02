@@ -51,6 +51,8 @@ def _stats(raw: dict[uuid.UUID, CustomerShipmentStats]) -> dict[uuid.UUID, Custo
             active_shipments=s.active,
             completed_shipments=s.completed,
             on_time_rate=s.on_time_rate,
+            revenue_30d=s.revenue_30d,
+            revenue_prev_30d=s.revenue_prev_30d,
         )
         for cid, s in raw.items()
     }

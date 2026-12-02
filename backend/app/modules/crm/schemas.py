@@ -122,6 +122,8 @@ class CustomerStats(BaseModel):
     active_shipments: int = 0
     completed_shipments: int = 0
     on_time_rate: float | None = None
+    revenue_30d: Decimal = Decimal(0)
+    revenue_prev_30d: Decimal = Decimal(0)
 
 
 class CustomerLastInteraction(BaseModel):

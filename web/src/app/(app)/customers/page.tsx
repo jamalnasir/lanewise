@@ -16,7 +16,7 @@ import {
   customerStatusTone,
   tierLabel,
 } from "@/lib/customers";
-import { fmtInt, fmtPct, fmtTime } from "@/lib/format";
+import { fmtInt, fmtMoney, fmtPct, fmtTime } from "@/lib/format";
 import { dayLabel } from "@/lib/inbox";
 import { getTimeZone } from "@/lib/timezone";
 
@@ -111,6 +111,12 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     ? accounts.reduce((n, c) => n + (c.stats.on_time_rate ?? 0) * c.stats.completed_shipments, 0) / completed
     : null;
   const atRisk = accounts.filter((c) => c.status === "at_risk");
+  // Charges on loads delivered in the last 30 days, against the 30 days before.
+  const revenue = accounts.reduce((n, c) => n + Number(c.stats.revenue_30d ?? 0), 0);
+  const revenuePrev = accounts.reduce((n, c) => n + Number(c.stats.revenue_prev_30d ?? 0), 0);
+  const change = revenuePrev > 0 ? ((revenue - revenuePrev) / revenuePrev) * 100 : null;
+  // A tiny prior period (e.g. a new workspace) makes the change meaningless: show none.
+  const revenueDelta = change !== null && Math.abs(change) <= 500 ? change : null;
   const exportQs = new URLSearchParams({ ...(q ? { q } : {}), ...(status !== "all" ? { status } : {}) });
   // Drafts that belong to an account on this page show "AI draft" in the last-interaction column.
   const draftFor = new Map(drafts.filter((d) => d.customer_id).map((d) => [d.customer_id!, d]));
@@ -154,6 +160,19 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       <div className="flex flex-col gap-5">
         <div className="flex gap-6">
           <Stat label="Accounts" value={fmtInt(all.total)} note="All tiers" />
+          <Stat
+            label="Revenue · 30 days"
+            value={fmtMoney(revenue, revenue >= 10000)}
+            badge={
+              revenueDelta !== null ? (
+                <span className={clsx("num rounded-full px-2 py-0.5 text-[12px] font-medium", revenueDelta >= 0 ? "bg-lime text-ink" : "bg-bad-bg text-bad")}>
+                  {revenueDelta >= 0 ? "+" : "−"}
+                  {Math.abs(revenueDelta).toFixed(1)}%
+                </span>
+              ) : undefined
+            }
+            note={revenuePrev > 0 ? `vs ${fmtMoney(revenuePrev, revenuePrev >= 10000)} prior 30 days` : "Delivered loads' charges"}
+          />
           <Stat label="Active shipments" value={fmtInt(active)} note="Across all accounts" />
           <Stat label="On-time, all accounts" value={fmtPct(onTimeWeighted)} note={`${fmtInt(completed)} delivered`} />
           {inbox && (
@@ -215,12 +234,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1080px] table-fixed border-collapse text-left text-[13px]">
               <colgroup>
-                <col className="w-[27%]" />
-                <col className="w-[22%]" />
+                <col className="w-[25%]" />
+                <col className="w-[19%]" />
+                <col className="w-[6%]" />
+                <col className="w-[8%]" />
                 <col className="w-[7%]" />
+                <col className="w-[9%]" />
                 <col className="w-[8%]" />
-                <col className="w-[8%]" />
-                <col className="w-[10%]" />
                 <col className="w-[10%]" />
                 <col className="w-[8%]" />
               </colgroup>
@@ -231,6 +251,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                   <th className="px-2 font-medium">{sortLink("active", "Active")}</th>
                   <th className="px-2 font-medium">Completed</th>
                   <th className="px-2 font-medium">{sortLink("on_time", "On-time")}</th>
+                  <th className="px-2 font-medium">Revenue · 30d</th>
                   <th className="px-2 font-medium">{sortLink("health", "Health")}</th>
                   <th className="px-2 font-medium">Last interaction</th>
                   <th className="px-2 pe-4 font-medium">Status</th>
@@ -273,6 +294,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                       <td className="num px-2 py-2.5">{c.stats.active_shipments}</td>
                       <td className="num px-2 py-2.5">{c.stats.completed_shipments}</td>
                       <td className={clsx("num px-2 py-2.5", rate != null && rate < 0.95 && "text-warn")}>{fmtPct(rate)}</td>
+                      <td className="num px-2 py-2.5">{Number(c.stats.revenue_30d ?? 0) > 0 ? fmtMoney(Number(c.stats.revenue_30d), true) : "—"}</td>
                       <td className="px-2 py-2.5">
                         <span className="flex items-center gap-2">
                           <span className="num w-6">{c.health_score}</span>
@@ -313,7 +335,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                 })}
                 {data.items.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center text-[13px] text-muted">
+                    <td colSpan={9} className="py-12 text-center text-[13px] text-muted">
                       {q ? `No customers match “${q}”.` : "No customers here yet."}
                     </td>
                   </tr>

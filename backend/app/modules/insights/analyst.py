@@ -50,6 +50,88 @@ class InsightOut(BaseModel):
 class AskIn(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     days: int = Field(default=30, ge=7, le=90)
+    # Ask about one shipment: the answer comes from that load's record instead.
+    shipment_id: uuid.UUID | None = None
+    tz: str = Field(default="UTC", max_length=64)
+
+
+async def _shipment_facts(session: AsyncSession, t: uuid.UUID, sid: uuid.UUID, tz: str):
+    """(facts text for the LLM, plain answer, basis) for one shipment, from its own record."""
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    from app.modules.ai.models import AgentSuggestion, SuggestionStatus
+    from app.modules.crm.models import Customer
+    from app.modules.shipments.models import ShipmentEvent
+
+    try:
+        zone = ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError):
+        zone = ZoneInfo("UTC")
+    s = await session.scalar(select(Shipment).where(Shipment.tenant_id == t, Shipment.id == sid))
+    if s is None:
+        return None
+    clock = lambda dt: dt.astimezone(zone).strftime("%I:%M %p").lstrip("0")  # noqa: E731
+    customer = await session.get(Customer, s.customer_id)
+    events = list(
+        await session.scalars(
+            select(ShipmentEvent)
+            .where(ShipmentEvent.shipment_id == s.id)
+            .order_by(ShipmentEvent.occurred_at.desc())
+            .limit(4)
+        )
+    )
+    proposals = list(
+        await session.scalars(
+            select(AgentSuggestion).where(
+                AgentSuggestion.tenant_id == t,
+                AgentSuggestion.ref == s.number,
+                AgentSuggestion.status == SuggestionStatus.OPEN,
+            )
+        )
+    )
+    window = f"{clock(s.delivery_window_start)} to {clock(s.delivery_window_end)}"
+    lane = f"{s.origin_city} to {s.destination_city}"
+    who = customer.name if customer else "the customer"
+    facts = [
+        f"Shipment {s.number} for {who}, {lane}, status {s.status}, risk {s.risk_level}.",
+        f"Delivery window {window}; ETA {clock(s.eta) if s.eta else 'unknown'}; "
+        f"{s.delay_minutes} min behind plan.",
+        f"Route: {s.route_label or 'not recorded'}. Driver: {s.driver_name or 'none'}. "
+        f"Note: {s.status_note or 'none'}.",
+        *[f"Event {clock(e.occurred_at)}: {e.description or e.status}" for e in events],
+        *[f"Open agent proposal: {p.title} ({p.impact})" for p in proposals],
+    ]
+    if s.status == "failed":
+        answer = f"{s.number} ({lane}, {who}) failed" + (
+            f": {s.status_note.lower()}." if s.status_note else "; no reason was recorded."
+        )
+    elif s.delay_minutes > 0:
+        answer = (
+            f"{s.number} ({lane}, {who}) is {s.delay_minutes} min behind plan"
+            + (f" on {s.route_label}" if s.route_label else "")
+            + (f", now due {clock(s.eta)} against a {window} window." if s.eta else ".")
+            + (
+                f" Recorded reason: {s.status_note.lower()}."
+                if s.status_note
+                else " No reason is recorded, and there is no traffic or GPS feed to say why."
+            )
+        )
+    else:
+        late = s.eta and s.eta > s.delivery_window_end
+        answer = (
+            f"{s.number} ({lane}, {who}) is "
+            + ("expected after its window" if late else "on track")
+            + (f": ETA {clock(s.eta)}, window {window}." if s.eta else f", window {window}.")
+            + (f" Risk is {s.risk_level}." if s.risk_level != "low" else "")
+        )
+    if events:
+        last = events[0]
+        what = (last.description or str(last.status)).replace("_", " ")
+        answer += f" Latest: {what} at {clock(last.occurred_at)}."
+    if proposals:
+        answer += f" Open proposal: {proposals[0].title}."
+    basis = f"From {s.number}'s record, its last {len(events)} events and open agent proposals"
+    return "\n".join(facts), answer, basis
 
 
 class _Facts:
@@ -203,6 +285,13 @@ async def ask(
     from app.modules.workspace.service import get_profile
 
     t = tenant.tenant_id
+    if body.shipment_id:
+        one = await _shipment_facts(session, t, body.shipment_id, body.tz)
+        if one is None:
+            from app.core.errors import NotFound
+
+            raise NotFound("Shipment not found")
+        return await _answer_one(session, t, body.question, *one)
     f = await _facts(session, t, body.days)
     row = await agents.get_settings_row(session, t)
     if agents.effective_engine(row, "briefing") != Engine.LLM:
@@ -237,3 +326,49 @@ async def ask(
     agents.record_usage(row, reply)
     await session.commit()
     return _out(f, body.question, reply.text.strip()[:1200], "llm", model=row.model)
+
+
+async def _answer_one(
+    session: AsyncSession, t: uuid.UUID, question: str, facts: str, answer: str, basis: str
+) -> InsightOut:
+    """A question about one shipment: the LLM when set up (given only these facts), else rules."""
+    from app.modules.ai import agents, providers
+    from app.modules.ai.models import Engine
+    from app.modules.workspace.service import get_profile
+
+    def out(text: str, engine: str, model: str = "", note: str = "") -> InsightOut:
+        return InsightOut(
+            question=question,
+            answer=text,
+            contributors_label="",
+            contributors=[],
+            basis=basis,
+            engine=engine,
+            model=model,
+            note=note,
+        )
+
+    row = await agents.get_settings_row(session, t)
+    if agents.effective_engine(row, "briefing") != Engine.LLM:
+        await session.commit()
+        return out(answer, "rules")
+    why_not = agents.llm_ready(row)
+    if not why_not and agents.calls_this_month(row) >= row.monthly_call_limit:
+        why_not = f"monthly limit of {row.monthly_call_limit} LLM calls reached"
+    if why_not:
+        await session.commit()
+        return out(answer, "rules_fallback", note=f"Rules used: {why_not}")
+    company = (await get_profile(session, t)).legal_name or "the company"
+    try:
+        reply = await providers.complete(
+            agents.llm_config(row),
+            SYSTEM.format(company=company),
+            f"Facts:\n{facts}\n\nQuestion: {question}",
+        )
+    except providers.LLMError as exc:
+        row.last_error = exc.message[:500]
+        await session.commit()
+        return out(answer, "rules_fallback", note=f"Rules used: {exc.message}")
+    agents.record_usage(row, reply)
+    await session.commit()
+    return out(reply.text.strip()[:1200], "llm", model=row.model)

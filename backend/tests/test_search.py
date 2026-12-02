@@ -66,13 +66,22 @@ async def test_search_every_group(client: AsyncClient):
     body = (await client.get("/v1/search", params={"q": "harb"})).json()
     kinds = [g["kind"] for g in body["groups"]]
     # The shipment matches through its customer's name.
-    assert kinds == ["shipment", "customer", "driver", "vehicle", "document", "conversation"]
+    # (the Harbor load has no driver, so it is also an exception)
+    assert kinds == [
+        "shipment",
+        "customer",
+        "driver",
+        "vehicle",
+        "exception",
+        "document",
+        "conversation",
+    ]
     assert body["counts"]["route_plan"] == 0 and body["counts"]["customer"] == 1
     assert body["total"] == sum(g["count"] for g in body["groups"])
 
     c = _group(body, "customer")["items"][0]
     assert c["href"] == f"/customers/{harbor['id']}" and c["title"] == "Harbor Goods"
-    assert "Harbor Goods Holdings LLC" in c["subtitle"]
+    assert c["subtitle"].startswith("Customer · 1 active shipment")
     d = _group(body, "driver")["items"][0]
     assert d["href"] == f"/drivers/{driver['id']}" and d["badge"] == "on_duty"
     v = _group(body, "vehicle")["items"][0]  # plate 8HARB12
@@ -86,7 +95,13 @@ async def test_search_every_group(client: AsyncClient):
     by_number = (await client.get("/v1/search", params={"q": ship["number"].lower()})).json()
     s = _group(by_number, "shipment")["items"][0]
     assert s["href"] == f"/shipments/{ship['id']}" and s["badge"] == "booked"
-    assert "Oakland, CA → San Jose, CA" in s["subtitle"] and "Harbor Goods" in s["subtitle"]
+    assert s["title"] == f"{ship['number']} · Oakland to San Jose"
+    assert "Harbor Goods" in s["subtitle"] and "window" in s["subtitle"]
+    # Naming one shipment brings its customer along and offers a question for the analyst.
+    related = _group(by_number, "customer")["items"]
+    assert related[0]["title"] == "Harbor Goods" and related[0]["related"] is True
+    assert by_number["ask_shipment_id"] == ship["id"]
+    assert ship["number"] in by_number["ask"]
     by_city = (await client.get("/v1/search", params={"q": "san jose"})).json()
     assert _group(by_city, "shipment")["count"] == 1
 
@@ -122,10 +137,13 @@ async def test_empty_wildcards_and_removed_records(client: AsyncClient):
             "driver": 0,
             "vehicle": 0,
             "route_plan": 0,
+            "exception": 0,
             "document": 0,
             "conversation": 0,
         },
         "groups": [],
+        "ask": None,
+        "ask_shipment_id": None,
     }
     await _customer(client, "Plain Co")
     # LIKE wildcards are matched literally.

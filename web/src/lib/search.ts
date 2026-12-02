@@ -2,7 +2,7 @@ import type { Tone } from "@/components/ui";
 
 /** Command palette: result groups, filter chips, quick actions and badge styling. */
 
-export type SearchKind = "shipment" | "customer" | "driver" | "vehicle" | "route_plan" | "document" | "conversation";
+export type SearchKind = "shipment" | "customer" | "driver" | "vehicle" | "route_plan" | "exception" | "document" | "conversation";
 
 /** Group order and labels (the API returns groups in the same order). */
 export const SEARCH_GROUPS: { kind: SearchKind; label: string; chip: string; listHref?: (q: string) => string }[] = [
@@ -11,6 +11,7 @@ export const SEARCH_GROUPS: { kind: SearchKind; label: string; chip: string; lis
   { kind: "driver", label: "Drivers", chip: "Drivers", listHref: (q) => `/drivers?q=${encodeURIComponent(q)}` },
   { kind: "vehicle", label: "Vehicles", chip: "Vehicles" },
   { kind: "route_plan", label: "Route plans", chip: "Routes" },
+  { kind: "exception", label: "Exceptions", chip: "Exceptions", listHref: () => "/exceptions" },
   { kind: "document", label: "Documents", chip: "Documents" },
   { kind: "conversation", label: "Conversations", chip: "Messages" },
 ];
@@ -58,7 +59,13 @@ const BADGE_TONE: Record<string, Tone> = {
   onboarding: "warn",
   in_shop: "warn",
   on_break: "warn",
-  at_risk: "bad",
+  at_risk: "warn",
+  delayed: "bad",
+  critical: "bad",
+  high: "bad",
+  medium: "warn",
+  low: "neutral",
+  driving: "brand",
   failed: "bad",
   cancelled: "bad",
   rejected: "bad",

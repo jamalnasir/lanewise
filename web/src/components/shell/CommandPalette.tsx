@@ -24,8 +24,9 @@ import {
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
+import { askAnalystAction } from "@/app/(app)/analytics/actions";
 import { searchAction } from "@/app/actions/search";
-import { Pill } from "@/components/ui";
+import { AgentOrb, Pill } from "@/components/ui";
 import type { SearchResults } from "@/lib/api";
 import {
   OPEN_PALETTE_EVENT,
@@ -45,6 +46,7 @@ const KIND_ICON: Record<SearchKind, LucideIcon> = {
   driver: Car,
   vehicle: Truck,
   route_plan: Route,
+  exception: TriangleAlert,
   document: FileText,
   conversation: MessageSquareText,
 };
@@ -67,6 +69,8 @@ type Row = {
   title: string;
   subtitle?: string;
   badge?: string | null;
+  /** A photo instead of the icon (drivers with a headshot). */
+  image?: string | null;
   href: string;
   /** What to remember in "Recent" when opened (null: not remembered). */
   recent: RecentItem | null;
@@ -86,6 +90,8 @@ export function CommandPalette() {
   const [recent, setRecent] = useState<RecentItem[]>([]);
   const [results, setResults] = useState<SearchResults | null>(null);
   const [failure, setFailure] = useState<{ q: string; message: string } | null>(null);
+  // "Ask the Operations Analyst" (Tab): the answer for the question asked, shown in place.
+  const [asked, setAsked] = useState<{ question: string; loading: boolean; answer?: string; note?: string; error?: string } | null>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -96,6 +102,7 @@ export function CommandPalette() {
     setQuery("");
     setFilter("all");
     setActive(0);
+    setAsked(null);
     setOpen(true);
   }, []);
 
@@ -195,6 +202,7 @@ export function CommandPalette() {
       title: hit.title,
       subtitle: hit.subtitle,
       badge: hit.badge,
+      image: hit.image,
       href: hit.href,
       recent: { kind: hit.kind, id: hit.id, title: hit.title, subtitle: hit.subtitle, href: hit.href },
     }));
@@ -226,7 +234,26 @@ export function CommandPalette() {
     router.push(row.href);
   };
 
+  // The question offered for this search: about the shipment named, or the query as typed.
+  const question = current?.ask ?? (q.length >= 3 ? `What should I know about ${q}?` : null);
+  const askAnalyst = async () => {
+    if (!question) return;
+    setAsked({ question, loading: true });
+    const r = await askAnalystAction(question, 30, current?.ask_shipment_id ?? null);
+    setAsked(
+      r.ok
+        ? { question, loading: false, answer: r.data.answer, note: r.data.engine === "llm" ? `Written by ${r.data.model || "your LLM"}` : r.data.basis }
+        : { question, loading: false, error: r.error },
+    );
+  };
+
   const onInputKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Tab" && !e.shiftKey && question) {
+      e.preventDefault();
+      e.stopPropagation();
+      void askAnalyst();
+      return;
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       if (!rows.length) return;
@@ -276,7 +303,7 @@ export function CommandPalette() {
         aria-modal="true"
         aria-label="Search and jump to"
         onKeyDown={onPanelKey}
-        className="relative flex max-h-[min(640px,76dvh)] w-full max-w-[680px] flex-col overflow-hidden rounded-3xl bg-white shadow-pop"
+        className="relative flex max-h-[min(720px,80dvh)] w-full max-w-[780px] flex-col overflow-hidden rounded-[28px] bg-white shadow-pop"
       >
         <div className="flex items-center gap-3 border-b border-line px-5">
           <Search size={19} className="shrink-0 text-muted" />
@@ -286,6 +313,7 @@ export function CommandPalette() {
             onChange={(e) => {
               setQuery(e.target.value);
               setActive(0);
+              setAsked(null);
             }}
             onKeyDown={onInputKey}
             placeholder="Search shipments, customers, drivers, vehicles…"
@@ -300,7 +328,7 @@ export function CommandPalette() {
             className="h-16 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint"
           />
           {loading && <Loader2 size={17} className="shrink-0 animate-spin text-faint" aria-label="Searching" />}
-          <kbd className="shrink-0 rounded-md border border-line px-1.5 py-0.5 font-sans text-[11px] text-faint">esc</kbd>
+          <kbd className="shrink-0 rounded-lg border border-line bg-panel px-2 py-1 font-sans text-[12px] text-muted">Esc</kbd>
         </div>
 
         {q && (
@@ -328,6 +356,34 @@ export function CommandPalette() {
         )}
 
         <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2">
+          {question && filter === "all" && (
+            <div className="mb-1 rounded-2xl bg-brand-50">
+              <button type="button" onClick={() => void askAnalyst()} className="flex w-full items-center gap-3 px-4 py-3 text-left">
+                <AgentOrb size={30} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[12px] font-medium text-brand">Ask the Operations Analyst</span>
+                  <span className="block truncate text-[14px]">{question}</span>
+                </span>
+                <kbd className="shrink-0 rounded-lg border border-line bg-white px-2 py-1 font-sans text-[12px] text-muted">Tab</kbd>
+              </button>
+              {asked && asked.question === question && (
+                <div className="border-t border-brand-100 px-4 py-3 text-[13px] leading-5" role="status">
+                  {asked.loading ? (
+                    <span className="flex items-center gap-2 text-muted">
+                      <Loader2 size={14} className="animate-spin" /> Thinking…
+                    </span>
+                  ) : asked.error ? (
+                    <span className="text-bad">{asked.error}</span>
+                  ) : (
+                    <>
+                      <p>{asked.answer}</p>
+                      {asked.note && <p className="mt-1 text-[11px] text-muted">{asked.note}</p>}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           <ul id={listId} role="listbox" aria-label="Results">
             {sections.map((section, si) => (
               <li key={section.key} role="presentation">
@@ -347,33 +403,30 @@ export function CommandPalette() {
                         aria-selected={selected}
                         onMouseMove={() => i !== activeIndex && setActive(i)}
                         onClick={() => go(row)}
-                        className={clsx(
-                          "flex cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5",
-                          selected ? "bg-brand text-white" : "text-ink",
-                        )}
+                        className={clsx("flex cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 text-ink", selected && "bg-panel")}
                       >
-                        <span
-                          className={clsx(
-                            "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
-                            selected ? "bg-white/15 text-white" : "bg-panel text-ink-2",
-                          )}
-                        >
-                          <Icon size={17} />
-                        </span>
+                        {row.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- the driver's headshot from our own route
+                          <img src={row.image} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                        ) : (
+                          <span
+                            className={clsx(
+                              "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+                              row.key.startsWith("customer-") ? "bg-brand text-white" : selected ? "bg-white text-ink" : "bg-panel text-ink",
+                            )}
+                          >
+                            <Icon size={17} />
+                          </span>
+                        )}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-medium">{row.title}</span>
-                          {row.subtitle && (
-                            <span className={clsx("block truncate text-[12px]", selected ? "text-white/75" : "text-muted")}>{row.subtitle}</span>
-                          )}
+                          <span className="block truncate text-[14px] font-medium">{row.title}</span>
+                          {row.subtitle && <span className="block truncate text-[12px] text-muted">{row.subtitle}</span>}
                         </span>
-                        {row.badge &&
-                          (selected ? (
-                            <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-medium">{badgeLabel(row.badge)}</span>
-                          ) : (
-                            <Pill tone={badgeTone(row.badge)} className="shrink-0">
-                              {badgeLabel(row.badge)}
-                            </Pill>
-                          ))}
+                        {row.badge && (
+                          <Pill tone={badgeTone(row.badge)} className="shrink-0">
+                            {badgeLabel(row.badge)}
+                          </Pill>
+                        )}
                       </li>
                     );
                   })}
@@ -393,18 +446,17 @@ export function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center gap-4 border-t border-line px-5 py-3 text-[12px] text-muted">
-          <span>
-            <kbd className="font-sans">↑↓</kbd> navigate
-          </span>
-          <span aria-hidden>·</span>
-          <span>
-            <kbd className="font-sans">↵</kbd> open
-          </span>
-          <span aria-hidden>·</span>
-          <span>
-            <kbd className="font-sans">esc</kbd> close
-          </span>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line px-5 py-3 text-[12px] text-muted">
+          {[
+            ["\u2191\u2193", "Navigate"],
+            ["Enter", "Open"],
+            ["Ctrl K", "Search anywhere"],
+            ["Tab", "Ask AI"],
+          ].map(([k, label]) => (
+            <span key={k} className="flex items-center gap-2">
+              <kbd className="rounded-lg border border-line bg-panel px-2 py-0.5 font-sans text-[12px] text-ink-2">{k}</kbd> {label}
+            </span>
+          ))}
         </div>
       </div>
     </div>

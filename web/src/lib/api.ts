@@ -231,7 +231,7 @@ export const api = {
   dashboard: () => request<DashboardSummary>("/v1/dashboard/summary"),
   dashboardHome: (tz: string) => request<DashboardHome>(`/v1/dashboard/home?${new URLSearchParams({ tz })}`),
   /** Global search (command palette): up to `limit` best matches per group, plus counts. */
-  search: (q: string, limit = 5) => request<SearchResults>(`/v1/search?${new URLSearchParams({ q, limit: String(limit) })}`),
+  search: (q: string, limit = 5, tz = "UTC") => request<SearchResults>(`/v1/search?${new URLSearchParams({ q, limit: String(limit), tz })}`),
   shipments: (
     params: {
       view?: string;
@@ -343,7 +343,8 @@ export const api = {
   },
   analytics: (days: number) => request<Analytics>(`/v1/analytics?days=${days}`),
   analystInsight: (days: number) => request<AnalystInsight>(`/v1/analytics/insight?days=${days}`),
-  askAnalyst: (question: string, days: number) => request<AnalystInsight>("/v1/analytics/ask", json("POST", { question, days })),
+  askAnalyst: (question: string, days: number, shipmentId?: string | null, tz?: string) =>
+    request<AnalystInsight>("/v1/analytics/ask", json("POST", { question, days, shipment_id: shipmentId ?? null, tz: tz ?? "UTC" })),
   dispatchTimeline: (tz: string, day?: string) =>
     request<DispatchTimeline>(`/v1/dispatch/timeline?${new URLSearchParams({ tz, ...(day ? { day } : {}) })}`),
   documents: (params: { kind?: string; shipment_id?: string; driver_id?: string; vehicle_id?: string; customer_id?: string } = {}) => {

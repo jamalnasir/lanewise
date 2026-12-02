@@ -3317,6 +3317,13 @@ export interface components {
              * @default 30
              */
             days: number;
+            /** Shipment Id */
+            shipment_id?: string | null;
+            /**
+             * Tz
+             * @default UTC
+             */
+            tz: string;
         };
         /** AssignmentIn */
         AssignmentIn: {
@@ -4531,7 +4538,9 @@ export interface components {
             /**
              * @default {
              *       "active_shipments": 0,
-             *       "completed_shipments": 0
+             *       "completed_shipments": 0,
+             *       "revenue_30d": "0",
+             *       "revenue_prev_30d": "0"
              *     }
              */
             stats: components["schemas"]["CustomerStats"];
@@ -4615,6 +4624,16 @@ export interface components {
             completed_shipments: number;
             /** On Time Rate */
             on_time_rate?: number | null;
+            /**
+             * Revenue 30D
+             * @default 0
+             */
+            revenue_30d: string;
+            /**
+             * Revenue Prev 30D
+             * @default 0
+             */
+            revenue_prev_30d: string;
         };
         /**
          * CustomerStatus
@@ -7854,6 +7873,11 @@ export interface components {
              */
             route_plan: number;
             /**
+             * Exception
+             * @default 0
+             */
+            exception: number;
+            /**
              * Document
              * @default 0
              */
@@ -7870,7 +7894,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "shipment" | "customer" | "driver" | "vehicle" | "route_plan" | "document" | "conversation";
+            kind: "shipment" | "customer" | "driver" | "vehicle" | "route_plan" | "exception" | "document" | "conversation";
             /** Count */
             count: number;
             /** Items */
@@ -7882,7 +7906,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "shipment" | "customer" | "driver" | "vehicle" | "route_plan" | "document" | "conversation";
+            kind: "shipment" | "customer" | "driver" | "vehicle" | "route_plan" | "exception" | "document" | "conversation";
             /** Id */
             id: string;
             /** Title */
@@ -7893,6 +7917,13 @@ export interface components {
             href: string;
             /** Badge */
             badge?: string | null;
+            /** Image */
+            image?: string | null;
+            /**
+             * Related
+             * @default false
+             */
+            related: boolean;
         };
         /** SearchOut */
         SearchOut: {
@@ -7903,6 +7934,10 @@ export interface components {
             counts: components["schemas"]["SearchCounts"];
             /** Groups */
             groups: components["schemas"]["SearchGroup"][];
+            /** Ask */
+            ask?: string | null;
+            /** Ask Shipment Id */
+            ask_shipment_id?: string | null;
         };
         /** ServiceCompleteIn */
         ServiceCompleteIn: {
@@ -10592,6 +10627,7 @@ export interface operations {
                 q?: string;
                 /** @description Items per group */
                 limit?: number;
+                tz?: string;
             };
             header?: never;
             path?: never;

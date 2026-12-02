@@ -1243,6 +1243,17 @@
               "title": "Limit"
             },
             "description": "Items per group"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "default": "UTC",
+              "title": "Tz"
+            }
           }
         ],
         "responses": {
@@ -11466,6 +11477,24 @@
             "minimum": 7.0,
             "title": "Days",
             "default": 30
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          },
+          "tz": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Tz",
+            "default": "UTC"
           }
         },
         "type": "object",
@@ -14194,7 +14223,9 @@
             "$ref": "#/components/schemas/CustomerStats",
             "default": {
               "active_shipments": 0,
-              "completed_shipments": 0
+              "completed_shipments": 0,
+              "revenue_30d": "0",
+              "revenue_prev_30d": "0"
             }
           },
           "last_interaction": {
@@ -14492,6 +14523,16 @@
               }
             ],
             "title": "On Time Rate"
+          },
+          "revenue_30d": {
+            "type": "string",
+            "title": "Revenue 30D",
+            "default": "0"
+          },
+          "revenue_prev_30d": {
+            "type": "string",
+            "title": "Revenue Prev 30D",
+            "default": "0"
           }
         },
         "type": "object",
@@ -22447,6 +22488,11 @@
             "title": "Route Plan",
             "default": 0
           },
+          "exception": {
+            "type": "integer",
+            "title": "Exception",
+            "default": 0
+          },
           "document": {
             "type": "integer",
             "title": "Document",
@@ -22471,6 +22517,7 @@
               "driver",
               "vehicle",
               "route_plan",
+              "exception",
               "document",
               "conversation"
             ],
@@ -22506,6 +22553,7 @@
               "driver",
               "vehicle",
               "route_plan",
+              "exception",
               "document",
               "conversation"
             ],
@@ -22537,6 +22585,22 @@
               }
             ],
             "title": "Badge"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "related": {
+            "type": "boolean",
+            "title": "Related",
+            "default": false
           }
         },
         "type": "object",
@@ -22568,6 +22632,28 @@
             },
             "type": "array",
             "title": "Groups"
+          },
+          "ask": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ask"
+          },
+          "ask_shipment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ask Shipment Id"
           }
         },
         "type": "object",

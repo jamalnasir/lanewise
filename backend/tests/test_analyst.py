@@ -56,3 +56,38 @@ def test_facts_find_the_worst_day_and_the_lanes():
     assert "On-time fell to 33.3% on Mon 2 Nov: 2 of 3 deliveries were late." in text
     assert "2 of 3 late or failed loads were on Oakland → San Jose" in text
     assert "Late or failed loads by driver: Ana Ruiz: 3." in f.text()
+
+
+async def test_ask_about_one_shipment_uses_its_record(client: AsyncClient, customer_id: str):
+    s = (await client.post("/v1/shipments", json=shipment_payload(customer_id))).json()
+    for st in ("assigned", "picked_up", "in_transit"):
+        await client.post(f"/v1/shipments/{s['id']}/transitions", json={"status": st})
+    import uuid
+
+    from sqlalchemy import update
+
+    from app.core.db import open_tenant_session, tenant_db_name
+    from app.modules.shipments.models import Shipment
+
+    t = uuid.UUID((await client.get("/v1/auth/me")).json()["organization"]["id"])
+    async with open_tenant_session(tenant_db_name(t)) as session:
+        await session.execute(
+            update(Shipment).where(Shipment.id == uuid.UUID(s["id"])).values(delay_minutes=47)
+        )
+        await session.commit()
+    resp = await client.post(
+        "/v1/analytics/ask",
+        json={"question": f"Why is {s['number']} late?", "shipment_id": s["id"], "tz": "UTC"},
+    )
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["engine"] == "rules" and data["contributors"] == []
+    assert f"{s['number']} (Oakland to San Jose" in data["answer"]
+    assert "47 min behind plan" in data["answer"]
+    assert "no traffic or GPS feed" in data["answer"]
+    assert s["number"] in data["basis"]
+    missing = await client.post(
+        "/v1/analytics/ask",
+        json={"question": "Why?", "shipment_id": "00000000-0000-4000-8000-000000000000"},
+    )
+    assert missing.status_code == 404
