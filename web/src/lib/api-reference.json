@@ -4151,6 +4151,54 @@
    "response_type": "application/json"
   },
   {
+   "id": "list_imports_v1_products_imports_get",
+   "method": "GET",
+   "path": "/v1/products/imports",
+   "tag": "warehouse",
+   "summary": "List Imports",
+   "description": "Recent product imports, newest first, with whether each can still be undone.",
+   "access": "read",
+   "params": [
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "ProductImportSummary[]",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "undo_import_v1_products_imports__import_id__undo_post",
+   "method": "POST",
+   "path": "/v1/products/imports/{import_id}/undo",
+   "tag": "warehouse",
+   "summary": "Undo Import",
+   "description": "Reverses an import, all or nothing: its stock movements (as adjustments), the product\ndetails it changed, and the products it created (retired). Refused once any of its\nproducts has had stock moves or edits since, or one it created has become part of a kit.",
+   "access": "write",
+   "params": [
+    {
+     "name": "import_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "ProductImportUndoOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
    "id": "import_products_v1_products_import_post",
    "method": "POST",
    "path": "/v1/products/import",
@@ -14101,6 +14149,12 @@
    "description": "",
    "fields": [
     {
+     "name": "import_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": "Undo it with POST /v1/products/imports/{id}/undo"
+    },
+    {
      "name": "created",
      "type": "integer",
      "required": true,
@@ -14327,6 +14381,118 @@
     {
      "name": "after",
      "type": "integer",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "ProductImportSummary": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "filename",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "created_at",
+     "type": "string (date-time)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "created_by_name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "created",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "updated",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "units",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "stock_set",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "undone_at",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "undone_by_name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "can_undo",
+     "type": "boolean",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "blocked_by",
+     "type": "string[]",
+     "required": true,
+     "description": "Why it can't be undone (empty when it can)"
+    }
+   ]
+  },
+  "ProductImportUndoOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "retired",
+     "type": "integer",
+     "required": true,
+     "description": "Products the import created, now retired"
+    },
+    {
+     "name": "restored",
+     "type": "integer",
+     "required": true,
+     "description": "Products whose details were put back"
+    },
+    {
+     "name": "movements_reversed",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "units_reversed",
+     "type": "integer",
+     "required": true,
+     "description": "Units taken back off (or put back on) the shelves"
+    },
+    {
+     "name": "batch",
+     "type": "ProductImportSummary",
      "required": true,
      "description": ""
     }

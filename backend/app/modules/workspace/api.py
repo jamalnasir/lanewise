@@ -753,6 +753,7 @@ AUDIT: dict[str, tuple[str, str]] = {
     "cycle_count.completed": ("warehouse", "Completed a cycle count"),
     "products.imported": ("warehouse", "Imported products from a file"),
     "products.exported": ("warehouse", "Exported products"),
+    "products.import_undone": ("warehouse", "Undid a product import"),
     "order.stock_taken": ("warehouse", "Took an order's stock when its label was bought"),
     "order.stock_short": ("warehouse", "Shipped an order with stock missing from the shelves"),
     "order.stock_returned": ("warehouse", "Put stock back after a label was voided"),

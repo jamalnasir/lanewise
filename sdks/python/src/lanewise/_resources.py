@@ -4047,6 +4047,42 @@ class Warehouse(Resource):
             expect="json",
         )
 
+    def list_imports(
+        self,
+        *,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """List Imports.
+
+        Recent product imports, newest first, with whether each can still be undone.
+
+        GET /v1/products/imports · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/products/imports",
+            params=query({"limit": limit}),
+            expect="json",
+        )
+
+    def undo_import(
+        self,
+        import_id: str,
+    ) -> Any:
+        """Undo Import.
+
+        Reverses an import, all or nothing: its stock movements (as adjustments), the product
+        details it changed, and the products it created (retired). Refused once any of its
+        products has had stock moves or edits since, or one it created has become part of a kit.
+
+        POST /v1/products/imports/{import_id}/undo · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/products/imports/{path(import_id)}/undo",
+            expect="json",
+        )
+
     def import_products(
         self,
         *,

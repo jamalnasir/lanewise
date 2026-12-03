@@ -13013,6 +13013,110 @@
         ]
       }
     },
+    "/v1/products/imports": {
+      "get": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "List Imports",
+        "description": "Recent product imports, newest first, with whether each can still be undone.",
+        "operationId": "list_imports_v1_products_imports_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductImportSummary"
+                  },
+                  "title": "Response List Imports V1 Products Imports Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/imports/{import_id}/undo": {
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Undo Import",
+        "description": "Reverses an import, all or nothing: its stock movements (as adjustments), the product\ndetails it changed, and the products it created (retired). Refused once any of its\nproducts has had stock moves or edits since, or one it created has become part of a kit.",
+        "operationId": "undo_import_v1_products_imports__import_id__undo_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductImportUndoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/products/import": {
       "post": {
         "tags": [
@@ -16670,6 +16774,56 @@
         ],
         "summary": "Portal Commercial Invoice",
         "operationId": "portal_commercial_invoice_v1_portal_shipments__shipment_id__commercial_invoice_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/shipments/{shipment_id}/temperature-log": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Temperature Log",
+        "description": "The shipment's temperature log (range, chart, excursions and every reading): the same\nrecord the team downloads, for shipments with a range and readings.",
+        "operationId": "portal_temperature_log_v1_portal_shipments__shipment_id__temperature_log_get",
         "security": [
           {
             "HTTPBearer": []
@@ -33068,6 +33222,12 @@
       },
       "ProductImportOut": {
         "properties": {
+          "import_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Import Id",
+            "description": "Undo it with POST /v1/products/imports/{id}/undo"
+          },
           "created": {
             "type": "integer",
             "title": "Created"
@@ -33118,6 +33278,7 @@
         },
         "type": "object",
         "required": [
+          "import_id",
           "created",
           "updated",
           "stocked",
@@ -33367,6 +33528,123 @@
           "after"
         ],
         "title": "ProductImportStockChange"
+      },
+      "ProductImportSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "created_by_name": {
+            "type": "string",
+            "title": "Created By Name"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "stock_set": {
+            "type": "integer",
+            "title": "Stock Set"
+          },
+          "undone_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undone At"
+          },
+          "undone_by_name": {
+            "type": "string",
+            "title": "Undone By Name"
+          },
+          "can_undo": {
+            "type": "boolean",
+            "title": "Can Undo"
+          },
+          "blocked_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Blocked By",
+            "description": "Why it can't be undone (empty when it can)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "filename",
+          "created_at",
+          "created_by_name",
+          "created",
+          "updated",
+          "units",
+          "stock_set",
+          "undone_at",
+          "undone_by_name",
+          "can_undo",
+          "blocked_by"
+        ],
+        "title": "ProductImportSummary"
+      },
+      "ProductImportUndoOut": {
+        "properties": {
+          "retired": {
+            "type": "integer",
+            "title": "Retired",
+            "description": "Products the import created, now retired"
+          },
+          "restored": {
+            "type": "integer",
+            "title": "Restored",
+            "description": "Products whose details were put back"
+          },
+          "movements_reversed": {
+            "type": "integer",
+            "title": "Movements Reversed"
+          },
+          "units_reversed": {
+            "type": "integer",
+            "title": "Units Reversed",
+            "description": "Units taken back off (or put back on) the shelves"
+          },
+          "batch": {
+            "$ref": "#/components/schemas/ProductImportSummary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "retired",
+          "restored",
+          "movements_reversed",
+          "units_reversed",
+          "batch"
+        ],
+        "title": "ProductImportUndoOut"
       },
       "ProductIn": {
         "properties": {

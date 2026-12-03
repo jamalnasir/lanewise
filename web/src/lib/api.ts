@@ -117,6 +117,8 @@ export type TrainT = S["TrainOut"];
 export type BinT = S["BinOut"];
 export type ProductImportPreviewT = S["ProductImportPreviewOut"];
 export type ProductImportResultT = S["ProductImportOut"];
+export type ProductImportSummaryT = S["ProductImportSummary"];
+export type ProductImportUndoT = S["ProductImportUndoOut"];
 export type ProductImportTarget = S["ProductImportColumn"]["target"];
 export type ProductImportSettings = {
   customer_id: string | null;
@@ -365,6 +367,8 @@ export const api = {
     request<ProductImportPreviewT>("/v1/products/import/preview", json("POST", body)),
   importProducts: (body: { filename: string; data_base64: string; mapping: Record<string, ProductImportTarget> } & ProductImportSettings) =>
     request<ProductImportResultT>("/v1/products/import", json("POST", body)),
+  productImports: () => request<ProductImportSummaryT[]>("/v1/products/imports"),
+  undoProductImport: (id: string) => request<ProductImportUndoT>(`/v1/products/imports/${id}/undo`, json("POST")),
   addBins: (warehouseId: string, body: { codes?: string[]; prefix?: string; start?: number; end?: number; zone?: string }) =>
     request<BinT[]>(`/v1/warehouses/${warehouseId}/bins`, json("POST", body)),
   products: (p: { customer_id?: string; q?: string; low_stock?: boolean; limit?: number; offset?: number } = {}) =>

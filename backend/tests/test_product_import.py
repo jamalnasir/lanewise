@@ -409,3 +409,72 @@ async def test_set_stock_leaves_kits_and_new_products_alone(client: AsyncClient,
     assert (pre["stock_ignored"], pre["stocked"], pre["units"]) == (1, 1, 7)
     assert "is a kit" in out["stock_ignored"][0]["reason"]
     assert out["stock_set"] == [] and out["units"] == 7  # the new product gets opening stock
+
+
+async def test_undo_an_import(client: AsyncClient, customer_id: str):
+    w = await warehouse(client)
+    cap = await product(client, customer_id, sku="CAP-1", name="Old cap name")
+    bowl = await product(client, customer_id, sku="BWL-1")
+    await receive(client, bowl["id"], w["bins"]["A-01-03"], 9)
+    _, out = await _import(
+        client,
+        "SKU,Name,Qty,Bin\nMUG-1,Ceramic mug,40,A-01-01\nCAP-1,Cap,,\nBWL-1,Bowl,6,A-01-03\n",
+        customer_id,
+        w,
+        set_stock=True,
+    )
+    assert (out["created"], out["units"], len(out["stock_set"])) == (1, 40, 1)
+    listed = (await client.get("/v1/products/imports")).json()
+    assert listed[0]["id"] == out["import_id"] and listed[0]["can_undo"] is True
+    assert (listed[0]["created"], listed[0]["units"], listed[0]["stock_set"]) == (1, 40, 1)
+    mug_id = next(
+        x["id"] for x in (await client.get("/v1/products", params={"q": "MUG-1"})).json()["items"]
+    )
+
+    r = await client.post(f"/v1/products/imports/{out['import_id']}/undo")
+    assert r.status_code == 200, r.text
+    u = r.json()
+    assert (u["retired"], u["restored"], u["movements_reversed"]) == (1, 2, 2)
+    assert u["units_reversed"] == 43 and u["batch"]["undone_at"] and not u["batch"]["can_undo"]
+    mug = await get(client, mug_id)
+    assert mug["is_active"] is False and mug["on_hand"] == 0
+    assert (await get(client, cap["id"]))["name"] == "Old cap name"
+    b = await get(client, bowl["id"])
+    assert (b["name"], b["on_hand"]) == (bowl["name"], 9)  # back to 9 from the file's 6
+    ledger = (await client.get("/v1/inventory/movements", params={"product_id": mug_id})).json()
+    assert [(m["kind"], m["quantity"], m["reference"]) for m in ledger["items"]] == [
+        ("adjust", -40, "Undo import count.csv"),
+        ("receive", 40, "Import count.csv"),
+    ]
+    again = await client.post(f"/v1/products/imports/{out['import_id']}/undo")
+    assert again.status_code == 400 and "already undone" in again.text
+    assert "Undid a product import" in (await client.get("/v1/audit")).text
+
+    # Importing it again brings the retired product back.
+    _, out2 = await _import(client, "SKU,Name\nMUG-1,Ceramic mug\n", customer_id, w)
+    assert out2["updated"] == 1 and (await get(client, mug_id))["is_active"] is True
+
+
+async def test_undo_is_refused_once_things_changed(client: AsyncClient, customer_id: str):
+    w = await warehouse(client)
+    cap = await product(client, customer_id, sku="CAP-1", name="Old cap name")
+    _, out = await _import(
+        client, "SKU,Name,Qty,Bin\nMUG-1,Ceramic mug,40,A-01-01\nCAP-1,Cap,,\n", customer_id, w
+    )
+    mug_id = next(
+        x["id"] for x in (await client.get("/v1/products", params={"q": "MUG-1"})).json()["items"]
+    )
+    await client.post(
+        "/v1/inventory/adjust",
+        json={"product_id": mug_id, "bin_id": w["bins"]["A-01-01"], "quantity": -1, "reason": "x"},
+    )
+    await client.patch(f"/v1/products/{cap['id']}", json={"name": "Cap, renamed by hand"})
+    listed = (await client.get("/v1/products/imports")).json()[0]
+    assert listed["can_undo"] is False
+    assert listed["blocked_by"] == [
+        "Stock has moved since for MUG-1",
+        "Edited since: CAP-1",
+    ]
+    r = await client.post(f"/v1/products/imports/{out['import_id']}/undo")
+    assert r.status_code == 400 and "can't be undone" in r.text
+    assert (await get(client, mug_id))["on_hand"] == 39  # nothing was touched

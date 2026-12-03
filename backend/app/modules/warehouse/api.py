@@ -442,6 +442,28 @@ async def preview_product_import(
     return await importer.preview(session, tenant.tenant_id, body)
 
 
+@products_router.get("/imports", response_model=list[importer.ProductImportSummary])
+async def list_imports(
+    limit: int = Query(default=10, ge=1, le=50),
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    """Recent product imports, newest first, with whether each can still be undone."""
+    return await importer.recent_imports(session, tenant.tenant_id, limit)
+
+
+@products_router.post("/imports/{import_id}/undo", response_model=importer.ProductImportUndoOut)
+async def undo_import(
+    import_id: uuid.UUID,
+    tenant: TenantContext = Depends(operators_only),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    """Reverses an import, all or nothing: its stock movements (as adjustments), the product
+    details it changed, and the products it created (retired). Refused once any of its
+    products has had stock moves or edits since, or one it created has become part of a kit."""
+    return await importer.undo_import(session, tenant.tenant_id, import_id)
+
+
 @products_router.post("/import", response_model=importer.ProductImportOut)
 async def import_products(
     body: importer.ProductImportIn,

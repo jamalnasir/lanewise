@@ -9,6 +9,7 @@ stock yet, so importing the same file twice never doubles the stock.
 import re
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from difflib import SequenceMatcher
 from typing import Literal
@@ -24,7 +25,16 @@ from app.modules.crm.importer import Table, parse_csv
 from app.modules.crm.models import Customer
 from app.modules.warehouse import service as svc
 from app.modules.warehouse.export import READ_ONLY
-from app.modules.warehouse.models import Bin, MovementKind, Product, StockLevel, Warehouse
+from app.modules.warehouse.models import (
+    Bin,
+    KitComponent,
+    Movement,
+    MovementKind,
+    Product,
+    ProductImport,
+    StockLevel,
+    Warehouse,
+)
 
 MIN_MATCH = 55
 
@@ -175,6 +185,7 @@ class ProductImportStockChange(BaseModel):
 
 
 class ProductImportOut(BaseModel):
+    import_id: uuid.UUID = Field(description="Undo it with POST /v1/products/imports/{id}/undo")
     created: int
     updated: int
     stocked: int
@@ -604,6 +615,12 @@ async def run_import(
     skipped: list[ProductImportRowNote] = []
     ignored: list[ProductImportRowNote] = []
     changes: list[ProductImportStockChange] = []
+    batch = ProductImport(
+        tenant_id=t, filename=body.filename[:200], created_by_name=svc.actor_name()[:120]
+    )
+    created_ids: list[str] = []
+    field_changes: dict[str, dict[str, list]] = {}
+    movement_ids: list[str] = []
     bins: dict[uuid.UUID, Bin] = {}
     reference = f"Import {body.filename}"[:80]
     for row in rows:
@@ -622,10 +639,18 @@ async def run_import(
             session.add(p)
             await session.flush()
             created += 1
+            created_ids.append(str(p.id))
         else:
+            mine: dict[str, list] = {}
             for key in UPDATABLE:
-                if key in row.values:
+                if key in row.values and _text(getattr(p, key)) != _text(row.values[key]):
+                    mine[key] = [_text(getattr(p, key)), _text(row.values[key])]
                     setattr(p, key, row.values[key])
+            if not p.is_active:  # importing a retired product brings it back
+                mine["is_active"] = ["false", "true"]
+                p.is_active = True
+            if mine:
+                field_changes[str(p.id)] = mine
             p.stock_changed_at = utcnow()  # a new low-stock level: stores get re-told
             updated += 1
         if row.action == "kit":
@@ -646,7 +671,7 @@ async def run_import(
             if row.bin_id not in bins:
                 bins[row.bin_id] = await svc.get_bin(session, t, row.bin_id)  # type: ignore[arg-type]
             b = bins[row.bin_id]  # type: ignore[index]
-            await svc.move(
+            m = await svc.move(
                 session,
                 t,
                 p,
@@ -656,6 +681,7 @@ async def run_import(
                 reason="Set from an import file",
                 reference=reference,
             )
+            movement_ids.append(str(m.id))
             changes.append(
                 ProductImportStockChange(
                     row=row.number, sku=sku, bin_code=b.code, before=row.before, after=row.quantity
@@ -664,7 +690,7 @@ async def run_import(
         elif row.action == "receive":
             if row.bin_id not in bins:
                 bins[row.bin_id] = await svc.get_bin(session, t, row.bin_id)  # type: ignore[arg-type]
-            await svc.move(
+            m = await svc.move(
                 session,
                 t,
                 p,
@@ -674,14 +700,24 @@ async def run_import(
                 reason="Opening stock",
                 reference=reference,
             )
+            movement_ids.append(str(m.id))
             has_stock.add(p.id)
             stocked_n += 1
             units += row.quantity
+    batch.created, batch.updated, batch.units, batch.stock_set = (
+        created,
+        updated,
+        units,
+        len(changes),
+    )
+    batch.created_ids, batch.changes, batch.movement_ids = created_ids, field_changes, movement_ids
+    session.add(batch)
+    await session.flush()
     record_event(
         session,
         t,
         "products.imported",
-        "products",
+        str(batch.id),
         {
             "file": body.filename,
             "created": created,
@@ -694,6 +730,7 @@ async def run_import(
     )
     await session.commit()
     return ProductImportOut(
+        import_id=batch.id,
         created=created,
         updated=updated,
         stocked=stocked_n,
@@ -702,4 +739,201 @@ async def run_import(
         stock_ignored=ignored,
         stock_set=changes,
         bins_created=made,
+    )
+
+
+# ---------------------------------------------------------------- undo
+
+
+def _text(v: object) -> str:
+    """A field's value as stored in an import's record (compared as text)."""
+    if isinstance(v, Decimal):
+        return format(v.normalize(), "f")
+    return "" if v is None else str(v)
+
+
+def _value(field_name: str, text: str) -> object:
+    if field_name in DECIMALS:
+        return Decimal(text or "0")
+    if field_name == "low_stock_at":
+        return int(text or 0)
+    if field_name == "is_active":
+        return text == "true"
+    return text
+
+
+class ProductImportSummary(BaseModel):
+    id: uuid.UUID
+    filename: str
+    created_at: datetime
+    created_by_name: str
+    created: int
+    updated: int
+    units: int
+    stock_set: int
+    undone_at: datetime | None
+    undone_by_name: str
+    can_undo: bool
+    blocked_by: list[str] = Field(description="Why it can't be undone (empty when it can)")
+
+
+class ProductImportUndoOut(BaseModel):
+    retired: int = Field(description="Products the import created, now retired")
+    restored: int = Field(description="Products whose details were put back")
+    movements_reversed: int
+    units_reversed: int = Field(description="Units taken back off (or put back on) the shelves")
+    batch: ProductImportSummary
+
+
+async def _blockers(session: AsyncSession, t: uuid.UUID, b: ProductImport) -> list[str]:
+    """What stops an undo: anything that happened to the import's products since."""
+    if b.undone_at is not None:
+        return ["It was already undone"]
+    created = {uuid.UUID(x) for x in b.created_ids}
+    changed = {uuid.UUID(x) for x in b.changes}
+    moved = {uuid.UUID(x) for x in b.movement_ids}
+    mine = (
+        list(await session.scalars(select(Movement).where(Movement.id.in_(moved)))) if moved else []
+    )
+    ids = created | changed | {m.product_id for m in mine}
+    if not ids:
+        return ["It changed nothing"]
+    products = {
+        p.id: p
+        for p in await session.scalars(
+            select(Product).where(Product.tenant_id == t, Product.id.in_(ids))
+        )
+    }
+    out: list[str] = []
+    later = await session.scalars(
+        select(Movement).where(
+            Movement.tenant_id == t,
+            Movement.product_id.in_(ids),
+            Movement.created_at >= b.created_at,
+            Movement.id.not_in(moved) if moved else Movement.id.is_not(None),
+        )
+    )
+    skus = sorted({products[m.product_id].sku for m in later if m.product_id in products})
+    if skus:
+        out.append(f"Stock has moved since for {', '.join(skus[:5])}")
+    edited = sorted(
+        products[uuid.UUID(pid)].sku
+        for pid, fields in b.changes.items()
+        if uuid.UUID(pid) in products
+        and any(
+            _text(getattr(products[uuid.UUID(pid)], f)) != new for f, (_, new) in fields.items()
+        )
+    )
+    if edited:
+        out.append(f"Edited since: {', '.join(edited[:5])}")
+    in_kits = (
+        set(
+            await session.scalars(
+                select(KitComponent.component_id).where(KitComponent.component_id.in_(created))
+            )
+        )
+        if created
+        else set()
+    )
+    kits = sorted(
+        products[i].sku for i in created if i in products and (products[i].is_kit or i in in_kits)
+    )
+    if kits:
+        out.append(f"Now part of a kit: {', '.join(kits[:5])}")
+    return out
+
+
+async def _summary(session: AsyncSession, t: uuid.UUID, b: ProductImport) -> ProductImportSummary:
+    blocked = await _blockers(session, t, b)
+    return ProductImportSummary(
+        id=b.id,
+        filename=b.filename,
+        created_at=b.created_at,
+        created_by_name=b.created_by_name,
+        created=b.created,
+        updated=b.updated,
+        units=b.units,
+        stock_set=b.stock_set,
+        undone_at=b.undone_at,
+        undone_by_name=b.undone_by_name,
+        can_undo=not blocked,
+        blocked_by=blocked,
+    )
+
+
+async def recent_imports(
+    session: AsyncSession, t: uuid.UUID, limit: int = 10
+) -> list[ProductImportSummary]:
+    rows = await session.scalars(
+        select(ProductImport)
+        .where(ProductImport.tenant_id == t)
+        .order_by(ProductImport.created_at.desc())
+        .limit(limit)
+    )
+    return [await _summary(session, t, b) for b in rows]
+
+
+async def undo_import(
+    session: AsyncSession, t: uuid.UUID, import_id: uuid.UUID
+) -> ProductImportUndoOut:
+    """Reverses an import, all or nothing: its stock movements (as adjustments, so the ledger
+    keeps both), the details it changed, and the products it created (retired, since their
+    history stays in the ledger)."""
+    b = await session.scalar(
+        select(ProductImport).where(ProductImport.tenant_id == t, ProductImport.id == import_id)
+    )
+    if b is None:
+        raise NotFound("Import not found")
+    blocked = await _blockers(session, t, b)
+    if blocked:
+        raise DomainError("This import can't be undone: " + "; ".join(blocked))
+    reference = f"Undo import {b.filename}"[:80]
+    moved = [uuid.UUID(x) for x in b.movement_ids]
+    units = 0
+    if moved:
+        for m in await session.scalars(
+            select(Movement).where(Movement.id.in_(moved)).order_by(Movement.created_at.desc())
+        ):
+            p = await session.get(Product, m.product_id)
+            bin_ = await session.get(Bin, m.bin_id)
+            await svc.move(
+                session,
+                t,
+                p,  # type: ignore[arg-type]
+                bin_,  # type: ignore[arg-type]
+                -m.quantity,
+                MovementKind.ADJUST,
+                reason="Import undone",
+                reference=reference,
+            )
+            units += abs(m.quantity)
+    for pid, fields in b.changes.items():
+        p = await session.get(Product, uuid.UUID(pid))
+        if p is None:
+            continue
+        for f, (old, _) in fields.items():
+            setattr(p, f, _value(f, old))
+        p.stock_changed_at = utcnow()
+    retired = 0
+    for pid in b.created_ids:
+        p = await session.get(Product, uuid.UUID(pid))
+        if p is not None and p.is_active:
+            p.is_active = False
+            p.stock_changed_at = utcnow()
+            retired += 1
+    b.undone_at, b.undone_by_name = utcnow(), svc.actor_name()[:120]
+    record_event(
+        session,
+        t,
+        "products.import_undone",
+        str(b.id),
+        {"file": b.filename, "retired": retired, "restored": len(b.changes), "units": units},
+    )
+    await session.commit()
+    return ProductImportUndoOut(
+        retired=retired,
+        restored=len(b.changes),
+        movements_reversed=len(moved),
+        units_reversed=units,
+        batch=await _summary(session, t, b),
     )

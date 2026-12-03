@@ -1734,6 +1734,28 @@ export class Warehouse extends Resource {
     return this.client.request({ method: "POST", path: `/v1/products/import/preview`, expect: "json", body, ...options });
   }
   /**
+   * List Imports.
+   *
+   * Recent product imports, newest first, with whether each can still be undone.
+   *
+   * GET /v1/products/imports · needs any key.
+   */
+  listImports(query?: QueryOf<"list_imports_v1_products_imports_get">, options?: RequestOptions): Promise<ResultOf<"list_imports_v1_products_imports_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/products/imports`, expect: "json", query, ...options });
+  }
+  /**
+   * Undo Import.
+   *
+   * Reverses an import, all or nothing: its stock movements (as adjustments), the product
+   * details it changed, and the products it created (retired). Refused once any of its
+   * products has had stock moves or edits since, or one it created has become part of a kit.
+   *
+   * POST /v1/products/imports/{import_id}/undo · needs a read-and-write key.
+   */
+  undoImport(importId: string, options?: RequestOptions): Promise<ResultOf<"undo_import_v1_products_imports__import_id__undo_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/products/imports/${p(importId)}/undo`, expect: "json", ...options });
+  }
+  /**
    * Import Products.
    *
    * Creates new products and updates existing ones (same customer and SKU) with the filled-in

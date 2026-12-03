@@ -209,6 +209,14 @@ export default async function PortalShipmentPage({ params }: { params: Promise<{
                   ? ` across ${s.temperature.readings} sensor readings.`
                   : `: out of range for ${s.temperature.minutes_out_of_range} min in total across ${s.temperature.readings} readings.`}
               </p>
+              <a
+                href={`${files}/temperature-log`}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-brand hover:underline"
+              >
+                <FileText size={15} /> Temperature log (PDF)
+              </a>
             </section>
           )}
         </aside>

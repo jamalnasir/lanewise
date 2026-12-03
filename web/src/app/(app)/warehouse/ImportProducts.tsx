@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowRight, Download, FileSpreadsheet, FileUp, ShieldCheck, Upload } from "lucide-react";
+import { ArrowRight, Download, FileSpreadsheet, FileUp, ShieldCheck, Undo2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui";
 import type { ProductImportPreviewT, ProductImportResultT, ProductImportSettings, ProductImportTarget, WarehouseT } from "@/lib/api";
 
 import { importProductsAction, previewProductImportAction } from "./actions";
+import { RecentImports, useUndoImport } from "./ImportHistory";
 import { useBins } from "./WarehouseClient";
 
 type Option = { id: string; name: string };
@@ -135,6 +136,7 @@ function ImportFlow({
   const [result, setResult] = useState<ProductImportResultT | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const undoing = useUndoImport(onClose);
 
   const shell = (body: ReactNode, footer: ReactNode) => (
     <SheetDialog
@@ -342,9 +344,14 @@ function ImportFlow({
           </>
         )}
       </div>,
-      <Button variant="primary" onClick={onClose}>
-        Done
-      </Button>,
+      <span className="flex gap-2">
+        <Button disabled={undoing.pending} onClick={() => undoing.undo(result.import_id, file?.name ?? "this file")}>
+          <Undo2 size={15} /> Undo this import
+        </Button>
+        <Button variant="primary" onClick={onClose}>
+          Done
+        </Button>
+      </span>,
     );
   }
 
@@ -371,6 +378,7 @@ function ImportFlow({
         >
           <Download size={14} /> Download a template
         </a>
+        <RecentImports />
       </div>,
       <Button onClick={onClose}>Cancel</Button>,
     );

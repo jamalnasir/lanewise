@@ -1146,6 +1146,25 @@ async def portal_commercial_invoice(shipment_id: uuid.UUID, ctx: PortalCtx = Dep
     return _file(data, "application/pdf", f"{s.number}-commercial-invoice.pdf")
 
 
+@router.get("/shipments/{shipment_id}/temperature-log", **file_route(PDF))
+async def portal_temperature_log(
+    shipment_id: uuid.UUID,
+    ctx: PortalCtx = Depends(portal_ctx),
+    control: AsyncSession = Depends(get_control_session),
+):
+    """The shipment's temperature log (range, chart, excursions and every reading): the same
+    record the team downloads, for shipments with a range and readings."""
+    from app.modules.iot.api import temperature_log
+    from app.modules.iot.models import Reading
+
+    s = await _one(ctx, shipment_id)
+    has = await ctx.session.scalar(select(Reading.id).where(Reading.shipment_id == s.id).limit(1))
+    if (s.temp_min_c is None and s.temp_max_c is None) or has is None:
+        raise NotFound("This shipment has no temperature record")
+    data, filename = await temperature_log(ctx.session, control, ctx.tenant_id, s)
+    return _file(data, "application/pdf", filename)
+
+
 def _return_out(r: ReturnRequest) -> PortalReturnOut:
     return PortalReturnOut(
         number=r.number,

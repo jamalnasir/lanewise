@@ -4,7 +4,8 @@ Events the app already records (outbox) become short emails to the people at the
 event is about, under the company's customer-facing name:
 
   delivered   a shipment was delivered
-  problems    a delivery failed, or a sensor read outside the temperature range
+  problems    a delivery failed, a sensor read outside the temperature range, or a sensor
+              with a shipment stopped reporting
   requests    a booking request was booked or declined; a portal return approved or rejected
   low_stock   products newly at or below their low-stock level (checked on a schedule; each
               SKU is mentioned once until it recovers)
@@ -30,7 +31,8 @@ log = logging.getLogger("portal-alerts")
 
 KINDS = {
     "delivered": "When a shipment is delivered",
-    "problems": "When a delivery fails or goods leave their temperature range",
+    "problems": "When a delivery fails, goods leave their temperature range, or a "
+    "shipment's sensor stops reporting",
     "requests": "When the team answers a booking or return request",
     "low_stock": "When products run low in the warehouse (once per product until it is restocked)",
 }
@@ -95,6 +97,17 @@ async def _describe(
             f"Temperature out of range: {s.number}",
             f"A sensor with {s.number} read {p.get('temperature_c', '?')} °C, {word} the "
             f"{p.get('limit_c', '?')} °C limit. {company} has been alerted.",
+            f"/shipments/{s.id}",
+        )
+    if e.topic == "device.offline":
+        s = await shipment(str(p.get("shipment_id", "")))
+        if s is None:
+            return None
+        return s.customer_id, Alert(
+            "problems",
+            f"Sensor not reporting: {s.number}",
+            f"The temperature sensor with {s.number} hasn't sent a reading for "
+            f"{p.get('minutes', '?')} minutes. {company} has been alerted and is checking it.",
             f"/shipments/{s.id}",
         )
     if e.topic in ("booking.booked", "booking.declined"):

@@ -223,3 +223,26 @@ class ChannelStock(TenantMixin, TenantBase):
     quantity: Mapped[int | None] = mapped_column(Integer, nullable=True)  # last sent
     pushed_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     error: Mapped[str] = mapped_column(String(300), default="")
+
+
+class ProductImport(TenantMixin, TenantBase):
+    """One product import, kept so it can be undone: the products it created, the fields it
+    changed ({product id: {field: [old, new]}}, values as text) and the stock movements it made.
+    Undo reverses the movements (as adjustments), puts the old values back and retires the
+    products it created."""
+
+    __tablename__ = "product_imports"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    filename: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow, index=True)
+    created_by_name: Mapped[str] = mapped_column(String(120), default="")
+    created: Mapped[int] = mapped_column(Integer, default=0)
+    updated: Mapped[int] = mapped_column(Integer, default=0)
+    units: Mapped[int] = mapped_column(Integer, default=0)  # opening stock received
+    stock_set: Mapped[int] = mapped_column(Integer, default=0)  # bins set from the file
+    created_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    changes: Mapped[dict[str, dict[str, list]]] = mapped_column(JSON, default=dict)
+    movement_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    undone_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    undone_by_name: Mapped[str] = mapped_column(String(120), default="")

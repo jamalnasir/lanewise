@@ -105,3 +105,37 @@ async def test_kit_rules(client: AsyncClient, customer_id: str):
     assert plain.json()["is_kit"] is False and plain.json()["components"] == []
     no_parts = await get(client, kit["id"])
     assert no_parts["available"] == 0
+
+
+async def test_stores_hear_a_kits_new_availability_when_a_part_changes(
+    client: AsyncClient,
+    customer_id: str,
+    woo,  # noqa: F811  (the fake store)
+):
+    import uuid
+
+    from app.core.db import open_tenant_session, tenant_db_name
+    from app.modules.warehouse.sync import sync_due
+
+    w = await warehouse(client)
+    cup = await product(client, customer_id, sku="CUP")
+    saucer = await product(client, customer_id, sku="SAUCER")
+    kit = await product(client, customer_id, sku="MUG-1")  # the SKU the store sells
+    await receive(client, cup["id"], w["bins"]["A-01-01"], 5)
+    await receive(client, saucer["id"], w["bins"]["A-01-02"], 20)
+    await _kit(client, kit["id"], [(cup["id"], 1), (saucer["id"], 2)])
+    store = await _store(client, customer_id)  # two open orders: 2 kits each
+    channel = (await client.get("/v1/sales-channels")).json()["channels"][0]
+    await client.patch(f"/v1/sales-channels/{channel['id']}/stock", json={"sync_stock": True})
+    await client.post(f"/v1/sales-channels/{channel['id']}/stock/sync")
+    # 1 cup and 12 saucers free once the orders' parts are set aside: 1 kit to sell.
+    assert ("/products/11", {"manage_stock": True, "stock_quantity": 1}) in woo.stock_updates
+    assert store  # the orders came in
+
+    # Only a part changes (10 more cups): the worker's next sync tells the store about the kit.
+    woo.stock_updates.clear()
+    await receive(client, cup["id"], w["bins"]["A-01-01"], 10)
+    t = uuid.UUID((await client.get("/v1/auth/me")).json()["organization"]["id"])
+    async with open_tenant_session(tenant_db_name(t)) as session:
+        await sync_due(session)
+    assert woo.stock_updates == [("/products/11", {"manage_stock": True, "stock_quantity": 6})]

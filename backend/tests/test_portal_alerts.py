@@ -111,3 +111,47 @@ async def test_low_stock_is_mentioned_once_until_restocked(
     await worker.scheduled_notifications_once()
     again = _to(me)
     assert len(again) == 2 and again[0].subject == "1 product running low"  # newest first
+
+
+async def test_sensor_offline_alert_and_temperature_log(
+    client: AsyncClient, anon: AsyncClient, customer_id: str
+):
+    import uuid
+
+    from app.core.ratelimit import api_quota
+    from tests.test_iot import _at, _device, _post
+    from tests.test_sensor_alerts import _assigned_ago, _check
+
+    login_limiter.reset()
+    api_quota.reset()
+    me = "coldchain@retail.example"
+    access = await _portal_user(client, anon, customer_id, me)
+    s = await _shipment(client, customer_id, "assigned", "picked_up", "in_transit")
+    plain = await _shipment(client, customer_id, "assigned", "picked_up", "in_transit")
+    other = await _customer(client)
+    theirs = await _shipment(client, other["id"], "assigned", "picked_up", "in_transit")
+    await client.put(f"/v1/shipments/{s['id']}/temperature-range", json={"min_c": 2, "max_c": 8})
+    d = await _device(client)
+    await client.put(f"/v1/iot/devices/{d['id']}/shipment", json={"shipment_id": s["id"]})
+    await _post(anon, d["key"], [{"recorded_at": _at(90), "temperature_c": 4}])
+
+    # The log: their own shipment with a range and readings only.
+    log = await anon.get(f"/v1/portal/shipments/{s['id']}/temperature-log", headers=_as(access))
+    assert log.status_code == 200 and log.content.startswith(b"%PDF-")
+    assert f"temperature-log-{s['number']}.pdf" in log.headers["content-disposition"]
+    for nope in (plain, theirs):
+        r = await anon.get(
+            f"/v1/portal/shipments/{nope['id']}/temperature-log", headers=_as(access)
+        )
+        assert r.status_code == 404
+
+    # The sensor goes quiet: the customer hears, without the device's name.
+    await worker.relay_once()
+    get_dev_mailbox().messages.clear()
+    t = uuid.UUID((await client.get("/v1/auth/me")).json()["organization"]["id"])
+    await _assigned_ago(t, d["id"], 120)
+    assert await _check(t) == 1
+    await worker.relay_once()
+    (alert,) = _to(me)
+    assert alert.subject == f"Sensor not reporting: {s['number']}"
+    assert "hasn't sent a reading for" in alert.text and "Reefer 12 logger" not in alert.text

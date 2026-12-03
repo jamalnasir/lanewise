@@ -9,7 +9,7 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const ALLOWED = [
   /^shipments\.csv$/,
   /^stock\.csv$/,
-  new RegExp(`^shipments/${UUID}/(label|commercial-invoice)$`),
+  new RegExp(`^shipments/${UUID}/(label|commercial-invoice|temperature-log)$`),
   new RegExp(`^shipments/${UUID}/documents/${UUID}$`),
 ];
 const QUERY = ["view", "q", "low_stock"];

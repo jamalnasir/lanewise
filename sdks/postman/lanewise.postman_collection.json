@@ -7426,6 +7426,75 @@
           }
         },
         {
+          "name": "List Imports",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products/imports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "products",
+                "imports"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Imports.\n\nRecent product imports, newest first, with whether each can still be undone.\n\nGET /v1/products/imports · needs any key."
+          }
+        },
+        {
+          "name": "Undo Import",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products/imports/:import_id/undo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "products",
+                "imports",
+                ":import_id",
+                "undo"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "import_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Undo Import.\n\nReverses an import, all or nothing: its stock movements (as adjustments), the product\ndetails it changed, and the products it created (retired). Refused once any of its\nproducts has had stock moves or edits since, or one it created has become part of a kit.\n\nPOST /v1/products/imports/{import_id}/undo · needs a read-and-write key."
+          }
+        },
+        {
           "name": "Import Products",
           "request": {
             "method": "POST",

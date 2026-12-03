@@ -95,6 +95,14 @@ export async function previewProductImportAction(
 ) {
   return run(() => api.previewProductImport({ filename, data_base64: data, mapping, ...settings }), []);
 }
+export async function productImportsAction() {
+  return run(() => api.productImports());
+}
+
+export async function undoProductImportAction(id: string) {
+  return run(() => api.undoProductImport(id));
+}
+
 export async function importProductsAction(filename: string, data: string, settings: ProductImportSettings, mapping: Record<string, ProductImportTarget>) {
   return run(() => api.importProducts({ filename, data_base64: data, mapping, ...settings }));
 }

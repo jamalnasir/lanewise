@@ -3553,6 +3553,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/products/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Imports
+         * @description Recent product imports, newest first, with whether each can still be undone.
+         */
+        get: operations["list_imports_v1_products_imports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products/imports/{import_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Import
+         * @description Reverses an import, all or nothing: its stock movements (as adjustments), the product
+         *     details it changed, and the products it created (retired). Refused once any of its
+         *     products has had stock moves or edits since, or one it created has become part of a kit.
+         */
+        post: operations["undo_import_v1_products_imports__import_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/products/import": {
         parameters: {
             query?: never;
@@ -4780,6 +4822,27 @@ export interface paths {
         };
         /** Portal Commercial Invoice */
         get: operations["portal_commercial_invoice_v1_portal_shipments__shipment_id__commercial_invoice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/shipments/{shipment_id}/temperature-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portal Temperature Log
+         * @description The shipment's temperature log (range, chart, excursions and every reading): the same
+         *     record the team downloads, for shipments with a range and readings.
+         */
+        get: operations["portal_temperature_log_v1_portal_shipments__shipment_id__temperature_log_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11537,6 +11600,12 @@ export interface components {
         };
         /** ProductImportOut */
         ProductImportOut: {
+            /**
+             * Import Id
+             * Format: uuid
+             * @description Undo it with POST /v1/products/imports/{id}/undo
+             */
+            import_id: string;
             /** Created */
             created: number;
             /** Updated */
@@ -11680,6 +11749,63 @@ export interface components {
             before: number;
             /** After */
             after: number;
+        };
+        /** ProductImportSummary */
+        ProductImportSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Filename */
+            filename: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Created */
+            created: number;
+            /** Updated */
+            updated: number;
+            /** Units */
+            units: number;
+            /** Stock Set */
+            stock_set: number;
+            /** Undone At */
+            undone_at: string | null;
+            /** Undone By Name */
+            undone_by_name: string;
+            /** Can Undo */
+            can_undo: boolean;
+            /**
+             * Blocked By
+             * @description Why it can't be undone (empty when it can)
+             */
+            blocked_by: string[];
+        };
+        /** ProductImportUndoOut */
+        ProductImportUndoOut: {
+            /**
+             * Retired
+             * @description Products the import created, now retired
+             */
+            retired: number;
+            /**
+             * Restored
+             * @description Products whose details were put back
+             */
+            restored: number;
+            /** Movements Reversed */
+            movements_reversed: number;
+            /**
+             * Units Reversed
+             * @description Units taken back off (or put back on) the shelves
+             */
+            units_reversed: number;
+            batch: components["schemas"]["ProductImportSummary"];
         };
         /** ProductIn */
         ProductIn: {
@@ -23191,6 +23317,68 @@ export interface operations {
             };
         };
     };
+    list_imports_v1_products_imports_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductImportSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_import_v1_products_imports__import_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductImportUndoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     import_products_v1_products_import_post: {
         parameters: {
             query?: never;
@@ -25407,6 +25595,37 @@ export interface operations {
         };
     };
     portal_commercial_invoice_v1_portal_shipments__shipment_id__commercial_invoice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_temperature_log_v1_portal_shipments__shipment_id__temperature_log_get: {
         parameters: {
             query?: never;
             header?: never;
