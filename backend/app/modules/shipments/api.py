@@ -28,6 +28,7 @@ from app.modules.shipments.schemas import (
     TransitionIn,
 )
 from app.modules.shipments.service import ShipmentView
+from app.modules.warehouse import shipping as warehouse_shipping
 
 operators_only = require_role(OPERATOR_ROLES)
 log = logging.getLogger(__name__)
@@ -209,6 +210,13 @@ async def buy_label(
         log.exception("order update after label failed for %s", shipment.number)
         await session.rollback()
         shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
+    if not tenant.test_mode:
+        try:  # a store order's units leave the shelves (if no pick list took them already)
+            await warehouse_shipping.label_bought(session, tenant.tenant_id, shipment)
+        except Exception:
+            log.exception("stock update after label failed for %s", shipment.number)
+            await session.rollback()
+            shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
     out = (await service.to_out(session, tenant.tenant_id, [shipment]))[0]
     if key:
         idempotency.store_response(session, tenant.tenant_id, key, 200, jsonable_encoder(out))
@@ -247,6 +255,12 @@ async def void_label(
         await returns.label_voided(session, tenant.tenant_id, shipment)
     except Exception:
         log.exception("order update after void failed for %s", shipment.number)
+        await session.rollback()
+        shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
+    try:  # what the label took off the shelves goes back
+        await warehouse_shipping.label_voided(session, tenant.tenant_id, shipment)
+    except Exception:
+        log.exception("stock update after void failed for %s", shipment.number)
         await session.rollback()
         shipment = await service.get_shipment(session, tenant.tenant_id, shipment_id)
     return (await service.to_out(session, tenant.tenant_id, [shipment]))[0]
