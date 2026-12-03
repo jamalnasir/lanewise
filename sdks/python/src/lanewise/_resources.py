@@ -4089,6 +4089,28 @@ class Warehouse(Resource):
             expect="json",
         )
 
+    def set_kit_components(
+        self,
+        product_id: str,
+        *,
+        components: list[Any],
+    ) -> Any:
+        """Set Kit Components.
+
+        Makes the product a kit (bundle) of these parts, all the same customer's. A kit has no
+        stock of its own: its availability is what the parts' free stock can make, store orders for
+        it reserve the parts, and pick lists and labels take the parts off the shelves. An empty
+        list makes it a plain product again.
+
+        PUT /v1/products/{product_id}/components · needs a read-and-write key.
+        """
+        return self._client.request(
+            "PUT",
+            f"/v1/products/{path(product_id)}/components",
+            json=body({"components": components}),
+            expect="json",
+        )
+
     def receive(
         self,
         *,

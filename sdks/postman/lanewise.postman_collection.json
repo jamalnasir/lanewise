@@ -7465,6 +7465,53 @@
           }
         },
         {
+          "name": "Set Kit Components",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products/:product_id/components",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "products",
+                ":product_id",
+                "components"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "product_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Set Kit Components.\n\nMakes the product a kit (bundle) of these parts, all the same customer's. A kit has no\nstock of its own: its availability is what the parts' free stock can make, store orders for\nit reserve the parts, and pick lists and labels take the parts off the shelves. An empty\nlist makes it a plain product again.\n\nPUT /v1/products/{product_id}/components · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"components\": [\n    {\n      \"product_id\": \"00000000-0000-0000-0000-000000000000\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Receive",
           "request": {
             "method": "POST",

@@ -3,10 +3,11 @@
   - warehouse OAK at the Oakland DC, bins A-01-01..A-01-20 and B-01-01..B-01-10
   - five Bluewater products with opening stock; BWL-6 is already low, NPK-4 is short for the
     order that wants it (so a label bought for it shows a shortage)
+  - a kit, SET-4 "Dinner set for one" (mug + plate + bowl), sold as one SKU
   - $25 of Lanewise credit (an adjustment, once) so labels can be bought in the demo
   - a WooCommerce store at DEMO_STORE_ADDRESS (answered by a built-in stand-in where demo
-    sign-in is on) with six open orders from made-up buyers; one has a gift-wrap line that
-    isn't a stored product
+    sign-in is on) with seven open orders from made-up buyers (#1047 is for the kit); one
+    has a gift-wrap line that isn't a stored product
 
 Used by app.scripts.seed (full seed, which clears first) and `python -m app.scripts.seed
 --store` (only this part, adding what's missing: an earlier run's or hand-made data is kept).
@@ -55,6 +56,8 @@ PRODUCTS = [
     ("BWL-6", "Cereal bowl, 6 in", "0012345678936", "0.8", "12.00", 6, "A-01-06", 4),
     ("NPK-4", "Linen napkins, set of 4", "0012345678943", "0.5", "16.00", 5, "B-01-02", 3),
 ]
+# A kit (bundle) sold as one SKU, made of the products above: sku, name, [(part sku, qty)]
+KITS = [("SET-4", "Dinner set for one", [("MUG-1", 1), ("PLT-10", 1), ("BWL-6", 1)])]
 # number, buyer, line1, city, postal, days ago, [(sku, title, qty, price)]
 ORDERS = [
     ("#1041", "Ava Patel", "2150 Shattuck Ave", "Berkeley", "94704", 3,
@@ -68,6 +71,8 @@ ORDERS = [
      [("NPK-4", "Linen napkins, set of 4", 4, "16.00")]),
     ("#1045", "Hannah Kim", "39200 Paseo Padre Pkwy", "Fremont", "94538", 1,
      [("MUG-1", "Ceramic mug, 12 oz", 1, "14.00"), ("", "Gift wrap", 1, "4.00")]),
+    ("#1047", "Priya Shah", "1 Main St", "Pleasanton", "94566", 0,
+     [("SET-4", "Dinner set for one", 1, "39.00")]),
     ("#1046", "Leo Nguyen", "22300 Foothill Blvd", "Hayward", "94541", 0,
      [("PLT-10", "Stoneware plate, 10 in", 2, "18.00"),
       ("BWL-6", "Cereal bowl, 6 in", 1, "12.00")]),
@@ -183,39 +188,71 @@ async def seed_store_demo(session: AsyncSession) -> str:
             )
             units += qty
 
-    existing = await session.scalar(
+    for sku, name, parts in KITS:
+        kit = await session.scalar(
+            select(Product).where(
+                Product.tenant_id == T, Product.customer_id == customer.id, Product.sku == sku
+            )
+        )
+        if kit is None:
+            kit = Product(tenant_id=T, customer_id=customer.id, sku=sku, name=name)
+            session.add(kit)
+            await session.flush()
+            by_sku = {
+                p.sku: p.id
+                for p in await session.scalars(
+                    select(Product).where(
+                        Product.tenant_id == T,
+                        Product.customer_id == customer.id,
+                        Product.sku.in_([s for s, _ in parts]),
+                    )
+                )
+            }
+            await stock.set_components(
+                session, T, kit, [(by_sku[s], q) for s, q in parts if s in by_sku]
+            )
+            added += 1
+
+    store = await session.scalar(
         select(SalesChannel).where(
             SalesChannel.tenant_id == T, SalesChannel.address == DEMO_STORE_ADDRESS
         )
     )
-    if existing is not None:
-        await session.commit()
-        return (
-            f"warehouse OAK ready, {added} products added ({units} units of opening stock); "
-            "store Bluewater Shop already there (its orders are kept)"
+    new_store = store is None
+    if store is None:
+        store = SalesChannel(
+            tenant_id=T,
+            platform=Platform.WOOCOMMERCE,
+            address=DEMO_STORE_ADDRESS,
+            name="Bluewater Shop",
+            credentials_enc=seal_json({"consumer_key": "demo", "consumer_secret": "demo"}, PURPOSE),
+            customer_id=customer.id,
+            origin_name="Bluewater Distribution · Oakland DC",
+            origin_line1=dc.line1,
+            origin_city=dc.city,
+            origin_region=dc.region,
+            origin_postal_code=dc.postal_code,
+            origin_phone="(510) 555-0170",
+            notify_customer=True,
+            sync_stock=True,
+            last_synced_at=utcnow(),
         )
-    store = SalesChannel(
-        tenant_id=T,
-        platform=Platform.WOOCOMMERCE,
-        address=DEMO_STORE_ADDRESS,
-        name="Bluewater Shop",
-        credentials_enc=seal_json({"consumer_key": "demo", "consumer_secret": "demo"}, PURPOSE),
-        customer_id=customer.id,
-        origin_name="Bluewater Distribution · Oakland DC",
-        origin_line1=dc.line1,
-        origin_city=dc.city,
-        origin_region=dc.region,
-        origin_postal_code=dc.postal_code,
-        origin_phone="(510) 555-0170",
-        notify_customer=True,
-        sync_stock=True,
-        last_synced_at=utcnow(),
-    )
-    session.add(store)
-    await session.flush()
+        session.add(store)
+        await session.flush()
     weights = {sku: Decimal(weight) for sku, _, _, weight, *_ in PRODUCTS}
+    weights["SET-4"] = Decimal("3.5")
+    have = set(
+        await session.scalars(
+            select(ChannelOrder.external_id).where(ChannelOrder.store_id == store.id)
+        )
+    )
     now = utcnow()
+    new_orders = 0
     for i, (number, buyer, line1, city, postal, days, lines) in enumerate(ORDERS):
+        external_id = str(5000 + int(number.lstrip("#")) - 1041)
+        if external_id in have:
+            continue  # already there (and maybe shipped since)
+        new_orders += 1
         items = [
             {
                 "title": title,
@@ -232,7 +269,7 @@ async def seed_store_demo(session: AsyncSession) -> str:
             ChannelOrder(
                 tenant_id=T,
                 store_id=store.id,
-                external_id=str(5000 + i),
+                external_id=external_id,
                 number=number,
                 placed_at=now - timedelta(days=days, hours=2 + i),
                 email=f"{buyer.split()[0].lower()}@buyer.example",
@@ -255,5 +292,6 @@ async def seed_store_demo(session: AsyncSession) -> str:
     await session.commit()
     return (
         f"warehouse OAK ({len(codes)} bins), {added} products added ({units} units of opening "
-        f"stock), store Bluewater Shop with {len(ORDERS)} open orders"
+        f"stock), store Bluewater Shop {'created' if new_store else 'kept'}, "
+        f"{new_orders} orders added"
     )

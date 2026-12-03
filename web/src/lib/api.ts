@@ -363,6 +363,8 @@ export const api = {
       `/v1/products?${new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== "" && v !== false).map(([k, v]) => [k, String(v)]))}`,
     ),
   product: (id: string) => request<ProductT>(`/v1/products/${id}`),
+  setKitComponents: (id: string, components: { product_id: string; quantity: number }[]) =>
+    request<ProductT>(`/v1/products/${id}/components`, json("PUT", { components })),
   createProduct: (body: ProductInT) => request<ProductT>("/v1/products", json("POST", body)),
   updateProduct: (id: string, body: Partial<ProductInT> & { is_active?: boolean }) => request<ProductT>(`/v1/products/${id}`, json("PATCH", body)),
   inventorySummary: (customerId?: string) =>

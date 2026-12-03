@@ -1735,6 +1735,19 @@ export class Warehouse extends Resource {
     return this.client.request({ method: "PATCH", path: `/v1/products/${p(productId)}`, expect: "json", body, ...options });
   }
   /**
+   * Set Kit Components.
+   *
+   * Makes the product a kit (bundle) of these parts, all the same customer's. A kit has no
+   * stock of its own: its availability is what the parts' free stock can make, store orders for
+   * it reserve the parts, and pick lists and labels take the parts off the shelves. An empty
+   * list makes it a plain product again.
+   *
+   * PUT /v1/products/{product_id}/components · needs a read-and-write key.
+   */
+  setKitComponents(productId: string, body: BodyOf<"set_kit_components_v1_products__product_id__components_put">, options?: RequestOptions): Promise<ResultOf<"set_kit_components_v1_products__product_id__components_put", 200>> {
+    return this.client.request({ method: "PUT", path: `/v1/products/${p(productId)}/components`, expect: "json", body, ...options });
+  }
+  /**
    * Receive.
    *
    * POST /v1/inventory/receive · needs a read-and-write key.

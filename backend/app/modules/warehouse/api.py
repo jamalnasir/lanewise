@@ -239,6 +239,27 @@ class ProductOut(BaseModel):
     available: int = Field(description="On hand minus reserved: what stores may still sell")
     low_stock: bool
     bins: list[BinStockOut]
+    is_kit: bool = Field(description="Sold as one SKU, made of `components` (no stock of its own)")
+    components: list["KitPartOut"] = Field(description="A kit's parts; empty for other products")
+
+
+class KitPartOut(BaseModel):
+    product_id: uuid.UUID
+    sku: str
+    name: str
+    quantity: int = Field(description="How many go into each kit")
+    available: int = Field(description="The part's own free stock")
+
+
+class KitPartIn(BaseModel):
+    product_id: uuid.UUID
+    quantity: int = Field(default=1, ge=1, le=1000)
+
+
+class KitIn(BaseModel):
+    components: list[KitPartIn] = Field(
+        max_length=50, description="The parts of one kit; an empty list makes it a plain product"
+    )
 
 
 class ProductPage(BaseModel):
@@ -251,6 +272,15 @@ async def _products_out(
 ) -> list[ProductOut]:
     names = await customer_names(session, t, {p.customer_id for p in products})
     levels = await svc.stock_for(session, t, products)
+    kit_ids = [p.id for p in products if p.is_kit]
+    lines = await svc.kit_lines(session, t, kit_ids) if kit_ids else {}
+    part_ids = {c for parts in lines.values() for c, _ in parts}
+    parts = (
+        {p.id: p for p in await session.scalars(select(Product).where(Product.id.in_(part_ids)))}
+        if part_ids
+        else {}
+    )
+    part_stock = await svc.stock_for(session, t, list(parts.values())) if parts else {}
     bin_ids = {b for s in levels.values() for b in s.bins}
     bins = {}
     if bin_ids:
@@ -294,6 +324,18 @@ async def _products_out(
                     ),
                     key=lambda x: (x.warehouse_code, x.bin_code),
                 ),
+                is_kit=p.is_kit,
+                components=[
+                    KitPartOut(
+                        product_id=cid,
+                        sku=parts[cid].sku,
+                        name=parts[cid].name,
+                        quantity=qty,
+                        available=part_stock[cid].available,
+                    )
+                    for cid, qty in sorted(lines.get(p.id, []), key=lambda x: parts[x[0]].sku)
+                    if cid in parts
+                ],
             )
         )
     return out
@@ -401,6 +443,24 @@ async def update_product(
     if "origin_country" in changes:
         changes["origin_country"] = changes["origin_country"].upper()
     await svc.update_product(session, tenant.tenant_id, p, **changes)
+    return (await _products_out(session, tenant.tenant_id, [p]))[0]
+
+
+@products_router.put("/{product_id}/components", response_model=ProductOut)
+async def set_kit_components(
+    product_id: uuid.UUID,
+    body: KitIn,
+    tenant: TenantContext = Depends(operators_only),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    """Makes the product a kit (bundle) of these parts, all the same customer's. A kit has no
+    stock of its own: its availability is what the parts' free stock can make, store orders for
+    it reserve the parts, and pick lists and labels take the parts off the shelves. An empty
+    list makes it a plain product again."""
+    p = await svc.get_product(session, tenant.tenant_id, product_id)
+    await svc.set_components(
+        session, tenant.tenant_id, p, [(c.product_id, c.quantity) for c in body.components]
+    )
     return (await _products_out(session, tenant.tenant_id, [p]))[0]
 
 

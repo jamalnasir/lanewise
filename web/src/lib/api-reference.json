@@ -4194,6 +4194,30 @@
    "response_type": "application/json"
   },
   {
+   "id": "set_kit_components_v1_products__product_id__components_put",
+   "method": "PUT",
+   "path": "/v1/products/{product_id}/components",
+   "tag": "warehouse",
+   "summary": "Set Kit Components",
+   "description": "Makes the product a kit (bundle) of these parts, all the same customer's. A kit has no\nstock of its own: its availability is what the parts' free stock can make, store orders for\nit reserve the parts, and pick lists and labels take the parts off the shelves. An empty\nlist makes it a plain product again.",
+   "access": "write",
+   "params": [
+    {
+     "name": "product_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": "KitIn",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "ProductOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
    "id": "receive_v1_inventory_receive_post",
    "method": "POST",
    "path": "/v1/inventory/receive",
@@ -12045,6 +12069,69 @@
     }
    ]
   },
+  "KitIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "components",
+     "type": "KitPartIn[]",
+     "required": true,
+     "description": "The parts of one kit; an empty list makes it a plain product"
+    }
+   ]
+  },
+  "KitPartIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "product_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
+     "required": false,
+     "description": ""
+    }
+   ]
+  },
+  "KitPartOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "product_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "sku",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
+     "required": true,
+     "description": "How many go into each kit"
+    },
+    {
+     "name": "available",
+     "type": "integer",
+     "required": true,
+     "description": "The part's own free stock"
+    }
+   ]
+  },
   "LabelCreditOut": {
    "description": "The Lanewise fee each label takes from prepaid credit, and what's left.",
    "fields": [
@@ -14258,6 +14345,18 @@
      "type": "BinStockOut[]",
      "required": true,
      "description": ""
+    },
+    {
+     "name": "is_kit",
+     "type": "boolean",
+     "required": true,
+     "description": "Sold as one SKU, made of `components` (no stock of its own)"
+    },
+    {
+     "name": "components",
+     "type": "KitPartOut[]",
+     "required": true,
+     "description": "A kit's parts; empty for other products"
     }
    ]
   },

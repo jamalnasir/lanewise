@@ -132,6 +132,7 @@ async def label_bought(session: AsyncSession, t: uuid.UUID, shipment: Shipment) 
     }
     if not products:
         return None  # nothing of this order is stored here
+    products, wanted = await stock.expand_kits(session, t, products, dict(wanted))  # kit -> parts
 
     outcome = Outcome()
     plan: list[tuple[Product, Bin, int]] = []

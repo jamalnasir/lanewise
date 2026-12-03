@@ -18,7 +18,7 @@ from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import JSON, ForeignKey, Integer, Numeric, String, UniqueConstraint, Uuid
+from sqlalchemy import JSON, ForeignKey, Integer, Numeric, String, UniqueConstraint, Uuid, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import TenantBase, TenantMixin, TimestampMixin, UtcDateTime, utcnow
@@ -66,9 +66,28 @@ class Product(TenantMixin, TimestampMixin, TenantBase):
     hs_code: Mapped[str] = mapped_column(String(10), default="")
     origin_country: Mapped[str] = mapped_column(String(2), default="")
     low_stock_at: Mapped[int] = mapped_column(Integer, default=0)  # alert when available <= this
+    # A kit (bundle) is sold as one SKU but made of other products (KitComponent). It has no
+    # stock of its own: what's available is what its components can make.
+    is_kit: Mapped[bool] = mapped_column(default=False, server_default=false())
     is_active: Mapped[bool] = mapped_column(default=True)
     # When stock last changed: stores are re-synced after this.
     stock_changed_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
+
+
+class KitComponent(TenantMixin, TenantBase):
+    """One line of a kit: `quantity` of `component_id` go into each `kit_id`."""
+
+    __tablename__ = "kit_components"
+    __table_args__ = (UniqueConstraint("kit_id", "component_id", name="uq_kit_component"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    kit_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), index=True
+    )
+    component_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), index=True
+    )
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
 
 
 class StockLevel(TenantMixin, TenantBase):

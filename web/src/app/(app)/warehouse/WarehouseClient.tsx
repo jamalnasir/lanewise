@@ -10,6 +10,7 @@ import { toast } from "@/components/shell/Toaster";
 import { Button } from "@/components/ui";
 import type { BinT, ProductT, WarehouseT } from "@/lib/api";
 
+import { KitButton } from "./KitDialog";
 import {
   addBinsAction,
   adjustAction,
@@ -321,8 +322,17 @@ export function StockActions({ product, warehouses }: { product: ProductT; wareh
     setMode(null);
     setError(null);
   };
+  if (product.is_kit) {
+    // A kit has no stock of its own: only its parts are adjusted or moved.
+    return (
+      <span className="flex justify-end gap-1">
+        <KitButton product={product} />
+      </span>
+    );
+  }
   return (
     <span className="flex justify-end gap-1">
+      {!product.on_hand && <KitButton product={product} />}
       <button type="button" title="Adjust" onClick={() => setMode("adjust")} className="rounded-full p-1.5 text-muted hover:bg-panel hover:text-ink">
         <SlidersHorizontal size={15} />
       </button>

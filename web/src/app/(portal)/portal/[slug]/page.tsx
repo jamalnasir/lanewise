@@ -409,7 +409,9 @@ async function Stock({ slug, sp }: { slug: string; sp: SP }) {
                     )}
                   </td>
                   <td className="px-4 py-3 text-[12.5px] text-ink-2">
-                    {p.warehouses.length ? (
+                    {p.is_kit ? (
+                      "Kit: made from its parts"
+                    ) : p.warehouses.length ? (
                       p.warehouses.map((w) => `${w.warehouse} · ${w.on_hand}`).join(", ")
                     ) : (
                       <span className="text-muted">None in stock</span>

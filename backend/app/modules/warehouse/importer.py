@@ -442,7 +442,7 @@ async def preview(
             else:
                 updated += 1
             if row.quantity:
-                if p is not None and p.id in has_stock:
+                if p is not None and (p.id in has_stock or p.is_kit):
                     ignored += 1
                 else:
                     stocked_n += 1
@@ -534,6 +534,13 @@ async def run_import(
             p.stock_changed_at = utcnow()  # a new low-stock level: stores get re-told
             updated += 1
         if row.quantity:
+            if p.is_kit:
+                ignored.append(
+                    ProductImportRowNote(
+                        row=row.number, reason=f"{sku} is a kit: its stock comes from its parts"
+                    )
+                )
+                continue
             if p.id in has_stock:
                 ignored.append(
                     ProductImportRowNote(

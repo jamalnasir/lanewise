@@ -330,6 +330,7 @@ class PortalStockOut(BaseModel):
     low_stock_at: int
     low_stock: bool
     warehouses: list[PortalStockWhere]
+    is_kit: bool = Field(default=False, description="A bundle: what its parts can make")
 
 
 class PortalUserOut(BaseModel):
@@ -1455,6 +1456,7 @@ async def _stock_rows(ctx: PortalCtx, q: str | None, low_stock: bool) -> list[Po
                 available=s.available,
                 low_stock_at=p.low_stock_at,
                 low_stock=wh.low_stock(p, s),
+                is_kit=p.is_kit,
                 warehouses=[
                     PortalStockWhere(warehouse=w, on_hand=n) for w, n in sorted(per.items())
                 ],

@@ -3588,6 +3588,29 @@ export interface paths {
         patch: operations["update_product_v1_products__product_id__patch"];
         trace?: never;
     };
+    "/v1/products/{product_id}/components": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Kit Components
+         * @description Makes the product a kit (bundle) of these parts, all the same customer's. A kit has no
+         *     stock of its own: its availability is what the parts' free stock can make, store orders for
+         *     it reserve the parts, and pick lists and labels take the parts off the shelves. An empty
+         *     list makes it a plain product again.
+         */
+        put: operations["set_kit_components_v1_products__product_id__components_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/inventory/receive": {
         parameters: {
             query?: never;
@@ -9423,6 +9446,49 @@ export interface components {
             /** Existing Account */
             existing_account: boolean;
         };
+        /** KitIn */
+        KitIn: {
+            /**
+             * Components
+             * @description The parts of one kit; an empty list makes it a plain product
+             */
+            components: components["schemas"]["KitPartIn"][];
+        };
+        /** KitPartIn */
+        KitPartIn: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+        };
+        /** KitPartOut */
+        KitPartOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Sku */
+            sku: string;
+            /** Name */
+            name: string;
+            /**
+             * Quantity
+             * @description How many go into each kit
+             */
+            quantity: number;
+            /**
+             * Available
+             * @description The part's own free stock
+             */
+            available: number;
+        };
         /**
          * LabelCreditOut
          * @description The Lanewise fee each label takes from prepaid credit, and what's left.
@@ -11232,6 +11298,12 @@ export interface components {
             low_stock: boolean;
             /** Warehouses */
             warehouses: components["schemas"]["PortalStockWhere"][];
+            /**
+             * Is Kit
+             * @description A bundle: what its parts can make
+             * @default false
+             */
+            is_kit: boolean;
         };
         /** PortalStockWhere */
         PortalStockWhere: {
@@ -11582,6 +11654,16 @@ export interface components {
             low_stock: boolean;
             /** Bins */
             bins: components["schemas"]["BinStockOut"][];
+            /**
+             * Is Kit
+             * @description Sold as one SKU, made of `components` (no stock of its own)
+             */
+            is_kit: boolean;
+            /**
+             * Components
+             * @description A kit's parts; empty for other products
+             */
+            components: components["schemas"]["KitPartOut"][];
         };
         /** ProductPage */
         ProductPage: {
@@ -23043,6 +23125,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ProductPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_kit_components_v1_products__product_id__components_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KitIn"];
             };
         };
         responses: {

@@ -13122,6 +13122,65 @@
         }
       }
     },
+    "/v1/products/{product_id}/components": {
+      "put": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Set Kit Components",
+        "description": "Makes the product a kit (bundle) of these parts, all the same customer's. A kit has no\nstock of its own: its availability is what the parts' free stock can make, store orders for\nit reserve the parts, and pick lists and labels take the parts off the shelves. An empty\nlist makes it a plain product again.",
+        "operationId": "set_kit_components_v1_products__product_id__components_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KitIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/inventory/receive": {
       "post": {
         "tags": [
@@ -28162,6 +28221,81 @@
         ],
         "title": "InvitePreviewOut"
       },
+      "KitIn": {
+        "properties": {
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/KitPartIn"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Components",
+            "description": "The parts of one kit; an empty list makes it a plain product"
+          }
+        },
+        "type": "object",
+        "required": [
+          "components"
+        ],
+        "title": "KitIn"
+      },
+      "KitPartIn": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id"
+        ],
+        "title": "KitPartIn"
+      },
+      "KitPartOut": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity",
+            "description": "How many go into each kit"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available",
+            "description": "The part's own free stock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "sku",
+          "name",
+          "quantity",
+          "available"
+        ],
+        "title": "KitPartOut"
+      },
       "LabelCreditOut": {
         "properties": {
           "fee": {
@@ -32318,6 +32452,12 @@
             },
             "type": "array",
             "title": "Warehouses"
+          },
+          "is_kit": {
+            "type": "boolean",
+            "title": "Is Kit",
+            "description": "A bundle: what its parts can make",
+            "default": false
           }
         },
         "type": "object",
@@ -33077,6 +33217,19 @@
             },
             "type": "array",
             "title": "Bins"
+          },
+          "is_kit": {
+            "type": "boolean",
+            "title": "Is Kit",
+            "description": "Sold as one SKU, made of `components` (no stock of its own)"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/KitPartOut"
+            },
+            "type": "array",
+            "title": "Components",
+            "description": "A kit's parts; empty for other products"
           }
         },
         "type": "object",
@@ -33100,7 +33253,9 @@
           "reserved",
           "available",
           "low_stock",
-          "bins"
+          "bins",
+          "is_kit",
+          "components"
         ],
         "title": "ProductOut"
       },

@@ -100,6 +100,8 @@ async def create_pick_list(
             "These items aren't products of this customer in the warehouse yet: "
             + ", ".join(unknown[:10])
         )
+    # Kits are picked as their parts.
+    products, wanted = await stock.expand_kits(session, t, products, dict(wanted))
 
     bins = {
         b.id: b

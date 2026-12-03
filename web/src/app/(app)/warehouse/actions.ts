@@ -32,6 +32,12 @@ export async function binsAction(warehouseId: string) {
 export async function createProductAction(body: ProductInT) {
   return run(() => api.createProduct(body));
 }
+export async function customerProductsAction(customerId: string) {
+  return run(() => api.products({ customer_id: customerId, limit: 200 }), []);
+}
+export async function setKitAction(id: string, components: { product_id: string; quantity: number }[]) {
+  return run(() => api.setKitComponents(id, components));
+}
 export async function lookupProductsAction(q: string, customerId?: string) {
   return run(() => api.products({ q, customer_id: customerId, limit: 20 }), []);
 }

@@ -204,7 +204,10 @@ export default async function WarehousePage({
               {products.items.map((p, i) => (
                 <tr key={p.id}>
                   <td className={clsx(td(i, products.items.length), "pl-5")}>
-                    <p className="font-medium">{p.sku}</p>
+                    <p className="flex items-center gap-1.5 font-medium">
+                      {p.sku}
+                      {p.is_kit && <Pill tone="brand">Kit</Pill>}
+                    </p>
                     <p className="max-w-[280px] truncate text-[12px] text-muted">
                       {p.name}
                       {p.barcode && ` · ${p.barcode}`}
@@ -212,6 +215,11 @@ export default async function WarehousePage({
                   </td>
                   <td className={td(i, products.items.length)}>{p.customer_name}</td>
                   <td className={td(i, products.items.length)}>
+                    {p.is_kit ? (
+                      <span className="block max-w-[260px] text-[12px] text-ink-2" title="A kit's stock is what its parts can make">
+                        {p.components.map((c) => `${c.quantity} × ${c.sku}`).join(" + ")}
+                      </span>
+                    ) : (
                     <span className="flex max-w-[260px] flex-wrap gap-1">
                       {p.bins.slice(0, 4).map((b) => (
                         <span key={b.bin_id} className="rounded-md bg-panel px-1.5 py-0.5 font-mono text-[11.5px]">
@@ -221,6 +229,7 @@ export default async function WarehousePage({
                       {p.bins.length > 4 && <span className="text-[12px] text-muted">+{p.bins.length - 4}</span>}
                       {p.bins.length === 0 && <span className="text-[12px] text-faint">None</span>}
                     </span>
+                    )}
                   </td>
                   <td className={clsx(td(i, products.items.length), "num text-right")}>{fmtInt(p.on_hand)}</td>
                   <td className={clsx(td(i, products.items.length), "num text-right text-muted")}>{fmtInt(p.reserved)}</td>

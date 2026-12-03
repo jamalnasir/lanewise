@@ -45,11 +45,13 @@ async def test_seeded_store_orders_and_stock(client: AsyncClient, monkeypatch):
 
     # A product made by hand stays; the full seed's clear-out is separate.
     orders = (await client.get("/v1/orders", params={"status": "open"})).json()["items"]
-    assert sorted(o["number"] for o in orders) == [f"#104{i}" for i in range(1, 7)]
+    assert sorted(o["number"] for o in orders) == [f"#104{i}" for i in range(1, 8)]
     products = {p["sku"]: p for p in (await client.get("/v1/products")).json()["items"]}
-    assert set(products) == {"MUG-1", "TMB-20", "PLT-10", "BWL-6", "NPK-4", "KEEP-1"}
+    assert set(products) == {"MUG-1", "TMB-20", "PLT-10", "BWL-6", "NPK-4", "SET-4", "KEEP-1"}
+    kit = products["SET-4"]
+    assert kit["is_kit"] and [c["sku"] for c in kit["components"]] == ["BWL-6", "MUG-1", "PLT-10"]
     mug = products["MUG-1"]
-    assert (mug["on_hand"], mug["reserved"], mug["available"]) == (40, 3, 37)
+    assert (mug["on_hand"], mug["reserved"], mug["available"]) == (40, 4, 36)  # #1047's kit too
     assert products["BWL-6"]["low_stock"] is True
     assert products["NPK-4"]["available"] == 0  # 3 on hand, 4 wanted
     stores = (await client.get("/v1/sales-channels")).json()["channels"]
@@ -67,7 +69,7 @@ async def test_seeded_store_orders_and_stock(client: AsyncClient, monkeypatch):
     )
     assert after["fulfillment_status"] == "sent"
     mug = next(p for p in (await client.get("/v1/products")).json()["items"] if p["sku"] == "MUG-1")
-    assert (mug["on_hand"], mug["reserved"]) == (38, 1)
+    assert (mug["on_hand"], mug["reserved"]) == (38, 2)
 
 
 async def test_seed_needs_the_demo_customer(client: AsyncClient, monkeypatch):

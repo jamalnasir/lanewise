@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import utcnow
@@ -18,6 +18,7 @@ from app.modules.crm.queries import customer_exists
 from app.modules.orders.models import ChannelOrder, OrderStatus, SalesChannel
 from app.modules.warehouse.models import (
     Bin,
+    KitComponent,
     Movement,
     MovementKind,
     PickLine,
@@ -229,6 +230,10 @@ async def move(
     commits (so several moves can be one transaction)."""
     if delta == 0:
         raise DomainError("A stock movement needs a quantity")
+    if product.is_kit:
+        raise DomainError(
+            f"{product.sku} is a kit: it has no stock of its own. Receive or adjust its parts."
+        )
     level = await session.scalar(
         select(StockLevel)
         .where(StockLevel.product_id == product.id, StockLevel.bin_id == bin_.id)
@@ -327,9 +332,12 @@ class Stock:
     reserved: int = 0  # sold on open store orders, not picked yet
     allocated: int = 0  # on open pick lists (part of reserved)
     bins: dict[uuid.UUID, int] = field(default_factory=dict)
+    buildable: int | None = None  # kits: complete kits the components' free stock makes
 
     @property
     def available(self) -> int:
+        if self.buildable is not None:
+            return self.buildable
         return max(0, self.on_hand - self.reserved)
 
 
@@ -398,26 +406,54 @@ async def reserved_for_orders(
             )
         )
     )
+    # Kits of these customers: an order line for a kit reserves its components.
+    kit_parts: dict[tuple[uuid.UUID, str], list[tuple[uuid.UUID, int]]] = {}
+    kits = list(
+        await session.scalars(
+            select(Product).where(
+                Product.tenant_id == t,
+                Product.customer_id.in_(customers),
+                Product.is_kit.is_(True),
+            )
+        )
+    )
+    if kits:
+        lines = await kit_lines(session, t, [k.id for k in kits])
+        kit_parts = {(k.customer_id, k.sku): lines.get(k.id, []) for k in kits}
     out: dict[uuid.UUID, int] = defaultdict(int)
     for order_id, items, customer in rows.all():
         if order_id in picked_orders:
             continue
         for item in items or []:
-            pid = by_key.get((customer, str(item.get("sku") or "").strip()))
-            if pid is not None:
-                out[pid] += int(item.get("quantity") or 0)
+            key = (customer, str(item.get("sku") or "").strip())
+            qty = int(item.get("quantity") or 0)
+            if key in kit_parts:
+                for component_id, per_kit in kit_parts[key]:
+                    out[component_id] += qty * per_kit
+            elif (pid := by_key.get(key)) is not None:
+                out[pid] += qty
     return out
 
 
 async def stock_for(
     session: AsyncSession, t: uuid.UUID, products: list[Product]
 ) -> dict[uuid.UUID, Stock]:
-    ids = [p.id for p in products]
+    kits = [p for p in products if p.is_kit]
+    lines = await kit_lines(session, t, [k.id for k in kits]) if kits else {}
+    known = {p.id for p in products}
+    wanted_parts = {c for parts in lines.values() for c, _ in parts} - known
+    extra = (
+        list(await session.scalars(select(Product).where(Product.id.in_(wanted_parts))))
+        if wanted_parts
+        else []
+    )
+    real = [p for p in products + extra if not p.is_kit]
+    ids = [p.id for p in real]
     levels = await on_hand(session, t, ids)
-    reserved = await reserved_for_orders(session, t, products)
+    reserved = await reserved_for_orders(session, t, real)
     allocated = await allocated_by_bin(session, t, ids)
     out: dict[uuid.UUID, Stock] = {}
-    for p in products:
+    for p in real:
         bins = levels.get(p.id, {})
         out[p.id] = Stock(
             on_hand=sum(bins.values()),
@@ -425,7 +461,122 @@ async def stock_for(
             allocated=sum(n for (pid, _), n in allocated.items() if pid == p.id),
             bins=dict(bins),
         )
+    for k in kits:
+        parts = lines.get(k.id, [])
+        if not parts:
+            out[k.id] = Stock(buildable=0)
+            continue
+        out[k.id] = Stock(
+            on_hand=min(out[c].on_hand // n for c, n in parts),
+            buildable=min(out[c].available // n for c, n in parts),
+        )
+    for p in extra:
+        out.pop(p.id, None)
     return out
+
+
+# ---------------------------------------------------------------- kits
+
+
+async def kit_lines(
+    session: AsyncSession, t: uuid.UUID, kit_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[tuple[uuid.UUID, int]]]:
+    """kit -> [(component, how many per kit)]."""
+    out: dict[uuid.UUID, list[tuple[uuid.UUID, int]]] = defaultdict(list)
+    if not kit_ids:
+        return out
+    for kid, cid, qty in (
+        await session.execute(
+            select(KitComponent.kit_id, KitComponent.component_id, KitComponent.quantity).where(
+                KitComponent.tenant_id == t, KitComponent.kit_id.in_(kit_ids)
+            )
+        )
+    ).all():
+        out[kid].append((cid, qty))
+    return out
+
+
+async def set_components(
+    session: AsyncSession, t: uuid.UUID, kit: Product, parts: list[tuple[uuid.UUID, int]]
+) -> Product:
+    """Makes `kit` a kit of these parts (an empty list makes it a plain product again)."""
+    if parts:
+        if not kit.is_kit:
+            has_stock = await session.scalar(
+                select(StockLevel.id).where(
+                    StockLevel.product_id == kit.id, StockLevel.quantity > 0
+                )
+            )
+            if has_stock is not None:
+                raise DomainError(
+                    f"{kit.sku} has stock on the shelves. Move or adjust it to 0 first: "
+                    "a kit's stock comes from its parts."
+                )
+        is_part = await session.scalar(
+            select(KitComponent.id).where(
+                KitComponent.tenant_id == t, KitComponent.component_id == kit.id
+            )
+        )
+        if is_part is not None:
+            raise DomainError(f"{kit.sku} is part of another kit, so it can't be a kit itself")
+        ids = [c for c, _ in parts]
+        if len(set(ids)) != len(ids):
+            raise DomainError("Each part can be listed once")
+        found = {
+            p.id: p
+            for p in await session.scalars(
+                select(Product).where(Product.tenant_id == t, Product.id.in_(ids))
+            )
+        }
+        for cid, qty in parts:
+            p = found.get(cid)
+            if p is None:
+                raise NotFound("Part not found")
+            if cid == kit.id:
+                raise DomainError("A kit can't contain itself")
+            if p.customer_id != kit.customer_id:
+                raise DomainError(f"{p.sku} belongs to another customer")
+            if p.is_kit:
+                raise DomainError(f"{p.sku} is a kit itself: kits can't be nested")
+            if not 1 <= qty <= 1000:
+                raise DomainError("Each part's quantity must be 1 to 1,000")
+    await session.execute(
+        delete(KitComponent).where(KitComponent.tenant_id == t, KitComponent.kit_id == kit.id)
+    )
+    session.add_all(
+        KitComponent(tenant_id=t, kit_id=kit.id, component_id=cid, quantity=qty)
+        for cid, qty in parts
+    )
+    kit.is_kit = bool(parts)
+    kit.stock_changed_at = utcnow()  # stores get the kit's new availability
+    await session.commit()
+    return kit
+
+
+async def expand_kits(
+    session: AsyncSession, t: uuid.UUID, products: dict[str, Product], wanted: dict[str, int]
+) -> tuple[dict[str, Product], dict[str, int]]:
+    """Order lines by SKU, with kits replaced by their parts (what leaves the shelves)."""
+    kits = [p for sku, p in products.items() if p.is_kit and sku in wanted]
+    if not kits:
+        return products, wanted
+    lines = await kit_lines(session, t, [k.id for k in kits])
+    part_ids = {c for parts in lines.values() for c, _ in parts}
+    parts_by_id = {
+        p.id: p for p in await session.scalars(select(Product).where(Product.id.in_(part_ids)))
+    }
+    out_products = {sku: p for sku, p in products.items() if not p.is_kit}
+    out_wanted: dict[str, int] = defaultdict(int)
+    for sku, qty in wanted.items():
+        p = products.get(sku)
+        if p is not None and p.is_kit:
+            for cid, per_kit in lines.get(p.id, []):
+                part = parts_by_id[cid]
+                out_products[part.sku] = part
+                out_wanted[part.sku] += qty * per_kit
+        else:
+            out_wanted[sku] += qty
+    return out_products, dict(out_wanted)
 
 
 def low_stock(p: Product, s: Stock) -> bool:
