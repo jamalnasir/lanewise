@@ -4,6 +4,12 @@ An excursion opens on the first reading outside a shipment's range: the shipment
 high (risk_source "sensor", which predictions never lower), its timeline gets an entry, and a
 `shipment.temperature_excursion` event goes out (webhooks). It closes on the next reading back
 inside the range; the worst temperature and its duration are kept as the compliance record.
+
+Device health: a sensor riding with a moving shipment that sends nothing for the company's
+limit (default an hour) is marked offline by `check_devices` (the worker runs it every few
+minutes): the shipment's timeline gets an entry and `device.offline` goes out. Its next reading
+clears it (`device.online`). A reading at or below the low-battery level (default 20%) sends
+`device.low_battery` once; it's cleared when the battery is back 10 points above that level.
 """
 
 import hashlib
@@ -22,6 +28,7 @@ from app.core.errors import DomainError, NotFound
 from app.core.outbox import record_event
 from app.modules.iot.models import Device, DeviceKey, Excursion, Reading
 from app.modules.shipments.models import RiskLevel, Shipment, ShipmentEvent, ShipmentStatus
+from app.modules.workspace.models import CompanyProfile
 
 KEY_PREFIX = "lwd_"
 SENSOR_EVENT = "sensor:"  # external_key prefix of timeline entries written by sensors
@@ -36,6 +43,10 @@ ACTIVE = {
     ShipmentStatus.IN_TRANSIT,
     ShipmentStatus.OUT_FOR_DELIVERY,
 }
+MOVING = {ShipmentStatus.PICKED_UP, ShipmentStatus.IN_TRANSIT, ShipmentStatus.OUT_FOR_DELIVERY}
+DEFAULT_OFFLINE_MINUTES = 60
+DEFAULT_LOW_BATTERY_PCT = 20
+BATTERY_RECOVERED = 10  # points above the low level that count as charged (no flapping)
 
 
 def hash_key(secret: str) -> str:
@@ -109,6 +120,7 @@ async def retire(session: AsyncSession, control: AsyncSession, t: uuid.UUID, d: 
     await control.commit()
     d.is_active = False
     d.shipment_id = None
+    d.offline_since = d.low_battery_since = None
     await session.commit()
 
 
@@ -124,6 +136,9 @@ async def assign(
             raise NotFound("Shipment not found")
         if s.status not in ACTIVE:
             raise DomainError(f"Shipment {s.number} is {s.status}: a sensor can't join it now")
+    if shipment_id != d.shipment_id:
+        d.assigned_at = utcnow() if shipment_id else None
+        d.offline_since = None  # a new trip: its clock starts now
     d.shipment_id = shipment_id
     await session.commit()
     return d
@@ -229,6 +244,9 @@ async def ingest(
             d.last_temperature_c = last.temperature_c
         if last.battery_pct is not None:
             d.last_battery_pct = last.battery_pct
+            await _check_battery(session, t, d, shipment)
+    if accepted and d.offline_since is not None:
+        await _back_online(session, t, d, shipment)
     try:
         await session.commit()
     except IntegrityError as exc:  # the same readings sent twice at the same moment
@@ -301,6 +319,159 @@ async def _track_excursion(
     )
     await session.flush()
     return 1
+
+
+# ---------------------------------------------------------------- device health
+
+
+async def alert_levels(session: AsyncSession, t: uuid.UUID) -> tuple[int, int]:
+    """(minutes without a reading that count as offline, battery % that counts as low)."""
+    row = (
+        await session.execute(
+            select(
+                CompanyProfile.sensor_offline_minutes, CompanyProfile.sensor_low_battery_pct
+            ).where(CompanyProfile.tenant_id == t)
+        )
+    ).first()
+    if row is None:
+        return DEFAULT_OFFLINE_MINUTES, DEFAULT_LOW_BATTERY_PCT
+    return int(row[0]), int(row[1])
+
+
+def _timeline(t: uuid.UUID, s: Shipment, text: str, key: str) -> ShipmentEvent:
+    return ShipmentEvent(
+        tenant_id=t,
+        shipment_id=s.id,
+        status=s.status,
+        description=text[:300],
+        occurred_at=utcnow(),
+        external_key=f"{SENSOR_EVENT}{key}",  # kept off the public tracking page
+    )
+
+
+async def _check_battery(
+    session: AsyncSession, t: uuid.UUID, d: Device, shipment: Shipment | None
+) -> None:
+    pct = d.last_battery_pct
+    if pct is None:
+        return
+    _, low = await alert_levels(session, t)
+    if d.low_battery_since is not None:
+        if pct >= low + BATTERY_RECOVERED:
+            d.low_battery_since = None  # charged or swapped
+        return
+    if pct > low:
+        return
+    d.low_battery_since = utcnow()
+    if shipment is not None:
+        session.add(
+            _timeline(
+                t,
+                shipment,
+                f"Sensor battery low: {pct}% · {d.name}",
+                f"battery:{d.id}:{d.low_battery_since.isoformat()}",
+            )
+        )
+    record_event(
+        session,
+        t,
+        "device.low_battery",
+        str(d.id),
+        {
+            "device": d.name,
+            "battery_pct": pct,
+            "shipment_id": str(shipment.id) if shipment else "",
+            "number": shipment.number if shipment else "",
+        },
+    )
+
+
+async def _back_online(
+    session: AsyncSession, t: uuid.UUID, d: Device, shipment: Shipment | None
+) -> None:
+    went = d.offline_since
+    d.offline_since = None
+    if shipment is not None:
+        session.add(
+            _timeline(t, shipment, f"Sensor reporting again · {d.name}", f"online:{d.id}:{went}")
+        )
+    record_event(
+        session,
+        t,
+        "device.online",
+        str(d.id),
+        {
+            "device": d.name,
+            "offline_since": went.isoformat() if went else "",
+            "shipment_id": str(shipment.id) if shipment else "",
+            "number": shipment.number if shipment else "",
+        },
+    )
+
+
+async def check_devices(session: AsyncSession, t: uuid.UUID | None = None) -> int:
+    """Marks sensors on moving shipments that have gone quiet past the company's limit as
+    offline, once each (until their next reading). Returns how many went offline. Without a
+    company, checks every company with sensors in this database (the worker's way)."""
+    if t is None:
+        tenants = await session.scalars(
+            select(Device.tenant_id).where(Device.shipment_id.is_not(None)).distinct()
+        )
+        return sum([await check_devices(session, x) for x in list(tenants)])
+    minutes, _ = await alert_levels(session, t)
+    now = utcnow()
+    limit = timedelta(minutes=minutes)
+    rows = (
+        await session.execute(
+            select(Device, Shipment)
+            .join(Shipment, Shipment.id == Device.shipment_id)
+            .where(
+                Device.tenant_id == t,
+                Device.is_active.is_(True),
+                Device.offline_since.is_(None),
+                Shipment.status.in_(MOVING),
+            )
+        )
+    ).all()
+    gone = 0
+    for d, s in rows:
+        joined = d.assigned_at or d.created_at  # assigned before this was tracked: created
+        heard = max(d.last_seen_at, joined) if d.last_seen_at else joined
+        if now - heard < limit:
+            continue
+        d.offline_since = now
+        quiet = int((now - heard).total_seconds() // 60)
+        text = (
+            f"Sensor stopped reporting: no reading for {_duration(quiet)} · {d.name}"
+            if d.last_seen_at is not None
+            else f"Sensor hasn't reported since it joined this shipment "
+            f"({_duration(quiet)} ago) · {d.name}"
+        )
+        session.add(_timeline(t, s, text, f"offline:{d.id}:{now.isoformat()}"))
+        record_event(
+            session,
+            t,
+            "device.offline",
+            str(d.id),
+            {
+                "device": d.name,
+                "minutes": quiet,
+                "last_seen_at": d.last_seen_at.isoformat() if d.last_seen_at else "",
+                "shipment_id": str(s.id),
+                "number": s.number,
+            },
+        )
+        gone += 1
+    if gone:
+        await session.commit()
+    return gone
+
+
+def _duration(minutes: int) -> str:
+    if minutes < 120:
+        return f"{minutes} min"
+    hours = minutes // 60
+    return f"{hours} h" if hours < 48 else f"{hours // 24} days"
 
 
 # ---------------------------------------------------------------- a shipment's record

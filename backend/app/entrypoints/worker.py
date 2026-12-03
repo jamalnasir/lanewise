@@ -114,6 +114,20 @@ async def notify_portal_users(session, events: list[OutboxEvent]) -> None:
         log.exception("portal alerts failed")
 
 
+async def check_sensors_once() -> int:
+    """Marks sensors on moving shipments that stopped reporting as offline, in every company."""
+    from app.modules.iot.service import check_devices
+
+    total = 0
+    for db_name in await active_tenant_databases():
+        try:
+            async with open_tenant_session(db_name) as session:
+                total += await check_devices(session)
+        except Exception:  # one company's failure must not stop the others
+            log.exception("sensor check failed for %s", db_name)
+    return total
+
+
 async def relay_once() -> int:
     total = 0
     for db_name in await active_tenant_databases():
@@ -233,6 +247,7 @@ async def run_agents_once() -> int:
 
 TRACKING_CHECK_SECONDS = 300
 WEBHOOK_CHECK_SECONDS = 5
+SENSORS_CHECK_SECONDS = 300  # offline sensors are noticed within five minutes of their limit
 TELEMATICS_SYNC_SECONDS = 120  # Samsara and Motive allow far more; two minutes is plenty
 REPORTS_CHECK_SECONDS = 60  # scheduled reports go out within a minute of their time
 AGENTS_CHECK_SECONDS = 900  # 15 minutes  # how often to look for shipments due a tracking refresh
@@ -288,6 +303,7 @@ async def main() -> None:
     last_prune = 0.0
     last_train = 0.0
     last_score = 0.0
+    last_sensors = 0.0
     loop = asyncio.get_running_loop()
     while True:
         if loop.time() - last_tracking >= TRACKING_CHECK_SECONDS:
@@ -312,6 +328,11 @@ async def main() -> None:
         if loop.time() - last_telematics >= TELEMATICS_SYNC_SECONDS:
             last_telematics = loop.time()
             await sync_telematics_once()
+        if loop.time() - last_sensors >= SENSORS_CHECK_SECONDS:
+            last_sensors = loop.time()
+            offline = await check_sensors_once()
+            if offline:
+                log.info("%d sensors went offline", offline)
         if loop.time() - last_score >= PREDICTIONS_SCORE_SECONDS:
             train = loop.time() - last_train >= PREDICTIONS_TRAIN_SECONDS
             last_score = loop.time()

@@ -8,6 +8,9 @@ readings they send, and temperature excursions on shipments that have a required
     Reading     one timestamped report from a device (any of the measurements may be missing)
     Excursion   a stretch of readings outside the shipment's temperature range, open until a
                 reading is back inside it
+
+A device on a moving shipment that stops reporting is marked offline (offline_since) until its
+next reading; a low battery is marked (low_battery_since) until it's charged again.
 """
 
 import uuid
@@ -48,6 +51,9 @@ class Device(TenantMixin, TimestampMixin, TenantBase):
     last_seen_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     last_temperature_c: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
     last_battery_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    assigned_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    offline_since: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    low_battery_since: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
 
 
 class Reading(TenantMixin, TenantBase):

@@ -47,6 +47,15 @@ EVENTS: list[dict[str, Any]] = [
         "in_app": False,
     },
     {
+        "id": "sensor_alerts",
+        "group": "Operations",
+        "label": "Sensor alerts",
+        "description": "A shipment's temperature goes out of range, a sensor on a moving shipment "
+        "stops reporting, or a sensor's battery runs low",
+        "routine": False,
+        "in_app": False,
+    },
+    {
         "id": "return_requests",
         "group": "Operations",
         "label": "Return requests",
@@ -79,10 +88,27 @@ DIGEST_EVERY = timedelta(hours=2)
 
 # Email on by default, per role.
 ROLE_EMAIL_DEFAULTS: dict[str, set[str]] = {
-    "owner": {"ai_approvals", "critical_exceptions", "return_requests", "operations_brief"},
-    "admin": {"ai_approvals", "critical_exceptions", "return_requests", "operations_brief"},
-    "operations_manager": {"ai_approvals", "critical_exceptions", "operations_brief"},
-    "dispatcher": {"ai_approvals", "critical_exceptions"},
+    "owner": {
+        "ai_approvals",
+        "critical_exceptions",
+        "sensor_alerts",
+        "return_requests",
+        "operations_brief",
+    },
+    "admin": {
+        "ai_approvals",
+        "critical_exceptions",
+        "sensor_alerts",
+        "return_requests",
+        "operations_brief",
+    },
+    "operations_manager": {
+        "ai_approvals",
+        "critical_exceptions",
+        "sensor_alerts",
+        "operations_brief",
+    },
+    "dispatcher": {"ai_approvals", "critical_exceptions", "sensor_alerts"},
     "customer_success": {"critical_exceptions", "return_requests"},
     "viewer": {"operations_brief"},
 }
@@ -156,6 +182,35 @@ def describe(event: OutboxEvent) -> tuple[str, str, str, str] | None:
             f"The delivery of {p.get('number', 'a shipment')} failed. Arrange a redelivery and "
             "let the customer know.",
             f"/shipments/{event.key}",
+        )
+    if event.topic == "shipment.temperature_excursion":
+        number = p.get("number", "a shipment")
+        word = "above" if p.get("direction") == "high" else "below"
+        return (
+            "sensor_alerts",
+            f"Temperature out of range: {number}",
+            f"{p.get('device', 'A sensor')} read {p.get('temperature_c', '?')} °C on {number}, "
+            f"{word} the {p.get('limit_c', '?')} °C limit. Check the load and the unit.",
+            f"/shipments/{event.key}",
+        )
+    if event.topic == "device.offline":
+        number = p.get("number", "")
+        return (
+            "sensor_alerts",
+            f"Sensor offline: {p.get('device', '')}",
+            f"{p.get('device', 'A sensor')} on {number or 'a shipment'} hasn't sent a reading "
+            f"for {p.get('minutes', '?')} minutes. Check the device or its gateway.",
+            f"/shipments/{p['shipment_id']}" if p.get("shipment_id") else "/settings/sensors",
+        )
+    if event.topic == "device.low_battery":
+        number = p.get("number", "")
+        when = f" before {number} arrives" if number else " before its next trip"
+        return (
+            "sensor_alerts",
+            f"Low battery: {p.get('device', '')} ({p.get('battery_pct', '?')}%)",
+            f"{p.get('device', 'A sensor')} reports {p.get('battery_pct', '?')}% battery. "
+            f"Charge or swap it{when}.",
+            f"/shipments/{p['shipment_id']}" if p.get("shipment_id") else "/settings/sensors",
         )
     if event.topic == "return.requested":
         return (

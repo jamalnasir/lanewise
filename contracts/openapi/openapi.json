@@ -14887,6 +14887,77 @@
         }
       }
     },
+    "/v1/iot/devices/alert-settings": {
+      "get": {
+        "tags": [
+          "iot"
+        ],
+        "summary": "Get Alert Settings",
+        "description": "When a sensor counts as offline and its battery as low (emails: Sensor alerts).",
+        "operationId": "get_alert_settings_v1_iot_devices_alert_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSettings"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "iot"
+        ],
+        "summary": "Put Alert Settings",
+        "operationId": "put_alert_settings_v1_iot_devices_alert_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/iot/devices/{device_id}/shipment": {
       "put": {
         "tags": [
@@ -18444,6 +18515,30 @@
           "last_error"
         ],
         "title": "AgentsOut"
+      },
+      "AlertSettings": {
+        "properties": {
+          "offline_minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 10.0,
+            "title": "Offline Minutes",
+            "description": "A sensor on a moving shipment with no reading for this long is offline"
+          },
+          "low_battery_pct": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 5.0,
+            "title": "Low Battery Pct",
+            "description": "Battery at or below this is low"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offline_minutes",
+          "low_battery_pct"
+        ],
+        "title": "AlertSettings"
       },
       "AnalyticsOut": {
         "properties": {
@@ -24144,6 +24239,24 @@
             ],
             "title": "Last Battery Pct"
           },
+          "offline_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offline Since",
+            "description": "Set when the sensor stopped reporting on a moving shipment; null otherwise"
+          },
+          "low_battery": {
+            "type": "boolean",
+            "title": "Low Battery",
+            "description": "At or below the company's low-battery level"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -24168,6 +24281,8 @@
           "last_seen_at",
           "last_temperature_c",
           "last_battery_pct",
+          "offline_since",
+          "low_battery",
           "created_at",
           "key"
         ],
@@ -24279,6 +24394,24 @@
             ],
             "title": "Last Battery Pct"
           },
+          "offline_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offline Since",
+            "description": "Set when the sensor stopped reporting on a moving shipment; null otherwise"
+          },
+          "low_battery": {
+            "type": "boolean",
+            "title": "Low Battery",
+            "description": "At or below the company's low-battery level"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -24298,6 +24431,8 @@
           "last_seen_at",
           "last_temperature_c",
           "last_battery_pct",
+          "offline_since",
+          "low_battery",
           "created_at"
         ],
         "title": "DeviceOut"

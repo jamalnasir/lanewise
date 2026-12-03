@@ -12,6 +12,7 @@ import type { DeviceT, SensorRecordT } from "@/lib/api";
 import { fmtDateWith } from "@/lib/format";
 
 import { assignDeviceAction, setTemperatureRangeAction } from "../../settings/sensors/actions";
+import { DeviceHealth } from "../../settings/sensors/DeviceHealth";
 
 const H = 150;
 const PAD = { l: 30, r: 6, t: 8, b: 20 };
@@ -244,9 +245,10 @@ export function TemperaturePanel({
           <ul className="space-y-1">
             {rec.devices.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-2 text-[12.5px]">
-                <span className="min-w-0 truncate">
-                  {d.name}
-                  {d.last_temperature_c != null && <span className="num ml-2 text-muted">{c1(d.last_temperature_c)}</span>}
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="truncate">{d.name}</span>
+                  {d.last_temperature_c != null && <span className="num text-muted">{c1(d.last_temperature_c)}</span>}
+                  <DeviceHealth device={d} />
                 </span>
                 {canAct && (
                   <button

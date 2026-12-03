@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { ApiError, api } from "@/lib/api";
+import { ApiError, api, type SensorAlertSettingsT } from "@/lib/api";
 
 async function run<T>(fn: () => Promise<T>): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   try {
@@ -30,6 +30,10 @@ export async function retireDeviceAction(id: string) {
 
 export async function assignDeviceAction(id: string, shipmentId: string | null) {
   return run(() => api.assignDevice(id, shipmentId));
+}
+
+export async function saveSensorAlertsAction(body: SensorAlertSettingsT) {
+  return run(() => api.setSensorAlerts(body));
 }
 
 export async function setTemperatureRangeAction(shipmentId: string, minC: string | null, maxC: string | null) {

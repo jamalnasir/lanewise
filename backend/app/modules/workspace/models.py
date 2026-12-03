@@ -35,6 +35,10 @@ class CompanyProfile(TenantMixin, TimestampMixin, TenantBase):
     distance_unit: Mapped[str] = mapped_column(String(4), default="mi")  # mi | km
     weight_unit: Mapped[str] = mapped_column(String(4), default="lb")  # lb | kg
     temperature_unit: Mapped[str] = mapped_column(String(2), default="F")  # F | C
+    # Sensor alerts: offline after this long without a reading (on a moving shipment), and the
+    # battery level that counts as low.
+    sensor_offline_minutes: Mapped[int] = mapped_column(Integer, default=60, server_default="60")
+    sensor_low_battery_pct: Mapped[int] = mapped_column(Integer, default=20, server_default="20")
     currency: Mapped[str] = mapped_column(String(3), default="USD")
     week_start: Mapped[str] = mapped_column(String(10), default="monday")  # monday | sunday
     operating_days: Mapped[list[str]] = mapped_column(

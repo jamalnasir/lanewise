@@ -4125,6 +4125,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/iot/devices/alert-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Alert Settings
+         * @description When a sensor counts as offline and its battery as low (emails: Sensor alerts).
+         */
+        get: operations["get_alert_settings_v1_iot_devices_alert_settings_get"];
+        /** Put Alert Settings */
+        put: operations["put_alert_settings_v1_iot_devices_alert_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/iot/devices/{device_id}/shipment": {
         parameters: {
             query?: never;
@@ -5420,6 +5441,19 @@ export interface components {
             last_run_at: string | null;
             /** Last Error */
             last_error: string;
+        };
+        /** AlertSettings */
+        AlertSettings: {
+            /**
+             * Offline Minutes
+             * @description A sensor on a moving shipment with no reading for this long is offline
+             */
+            offline_minutes: number;
+            /**
+             * Low Battery Pct
+             * @description Battery at or below this is low
+             */
+            low_battery_pct: number;
         };
         /** AnalyticsOut */
         AnalyticsOut: {
@@ -7832,6 +7866,16 @@ export interface components {
             /** Last Battery Pct */
             last_battery_pct: number | null;
             /**
+             * Offline Since
+             * @description Set when the sensor stopped reporting on a moving shipment; null otherwise
+             */
+            offline_since: string | null;
+            /**
+             * Low Battery
+             * @description At or below the company's low-battery level
+             */
+            low_battery: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -7888,6 +7932,16 @@ export interface components {
             last_temperature_c: string | null;
             /** Last Battery Pct */
             last_battery_pct: number | null;
+            /**
+             * Offline Since
+             * @description Set when the sensor stopped reporting on a moving shipment; null otherwise
+             */
+            offline_since: string | null;
+            /**
+             * Low Battery
+             * @description At or below the company's low-battery level
+             */
+            low_battery: boolean;
             /**
              * Created At
              * Format: date-time
@@ -24222,6 +24276,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeviceCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_alert_settings_v1_iot_devices_alert_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertSettings"];
+                };
+            };
+        };
+    };
+    put_alert_settings_v1_iot_devices_alert_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertSettings"];
                 };
             };
             /** @description Validation Error */

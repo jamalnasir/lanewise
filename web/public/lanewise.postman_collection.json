@@ -4494,6 +4494,34 @@
           }
         },
         {
+          "name": "Get Alert Settings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/iot/devices/alert-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "iot",
+                "devices",
+                "alert-settings"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Get Alert Settings.\n\nWhen a sensor counts as offline and its battery as low (emails: Sensor alerts).\n\nGET /v1/iot/devices/alert-settings · needs any key."
+          }
+        },
+        {
           "name": "Assign Device",
           "request": {
             "method": "PUT",

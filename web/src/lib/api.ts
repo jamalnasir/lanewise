@@ -109,6 +109,7 @@ export type BookingRequestT = S["BookingRequestOut"];
 export type BookingRequestPageT = S["BookingRequestPage"];
 export type PortalUserT = S["PortalUserOut"];
 export type DeviceCreatedT = S["DeviceCreated"];
+export type SensorAlertSettingsT = S["AlertSettings"];
 export type SensorRecordT = S["SensorRecordOut"];
 export type PredictionModelsT = S["ModelsOut"];
 export type PredictionModelT = S["ModelOut"];
@@ -351,6 +352,8 @@ export const api = {
   assignDevice: (id: string, shipmentId: string | null) => request<DeviceT>(`/v1/iot/devices/${id}/shipment`, json("PUT", { shipment_id: shipmentId })),
   rotateDeviceKey: (id: string) => request<DeviceCreatedT>(`/v1/iot/devices/${id}/rotate-key`, json("POST")),
   retireDevice: (id: string) => request<DeviceT>(`/v1/iot/devices/${id}`, json("DELETE")),
+  sensorAlerts: () => request<SensorAlertSettingsT>("/v1/iot/devices/alert-settings"),
+  setSensorAlerts: (body: SensorAlertSettingsT) => request<SensorAlertSettingsT>("/v1/iot/devices/alert-settings", json("PUT", body)),
 
   // Warehouse
   warehouses: () => request<WarehouseT[]>("/v1/warehouses"),

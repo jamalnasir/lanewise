@@ -4886,6 +4886,22 @@
    "response_type": "application/json"
   },
   {
+   "id": "get_alert_settings_v1_iot_devices_alert_settings_get",
+   "method": "GET",
+   "path": "/v1/iot/devices/alert-settings",
+   "tag": "iot",
+   "summary": "Get Alert Settings",
+   "description": "When a sensor counts as offline and its battery as low (emails: Sensor alerts).",
+   "access": "read",
+   "params": [],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "AlertSettings",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
    "id": "assign_device_v1_iot_devices__device_id__shipment_put",
    "method": "PUT",
    "path": "/v1/iot/devices/{device_id}/shipment",
@@ -6050,6 +6066,23 @@
      "type": "string",
      "required": true,
      "description": ""
+    }
+   ]
+  },
+  "AlertSettings": {
+   "description": "",
+   "fields": [
+    {
+     "name": "offline_minutes",
+     "type": "integer",
+     "required": true,
+     "description": "A sensor on a moving shipment with no reading for this long is offline"
+    },
+    {
+     "name": "low_battery_pct",
+     "type": "integer",
+     "required": true,
+     "description": "Battery at or below this is low"
     }
    ]
   },
@@ -9462,6 +9495,18 @@
      "type": "integer | null",
      "required": true,
      "description": ""
+    },
+    {
+     "name": "offline_since",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": "Set when the sensor stopped reporting on a moving shipment; null otherwise"
+    },
+    {
+     "name": "low_battery",
+     "type": "boolean",
+     "required": true,
+     "description": "At or below the company's low-battery level"
     },
     {
      "name": "created_at",
@@ -20288,6 +20333,18 @@
   {
    "type": "shipment.temperature_excursion",
    "description": "A sensor read outside the shipment's temperature range"
+  },
+  {
+   "type": "device.offline",
+   "description": "A sensor on a moving shipment stopped reporting"
+  },
+  {
+   "type": "device.online",
+   "description": "A sensor that was offline is reporting again"
+  },
+  {
+   "type": "device.low_battery",
+   "description": "A sensor's battery is low"
   },
   {
    "type": "document.uploaded",

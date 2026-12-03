@@ -1,6 +1,6 @@
 "use client";
 
-import { BatteryLow, Check, Copy, Plus, RefreshCw, Thermometer, Trash2, Unlink } from "lucide-react";
+import { BatteryLow, Check, Copy, Plus, RefreshCw, Thermometer, Trash2, Unlink, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -8,10 +8,12 @@ import { SettingsCard, SettingsHeader, tableFrame, theadRow } from "@/components
 import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
 import { Button, Pill } from "@/components/ui";
-import type { DeviceT } from "@/lib/api";
+import type { DeviceT, SensorAlertSettingsT } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 
 import { addDeviceAction, assignDeviceAction, retireDeviceAction, rotateDeviceKeyAction } from "./actions";
+import { AlertSettings } from "./AlertSettings";
+import { DeviceHealth } from "./DeviceHealth";
 
 const field = "h-10 w-full rounded-xl border border-line bg-white px-3 text-[13px] outline-none focus:border-brand focus:ring-4 focus:ring-brand-100";
 
@@ -44,13 +46,25 @@ function KeyOnce({ name, secret, onDone }: { name: string; secret: string; onDon
   );
 }
 
-export function SensorsManager({ devices, canAdmin, canOperate }: { devices: DeviceT[]; canAdmin: boolean; canOperate: boolean }) {
+export function SensorsManager({
+  devices,
+  alerts,
+  canAdmin,
+  canOperate,
+}: {
+  devices: DeviceT[];
+  alerts: SensorAlertSettingsT;
+  canAdmin: boolean;
+  canOperate: boolean;
+}) {
   const tz = useTimeZone();
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", serial: "", model: "" });
   const [shown, setShown] = useState<{ name: string; key: string } | null>(null);
   const [pending, start] = useTransition();
   const riding = devices.filter((d) => d.shipment_id).length;
+  const offline = devices.filter((d) => d.offline_since).length;
+  const low = devices.filter((d) => d.low_battery).length;
 
   return (
     <>
@@ -63,6 +77,16 @@ export function SensorsManager({ devices, canAdmin, canOperate }: { devices: Dev
               {devices.length} device{devices.length === 1 ? "" : "s"}
             </Pill>
             {riding > 0 && <Pill tone="ok">{riding} on a shipment</Pill>}
+            {offline > 0 && (
+              <Pill tone="bad" icon={<WifiOff size={13} />}>
+                {offline} offline
+              </Pill>
+            )}
+            {low > 0 && (
+              <Pill tone="warn" icon={<BatteryLow size={13} />}>
+                {low} low battery
+              </Pill>
+            )}
           </>
         }
       />
@@ -147,7 +171,9 @@ export function SensorsManager({ devices, canAdmin, canOperate }: { devices: Dev
                   {devices.map((d) => (
                     <tr key={d.id} className="border-t border-line first:border-t-0">
                       <td className="px-4 py-3">
-                        <p className="font-medium">{d.name}</p>
+                        <p className="flex flex-wrap items-center gap-2 font-medium">
+                          {d.name} <DeviceHealth device={d} />
+                        </p>
                         {(d.model || d.serial) && <p className="text-[12px] text-muted">{[d.model, d.serial].filter(Boolean).join(" · ")}</p>}
                       </td>
                       <td className="px-4 py-3 font-mono text-[12px] text-ink-2">{d.key_prefix}…</td>
@@ -185,10 +211,8 @@ export function SensorsManager({ devices, canAdmin, canOperate }: { devices: Dev
                           <span className="flex flex-wrap items-center gap-x-2">
                             {d.last_temperature_c != null && <span className="num font-medium">{Number(d.last_temperature_c).toFixed(1)} °C</span>}
                             <span className="text-[12px] text-muted">{timeAgo(d.last_seen_at, tz)}</span>
-                            {d.last_battery_pct != null && d.last_battery_pct <= 20 && (
-                              <span className="flex items-center gap-1 text-[12px] text-warn">
-                                <BatteryLow size={13} /> {d.last_battery_pct}%
-                              </span>
+                            {d.last_battery_pct != null && !d.low_battery && (
+                              <span className="num text-[12px] text-muted">{d.last_battery_pct}%</span>
                             )}
                           </span>
                         ) : (
@@ -242,6 +266,7 @@ export function SensorsManager({ devices, canAdmin, canOperate }: { devices: Dev
             </div>
           )}
         </SettingsCard>
+        <AlertSettings initial={alerts} canAdmin={canAdmin} />
       </div>
     </>
   );

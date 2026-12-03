@@ -2529,6 +2529,21 @@ class Iot(Resource):
             expect="json",
         )
 
+    def get_alert_settings(
+        self,
+    ) -> Any:
+        """Get Alert Settings.
+
+        When a sensor counts as offline and its battery as low (emails: Sensor alerts).
+
+        GET /v1/iot/devices/alert-settings · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/iot/devices/alert-settings",
+            expect="json",
+        )
+
     def assign_device(
         self,
         device_id: str,

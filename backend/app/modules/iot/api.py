@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_control_session, open_tenant_session
+from app.core.outbox import record_event
 from app.core.ratelimit import api_quota
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.identity.models import ADMIN_ROLES, OPERATOR_ROLES
@@ -20,6 +21,7 @@ from app.modules.iot import service as iot
 from app.modules.iot.models import Device
 from app.modules.shipments import service as shipments
 from app.modules.shipments.models import Shipment
+from app.modules.workspace.service import get_profile
 
 admin_only = require_role(ADMIN_ROLES)
 operators_only = require_role(OPERATOR_ROLES)
@@ -52,11 +54,24 @@ class DeviceOut(BaseModel):
     last_seen_at: datetime | None
     last_temperature_c: Decimal | None
     last_battery_pct: int | None
+    offline_since: datetime | None = Field(
+        description="Set when the sensor stopped reporting on a moving shipment; null otherwise"
+    )
+    low_battery: bool = Field(description="At or below the company's low-battery level")
     created_at: datetime
 
 
 class DeviceCreated(DeviceOut):
     key: str = Field(description="Shown once: the device sends it as Authorization: Bearer <key>")
+
+
+class AlertSettings(BaseModel):
+    offline_minutes: int = Field(
+        ge=10,
+        le=1440,
+        description="A sensor on a moving shipment with no reading for this long is offline",
+    )
+    low_battery_pct: int = Field(ge=5, le=50, description="Battery at or below this is low")
 
 
 class AssignIn(BaseModel):
@@ -160,6 +175,8 @@ async def _devices_out(
             last_seen_at=d.last_seen_at,
             last_temperature_c=d.last_temperature_c,
             last_battery_pct=d.last_battery_pct,
+            offline_since=d.offline_since,
+            low_battery=d.low_battery_since is not None,
             created_at=d.created_at,
         )
         for d in devices
@@ -224,6 +241,32 @@ async def list_devices(
     return await _devices_out(
         session, tenant.tenant_id, list(await session.scalars(q.order_by(Device.name)))
     )
+
+
+@devices_router.get("/alert-settings", response_model=AlertSettings)
+async def get_alert_settings(
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    """When a sensor counts as offline and its battery as low (emails: Sensor alerts)."""
+    minutes, pct = await iot.alert_levels(session, tenant.tenant_id)
+    return AlertSettings(offline_minutes=minutes, low_battery_pct=pct)
+
+
+@devices_router.put("/alert-settings", response_model=AlertSettings)
+async def put_alert_settings(
+    body: AlertSettings,
+    tenant: TenantContext = Depends(admin_only),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    p = await get_profile(session, tenant.tenant_id)
+    p.sensor_offline_minutes = body.offline_minutes
+    p.sensor_low_battery_pct = body.low_battery_pct
+    record_event(
+        session, tenant.tenant_id, "device.alert_settings_changed", "iot", body.model_dump()
+    )
+    await session.commit()
+    return body
 
 
 @devices_router.post("", response_model=DeviceCreated, status_code=201)

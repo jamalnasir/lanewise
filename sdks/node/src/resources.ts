@@ -1026,6 +1026,16 @@ export class Iot extends Resource {
     return this.client.request({ method: "GET", path: `/v1/iot/devices`, expect: "json", query, ...options });
   }
   /**
+   * Get Alert Settings.
+   *
+   * When a sensor counts as offline and its battery as low (emails: Sensor alerts).
+   *
+   * GET /v1/iot/devices/alert-settings · needs any key.
+   */
+  getAlertSettings(options?: RequestOptions): Promise<ResultOf<"get_alert_settings_v1_iot_devices_alert_settings_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/iot/devices/alert-settings`, expect: "json", ...options });
+  }
+  /**
    * Assign Device.
    *
    * PUT /v1/iot/devices/{device_id}/shipment · needs a read-and-write key.
