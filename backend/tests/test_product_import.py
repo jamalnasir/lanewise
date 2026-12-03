@@ -1,0 +1,197 @@
+"""Product CSV import: suggested mapping, preview counts, products created and updated per
+customer and SKU, opening stock into bins (only for products with no stock yet), and rows
+that need a fix."""
+
+import base64
+
+from httpx import AsyncClient
+
+from tests.test_inbox import _customer
+from tests.test_warehouse import get, product, receive, warehouse
+
+
+def b64(text: str) -> str:
+    return base64.b64encode(text.encode()).decode()
+
+
+CSV = (
+    "Item Code,Product Name,UPC,Weight (lb),Qty,Bin,Reorder Point\n"
+    "MUG-1,Ceramic mug,0012345678905,1.2,40,A-01-01,10\n"
+    "TEE-M,T-shirt medium,,0.4,25,a-01-02,5\n"
+    "CAP-1,Cap,,0.3,,,\n"
+    "BAD-1,Bad bin,,1,5,Z-99-99,\n"
+)
+
+
+async def test_preview_suggests_columns_and_counts(client: AsyncClient, customer_id: str):
+    w = await warehouse(client)
+    r = await client.post(
+        "/v1/products/import/preview",
+        json={
+            "data_base64": b64(CSV),
+            "customer_id": customer_id,
+            "warehouse_id": w["id"],
+        },
+    )
+    assert r.status_code == 200, r.text
+    p = r.json()
+    assert {c["column"]: c["target"] for c in p["columns"]} == {
+        "Item Code": "sku",
+        "Product Name": "name",
+        "UPC": "barcode",
+        "Weight (lb)": "weight_lb",
+        "Qty": "quantity",
+        "Bin": "bin",
+        "Reorder Point": "low_stock_at",
+    }
+    assert (p["rows"], p["new"], p["updated"], p["needs_fix"]) == (4, 3, 0, 1)
+    assert (p["stocked"], p["units"]) == (2, 65)
+    assert p["problems"] == ["Row 4: No bin Z-99-99 in OAK: add it first"]
+
+    # Without a warehouse, rows with a quantity can't be stocked.
+    r = await client.post(
+        "/v1/products/import/preview", json={"data_base64": b64(CSV), "customer_id": customer_id}
+    )
+    assert r.json()["needs_fix"] == 3
+    assert "Pick the warehouse" in r.json()["problems"][0]
+
+
+async def test_import_creates_stocks_and_is_safe_to_repeat(client: AsyncClient, customer_id: str):
+    w = await warehouse(client)
+    existing = await product(client, customer_id, sku="CAP-1", low_stock_at=0)
+    mapping = {
+        "Item Code": "sku",
+        "Product Name": "name",
+        "UPC": "barcode",
+        "Weight (lb)": "weight_lb",
+        "Qty": "quantity",
+        "Bin": "bin",
+        "Reorder Point": "low_stock_at",
+    }
+    body = {
+        "filename": "opening.csv",
+        "data_base64": b64(CSV),
+        "customer_id": customer_id,
+        "warehouse_id": w["id"],
+        "mapping": mapping,
+    }
+    r = await client.post("/v1/products/import", json=body)
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert (out["created"], out["updated"], out["stocked"], out["units"]) == (2, 1, 2, 65)
+    assert out["skipped"] == [{"row": 4, "reason": "No bin Z-99-99 in OAK: add it first"}]
+
+    products = {
+        x["sku"]: x
+        for x in (await client.get("/v1/products", params={"customer_id": customer_id})).json()[
+            "items"
+        ]
+    }
+    mug, tee = products["MUG-1"], products["TEE-M"]
+    assert (mug["name"], mug["barcode"], mug["weight_lb"], mug["low_stock_at"]) == (
+        "Ceramic mug",
+        "0012345678905",
+        "1.200",
+        10,
+    )
+    assert mug["on_hand"] == 40 and [(b["bin_code"], b["quantity"]) for b in mug["bins"]] == [
+        ("A-01-01", 40)
+    ]
+    assert tee["on_hand"] == 25 and tee["bins"][0]["bin_code"] == "A-01-02"  # case-insensitive
+    cap = await get(client, existing["id"])
+    assert cap["name"] == "Cap" and cap["weight_lb"] == "0.300"  # updated from the file
+    ledger = (await client.get("/v1/inventory/movements", params={"product_id": mug["id"]})).json()[
+        "items"
+    ]
+    assert [(m["kind"], m["quantity"], m["reference"]) for m in ledger] == [
+        ("receive", 40, "Import opening.csv")
+    ]
+
+    # The same file again: no new products, and opening stock isn't added twice.
+    again = (await client.post("/v1/products/import", json=body)).json()
+    assert (again["created"], again["updated"], again["units"]) == (0, 3, 0)
+    assert [n["row"] for n in again["stock_ignored"]] == [1, 2]
+    assert (await get(client, mug["id"]))["on_hand"] == 40
+    audit = (await client.get("/v1/audit")).text
+    assert "Imported products from a CSV file" in audit
+
+
+async def test_customer_column_default_bin_and_bad_rows(client: AsyncClient, customer_id: str):
+    w = await warehouse(client)
+    other = await _customer(client)  # "Harbor Goods"
+    stocked = await product(client, other["id"], sku="OLD-1")
+    await receive(client, stocked["id"], w["bins"]["A-01-03"], 3)
+    csv_text = (
+        "sku,name,customer,qty,weight,origin\n"
+        "A-1,Alpha,Test Retail,4,1,cn\n"
+        "A-1,Alpha for Harbor,harbor goods,2,1,US\n"
+        "A-1,Alpha again,Test Retail,1,1,US\n"
+        "B-1,Beta,Nobody Inc,1,1,US\n"
+        "C-1,Gamma,Test Retail,two,1,US\n"
+        "D-1,Delta,Test Retail,1,heavy,US\n"
+        "E-1,Echo,Test Retail,1,1,USA\n"
+        ",No SKU,Test Retail,1,1,US\n"
+        "F-1,,Test Retail,,,\n"
+        "OLD-1,Old,Harbor Goods,9,1,US\n"
+    )
+    r = await client.post(
+        "/v1/products/import",
+        json={
+            "data_base64": b64(csv_text),
+            "warehouse_id": w["id"],
+            "bin_id": w["bins"]["A-01-03"],
+            "mapping": {
+                "sku": "sku",
+                "name": "name",
+                "customer": "customer",
+                "qty": "quantity",
+                "weight": "weight_lb",
+                "origin": "origin_country",
+            },
+        },
+    )
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert (out["created"], out["updated"], out["units"]) == (2, 1, 6)
+    reasons = {n["row"]: n["reason"] for n in out["skipped"]}
+    assert reasons == {
+        3: "SKU A-1 is already in row 1",
+        4: "No customer named “Nobody Inc”",
+        5: "Quantity “two” isn't a whole number",
+        6: "Weight “heavy” isn't a number",
+        7: "Country of origin “USA” should be a 2-letter code (US, CN)",
+        8: "Missing SKU",
+        9: "A new product needs a name",
+    }
+    assert [n["row"] for n in out["stock_ignored"]] == [10]  # OLD-1 already had stock
+    mine = (await client.get("/v1/products", params={"customer_id": customer_id})).json()["items"]
+    assert [(x["sku"], x["origin_country"], x["on_hand"]) for x in mine] == [("A-1", "CN", 4)]
+    theirs = (await client.get("/v1/products", params={"customer_id": other["id"]})).json()
+    assert {x["sku"]: x["on_hand"] for x in theirs["items"]} == {"A-1": 2, "OLD-1": 3}
+
+
+async def test_needs_a_sku_column_and_operators(
+    client: AsyncClient, anon: AsyncClient, customer_id: str
+):
+    r = await client.post(
+        "/v1/products/import",
+        json={
+            "data_base64": b64("a,b\n1,2\n"),
+            "customer_id": customer_id,
+            "mapping": {"a": "name"},
+        },
+    )
+    assert r.status_code == 400 and "SKU" in r.text
+    empty = await client.post(
+        "/v1/products/import/preview", json={"data_base64": b64(""), "customer_id": customer_id}
+    )
+    assert empty.status_code == 400
+    key = (await client.post("/v1/api-keys", json={"name": "ro", "access": "read"})).json()[
+        "secret"
+    ]
+    ro = await anon.post(
+        "/v1/products/import/preview",
+        json={"data_base64": b64(CSV)},
+        headers={"Authorization": f"Bearer {key}"},
+    )
+    assert ro.status_code == 403

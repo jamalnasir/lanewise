@@ -19,7 +19,7 @@ from app.modules.identity.models import ADMIN_ROLES, OPERATOR_ROLES
 from app.modules.orders import service as orders
 from app.modules.orders.models import ChannelOrder, SalesChannel
 from app.modules.orders.shopify import STOCK_SCOPES
-from app.modules.warehouse import counts, picking, sync
+from app.modules.warehouse import counts, importer, picking, sync
 from app.modules.warehouse import service as svc
 from app.modules.warehouse.models import (
     Bin,
@@ -343,6 +343,29 @@ async def create_product(
     data["origin_country"] = data["origin_country"].upper()
     p = await svc.create_product(session, tenant.tenant_id, **data)
     return (await _products_out(session, tenant.tenant_id, [p]))[0]
+
+
+@products_router.post("/import/preview", response_model=importer.ProductImportPreviewOut)
+async def preview_product_import(
+    body: importer.ProductImportPreviewIn,
+    tenant: TenantContext = Depends(operators_only),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    """Columns with a suggested field each, and how many rows are new products, updates, or
+    need a fix; and how much opening stock would be received."""
+    return await importer.preview(session, tenant.tenant_id, body)
+
+
+@products_router.post("/import", response_model=importer.ProductImportOut)
+async def import_products(
+    body: importer.ProductImportIn,
+    tenant: TenantContext = Depends(operators_only),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    """Creates new products and updates existing ones (same customer and SKU) with the filled-in
+    columns. Quantities are opening stock: received into the bin only for products with no stock
+    yet, so importing the same file twice never doubles stock."""
+    return await importer.run_import(session, tenant.tenant_id, body)
 
 
 @products_router.get("/lookup", response_model=list[ProductOut])

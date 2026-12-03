@@ -3485,6 +3485,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/products/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Product Import
+         * @description Columns with a suggested field each, and how many rows are new products, updates, or
+         *     need a fix; and how much opening stock would be received.
+         */
+        post: operations["preview_product_import_v1_products_import_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Products
+         * @description Creates new products and updates existing ones (same customer and SKU) with the filled-in
+         *     columns. Quantities are opening stock: received into the bin only for products with no stock
+         *     yet, so importing the same file twice never doubles stock.
+         */
+        post: operations["import_products_v1_products_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/products/lookup": {
         parameters: {
             query?: never;
@@ -10309,6 +10352,157 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** ProductImportColumn */
+        ProductImportColumn: {
+            /** Column */
+            column: string;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "sku" | "name" | "customer" | "barcode" | "weight_lb" | "length_in" | "width_in" | "height_in" | "unit_value" | "hs_code" | "origin_country" | "low_stock_at" | "quantity" | "bin" | "skip";
+            /**
+             * Match
+             * @description How sure the suggested mapping is, 0-100
+             */
+            match: number;
+            /** Samples */
+            samples: string[];
+        };
+        /** ProductImportIn */
+        ProductImportIn: {
+            /**
+             * Filename
+             * @default products.csv
+             */
+            filename: string;
+            /**
+             * Data Base64
+             * @description The CSV file, base64-encoded (max 2 MB, 5,000 rows)
+             */
+            data_base64: string;
+            /**
+             * Customer Id
+             * @description Whose products these are, for rows without a customer column value
+             */
+            customer_id?: string | null;
+            /**
+             * Warehouse Id
+             * @description Where opening stock goes (needed when a quantity is mapped)
+             */
+            warehouse_id?: string | null;
+            /**
+             * Bin Id
+             * @description Bin for opening stock on rows without a bin column value
+             */
+            bin_id?: string | null;
+            /**
+             * Mapping
+             * @description CSV column → field
+             */
+            mapping: {
+                [key: string]: "sku" | "name" | "customer" | "barcode" | "weight_lb" | "length_in" | "width_in" | "height_in" | "unit_value" | "hs_code" | "origin_country" | "low_stock_at" | "quantity" | "bin" | "skip";
+            };
+        };
+        /** ProductImportOut */
+        ProductImportOut: {
+            /** Created */
+            created: number;
+            /** Updated */
+            updated: number;
+            /** Stocked */
+            stocked: number;
+            /** Units */
+            units: number;
+            /**
+             * Skipped
+             * @description Rows not imported, and why
+             */
+            skipped: components["schemas"]["ProductImportRowNote"][];
+            /**
+             * Stock Ignored
+             * @description Rows whose quantity was ignored because the product already had stock
+             */
+            stock_ignored: components["schemas"]["ProductImportRowNote"][];
+        };
+        /** ProductImportPreviewIn */
+        ProductImportPreviewIn: {
+            /**
+             * Filename
+             * @default products.csv
+             */
+            filename: string;
+            /**
+             * Data Base64
+             * @description The CSV file, base64-encoded (max 2 MB, 5,000 rows)
+             */
+            data_base64: string;
+            /**
+             * Customer Id
+             * @description Whose products these are, for rows without a customer column value
+             */
+            customer_id?: string | null;
+            /**
+             * Warehouse Id
+             * @description Where opening stock goes (needed when a quantity is mapped)
+             */
+            warehouse_id?: string | null;
+            /**
+             * Bin Id
+             * @description Bin for opening stock on rows without a bin column value
+             */
+            bin_id?: string | null;
+            /**
+             * Mapping
+             * @description Count with this mapping instead of the suggested one
+             */
+            mapping?: {
+                [key: string]: "sku" | "name" | "customer" | "barcode" | "weight_lb" | "length_in" | "width_in" | "height_in" | "unit_value" | "hs_code" | "origin_country" | "low_stock_at" | "quantity" | "bin" | "skip";
+            } | null;
+        };
+        /** ProductImportPreviewOut */
+        ProductImportPreviewOut: {
+            /** Columns */
+            columns: components["schemas"]["ProductImportColumn"][];
+            /** Rows */
+            rows: number;
+            /** New */
+            new: number;
+            /**
+             * Updated
+             * @description Products that already exist (same customer and SKU)
+             */
+            updated: number;
+            /** Needs Fix */
+            needs_fix: number;
+            /**
+             * Stocked
+             * @description Products that get opening stock
+             */
+            stocked: number;
+            /**
+             * Units
+             * @description Opening stock in total
+             */
+            units: number;
+            /**
+             * Stock Ignored
+             * @description Quantities ignored: the product already has stock
+             */
+            stock_ignored: number;
+            /**
+             * Problems
+             * @description First few rows that need a fix, with the reason
+             */
+            problems: string[];
+        };
+        /** ProductImportRowNote */
+        ProductImportRowNote: {
+            /** Row */
+            row: number;
+            /** Reason */
+            reason: string;
         };
         /** ProductIn */
         ProductIn: {
@@ -21604,6 +21798,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_product_import_v1_products_import_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductImportPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductImportPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_products_v1_products_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductImportOut"];
                 };
             };
             /** @description Validation Error */

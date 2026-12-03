@@ -7060,6 +7060,87 @@
           }
         },
         {
+          "name": "Preview Product Import",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products/import/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "products",
+                "import",
+                "preview"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Preview Product Import.\n\nColumns with a suggested field each, and how many rows are new products, updates, or\nneed a fix; and how much opening stock would be received.\n\nPOST /v1/products/import/preview · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data_base64\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Import Products",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "products",
+                "import"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Import Products.\n\nCreates new products and updates existing ones (same customer and SKU) with the filled-in\ncolumns. Quantities are opening stock: received into the bin only for products with no stock\nyet, so importing the same file twice never doubles stock.\n\nPOST /v1/products/import · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data_base64\": \"…\",\n  \"mapping\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Lookup",
           "request": {
             "method": "GET",

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { ApiError, api, type ProductInT } from "@/lib/api";
+import { ApiError, api, type ProductImportSettings, type ProductImportTarget, type ProductInT } from "@/lib/api";
 
 type R<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -79,4 +79,16 @@ export async function setStockSyncAction(channelId: string, on: boolean) {
 }
 export async function syncStockNowAction(channelId: string) {
   return run(() => api.syncStockNow(channelId), ["/settings/integrations"]);
+}
+
+export async function previewProductImportAction(
+  filename: string,
+  data: string,
+  settings: ProductImportSettings,
+  mapping?: Record<string, ProductImportTarget>,
+) {
+  return run(() => api.previewProductImport({ filename, data_base64: data, mapping, ...settings }), []);
+}
+export async function importProductsAction(filename: string, data: string, settings: ProductImportSettings, mapping: Record<string, ProductImportTarget>) {
+  return run(() => api.importProducts({ filename, data_base64: data, mapping, ...settings }));
 }

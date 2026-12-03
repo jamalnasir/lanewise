@@ -111,6 +111,10 @@ export type PredictionModelsT = S["ModelsOut"];
 export type PredictionModelT = S["ModelOut"];
 export type TrainT = S["TrainOut"];
 export type BinT = S["BinOut"];
+export type ProductImportPreviewT = S["ProductImportPreviewOut"];
+export type ProductImportResultT = S["ProductImportOut"];
+export type ProductImportTarget = S["ProductImportColumn"]["target"];
+export type ProductImportSettings = { customer_id: string | null; warehouse_id: string | null; bin_id: string | null };
 export type ProductT = S["ProductOut"];
 export type ProductPageT = S["ProductPage"];
 export type ProductInT = S["ProductIn"];
@@ -345,6 +349,10 @@ export const api = {
     request<WarehouseT>("/v1/warehouses", json("POST", body)),
   updateWarehouse: (id: string, body: { count_every_days: number }) => request<WarehouseT>(`/v1/warehouses/${id}`, json("PATCH", body)),
   bins: (warehouseId: string) => request<BinT[]>(`/v1/warehouses/${warehouseId}/bins`),
+  previewProductImport: (body: { filename: string; data_base64: string; mapping?: Record<string, ProductImportTarget> } & ProductImportSettings) =>
+    request<ProductImportPreviewT>("/v1/products/import/preview", json("POST", body)),
+  importProducts: (body: { filename: string; data_base64: string; mapping: Record<string, ProductImportTarget> } & ProductImportSettings) =>
+    request<ProductImportResultT>("/v1/products/import", json("POST", body)),
   addBins: (warehouseId: string, body: { codes?: string[]; prefix?: string; start?: number; end?: number; zone?: string }) =>
     request<BinT[]>(`/v1/warehouses/${warehouseId}/bins`, json("POST", body)),
   products: (p: { customer_id?: string; q?: string; low_stock?: boolean; limit?: number; offset?: number } = {}) =>

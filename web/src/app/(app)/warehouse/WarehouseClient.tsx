@@ -35,7 +35,7 @@ function Field({ label, children, hint }: { label: string; children: ReactNode; 
   );
 }
 
-function useBins(warehouseId: string) {
+export function useBins(warehouseId: string) {
   const [bins, setBins] = useState<BinT[]>([]);
   useEffect(() => {
     if (!warehouseId) return;

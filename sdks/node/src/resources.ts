@@ -1641,6 +1641,29 @@ export class Warehouse extends Resource {
     return this.client.request({ method: "POST", path: `/v1/products`, expect: "json", body, ...options });
   }
   /**
+   * Preview Product Import.
+   *
+   * Columns with a suggested field each, and how many rows are new products, updates, or
+   * need a fix; and how much opening stock would be received.
+   *
+   * POST /v1/products/import/preview · needs a read-and-write key.
+   */
+  previewProductImport(body: BodyOf<"preview_product_import_v1_products_import_preview_post">, options?: RequestOptions): Promise<ResultOf<"preview_product_import_v1_products_import_preview_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/products/import/preview`, expect: "json", body, ...options });
+  }
+  /**
+   * Import Products.
+   *
+   * Creates new products and updates existing ones (same customer and SKU) with the filled-in
+   * columns. Quantities are opening stock: received into the bin only for products with no stock
+   * yet, so importing the same file twice never doubles stock.
+   *
+   * POST /v1/products/import · needs a read-and-write key.
+   */
+  importProducts(body: BodyOf<"import_products_v1_products_import_post">, options?: RequestOptions): Promise<ResultOf<"import_products_v1_products_import_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/products/import`, expect: "json", body, ...options });
+  }
+  /**
    * Lookup.
    *
    * GET /v1/products/lookup · needs any key.

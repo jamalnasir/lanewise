@@ -12730,6 +12730,100 @@
         }
       }
     },
+    "/v1/products/import/preview": {
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Preview Product Import",
+        "description": "Columns with a suggested field each, and how many rows are new products, updates, or\nneed a fix; and how much opening stock would be received.",
+        "operationId": "preview_product_import_v1_products_import_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductImportPreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductImportPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/products/import": {
+      "post": {
+        "tags": [
+          "warehouse"
+        ],
+        "summary": "Import Products",
+        "description": "Creates new products and updates existing ones (same customer and SKU) with the filled-in\ncolumns. Quantities are opening stock: received into the bin only for products with no stock\nyet, so importing the same file twice never doubles stock.",
+        "operationId": "import_products_v1_products_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductImportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/products/lookup": {
       "get": {
         "tags": [
@@ -29922,6 +30016,359 @@
           "created_at"
         ],
         "title": "PortalUserOut"
+      },
+      "ProductImportColumn": {
+        "properties": {
+          "column": {
+            "type": "string",
+            "title": "Column"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "sku",
+              "name",
+              "customer",
+              "barcode",
+              "weight_lb",
+              "length_in",
+              "width_in",
+              "height_in",
+              "unit_value",
+              "hs_code",
+              "origin_country",
+              "low_stock_at",
+              "quantity",
+              "bin",
+              "skip"
+            ],
+            "title": "Target"
+          },
+          "match": {
+            "type": "integer",
+            "title": "Match",
+            "description": "How sure the suggested mapping is, 0-100"
+          },
+          "samples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "column",
+          "target",
+          "match",
+          "samples"
+        ],
+        "title": "ProductImportColumn"
+      },
+      "ProductImportIn": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Filename",
+            "default": "products.csv"
+          },
+          "data_base64": {
+            "type": "string",
+            "title": "Data Base64",
+            "description": "The CSV file, base64-encoded (max 2 MB, 5,000 rows)"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id",
+            "description": "Whose products these are, for rows without a customer column value"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id",
+            "description": "Where opening stock goes (needed when a quantity is mapped)"
+          },
+          "bin_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bin Id",
+            "description": "Bin for opening stock on rows without a bin column value"
+          },
+          "mapping": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "sku",
+                "name",
+                "customer",
+                "barcode",
+                "weight_lb",
+                "length_in",
+                "width_in",
+                "height_in",
+                "unit_value",
+                "hs_code",
+                "origin_country",
+                "low_stock_at",
+                "quantity",
+                "bin",
+                "skip"
+              ]
+            },
+            "type": "object",
+            "title": "Mapping",
+            "description": "CSV column \u2192 field"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_base64",
+          "mapping"
+        ],
+        "title": "ProductImportIn"
+      },
+      "ProductImportOut": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "stocked": {
+            "type": "integer",
+            "title": "Stocked"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/ProductImportRowNote"
+            },
+            "type": "array",
+            "title": "Skipped",
+            "description": "Rows not imported, and why"
+          },
+          "stock_ignored": {
+            "items": {
+              "$ref": "#/components/schemas/ProductImportRowNote"
+            },
+            "type": "array",
+            "title": "Stock Ignored",
+            "description": "Rows whose quantity was ignored because the product already had stock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "updated",
+          "stocked",
+          "units",
+          "skipped",
+          "stock_ignored"
+        ],
+        "title": "ProductImportOut"
+      },
+      "ProductImportPreviewIn": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Filename",
+            "default": "products.csv"
+          },
+          "data_base64": {
+            "type": "string",
+            "title": "Data Base64",
+            "description": "The CSV file, base64-encoded (max 2 MB, 5,000 rows)"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id",
+            "description": "Whose products these are, for rows without a customer column value"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id",
+            "description": "Where opening stock goes (needed when a quantity is mapped)"
+          },
+          "bin_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bin Id",
+            "description": "Bin for opening stock on rows without a bin column value"
+          },
+          "mapping": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "sku",
+                    "name",
+                    "customer",
+                    "barcode",
+                    "weight_lb",
+                    "length_in",
+                    "width_in",
+                    "height_in",
+                    "unit_value",
+                    "hs_code",
+                    "origin_country",
+                    "low_stock_at",
+                    "quantity",
+                    "bin",
+                    "skip"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapping",
+            "description": "Count with this mapping instead of the suggested one"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_base64"
+        ],
+        "title": "ProductImportPreviewIn"
+      },
+      "ProductImportPreviewOut": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ProductImportColumn"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "new": {
+            "type": "integer",
+            "title": "New"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated",
+            "description": "Products that already exist (same customer and SKU)"
+          },
+          "needs_fix": {
+            "type": "integer",
+            "title": "Needs Fix"
+          },
+          "stocked": {
+            "type": "integer",
+            "title": "Stocked",
+            "description": "Products that get opening stock"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units",
+            "description": "Opening stock in total"
+          },
+          "stock_ignored": {
+            "type": "integer",
+            "title": "Stock Ignored",
+            "description": "Quantities ignored: the product already has stock"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems",
+            "description": "First few rows that need a fix, with the reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "columns",
+          "rows",
+          "new",
+          "updated",
+          "needs_fix",
+          "stocked",
+          "units",
+          "stock_ignored",
+          "problems"
+        ],
+        "title": "ProductImportPreviewOut"
+      },
+      "ProductImportRowNote": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "reason"
+        ],
+        "title": "ProductImportRowNote"
       },
       "ProductIn": {
         "properties": {

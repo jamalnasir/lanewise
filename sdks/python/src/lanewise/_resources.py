@@ -3854,6 +3854,73 @@ class Warehouse(Resource):
             expect="json",
         )
 
+    def preview_product_import(
+        self,
+        *,
+        data_base64: str,
+        filename: str | NotGiven = NOT_GIVEN,
+        customer_id: str | None | NotGiven = NOT_GIVEN,
+        warehouse_id: str | None | NotGiven = NOT_GIVEN,
+        bin_id: str | None | NotGiven = NOT_GIVEN,
+        mapping: dict[str, Any] | None | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Preview Product Import.
+
+        Columns with a suggested field each, and how many rows are new products, updates, or
+        need a fix; and how much opening stock would be received.
+
+        POST /v1/products/import/preview · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            "/v1/products/import/preview",
+            json=body(
+                {
+                    "data_base64": data_base64,
+                    "filename": filename,
+                    "customer_id": customer_id,
+                    "warehouse_id": warehouse_id,
+                    "bin_id": bin_id,
+                    "mapping": mapping,
+                }
+            ),
+            expect="json",
+        )
+
+    def import_products(
+        self,
+        *,
+        data_base64: str,
+        mapping: dict[str, Any],
+        filename: str | NotGiven = NOT_GIVEN,
+        customer_id: str | None | NotGiven = NOT_GIVEN,
+        warehouse_id: str | None | NotGiven = NOT_GIVEN,
+        bin_id: str | None | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Import Products.
+
+        Creates new products and updates existing ones (same customer and SKU) with the filled-in
+        columns. Quantities are opening stock: received into the bin only for products with no stock
+        yet, so importing the same file twice never doubles stock.
+
+        POST /v1/products/import · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            "/v1/products/import",
+            json=body(
+                {
+                    "data_base64": data_base64,
+                    "mapping": mapping,
+                    "filename": filename,
+                    "customer_id": customer_id,
+                    "warehouse_id": warehouse_id,
+                    "bin_id": bin_id,
+                }
+            ),
+            expect="json",
+        )
+
     def lookup(
         self,
         *,

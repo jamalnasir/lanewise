@@ -1,0 +1,539 @@
+"""Product CSV import: products (per customer, matched by SKU) and their opening stock.
+
+Preview first (columns get a suggested field each; rows are counted as new, updated or needing
+a fix), then import with the confirmed mapping. Existing products get the columns the file has
+filled in. A quantity is opening stock: it's received into a bin only for products with no
+stock yet, so importing the same file twice never doubles the stock.
+"""
+
+import re
+import uuid
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+from difflib import SequenceMatcher
+from typing import Literal
+
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.db import utcnow
+from app.core.errors import DomainError, NotFound
+from app.core.outbox import record_event
+from app.modules.crm.importer import Table, parse_csv
+from app.modules.crm.models import Customer
+from app.modules.warehouse import service as svc
+from app.modules.warehouse.models import Bin, MovementKind, Product, StockLevel, Warehouse
+
+MIN_MATCH = 55
+
+Target = Literal[
+    "sku",
+    "name",
+    "customer",
+    "barcode",
+    "weight_lb",
+    "length_in",
+    "width_in",
+    "height_in",
+    "unit_value",
+    "hs_code",
+    "origin_country",
+    "low_stock_at",
+    "quantity",
+    "bin",
+    "skip",
+]
+
+SYNONYMS: dict[str, list[str]] = {
+    "sku": ["sku", "item", "item code", "product code", "item number", "part number", "code"],
+    "name": ["name", "product", "product name", "title", "description", "item name"],
+    "customer": ["customer", "client", "owner", "account", "merchant", "brand"],
+    "barcode": ["barcode", "upc", "ean", "gtin", "bar code"],
+    "weight_lb": ["weight", "weight lb", "weight lbs", "lb", "lbs", "pounds"],
+    "length_in": ["length", "length in", "l"],
+    "width_in": ["width", "width in", "w"],
+    "height_in": ["height", "height in", "h"],
+    "unit_value": ["value", "unit value", "price", "cost", "unit price", "unit cost"],
+    "hs_code": ["hs code", "hs", "tariff code", "hts", "harmonized code"],
+    "origin_country": ["origin", "country of origin", "origin country", "made in", "coo"],
+    "low_stock_at": [
+        "low stock",
+        "reorder point",
+        "reorder level",
+        "min",
+        "minimum",
+        "low stock at",
+    ],
+    "quantity": ["quantity", "qty", "on hand", "stock", "opening stock", "count", "units"],
+    "bin": ["bin", "location", "bin location", "shelf", "slot", "bin code"],
+}
+TEXT_LIMITS = {"sku": 64, "name": 200, "customer": 200, "barcode": 64, "bin": 40}
+DECIMALS = {
+    "weight_lb": Decimal(10_000),
+    "length_in": Decimal(1_000),
+    "width_in": Decimal(1_000),
+    "height_in": Decimal(1_000),
+    "unit_value": Decimal(1_000_000),
+}
+UPDATABLE = (
+    "name",
+    "barcode",
+    "weight_lb",
+    "length_in",
+    "width_in",
+    "height_in",
+    "unit_value",
+    "hs_code",
+    "origin_country",
+    "low_stock_at",
+)
+LABELS = {
+    "weight_lb": "Weight",
+    "length_in": "Length",
+    "width_in": "Width",
+    "height_in": "Height",
+    "unit_value": "Unit value",
+}
+
+
+# ---------------------------------------------------------------- schemas
+
+
+class ProductImportFileIn(BaseModel):
+    filename: str = Field(default="products.csv", max_length=200)
+    data_base64: str = Field(description="The CSV file, base64-encoded (max 2 MB, 5,000 rows)")
+    customer_id: uuid.UUID | None = Field(
+        default=None,
+        description="Whose products these are, for rows without a customer column value",
+    )
+    warehouse_id: uuid.UUID | None = Field(
+        default=None, description="Where opening stock goes (needed when a quantity is mapped)"
+    )
+    bin_id: uuid.UUID | None = Field(
+        default=None, description="Bin for opening stock on rows without a bin column value"
+    )
+
+
+class ProductImportPreviewIn(ProductImportFileIn):
+    mapping: dict[str, Target] | None = Field(
+        default=None, description="Count with this mapping instead of the suggested one"
+    )
+
+
+class ProductImportIn(ProductImportFileIn):
+    mapping: dict[str, Target] = Field(description="CSV column → field")
+
+
+class ProductImportColumn(BaseModel):
+    column: str
+    target: Target
+    match: int = Field(description="How sure the suggested mapping is, 0-100")
+    samples: list[str]
+
+
+class ProductImportRowNote(BaseModel):
+    row: int
+    reason: str
+
+
+class ProductImportPreviewOut(BaseModel):
+    columns: list[ProductImportColumn]
+    rows: int
+    new: int
+    updated: int = Field(description="Products that already exist (same customer and SKU)")
+    needs_fix: int
+    stocked: int = Field(description="Products that get opening stock")
+    units: int = Field(description="Opening stock in total")
+    stock_ignored: int = Field(description="Quantities ignored: the product already has stock")
+    problems: list[str] = Field(description="First few rows that need a fix, with the reason")
+
+
+class ProductImportOut(BaseModel):
+    created: int
+    updated: int
+    stocked: int
+    units: int
+    skipped: list[ProductImportRowNote] = Field(description="Rows not imported, and why")
+    stock_ignored: list[ProductImportRowNote] = Field(
+        description="Rows whose quantity was ignored because the product already had stock"
+    )
+
+
+# ---------------------------------------------------------------- mapping
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
+
+
+def _score(column: str, target: str) -> int:
+    col = _norm(column)
+    best = 0.0
+    for syn in SYNONYMS[target]:
+        if col == syn:
+            return 100
+        best = max(best, SequenceMatcher(None, col, syn).ratio())
+    return round(best * 100)
+
+
+def suggest_mapping(columns: list[str]) -> dict[str, tuple[str, int]]:
+    """Best field per column (each field used once), with a match percentage."""
+    scored = sorted(((_score(c, t), c, t) for c in columns for t in SYNONYMS), key=lambda x: -x[0])
+    out: dict[str, tuple[str, int]] = {}
+    used: set[str] = set()
+    for score, col, target in scored:
+        if score < MIN_MATCH or col in out or target in used:
+            continue
+        out[col] = (target, score)
+        used.add(target)
+    for c in columns:
+        out.setdefault(c, ("skip", 0))
+    return out
+
+
+def _check_mapping(mapping: dict[str, str]) -> None:
+    targets = [t for t in mapping.values() if t != "skip"]
+    if "sku" not in targets:
+        raise DomainError("Map one column to the SKU")
+    dupes = {t for t in targets if targets.count(t) > 1}
+    if dupes:
+        raise DomainError(f"Each field can come from one column only ({', '.join(sorted(dupes))})")
+
+
+# ---------------------------------------------------------------- rows
+
+
+@dataclass
+class Row:
+    number: int  # 1-based data row (the header is row 0)
+    text: dict[str, str] = field(default_factory=dict)
+    values: dict[str, object] = field(default_factory=dict)  # parsed product fields
+    quantity: int = 0
+    customer_id: uuid.UUID | None = None
+    bin_id: uuid.UUID | None = None
+    problem: str = ""
+
+
+@dataclass
+class Context:
+    customers: dict[str, uuid.UUID]  # lower-cased name -> id
+    default_customer: uuid.UUID | None
+    bins: dict[str, uuid.UUID]  # bin code -> id, in the chosen warehouse
+    default_bin: uuid.UUID | None
+    warehouse_code: str
+    has_warehouse: bool
+
+
+def _number(row: Row, key: str) -> str:
+    raw = row.text[key]
+    try:
+        v = Decimal(re.sub(r"[$,\s]", "", raw))
+    except InvalidOperation:
+        return f"{LABELS[key]} “{raw}” isn't a number"
+    if not v.is_finite() or v < 0 or v > DECIMALS[key]:
+        return f"{LABELS[key]} {raw} is out of range"
+    row.values[key] = v.quantize(Decimal("0.01") if key == "unit_value" else Decimal("0.001"))
+    return ""
+
+
+def _whole(raw: str, what: str) -> tuple[int | None, str]:
+    cleaned = re.sub(r"[,\s]", "", raw)
+    try:
+        v = Decimal(cleaned)
+    except InvalidOperation:
+        return None, f"{what} “{raw}” isn't a whole number"
+    if not v.is_finite() or v != v.to_integral_value() or v < 0 or v > 1_000_000:
+        return None, f"{what} {raw} must be a whole number from 0 to 1,000,000"
+    return int(v), ""
+
+
+def _check(row: Row, ctx: Context) -> str:
+    t = row.text
+    if not t.get("sku"):
+        return "Missing SKU"
+    if "customer" in t:
+        cid = ctx.customers.get(t["customer"].lower())
+        if cid is None:
+            return f"No customer named “{t['customer']}”"
+        row.customer_id = cid
+    else:
+        row.customer_id = ctx.default_customer
+    if row.customer_id is None:
+        return "No customer: pick one for the file or map a customer column"
+    for key in ("name", "barcode"):
+        if key in t:
+            row.values[key] = t[key]
+    for key in DECIMALS:
+        if key in t and (msg := _number(row, key)):
+            return msg
+    if "hs_code" in t:
+        if not re.fullmatch(r"[0-9.]{1,10}", t["hs_code"]):
+            return f"HS code “{t['hs_code']}” should be digits (up to 10)"
+        row.values["hs_code"] = t["hs_code"]
+    if "origin_country" in t:
+        if not re.fullmatch(r"[A-Za-z]{2}", t["origin_country"]):
+            return f"Country of origin “{t['origin_country']}” should be a 2-letter code (US, CN)"
+        row.values["origin_country"] = t["origin_country"].upper()
+    if "low_stock_at" in t:
+        n, msg = _whole(t["low_stock_at"], "Low-stock level")
+        if msg:
+            return msg
+        row.values["low_stock_at"] = n
+    if "quantity" in t:
+        n, msg = _whole(t["quantity"], "Quantity")
+        if msg:
+            return msg
+        row.quantity = n or 0
+    if row.quantity:
+        if not ctx.has_warehouse:
+            return "Pick the warehouse that opening stock goes into"
+        if "bin" in t:
+            row.bin_id = ctx.bins.get(t["bin"].strip().upper())
+            if row.bin_id is None:
+                return f"No bin {t['bin'].strip().upper()} in {ctx.warehouse_code}: add it first"
+        else:
+            row.bin_id = ctx.default_bin
+            if row.bin_id is None:
+                return "No bin: pick a bin for opening stock or map a bin column"
+    return ""
+
+
+def _rows(table: Table, mapping: dict[str, str], ctx: Context) -> list[Row]:
+    index = {c: i for i, c in enumerate(table.columns)}
+    out: list[Row] = []
+    seen: dict[tuple[uuid.UUID, str], int] = {}
+    for n, raw in enumerate(table.rows, start=1):
+        row = Row(number=n)
+        for col, target in mapping.items():
+            if target == "skip" or col not in index:
+                continue
+            value = raw[index[col]].strip()
+            if value:
+                row.text[target] = value[: TEXT_LIMITS.get(target, 200)]
+        row.problem = _check(row, ctx)
+        if not row.problem:
+            key = (row.customer_id, row.text["sku"])  # type: ignore[assignment]
+            if key in seen:
+                row.problem = f"SKU {row.text['sku']} is already in row {seen[key]}"
+            else:
+                seen[key] = n
+        out.append(row)
+    return out
+
+
+async def _context(session: AsyncSession, t: uuid.UUID, body: ProductImportFileIn) -> Context:
+    customers = {
+        name.strip().lower(): cid
+        for cid, name in (
+            await session.execute(select(Customer.id, Customer.name).where(Customer.tenant_id == t))
+        ).all()
+    }
+    if body.customer_id is not None and body.customer_id not in customers.values():
+        raise NotFound("Customer not found")
+    bins: dict[str, uuid.UUID] = {}
+    code = ""
+    if body.warehouse_id is not None:
+        w = await session.scalar(
+            select(Warehouse).where(Warehouse.tenant_id == t, Warehouse.id == body.warehouse_id)
+        )
+        if w is None or not w.is_active:
+            raise NotFound("Warehouse not found")
+        code = w.code
+        bins = {
+            b.code: b.id
+            for b in await session.scalars(
+                select(Bin).where(
+                    Bin.tenant_id == t, Bin.warehouse_id == w.id, Bin.is_active.is_(True)
+                )
+            )
+        }
+    if body.bin_id is not None and body.bin_id not in bins.values():
+        raise DomainError("Pick a bin in the chosen warehouse")
+    return Context(
+        customers=customers,
+        default_customer=body.customer_id,
+        bins=bins,
+        default_bin=body.bin_id,
+        warehouse_code=code,
+        has_warehouse=body.warehouse_id is not None,
+    )
+
+
+async def _existing(
+    session: AsyncSession, t: uuid.UUID, rows: list[Row]
+) -> tuple[dict[tuple[uuid.UUID, str], Product], set[uuid.UUID]]:
+    """Products the file names that already exist, and which of them have stock."""
+    keys = {(r.customer_id, r.text["sku"]) for r in rows if not r.problem}
+    if not keys:
+        return {}, set()
+    customers = {c for c, _ in keys}
+    found = {
+        (p.customer_id, p.sku): p
+        for p in await session.scalars(
+            select(Product).where(Product.tenant_id == t, Product.customer_id.in_(customers))
+        )
+        if (p.customer_id, p.sku) in keys
+    }
+    stocked: set[uuid.UUID] = set()
+    if found:
+        stocked = set(
+            await session.scalars(
+                select(StockLevel.product_id)
+                .where(
+                    StockLevel.tenant_id == t,
+                    StockLevel.product_id.in_([p.id for p in found.values()]),
+                )
+                .group_by(StockLevel.product_id)
+                .having(func.sum(StockLevel.quantity) > 0)
+            )
+        )
+    return found, stocked
+
+
+# ---------------------------------------------------------------- preview / import
+
+
+async def preview(
+    session: AsyncSession, t: uuid.UUID, body: ProductImportPreviewIn
+) -> ProductImportPreviewOut:
+    table = parse_csv(body.data_base64, "products")
+    suggested = suggest_mapping(table.columns)
+    mapping = {c: tgt for c, (tgt, _) in suggested.items()}
+    if body.mapping is not None:
+        mapping = {c: body.mapping.get(c, "skip") for c in table.columns}
+    ctx = await _context(session, t, body)
+    new = updated = fix = stocked_n = units = ignored = 0
+    problems: list[str] = []
+    if "sku" in mapping.values():
+        rows = _rows(table, mapping, ctx)
+        existing, has_stock = await _existing(session, t, rows)
+        for row in rows:
+            if row.problem:
+                fix += 1
+                if len(problems) < 5:
+                    problems.append(f"Row {row.number}: {row.problem}")
+                continue
+            p = existing.get((row.customer_id, row.text["sku"]))  # type: ignore[arg-type]
+            if p is None:
+                if "name" not in row.values:
+                    fix += 1
+                    if len(problems) < 5:
+                        problems.append(f"Row {row.number}: A new product needs a name")
+                    continue
+                new += 1
+            else:
+                updated += 1
+            if row.quantity:
+                if p is not None and p.id in has_stock:
+                    ignored += 1
+                else:
+                    stocked_n += 1
+                    units += row.quantity
+    else:
+        fix = len(table.rows)
+        problems.append("No column looks like the SKU; pick one below")
+    index = {c: i for i, c in enumerate(table.columns)}
+    return ProductImportPreviewOut(
+        columns=[
+            ProductImportColumn(
+                column=c,
+                target=suggested[c][0],  # type: ignore[arg-type]
+                match=suggested[c][1],
+                samples=[r[index[c]] for r in table.rows[:3] if r[index[c]].strip()],
+            )
+            for c in table.columns
+        ],
+        rows=len(table.rows),
+        new=new,
+        updated=updated,
+        needs_fix=fix,
+        stocked=stocked_n,
+        units=units,
+        stock_ignored=ignored,
+        problems=problems,
+    )
+
+
+async def run_import(
+    session: AsyncSession, t: uuid.UUID, body: ProductImportIn
+) -> ProductImportOut:
+    table = parse_csv(body.data_base64, "products")
+    mapping = {c: tgt for c, tgt in body.mapping.items() if c in table.columns}
+    _check_mapping(mapping)
+    ctx = await _context(session, t, body)
+    rows = _rows(table, mapping, ctx)
+    existing, has_stock = await _existing(session, t, rows)
+    created = updated = stocked_n = units = 0
+    skipped: list[ProductImportRowNote] = []
+    ignored: list[ProductImportRowNote] = []
+    bins: dict[uuid.UUID, Bin] = {}
+    reference = f"Import {body.filename}"[:80]
+    for row in rows:
+        if row.problem:
+            skipped.append(ProductImportRowNote(row=row.number, reason=row.problem))
+            continue
+        sku = row.text["sku"]
+        p = existing.get((row.customer_id, sku))  # type: ignore[arg-type]
+        if p is None:
+            if "name" not in row.values:
+                skipped.append(
+                    ProductImportRowNote(row=row.number, reason="A new product needs a name")
+                )
+                continue
+            p = Product(tenant_id=t, customer_id=row.customer_id, sku=sku, **row.values)
+            session.add(p)
+            await session.flush()
+            created += 1
+        else:
+            for key in UPDATABLE:
+                if key in row.values:
+                    setattr(p, key, row.values[key])
+            p.stock_changed_at = utcnow()  # a new low-stock level: stores get re-told
+            updated += 1
+        if row.quantity:
+            if p.id in has_stock:
+                ignored.append(
+                    ProductImportRowNote(
+                        row=row.number,
+                        reason=f"{sku} already has stock: receive or count it instead",
+                    )
+                )
+                continue
+            if row.bin_id not in bins:
+                bins[row.bin_id] = await svc.get_bin(session, t, row.bin_id)  # type: ignore[arg-type]
+            await svc.move(
+                session,
+                t,
+                p,
+                bins[row.bin_id],  # type: ignore[index]
+                row.quantity,
+                MovementKind.RECEIVE,
+                reason="Opening stock",
+                reference=reference,
+            )
+            has_stock.add(p.id)
+            stocked_n += 1
+            units += row.quantity
+    record_event(
+        session,
+        t,
+        "products.imported",
+        "products",
+        {
+            "file": body.filename,
+            "created": created,
+            "updated": updated,
+            "units": units,
+            "skipped": len(skipped),
+        },
+    )
+    await session.commit()
+    return ProductImportOut(
+        created=created,
+        updated=updated,
+        stocked=stocked_n,
+        units=units,
+        skipped=skipped,
+        stock_ignored=ignored,
+    )

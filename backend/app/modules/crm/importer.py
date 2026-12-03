@@ -93,7 +93,7 @@ class Table:
     rows: list[list[str]]
 
 
-def parse_csv(data_base64: str) -> Table:
+def parse_csv(data_base64: str, noun: str = "customers") -> Table:
     try:
         raw = base64.b64decode(data_base64, validate=True)
     except (binascii.Error, ValueError) as exc:
@@ -114,7 +114,7 @@ def parse_csv(data_base64: str) -> Table:
         raise DomainError("The file is empty")
     header, body = records[0], records[1:]
     if len(body) > MAX_ROWS:
-        raise DomainError(f"Import up to {MAX_ROWS:,} customers at a time")
+        raise DomainError(f"Import up to {MAX_ROWS:,} {noun} at a time")
     columns: list[str] = []
     for i, h in enumerate(header):
         name = h.strip() or f"Column {i + 1}"

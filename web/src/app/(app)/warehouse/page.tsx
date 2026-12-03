@@ -22,6 +22,7 @@ import { fmtDateWith, fmtInt } from "@/lib/format";
 import { canOperate, isAdmin } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
 
+import { ImportProductsButton } from "./ImportProducts";
 import { AddProductButton, ReceiveButton, SetupPanel, StartCountButton, StockActions } from "./WarehouseClient";
 
 export const metadata = { title: "Warehouse" };
@@ -145,6 +146,7 @@ export default async function WarehousePage({
                 />
               </span>
             </form>
+            {canWork && <ImportProductsButton customers={options} warehouses={warehouses} defaultCustomer={customer} />}
             {canWork && <AddProductButton customers={options} defaultCustomer={customer} />}
             {canWork && <ReceiveButton warehouses={warehouses} customer={customer} />}
           </>
