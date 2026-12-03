@@ -168,7 +168,7 @@ def _chart(p: _Page, d: LogInput, top: float, height: float) -> None:
             path.append(f"{float(x) + 1.5:.1f} {y}")
         p.ops.append("1.1 w " + path[0] + " m " + " ".join(f"{q} l" for q in path[1:]) + " S")
         name = d.devices[device_id].name if device_id in d.devices else "Sensor"
-        lx = left + i * 130
+        lx = right - (len(by_device) - i) * 130  # the legend, right of the title
         p.ops.append(
             f"1.6 w {lx:.1f} {PAGE_H - top + 12:.1f} m {lx + 14:.1f} {PAGE_H - top + 12:.1f} l S"
         )
