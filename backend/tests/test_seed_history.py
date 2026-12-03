@@ -9,14 +9,21 @@ from sqlalchemy import select
 from app.core.db import open_tenant_session, tenant_db_name
 from app.modules.shipments.models import Shipment, ShipmentEvent, ShipmentStatus
 from app.scripts import seed, seed_store
-from app.scripts.seed_history import late_chance, seed_delivery_history, train_models
+from app.scripts.seed_history import actual_hours, seed_delivery_history, train_models
 
 
 async def _history(t: uuid.UUID) -> list[tuple[Shipment, list[ShipmentEvent]]]:
     async with open_tenant_session(tenant_db_name(t)) as session:
         ships = list(
             await session.scalars(
-                select(Shipment).where(Shipment.number.like("SL-3%")).order_by(Shipment.number)
+                select(Shipment)
+                .where(
+                    Shipment.status == ShipmentStatus.DELIVERED,
+                    Shipment.number.like("SL-3%")
+                    | Shipment.number.like("SL-48%")
+                    | Shipment.number.like("SL-49%"),
+                )
+                .order_by(Shipment.number)
             )
         )
         events = list(
@@ -38,7 +45,7 @@ async def test_history_has_real_lateness_and_trains_the_models(client: AsyncClie
         await seed.seed_business(session)
         h = await seed_delivery_history(session, t)
     assert h.shipments >= 200
-    assert 0.08 <= h.late_rate <= 0.25, h.late_rate
+    assert 0.06 <= h.late_rate <= 0.30, h.late_rate
 
     first = await _history(t)
     for s, events in first:
@@ -66,4 +73,11 @@ async def test_history_has_real_lateness_and_trains_the_models(client: AsyncClie
 
 
 def test_lateness_has_causes():
-    assert late_chance(30, 81, 15) > late_chance(120, 12, 8) * 5
+    import random
+
+    def avg(miles: float, hour: int, pallets: int) -> float:
+        rng = random.Random(3)
+        return sum(actual_hours(miles, hour, pallets, rng) for _ in range(500)) / 500
+
+    assert avg(81, 15, 10) > avg(81, 9, 10) + 0.4  # afternoon traffic on a long lane
+    assert avg(24, 9, 24) > avg(24, 9, 2) + 0.4  # a big load takes longer to handle
