@@ -4309,6 +4309,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/portal/companies/{slug}/login/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Portal Login Verify
+         * @description Second step of signing in: an authenticator code or a recovery code.
+         */
+        post: operations["portal_login_verify_v1_portal_companies__slug__login_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/portal/companies/{slug}/forgot-password": {
         parameters: {
             query?: never;
@@ -4383,6 +4403,97 @@ export interface paths {
         /** Portal Set Alerts */
         put: operations["portal_set_alerts_v1_portal_alerts_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/two-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portal Two Factor */
+        get: operations["portal_two_factor_v1_portal_two_factor_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/two-factor/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Portal Two Factor Setup
+         * @description A new authenticator secret; nothing changes until /enable confirms a code from it.
+         */
+        post: operations["portal_two_factor_setup_v1_portal_two_factor_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/two-factor/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Portal Two Factor Enable */
+        post: operations["portal_two_factor_enable_v1_portal_two_factor_enable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/two-factor/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Portal Two Factor Disable */
+        post: operations["portal_two_factor_disable_v1_portal_two_factor_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/two-factor/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Portal New Recovery Codes
+         * @description New recovery codes; the old ones stop working.
+         */
+        post: operations["portal_new_recovery_codes_v1_portal_two_factor_recovery_codes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10542,6 +10653,25 @@ export interface components {
             /** Website */
             website: string;
         };
+        /** PortalChallengeOut */
+        PortalChallengeOut: {
+            /**
+             * Mfa Required
+             * @default true
+             * @constant
+             */
+            mfa_required: true;
+            /**
+             * Mfa Token
+             * @description Send it with a code to /login/verify (5 minutes)
+             */
+            mfa_token: string;
+        };
+        /** PortalCodeIn */
+        PortalCodeIn: {
+            /** Code */
+            code: string;
+        };
         /** PortalCompanyOut */
         PortalCompanyOut: {
             /**
@@ -10552,6 +10682,13 @@ export interface components {
             /** Slug */
             slug: string;
             brand: components["schemas"]["PortalBrandOut"];
+        };
+        /** PortalDisableIn */
+        PortalDisableIn: {
+            /** Code */
+            code: string;
+            /** Password */
+            password: string;
         };
         /** PortalDocumentOut */
         PortalDocumentOut: {
@@ -10625,6 +10762,11 @@ export interface components {
              * @description invite: first password; reset: a new one
              */
             purpose: string;
+            /**
+             * Two Factor
+             * @description A code is needed too (two-step verification is on)
+             */
+            two_factor: boolean;
         };
         /** PortalLoginIn */
         PortalLoginIn: {
@@ -10725,6 +10867,14 @@ export interface components {
              */
             pending_requests: number;
         };
+        /** PortalRecoveryCodesOut */
+        PortalRecoveryCodesOut: {
+            /**
+             * Recovery Codes
+             * @description Shown once; each works once
+             */
+            recovery_codes: string[];
+        };
         /** PortalReturnIn */
         PortalReturnIn: {
             reason: components["schemas"]["ReturnReason"];
@@ -10784,6 +10934,11 @@ export interface components {
             password: string;
             /** Name */
             name?: string | null;
+            /**
+             * Code
+             * @description With two-step verification on: an authenticator or recovery code
+             */
+            code?: string | null;
         };
         /** PortalShipmentDetail */
         PortalShipmentDetail: {
@@ -10970,6 +11125,23 @@ export interface components {
             /** On Hand */
             on_hand: number;
         };
+        /** PortalTwoStepOut */
+        PortalTwoStepOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Recovery Codes Left */
+            recovery_codes_left: number;
+        };
+        /** PortalTwoStepSetupOut */
+        PortalTwoStepSetupOut: {
+            /**
+             * Secret
+             * @description For typing into the app when the QR code can't be scanned
+             */
+            secret: string;
+            /** Otpauth Uri */
+            otpauth_uri: string;
+        };
         /** PortalUserOut */
         PortalUserOut: {
             /**
@@ -10988,6 +11160,8 @@ export interface components {
              * @description False until they use their invitation link
              */
             has_password: boolean;
+            /** Two Factor Enabled */
+            two_factor_enabled: boolean;
             /** Invited By */
             invited_by: string;
             /** Last Login At */
@@ -10997,6 +11171,13 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** PortalVerifyIn */
+        PortalVerifyIn: {
+            /** Mfa Token */
+            mfa_token: string;
+            /** Code */
+            code: string;
         };
         /** ProductImportColumn */
         ProductImportColumn: {
@@ -24097,6 +24278,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["PortalSessionOut"] | components["schemas"]["PortalChallengeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_login_verify_v1_portal_companies__slug__login_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalVerifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["PortalSessionOut"];
                 };
             };
@@ -24268,6 +24484,145 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortalAlertOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_two_factor_v1_portal_two_factor_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalTwoStepOut"];
+                };
+            };
+        };
+    };
+    portal_two_factor_setup_v1_portal_two_factor_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalTwoStepSetupOut"];
+                };
+            };
+        };
+    };
+    portal_two_factor_enable_v1_portal_two_factor_enable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRecoveryCodesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_two_factor_disable_v1_portal_two_factor_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalDisableIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalTwoStepOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_new_recovery_codes_v1_portal_two_factor_recovery_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRecoveryCodesOut"];
                 };
             };
             /** @description Validation Error */

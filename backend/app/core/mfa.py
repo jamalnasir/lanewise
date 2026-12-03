@@ -62,10 +62,12 @@ def verify_totp(
     return None
 
 
-def otpauth_uri(secret_b32: str, account: str) -> str:
-    label = quote(f"{ISSUER}:{account}")
+def otpauth_uri(secret_b32: str, account: str, issuer: str = ISSUER) -> str:
+    """The QR code's contents. `issuer` is the name the authenticator app shows."""
+    issuer = issuer.replace(":", " ").strip() or ISSUER
+    label = quote(f"{issuer}:{account}")
     query = urlencode(
-        {"secret": secret_b32, "issuer": ISSUER, "digits": DIGITS, "period": STEP_SECONDS}
+        {"secret": secret_b32, "issuer": issuer, "digits": DIGITS, "period": STEP_SECONDS}
     )
     return f"otpauth://totp/{label}?{query}"
 

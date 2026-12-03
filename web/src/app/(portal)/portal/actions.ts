@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import QRCode from "qrcode";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -41,9 +42,27 @@ export async function portalLoginAction(_: FormState, form: FormData): Promise<F
   const email = str(form, "email");
   let s: PortalSession;
   try {
-    s = await portalApi.login(slug, email, String(form.get("password") ?? ""));
+    const r = await portalApi.login(slug, email, String(form.get("password") ?? ""));
+    // Password accepted; two-step verification is on, so a code is next (same page).
+    if ("mfa_required" in r) return { values: { email, mfa_token: r.mfa_token } };
+    s = r;
   } catch (e) {
     return failure(e, { email });
+  }
+  await keep(s);
+  redirect(`/portal/${s.slug}`);
+}
+
+/** Second step of signing in: an authenticator or recovery code. */
+export async function portalVerifyAction(_: FormState, form: FormData): Promise<FormState> {
+  const email = str(form, "email");
+  const mfaToken = str(form, "mfa_token");
+  let s: PortalSession;
+  try {
+    s = await portalApi.verify(str(form, "slug"), mfaToken, str(form, "code"));
+  } catch (e) {
+    if (e instanceof ApiError && /took too long/.test(e.message)) return { error: e.message, values: { email } }; // back to the password
+    return failure(e, { email, mfa_token: mfaToken });
   }
   await keep(s);
   redirect(`/portal/${s.slug}`);
@@ -52,8 +71,11 @@ export async function portalLoginAction(_: FormState, form: FormData): Promise<F
 /** Local demo: one-click sign-in to a seeded portal account (the API refuses it elsewhere). */
 export async function portalDemoLoginAction(_: FormState, form: FormData): Promise<FormState> {
   let s: PortalSession;
+  const email = str(form, "email");
   try {
-    s = await portalApi.demoLogin(str(form, "slug"), str(form, "email"));
+    const r = await portalApi.demoLogin(str(form, "slug"), email);
+    if ("mfa_required" in r) return { values: { email, mfa_token: r.mfa_token } };
+    s = r;
   } catch (e) {
     return failure(e);
   }
@@ -76,7 +98,7 @@ export async function portalSetPasswordAction(_: FormState, form: FormData): Pro
   if (password !== String(form.get("confirm") ?? "")) return { error: "The two passwords don't match", values: { name: str(form, "name") } };
   let s: PortalSession;
   try {
-    s = await portalApi.setPassword(str(form, "token"), password, str(form, "name"));
+    s = await portalApi.setPassword(str(form, "token"), password, str(form, "name"), str(form, "code"));
   } catch (e) {
     return failure(e, { name: str(form, "name") });
   }
@@ -125,4 +147,47 @@ export async function portalAlertsAction(slug: string, body: PortalAlertsIn): Pr
     if (e instanceof ApiError) return { ok: false, error: e.message };
     throw e;
   }
+}
+
+// ---------------------------------------------------------------- two-step verification
+
+type TwoStep<T> = ({ ok: true } & T) | { ok: false; error: string };
+
+async function twoStep<T>(slug: string, fn: () => Promise<T>, refresh = false): Promise<TwoStep<{ data: T }>> {
+  try {
+    const data = await fn();
+    if (refresh) revalidatePath(`/portal/${slug}/security`);
+    return { ok: true, data };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, error: e.status === 429 ? "Too many attempts. Wait a few minutes and try again." : e.message };
+    throw e;
+  }
+}
+
+/** The QR code is drawn here, on our server: the secret never goes to an outside QR service. */
+export async function portalTwoStepSetupAction(slug: string): Promise<TwoStep<{ svg: string; secret: string }>> {
+  const r = await twoStep(slug, () => portalApi.twoStepSetup(slug));
+  if (!r.ok) return r;
+  const svg = await QRCode.toString(r.data.otpauth_uri, {
+    type: "svg",
+    margin: 0,
+    errorCorrectionLevel: "M",
+    color: { dark: "#0e0e12", light: "#ffffff" },
+  });
+  return { ok: true, svg, secret: r.data.secret };
+}
+
+export async function portalTwoStepEnableAction(slug: string, code: string): Promise<TwoStep<{ codes: string[] }>> {
+  const r = await twoStep(slug, () => portalApi.twoStepEnable(slug, code));
+  return r.ok ? { ok: true, codes: r.data.recovery_codes } : r;
+}
+
+export async function portalTwoStepCodesAction(slug: string, code: string): Promise<TwoStep<{ codes: string[] }>> {
+  const r = await twoStep(slug, () => portalApi.twoStepCodes(slug, code));
+  return r.ok ? { ok: true, codes: r.data.recovery_codes } : r;
+}
+
+export async function portalTwoStepDisableAction(slug: string, password: string, code: string): Promise<TwoStep<object>> {
+  const r = await twoStep(slug, () => portalApi.twoStepDisable(slug, password, code), true);
+  return r.ok ? { ok: true } : r;
 }

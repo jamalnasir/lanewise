@@ -31,6 +31,10 @@ export type PortalBooking = S["PortalBookingOut"];
 export type PortalBookingPage = S["PortalBookingPage"];
 export type PortalBookingIn = S["BookingRequestIn"];
 export type PortalAlert = S["PortalAlertOut"];
+export type PortalChallenge = S["PortalChallengeOut"];
+export type PortalTwoStep = S["PortalTwoStepOut"];
+export type PortalTwoStepSetup = S["PortalTwoStepSetupOut"];
+export type PortalRecoveryCodes = S["PortalRecoveryCodesOut"];
 export type PortalAlertsIn = S["PortalAlertsIn"];
 /** Local demo only (not in the public contract). */
 export type PortalDemoAccount = { email: string; name: string; customer_name: string };
@@ -108,15 +112,35 @@ const qs = (params: Record<string, string | number | boolean | undefined>) =>
 export const portalApi = {
   company: (slug: string) => call<PortalCompany>(`/v1/portal/companies/${encodeURIComponent(slug)}`),
   login: (slug: string, email: string, password: string) =>
-    call<PortalSession>(`/v1/portal/companies/${encodeURIComponent(slug)}/login`, { method: "POST", body: JSON.stringify({ email, password }) }),
+    call<PortalSession | PortalChallenge>(`/v1/portal/companies/${encodeURIComponent(slug)}/login`, {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
   demoAccounts: (slug: string) => call<PortalDemoAccount[]>(`/v1/portal/companies/${encodeURIComponent(slug)}/demo-accounts`),
   demoLogin: (slug: string, email: string) =>
-    call<PortalSession>(`/v1/portal/companies/${encodeURIComponent(slug)}/demo-login`, { method: "POST", body: JSON.stringify({ email }) }),
+    call<PortalSession | PortalChallenge>(`/v1/portal/companies/${encodeURIComponent(slug)}/demo-login`, {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
   forgot: (slug: string, email: string) =>
     call<void>(`/v1/portal/companies/${encodeURIComponent(slug)}/forgot-password`, { method: "POST", body: JSON.stringify({ email }) }),
   link: (token: string) => call<PortalLink>(`/v1/portal/links/${encodeURIComponent(token)}`),
-  setPassword: (token: string, password: string, name?: string) =>
-    call<PortalSession>(`/v1/portal/links/${encodeURIComponent(token)}`, { method: "POST", body: JSON.stringify({ password, name: name || null }) }),
+  verify: (slug: string, mfaToken: string, code: string) =>
+    call<PortalSession>(`/v1/portal/companies/${encodeURIComponent(slug)}/login/verify`, {
+      method: "POST",
+      body: JSON.stringify({ mfa_token: mfaToken, code }),
+    }),
+  twoStep: (slug: string) => signedIn<PortalTwoStep>(slug, "/v1/portal/two-factor"),
+  twoStepSetup: (slug: string) => signedInPost<PortalTwoStepSetup>(slug, "/v1/portal/two-factor/setup"),
+  twoStepEnable: (slug: string, code: string) => signedInPost<PortalRecoveryCodes>(slug, "/v1/portal/two-factor/enable", { code }),
+  twoStepDisable: (slug: string, password: string, code: string) =>
+    signedInPost<PortalTwoStep>(slug, "/v1/portal/two-factor/disable", { password, code }),
+  twoStepCodes: (slug: string, code: string) => signedInPost<PortalRecoveryCodes>(slug, "/v1/portal/two-factor/recovery-codes", { code }),
+  setPassword: (token: string, password: string, name?: string, code?: string) =>
+    call<PortalSession>(`/v1/portal/links/${encodeURIComponent(token)}`, {
+      method: "POST",
+      body: JSON.stringify({ password, name: name || null, code: code || null }),
+    }),
   logout: (token: string) => call<void>("/v1/portal/logout", { method: "POST", token }),
   me: (slug: string) => signedIn<PortalMe>(slug, "/v1/portal/me"),
   overview: (slug: string) => signedIn<PortalOverview>(slug, "/v1/portal/overview"),

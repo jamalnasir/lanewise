@@ -29,7 +29,7 @@ export default async function PortalSetPasswordPage({ params }: { params: Promis
           <p className="mt-2 text-[14px] text-muted">
             Signing in as <span className="font-medium text-ink">{link.email}</span>.
           </p>
-          <SetPasswordForm token={token} name={link.name} askName={link.purpose === "invite"} />
+          <SetPasswordForm token={token} name={link.name} askName={link.purpose === "invite"} needsCode={link.two_factor} />
         </>
       ) : (
         <>

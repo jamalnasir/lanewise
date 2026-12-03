@@ -7,6 +7,7 @@ sees data for the one customer they belong to.
     PortalUser      one person at a customer, signing in at /portal/<company slug>
     PortalSession   one signed-in browser; revoked on sign-out or when access is removed
     PortalToken     a one-time link to set a password (invitation or reset)
+    PortalRecoveryCode  one-time codes for two-step verification without the phone
 """
 
 import uuid
@@ -37,6 +38,15 @@ class PortalUser(TimestampMixin, ControlBase):
     alerts: Mapped[dict[str, bool]] = mapped_column(JSON, default=dict)
     # SKUs already reported as running low, so each is mentioned once until it recovers.
     low_stock_sent: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # Two-step verification (an authenticator app); secrets are encrypted at rest.
+    totp_secret_enc: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    totp_pending_secret_enc: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    totp_enabled_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    totp_last_step: Mapped[int | None] = mapped_column(nullable=True)  # blocks code replay
+
+    @property
+    def two_factor_enabled(self) -> bool:
+        return self.totp_enabled_at is not None and self.totp_secret_enc is not None
 
 
 class PortalSession(ControlBase):
@@ -64,4 +74,18 @@ class PortalToken(ControlBase):
     purpose: Mapped[str] = mapped_column(String(10))  # "invite" | "reset"
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(UtcDateTime())
+    used_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+
+
+class PortalRecoveryCode(ControlBase):
+    """One-time codes for signing in without the phone (hashed; shown once)."""
+
+    __tablename__ = "portal_recovery_codes"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    portal_user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("portal_users.id", ondelete="CASCADE"), index=True
+    )
+    code_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
     used_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)

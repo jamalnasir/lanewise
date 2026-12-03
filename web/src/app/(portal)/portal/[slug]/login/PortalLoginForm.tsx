@@ -1,14 +1,61 @@
 "use client";
 
-import { ArrowLeft, Zap } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Zap } from "lucide-react";
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { CodeInput } from "@/components/CodeInput";
 import { Field, Notice, PasswordInput, SubmitButton, TextInput, type FormState } from "@/components/forms";
 import { Avatar } from "@/components/ui";
 import type { PortalDemoAccount } from "@/lib/portal";
 
-import { portalDemoLoginAction, portalForgotAction, portalLoginAction } from "../../actions";
+import { portalDemoLoginAction, portalForgotAction, portalLoginAction, portalVerifyAction } from "../../actions";
+
+/** Two-step verification is on: a code from the authenticator app, or a recovery code. */
+function CodeStep({ slug, email, mfaToken }: { slug: string; email: string; mfaToken: string }) {
+  const [state, action] = useActionState<FormState, FormData>(portalVerifyAction, { values: { email, mfa_token: mfaToken } });
+  // The challenge expired: back to the password.
+  if (!state.values?.mfa_token) return <PortalExpired email={email} error={state.error} slug={slug} />;
+  return (
+    <>
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand">
+        <ShieldCheck size={22} />
+      </span>
+      <h1 className="mt-5 text-[26px] leading-tight font-normal tracking-[-0.03em]">Two-step verification</h1>
+      <p className="mt-2 text-[14px] text-muted">
+        Enter the code from your authenticator app for <span className="font-medium text-ink">{email}</span>.
+      </p>
+      <form action={action} className="mt-8 space-y-5">
+        {state.error && <Notice tone="bad">{state.error}</Notice>}
+        <input type="hidden" name="slug" value={slug} />
+        <input type="hidden" name="email" value={email} />
+        <input type="hidden" name="mfa_token" value={state.values.mfa_token} />
+        <CodeInput />
+        <SubmitButton pendingText="Verifying…">Verify and sign in</SubmitButton>
+      </form>
+      <p className="mt-6 text-[12.5px] text-muted">
+        Lost your phone? Use one of the recovery codes you saved, or ask your contact to reset your access.
+      </p>
+      <a href={`/portal/${slug}/login`} className="mt-4 inline-flex items-center gap-2 text-[13px] font-medium hover:underline">
+        <ArrowLeft size={16} /> Use a different account
+      </a>
+    </>
+  );
+}
+
+function PortalExpired({ email, error, slug }: { email: string; error?: string; slug: string }) {
+  return (
+    <>
+      <h1 className="text-[26px] leading-tight font-normal tracking-[-0.03em]">Sign in again</h1>
+      <div className="mt-6">
+        <Notice tone="bad">{error ?? "That took too long."}</Notice>
+      </div>
+      <a href={`/portal/${slug}/login`} className="mt-6 inline-flex items-center gap-2 text-[13px] font-medium hover:underline">
+        <ArrowLeft size={16} /> Back to sign in{email ? ` as ${email}` : ""}
+      </a>
+    </>
+  );
+}
 
 function Forgot({ slug, onBack }: { slug: string; onBack: () => void }) {
   const [state, action] = useActionState<FormState, FormData>(portalForgotAction, {});
@@ -60,8 +107,17 @@ function DemoButton({ account }: { account: PortalDemoAccount }) {
 }
 
 /** Local development only: one button per seeded portal account, no password needed. */
-function DemoSignIn({ slug, accounts }: { slug: string; accounts: PortalDemoAccount[] }) {
-  const [state, action] = useActionState<FormState, FormData>(portalDemoLoginAction, {});
+function DemoSignIn({
+  slug,
+  accounts,
+  action,
+  state,
+}: {
+  slug: string;
+  accounts: PortalDemoAccount[];
+  action: (f: FormData) => void;
+  state: FormState;
+}) {
   return (
     <section className="mt-8 rounded-2xl bg-panel p-4" aria-labelledby="portal-demo-title">
       <p id="portal-demo-title" className="flex items-center gap-1.5 text-[12.5px] font-medium text-ink-2">
@@ -95,8 +151,11 @@ export function PortalLoginForm({
   demo?: PortalDemoAccount[];
 }) {
   const [state, action] = useActionState<FormState, FormData>(portalLoginAction, {});
+  const [demoState, demoAction] = useActionState<FormState, FormData>(portalDemoLoginAction, {});
   const [forgot, setForgot] = useState(false);
   if (forgot) return <Forgot slug={slug} onBack={() => setForgot(false)} />;
+  const challenge = state.values?.mfa_token ? state.values : demoState.values?.mfa_token ? demoState.values : null;
+  if (challenge?.mfa_token) return <CodeStep slug={slug} email={challenge.email ?? ""} mfaToken={challenge.mfa_token} />;
   return (
     <>
       <p className="eyebrow">{company}</p>
@@ -124,7 +183,7 @@ export function PortalLoginForm({
         <SubmitButton pendingText="Signing in…">Sign in</SubmitButton>
       </form>
       <p className="mt-6 text-[12.5px] text-muted">No account yet? Ask your contact at {company} to invite you.</p>
-      {demo.length > 0 && <DemoSignIn slug={slug} accounts={demo} />}
+      {demo.length > 0 && <DemoSignIn slug={slug} accounts={demo} action={demoAction} state={demoState} />}
     </>
   );
 }

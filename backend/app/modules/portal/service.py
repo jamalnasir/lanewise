@@ -5,13 +5,15 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import jwt
-from sqlalchemy import select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import mfa
 from app.core.config import get_settings
 from app.core.db import utcnow
 from app.core.email import EmailMessage, EmailSender
 from app.core.errors import Conflict, DomainError, NotFound
+from app.core.ratelimit import mfa_limiter
 from app.core.security import (
     hash_password,
     hash_token,
@@ -20,12 +22,18 @@ from app.core.security import (
     verify_password,
 )
 from app.modules.identity.models import Organization
-from app.modules.portal.models import PortalSession, PortalToken, PortalUser
+from app.modules.portal.models import (
+    PortalRecoveryCode,
+    PortalSession,
+    PortalToken,
+    PortalUser,
+)
 from app.modules.workspace.service import Brand
 
 SESSION_TTL = timedelta(hours=12)
 INVITE_TTL = timedelta(days=7)
 RESET_TTL = timedelta(hours=2)
+CHALLENGE_TTL = timedelta(minutes=5)
 BAD_LOGIN = "Email or password is incorrect"
 
 
@@ -171,6 +179,7 @@ async def invite(
         control.add(u)
     elif not u.is_active:
         u.password_hash = ""  # access given back: only through the new link
+        await _clear_two_factor(control, u)
     u.name = name.strip() or u.name
     u.is_active = True
     u.invited_by = invited_by
@@ -278,7 +287,7 @@ async def _start_session(
 
 async def login(
     control: AsyncSession, slug: str, email: str, password: str, ip: str, agent: str
-) -> SignedIn:
+) -> "SignedIn | Challenge":
     org = await control.scalar(select(Organization).where(Organization.slug == slug))
     u = None
     if org is not None:
@@ -293,10 +302,15 @@ async def login(
         raise DomainError(BAD_LOGIN)
     if password_needs_rehash(u.password_hash):
         u.password_hash = hash_password(password)
+    if u.two_factor_enabled:
+        await control.commit()
+        return Challenge(token=create_challenge(u))
     return await _start_session(control, u, org, ip, agent)
 
 
-async def demo_login(control: AsyncSession, slug: str, email: str, ip: str, agent: str) -> SignedIn:
+async def demo_login(
+    control: AsyncSession, slug: str, email: str, ip: str, agent: str
+) -> "SignedIn | Challenge":
     """Local demo only (the API checks): sign in to a seeded demo portal account."""
     from app.modules.identity.demo import DEMO_PORTAL_EMAILS, DEMO_TENANT_ID
 
@@ -313,6 +327,8 @@ async def demo_login(control: AsyncSession, slug: str, email: str, ip: str, agen
         )
     if u is None or org is None:
         raise NotFound("No demo portal account with that email. Run the seed script.")
+    if u.two_factor_enabled:
+        return Challenge(token=create_challenge(u))
     return await _start_session(control, u, org, ip, agent)
 
 
@@ -332,9 +348,20 @@ async def preview_link(control: AsyncSession, token: str) -> tuple[PortalUser, O
 
 
 async def set_password(
-    control: AsyncSession, token: str, password: str, name: str | None, ip: str, agent: str
+    control: AsyncSession,
+    token: str,
+    password: str,
+    name: str | None,
+    ip: str,
+    agent: str,
+    code: str | None = None,
 ) -> SignedIn:
     u, org, _ = await preview_link(control, token)
+    if u.two_factor_enabled:
+        # An emailed link alone mustn't get around two-step verification.
+        await mfa_limiter.hit(f"portal-mfa:{u.id}")
+        if not code or not await check_code(control, u, code):
+            raise TwoStepError("Enter a code from your authenticator app, or a recovery code")
     await control.execute(
         update(PortalToken)
         .where(PortalToken.token_hash == hash_token(token))
@@ -359,3 +386,169 @@ async def logout(control: AsyncSession, session_id: uuid.UUID) -> None:
         .values(revoked_at=utcnow())
     )
     await control.commit()
+
+
+# ---------------------------------------------------------------- two-step verification
+
+
+class TwoStepError(DomainError):
+    code = "two_factor_invalid"
+
+
+@dataclass
+class Challenge:
+    """The password was right; a code from the authenticator app (or a recovery code) is next."""
+
+    token: str
+
+
+def _challenge_audience() -> str:
+    return f"{get_settings().jwt_audience}:portal-mfa"
+
+
+def create_challenge(u: PortalUser) -> str:
+    s = get_settings()
+    now = datetime.now(UTC)
+    payload = {
+        "iss": s.jwt_issuer,
+        "aud": _challenge_audience(),
+        "sub": str(u.id),
+        "org": str(u.tenant_id),
+        "iat": now,
+        "exp": now + CHALLENGE_TTL,
+    }
+    return jwt.encode(payload, s.jwt_secret, algorithm="HS256")
+
+
+def _read_challenge(token: str) -> uuid.UUID | None:
+    s = get_settings()
+    try:
+        data = jwt.decode(
+            token,
+            s.jwt_secret,
+            algorithms=["HS256"],
+            audience=_challenge_audience(),
+            issuer=s.jwt_issuer,
+            options={"require": ["exp", "sub"]},
+        )
+        return uuid.UUID(data["sub"])
+    except (jwt.PyJWTError, ValueError, KeyError):
+        return None
+
+
+async def check_code(control: AsyncSession, u: PortalUser, code: str) -> bool:
+    """A current authenticator code (each works once) or an unused recovery code."""
+    if not u.totp_secret_enc:
+        return False
+    code = code.strip()
+    if mfa.looks_like_recovery_code(code):
+        rc = await control.scalar(
+            select(PortalRecoveryCode).where(
+                PortalRecoveryCode.portal_user_id == u.id,
+                PortalRecoveryCode.code_hash == mfa.hash_recovery_code(code),
+                PortalRecoveryCode.used_at.is_(None),
+            )
+        )
+        if rc is None:
+            return False
+        rc.used_at = utcnow()
+        return True
+    step = mfa.verify_totp(mfa.decrypt_secret(u.totp_secret_enc), code, u.totp_last_step)
+    if step is None:
+        return False
+    u.totp_last_step = step
+    return True
+
+
+async def verify_login(
+    control: AsyncSession, token: str, code: str, ip: str, agent: str
+) -> SignedIn:
+    """Second step of signing in: the challenge from step one plus a code."""
+    uid = _read_challenge(token)
+    if uid is None:
+        raise TwoStepError("That sign-in took too long. Enter your password again.")
+    await mfa_limiter.hit(f"portal-mfa:{uid}")
+    u = await control.get(PortalUser, uid)
+    if u is None or not u.is_active or not u.two_factor_enabled:
+        raise TwoStepError("That sign-in took too long. Enter your password again.")
+    if not await check_code(control, u, code):
+        await control.commit()  # a used recovery code stays used
+        raise TwoStepError("That code isn't right. Check the time on your phone and try again.")
+    org = await control.get(Organization, u.tenant_id)
+    return await _start_session(control, u, org, ip, agent)
+
+
+async def recovery_codes_left(control: AsyncSession, u: PortalUser) -> int:
+    n = await control.scalar(
+        select(func.count())
+        .select_from(PortalRecoveryCode)
+        .where(PortalRecoveryCode.portal_user_id == u.id, PortalRecoveryCode.used_at.is_(None))
+    )
+    return int(n or 0)
+
+
+async def _new_recovery_codes(control: AsyncSession, u: PortalUser) -> list[str]:
+    await control.execute(
+        delete(PortalRecoveryCode).where(PortalRecoveryCode.portal_user_id == u.id)
+    )
+    codes = mfa.new_recovery_codes()
+    control.add_all(
+        PortalRecoveryCode(portal_user_id=u.id, code_hash=mfa.hash_recovery_code(c)) for c in codes
+    )
+    return codes
+
+
+async def _clear_two_factor(control: AsyncSession, u: PortalUser) -> None:
+    u.totp_secret_enc = None
+    u.totp_pending_secret_enc = None
+    u.totp_enabled_at = None
+    u.totp_last_step = None
+    await control.execute(
+        delete(PortalRecoveryCode).where(PortalRecoveryCode.portal_user_id == u.id)
+    )
+
+
+async def start_setup(control: AsyncSession, u: PortalUser, issuer: str) -> tuple[str, str]:
+    """A new secret, pending until the app proves it works. (secret, otpauth URI for the QR)."""
+    if u.two_factor_enabled:
+        raise Conflict("Two-step verification is already on")
+    secret = mfa.new_secret()
+    u.totp_pending_secret_enc = mfa.encrypt_secret(secret)
+    await control.commit()
+    return secret, mfa.otpauth_uri(secret, u.email, issuer)
+
+
+async def enable(control: AsyncSession, u: PortalUser, code: str) -> list[str]:
+    if not u.totp_pending_secret_enc:
+        raise TwoStepError("Start again: scan the code first")
+    step = mfa.verify_totp(mfa.decrypt_secret(u.totp_pending_secret_enc), code)
+    if step is None:
+        raise TwoStepError("That code isn't right. Check the time on your phone and try again.")
+    u.totp_secret_enc = u.totp_pending_secret_enc
+    u.totp_pending_secret_enc = None
+    u.totp_enabled_at = utcnow()
+    u.totp_last_step = step
+    codes = await _new_recovery_codes(control, u)
+    await control.commit()
+    return codes
+
+
+async def disable(control: AsyncSession, u: PortalUser, password: str, code: str) -> None:
+    if not u.two_factor_enabled:
+        raise TwoStepError("Two-step verification is off")
+    if not verify_password(u.password_hash or None, password):
+        raise DomainError("Password is incorrect")
+    if not await check_code(control, u, code):
+        raise TwoStepError("That code isn't right")
+    await _clear_two_factor(control, u)
+    await control.commit()
+
+
+async def regenerate_codes(control: AsyncSession, u: PortalUser, code: str) -> list[str]:
+    if not u.two_factor_enabled:
+        raise TwoStepError("Two-step verification is off")
+    if not await check_code(control, u, code):
+        raise TwoStepError("That code isn't right")
+    codes = await _new_recovery_codes(control, u)
+    await control.commit()
+    return codes

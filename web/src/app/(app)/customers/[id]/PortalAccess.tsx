@@ -95,6 +95,7 @@ export function PortalAccess({ customerId, slug, users, canEdit }: { customerId:
               <p className="mt-0.5 truncate text-[12px] text-muted">
                 {u.name ? `${u.email} · ` : ""}
                 {u.has_password ? (u.last_login_at ? `signed in ${timeAgo(u.last_login_at, tz)}` : "not signed in yet") : "invited"}
+                {u.two_factor_enabled ? " · two-step on" : ""}
               </p>
             </div>
             {canEdit && (

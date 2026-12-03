@@ -1,4 +1,4 @@
-import { Bell, LogOut } from "lucide-react";
+import { Bell, LogOut, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 import type { PortalMe } from "@/lib/portal";
@@ -50,6 +50,14 @@ export function PortalHeader({ me }: { me: PortalMe }) {
         </span>
       </Link>
       <form action={portalLogoutAction} className="flex items-center gap-3">
+        <Link
+          href={`/portal/${me.slug}/security`}
+          title="Security"
+          aria-label="Security"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-white text-ink-2 hover:bg-panel"
+        >
+          <ShieldCheck size={15} />
+        </Link>
         <Link
           href={`/portal/${me.slug}/alerts`}
           title="Email alerts"

@@ -13782,6 +13782,12 @@
      "description": "False until they use their invitation link"
     },
     {
+     "name": "two_factor_enabled",
+     "type": "boolean",
+     "required": true,
+     "description": ""
+    },
+    {
      "name": "invited_by",
      "type": "string",
      "required": true,

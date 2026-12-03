@@ -35,7 +35,7 @@ from app.modules.inbox.models import Conversation, Message, MessageTemplate
 from app.modules.insights.models import ExceptionRule, ReportedException
 from app.modules.iot.models import Device, DeviceKey, Excursion, Reading
 from app.modules.orders.models import ChannelOrder, SalesChannel
-from app.modules.portal.models import PortalSession, PortalToken, PortalUser
+from app.modules.portal.models import PortalRecoveryCode, PortalSession, PortalToken, PortalUser
 from app.modules.predictions.models import MlModel, PredictionSettings
 from app.modules.reports.models import ScheduledReport
 from app.modules.returns.models import ReturnRequest
@@ -64,6 +64,7 @@ CONTROL_MODELS = [
     PortalUser,
     PortalSession,
     PortalToken,
+    PortalRecoveryCode,
     ApiKey,
     ApiKeyUsage,
     ApiRequest,

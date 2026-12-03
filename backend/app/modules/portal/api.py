@@ -27,7 +27,7 @@ from app.core.email import EmailSender, get_email_sender
 from app.core.errors import NotFound
 from app.core.files import IMAGES, PDF, file_route
 from app.core.outbox import Actor, describe_client, record_event, set_actor
-from app.core.ratelimit import RateLimiter, client_ip, login_limiter, reset_limiter
+from app.core.ratelimit import RateLimiter, client_ip, login_limiter, mfa_limiter, reset_limiter
 from app.core.storage import get_storage
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.bookings import service as bookings
@@ -103,6 +103,43 @@ class PortalForgotIn(BaseModel):
 class PortalSetPasswordIn(BaseModel):
     password: NewPassword
     name: str | None = Field(default=None, max_length=160)
+    code: str | None = Field(
+        default=None,
+        max_length=20,
+        description="With two-step verification on: an authenticator or recovery code",
+    )
+
+
+class PortalChallengeOut(BaseModel):
+    mfa_required: Literal[True] = True
+    mfa_token: str = Field(description="Send it with a code to /login/verify (5 minutes)")
+
+
+class PortalVerifyIn(BaseModel):
+    mfa_token: str = Field(min_length=10, max_length=2000)
+    code: str = Field(min_length=6, max_length=20)
+
+
+class PortalTwoStepOut(BaseModel):
+    enabled: bool
+    recovery_codes_left: int
+
+
+class PortalTwoStepSetupOut(BaseModel):
+    secret: str = Field(description="For typing into the app when the QR code can't be scanned")
+    otpauth_uri: str
+
+
+class PortalCodeIn(BaseModel):
+    code: str = Field(min_length=6, max_length=20)
+
+
+class PortalDisableIn(PortalCodeIn):
+    password: str = Field(min_length=1, max_length=128)
+
+
+class PortalRecoveryCodesOut(BaseModel):
+    recovery_codes: list[str] = Field(description="Shown once; each works once")
 
 
 class PortalLinkOut(BaseModel):
@@ -111,6 +148,7 @@ class PortalLinkOut(BaseModel):
     company: str
     slug: str
     purpose: str = Field(description="invite: first password; reset: a new one")
+    two_factor: bool = Field(description="A code is needed too (two-step verification is on)")
 
 
 class PortalSessionOut(BaseModel):
@@ -296,6 +334,7 @@ class PortalUserOut(BaseModel):
     name: str
     is_active: bool
     has_password: bool = Field(description="False until they use their invitation link")
+    two_factor_enabled: bool
     invited_by: str
     last_login_at: datetime | None
     created_at: datetime
@@ -403,7 +442,13 @@ async def portal_logo(slug: str, control: AsyncSession = Depends(get_control_ses
         return await workspace.logo_response(session, org.id)
 
 
-@router.post("/companies/{slug}/login", response_model=PortalSessionOut)
+def _signed_in(s) -> "PortalSessionOut | PortalChallengeOut":
+    if isinstance(s, portal.Challenge):
+        return PortalChallengeOut(mfa_token=s.token)
+    return PortalSessionOut(access_token=s.token, expires_in=s.expires_in, slug=s.org.slug)
+
+
+@router.post("/companies/{slug}/login", response_model=PortalSessionOut | PortalChallengeOut)
 async def portal_login(
     slug: str,
     body: PortalLoginIn,
@@ -412,7 +457,21 @@ async def portal_login(
 ):
     ip, agent = _client(request)
     await login_limiter.hit(f"portal:{slug}:{portal.normalize_email(body.email)}:{ip}")
-    s = await portal.login(control, slug, body.email, body.password, ip, agent)
+    """Returns a session, or `{mfa_required: true, mfa_token}` when two-step verification
+    is on; then send that token with a code to /login/verify."""
+    return _signed_in(await portal.login(control, slug, body.email, body.password, ip, agent))
+
+
+@router.post("/companies/{slug}/login/verify", response_model=PortalSessionOut)
+async def portal_login_verify(
+    slug: str,
+    body: PortalVerifyIn,
+    request: Request,
+    control: AsyncSession = Depends(get_control_session),
+):
+    """Second step of signing in: an authenticator code or a recovery code."""
+    ip, agent = _client(request)
+    s = await portal.verify_login(control, body.mfa_token, body.code, ip, agent)
     return PortalSessionOut(access_token=s.token, expires_in=s.expires_in, slug=s.org.slug)
 
 
@@ -459,7 +518,9 @@ async def portal_demo_accounts(slug: str, control: AsyncSession = Depends(get_co
 
 
 @router.post(
-    "/companies/{slug}/demo-login", response_model=PortalSessionOut, include_in_schema=False
+    "/companies/{slug}/demo-login",
+    response_model=PortalSessionOut | PortalChallengeOut,
+    include_in_schema=False,
 )
 async def portal_demo_login(
     slug: str,
@@ -471,8 +532,7 @@ async def portal_demo_login(
     _require_demo()
     ip, agent = _client(request)
     await login_limiter.hit(f"portal-demo:{ip}")
-    s = await portal.demo_login(control, slug, str(body.email), ip, agent)
-    return PortalSessionOut(access_token=s.token, expires_in=s.expires_in, slug=s.org.slug)
+    return _signed_in(await portal.demo_login(control, slug, str(body.email), ip, agent))
 
 
 @router.post("/companies/{slug}/forgot-password", status_code=status.HTTP_204_NO_CONTENT)
@@ -500,7 +560,12 @@ async def portal_link(
     await login_limiter.hit(f"portal-link:{client_ip(request)}")
     u, org, purpose = await portal.preview_link(control, token)
     return PortalLinkOut(
-        email=u.email, name=u.name, company=org.name, slug=org.slug, purpose=purpose
+        email=u.email,
+        name=u.name,
+        company=org.name,
+        slug=org.slug,
+        purpose=purpose,
+        two_factor=u.two_factor_enabled,
     )
 
 
@@ -514,7 +579,9 @@ async def portal_set_password(
     """Sets the password from an invitation or reset link, and signs in."""
     ip, agent = _client(request)
     await login_limiter.hit(f"portal-link:{ip}")
-    s = await portal.set_password(control, token, body.password, body.name, ip, agent)
+    s = await portal.set_password(
+        control, token, body.password, body.name, ip, agent, code=body.code
+    )
     return PortalSessionOut(access_token=s.token, expires_in=s.expires_in, slug=s.org.slug)
 
 
@@ -577,6 +644,62 @@ async def portal_set_alerts(
     u.alerts = {**(u.alerts or {}), **body.model_dump(exclude_none=True)}
     await control.commit()
     return _alerts_out(u)
+
+
+@router.get("/two-factor", response_model=PortalTwoStepOut)
+async def portal_two_factor(
+    ctx: PortalCtx = Depends(portal_ctx), control: AsyncSession = Depends(get_control_session)
+):
+    return PortalTwoStepOut(
+        enabled=ctx.user.two_factor_enabled,
+        recovery_codes_left=await portal.recovery_codes_left(control, ctx.user)
+        if ctx.user.two_factor_enabled
+        else 0,
+    )
+
+
+@router.post("/two-factor/setup", response_model=PortalTwoStepSetupOut)
+async def portal_two_factor_setup(
+    ctx: PortalCtx = Depends(portal_ctx), control: AsyncSession = Depends(get_control_session)
+):
+    """A new authenticator secret; nothing changes until /enable confirms a code from it."""
+    org = await control.get(Organization, ctx.tenant_id)
+    b = await workspace.brand(ctx.session, ctx.tenant_id, org.name if org else "")
+    secret, uri = await portal.start_setup(control, ctx.user, b.name)
+    return PortalTwoStepSetupOut(secret=secret, otpauth_uri=uri)
+
+
+@router.post("/two-factor/enable", response_model=PortalRecoveryCodesOut)
+async def portal_two_factor_enable(
+    body: PortalCodeIn,
+    ctx: PortalCtx = Depends(portal_ctx),
+    control: AsyncSession = Depends(get_control_session),
+):
+    await mfa_limiter.hit(f"portal-mfa:{ctx.user.id}")
+    return PortalRecoveryCodesOut(recovery_codes=await portal.enable(control, ctx.user, body.code))
+
+
+@router.post("/two-factor/disable", response_model=PortalTwoStepOut)
+async def portal_two_factor_disable(
+    body: PortalDisableIn,
+    ctx: PortalCtx = Depends(portal_ctx),
+    control: AsyncSession = Depends(get_control_session),
+):
+    await mfa_limiter.hit(f"portal-mfa:{ctx.user.id}")
+    await portal.disable(control, ctx.user, body.password, body.code)
+    return PortalTwoStepOut(enabled=False, recovery_codes_left=0)
+
+
+@router.post("/two-factor/recovery-codes", response_model=PortalRecoveryCodesOut)
+async def portal_new_recovery_codes(
+    body: PortalCodeIn,
+    ctx: PortalCtx = Depends(portal_ctx),
+    control: AsyncSession = Depends(get_control_session),
+):
+    """New recovery codes; the old ones stop working."""
+    await mfa_limiter.hit(f"portal-mfa:{ctx.user.id}")
+    codes = await portal.regenerate_codes(control, ctx.user, body.code)
+    return PortalRecoveryCodesOut(recovery_codes=codes)
 
 
 @router.get("/me", response_model=PortalMeOut)
@@ -1271,6 +1394,7 @@ def _user_out(u: PortalUser) -> PortalUserOut:
         name=u.name,
         is_active=u.is_active,
         has_password=bool(u.password_hash),
+        two_factor_enabled=u.two_factor_enabled,
         invited_by=u.invited_by,
         last_login_at=u.last_login_at,
         created_at=u.created_at,
