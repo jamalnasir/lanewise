@@ -30,6 +30,8 @@ export type PortalReturnIn = S["PortalReturnIn"];
 export type PortalBooking = S["PortalBookingOut"];
 export type PortalBookingPage = S["PortalBookingPage"];
 export type PortalBookingIn = S["BookingRequestIn"];
+export type PortalAlert = S["PortalAlertOut"];
+export type PortalAlertsIn = S["PortalAlertsIn"];
 /** Local demo only (not in the public contract). */
 export type PortalDemoAccount = { email: string; name: string; customer_name: string };
 
@@ -123,6 +125,12 @@ export const portalApi = {
   shipment: (slug: string, id: string) => signedIn<PortalShipmentDetail>(slug, `/v1/portal/shipments/${encodeURIComponent(id)}`),
   orders: (slug: string, p: { status?: string; q?: string; limit?: number; offset?: number }) =>
     signedIn<PortalOrderPage>(slug, `/v1/portal/orders?${qs(p)}`),
+  alerts: (slug: string) => signedIn<PortalAlert[]>(slug, "/v1/portal/alerts"),
+  setAlerts: async (slug: string, body: PortalAlertsIn) => {
+    const token = await portalToken();
+    if (!token) redirect(`/portal/${slug}/login`);
+    return call<PortalAlert[]>("/v1/portal/alerts", { method: "PUT", token, body: JSON.stringify(body) });
+  },
   requestReturn: (slug: string, shipmentId: string, body: PortalReturnIn) =>
     signedInPost<PortalReturn>(slug, `/v1/portal/shipments/${encodeURIComponent(shipmentId)}/returns`, body),
   bookings: (slug: string, p: { limit?: number; offset?: number } = {}) => signedIn<PortalBookingPage>(slug, `/v1/portal/booking-requests?${qs(p)}`),

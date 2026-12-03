@@ -48,6 +48,7 @@ from app.modules.identity.provisioning import WorkspaceUnavailable, tenant_db_fo
 from app.modules.identity.schemas import NewPassword
 from app.modules.iot.service import SENSOR_EVENT
 from app.modules.orders.models import ChannelOrder, OrderStatus, SalesChannel
+from app.modules.portal import alerts
 from app.modules.portal import service as portal
 from app.modules.portal.models import PortalUser
 from app.modules.returns import service as returns
@@ -536,6 +537,46 @@ async def _customer(ctx: PortalCtx) -> Customer:
     if c is None or c.tenant_id != ctx.tenant_id:
         raise _unauthorized("This portal account no longer has a customer")
     return c
+
+
+class PortalAlertOut(BaseModel):
+    kind: Literal["delivered", "problems", "requests", "low_stock"]
+    label: str
+    on: bool
+
+
+class PortalAlertsIn(BaseModel):
+    delivered: bool | None = None
+    problems: bool | None = None
+    requests: bool | None = None
+    low_stock: bool | None = None
+
+
+def _alerts_out(u: PortalUser) -> list[PortalAlertOut]:
+    return [
+        PortalAlertOut(kind=k, label=label, on=alerts.wants(u, k))  # type: ignore[arg-type]
+        for k, label in alerts.KINDS.items()
+    ]
+
+
+@router.get("/alerts", response_model=list[PortalAlertOut])
+async def portal_alerts(ctx: PortalCtx = Depends(portal_ctx)):
+    """Which email alerts this person gets. All are on until they turn them off."""
+    return _alerts_out(ctx.user)
+
+
+@router.put("/alerts", response_model=list[PortalAlertOut])
+async def portal_set_alerts(
+    body: PortalAlertsIn,
+    ctx: PortalCtx = Depends(portal_ctx),
+    control: AsyncSession = Depends(get_control_session),
+):
+    u = await control.get(PortalUser, ctx.user.id)
+    if u is None:
+        raise _unauthorized()
+    u.alerts = {**(u.alerts or {}), **body.model_dump(exclude_none=True)}
+    await control.commit()
+    return _alerts_out(u)
 
 
 @router.get("/me", response_model=PortalMeOut)

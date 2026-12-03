@@ -4368,6 +4368,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/portal/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portal Alerts
+         * @description Which email alerts this person gets. All are on until they turn them off.
+         */
+        get: operations["portal_alerts_v1_portal_alerts_get"];
+        /** Portal Set Alerts */
+        put: operations["portal_set_alerts_v1_portal_alerts_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/portal/me": {
         parameters: {
             query?: never;
@@ -10428,6 +10449,29 @@ export interface components {
             paused_by: string;
             /** Paused At */
             paused_at: string | null;
+        };
+        /** PortalAlertOut */
+        PortalAlertOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "delivered" | "problems" | "requests" | "low_stock";
+            /** Label */
+            label: string;
+            /** On */
+            on: boolean;
+        };
+        /** PortalAlertsIn */
+        PortalAlertsIn: {
+            /** Delivered */
+            delivered?: boolean | null;
+            /** Problems */
+            problems?: boolean | null;
+            /** Requests */
+            requests?: boolean | null;
+            /** Low Stock */
+            low_stock?: boolean | null;
         };
         /** PortalBookingOut */
         PortalBookingOut: {
@@ -24181,6 +24225,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    portal_alerts_v1_portal_alerts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAlertOut"][];
+                };
+            };
+        };
+    };
+    portal_set_alerts_v1_portal_alerts_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalAlertsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAlertOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

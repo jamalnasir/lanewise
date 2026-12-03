@@ -15539,6 +15539,85 @@
         ]
       }
     },
+    "/v1/portal/alerts": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Alerts",
+        "description": "Which email alerts this person gets. All are on until they turn them off.",
+        "operationId": "portal_alerts_v1_portal_alerts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortalAlertOut"
+                  },
+                  "type": "array",
+                  "title": "Response Portal Alerts V1 Portal Alerts Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Set Alerts",
+        "operationId": "portal_set_alerts_v1_portal_alerts_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalAlertsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortalAlertOut"
+                  },
+                  "type": "array",
+                  "title": "Response Portal Set Alerts V1 Portal Alerts Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/portal/me": {
       "get": {
         "tags": [
@@ -30539,6 +30618,85 @@
           "paused_at"
         ],
         "title": "PolicyOut"
+      },
+      "PortalAlertOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "delivered",
+              "problems",
+              "requests",
+              "low_stock"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "on"
+        ],
+        "title": "PortalAlertOut"
+      },
+      "PortalAlertsIn": {
+        "properties": {
+          "delivered": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered"
+          },
+          "problems": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problems"
+          },
+          "requests": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requests"
+          },
+          "low_stock": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low Stock"
+          }
+        },
+        "type": "object",
+        "title": "PortalAlertsIn"
       },
       "PortalBookingOut": {
         "properties": {

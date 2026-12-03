@@ -6,7 +6,15 @@ import { redirect } from "next/navigation";
 
 import type { FormState } from "@/components/forms";
 import { ApiError } from "@/lib/api";
-import { PORTAL_COOKIE, portalApi, portalToken, type PortalBookingIn, type PortalReturnIn, type PortalSession } from "@/lib/portal";
+import {
+  PORTAL_COOKIE,
+  portalApi,
+  portalToken,
+  type PortalAlertsIn,
+  type PortalBookingIn,
+  type PortalReturnIn,
+  type PortalSession,
+} from "@/lib/portal";
 
 const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
@@ -106,4 +114,15 @@ export async function portalBookingAction(slug: string, body: PortalBookingIn) {
 
 export async function portalCancelBookingAction(slug: string, id: string) {
   return attempt(() => portalApi.cancelBooking(slug, id), slug);
+}
+
+export async function portalAlertsAction(slug: string, body: PortalAlertsIn): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    await portalApi.setAlerts(slug, body);
+    revalidatePath(`/portal/${slug}/alerts`);
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, error: e.message };
+    throw e;
+  }
 }

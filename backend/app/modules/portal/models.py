@@ -12,7 +12,7 @@ sees data for the one customer they belong to.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, String, UniqueConstraint, Uuid
+from sqlalchemy import JSON, ForeignKey, String, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import ControlBase, TimestampMixin, UtcDateTime, utcnow
@@ -33,6 +33,10 @@ class PortalUser(TimestampMixin, ControlBase):
     is_active: Mapped[bool] = mapped_column(default=True)
     invited_by: Mapped[str] = mapped_column(String(160), default="")
     last_login_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    # Email alerts they turned off ({"delivered": false, ...}); anything missing is on.
+    alerts: Mapped[dict[str, bool]] = mapped_column(JSON, default=dict)
+    # SKUs already reported as running low, so each is mentioned once until it recovers.
+    low_stock_sent: Mapped[list[str]] = mapped_column(JSON, default=list)
 
 
 class PortalSession(ControlBase):

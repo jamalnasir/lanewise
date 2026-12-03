@@ -49,6 +49,7 @@ async def relay_tenant(db_name: str, batch_size: int = 100) -> int:
         await session.commit()
         if events:
             await notify_people(session, events)
+            await notify_portal_users(session, events)
             await queue_webhooks(session, events)
         return len(events)
 
@@ -100,6 +101,17 @@ async def notify_people(session, events: list[OutboxEvent]) -> None:
             await notify.deliver(session, control, events[0].tenant_id, events)
     except Exception:  # a mail problem must not stop the relay
         log.exception("notifications failed")
+
+
+async def notify_portal_users(session, events: list[OutboxEvent]) -> None:
+    """Emails customer portal users about their shipments and requests (their own choices)."""
+    from app.modules.portal import alerts
+
+    try:
+        async with control_sessionmaker()() as control:
+            await alerts.deliver(session, control, events[0].tenant_id, events)
+    except Exception:  # a mail problem must not stop the relay
+        log.exception("portal alerts failed")
 
 
 async def relay_once() -> int:
@@ -170,6 +182,7 @@ async def send_reports_once() -> int:
 async def scheduled_notifications_once() -> None:
     """Held digests, the daily operations brief and customers' weekly on-time reports."""
     from app.modules.crm.reports import send_weekly_reports
+    from app.modules.portal import alerts as portal_alerts
     from app.modules.workspace import notify
 
     async with control_sessionmaker()() as control:
@@ -186,6 +199,7 @@ async def scheduled_notifications_once() -> None:
                     await notify.flush_digests(session, control, tenant_id)
                     await notify.send_daily_brief(session, control, tenant_id, company)
                     await send_weekly_reports(session, tenant_id, company)
+                    await portal_alerts.low_stock(session, control, tenant_id)
             except Exception:  # one company's failure must not stop the others
                 log.exception("scheduled notifications failed for %s", db_name)
 
