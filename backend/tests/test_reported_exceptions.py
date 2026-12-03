@@ -37,7 +37,9 @@ async def test_log_with_everything_then_resolve(client: AsyncClient, customer_id
             "add_to_timeline": True,
             "mark_at_risk": True,
             "draft_customer_update": True,
-            "photos": [{"filename": "display.png", "content_type": "image/png", "data_base64": PNG}],
+            "photos": [
+                {"filename": "display.png", "content_type": "image/png", "data_base64": PNG}
+            ],
         },
     )
     assert resp.status_code == 201, resp.text
@@ -106,7 +108,9 @@ async def test_log_minimal_and_bad_input(client: AsyncClient, customer_id: str):
             "type": "damage",
             "severity": "low",
             "description": "Photo test",
-            "photos": [{"filename": "a.pdf", "content_type": "application/pdf", "data_base64": PNG}],
+            "photos": [
+                {"filename": "a.pdf", "content_type": "application/pdf", "data_base64": PNG}
+            ],
         },
     )
     assert pdf.status_code == 400
