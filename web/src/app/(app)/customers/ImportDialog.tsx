@@ -15,6 +15,7 @@ import { IMPORT_TARGETS } from "@/lib/customers";
 import { importCustomersAction, previewImportAction } from "./actions";
 
 const MAX_BYTES = 2 * 1024 * 1024;
+const ACCEPT = ".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 function toBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -38,7 +39,7 @@ function Chip({ tone, children }: { tone: "ok" | "neutral" | "warn"; children: R
   );
 }
 
-const DESCRIPTION = "Upload a CSV export. Each column is matched to a customer field, and customers you already have are merged, never duplicated.";
+const DESCRIPTION = "Upload a CSV or Excel (.xlsx) export. Each column is matched to a customer field, and customers you already have are merged, never duplicated.";
 const NOTE = (
   <span className="flex items-center gap-1.5">
     <ShieldCheck size={14} /> Existing customers are matched by name
@@ -62,7 +63,7 @@ function ImportFlow({ onClose }: { onClose: () => void }) {
 
   const pick = (f: File | undefined) => {
     if (!f) return;
-    if (f.size > MAX_BYTES) return setError("CSV files can be up to 2 MB.");
+    if (f.size > MAX_BYTES) return setError("Files can be up to 2 MB.");
     setError(null);
     start(async () => {
       const data = await toBase64(f);
@@ -139,9 +140,9 @@ function ImportFlow({ onClose }: { onClose: () => void }) {
           )}
         >
           <FileUp size={24} className="text-muted" />
-          <span className="text-[13px] font-medium">{pending ? "Reading…" : "Choose a CSV file"}</span>
+          <span className="text-[13px] font-medium">{pending ? "Reading…" : "Choose a CSV or Excel file"}</span>
           <span className="text-[12px] text-muted">Up to 2 MB and 5,000 rows.</span>
-          <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+          <input type="file" accept={ACCEPT} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
         </label>
       </div>,
       <Button onClick={onClose}>Cancel</Button>,

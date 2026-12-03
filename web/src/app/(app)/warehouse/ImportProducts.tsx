@@ -17,6 +17,7 @@ import { useBins } from "./WarehouseClient";
 type Option = { id: string; name: string };
 
 const MAX_BYTES = 2 * 1024 * 1024;
+const ACCEPT = ".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const TARGETS: { value: ProductImportTarget; label: string }[] = [
   { value: "skip", label: "Don't import" },
   { value: "sku", label: "SKU" },
@@ -79,7 +80,7 @@ function Notes({ items }: { items: { row: number; reason: string }[] }) {
 }
 
 const DESCRIPTION =
-  "Upload a CSV of products, with opening stock if you like. Each column is matched to a field; products you already have are updated, never duplicated.";
+  "Upload a CSV or Excel file of products, with opening stock if you like. Each column is matched to a field; products you already have are updated, never duplicated.";
 const NOTE = (
   <span className="flex items-center gap-1.5">
     <ShieldCheck size={14} /> Matched by customer and SKU. Stock is only added to products with none yet.
@@ -140,7 +141,7 @@ function ImportFlow({
 
   const pick = (f: File | undefined) => {
     if (!f) return;
-    if (f.size > MAX_BYTES) return setError("CSV files can be up to 2 MB.");
+    if (f.size > MAX_BYTES) return setError("Files can be up to 2 MB.");
     setError(null);
     start(async () => {
       const data = await toBase64(f);
@@ -296,9 +297,9 @@ function ImportFlow({
           )}
         >
           <FileUp size={24} className="text-muted" />
-          <span className="text-[13px] font-medium">{pending ? "Reading…" : "Choose a CSV file"}</span>
+          <span className="text-[13px] font-medium">{pending ? "Reading…" : "Choose a CSV or Excel file"}</span>
           <span className="text-[12px] text-muted">Up to 2 MB and 5,000 rows. One product per row; SKU is the only column you must have.</span>
-          <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+          <input type="file" accept={ACCEPT} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
         </label>
         <a
           href={`data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE)}`}

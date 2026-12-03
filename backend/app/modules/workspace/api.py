@@ -751,7 +751,7 @@ AUDIT: dict[str, tuple[str, str]] = {
     "pick_list.cancelled": ("warehouse", "Cancelled a pick list"),
     "cycle_count.started": ("warehouse", "Started a cycle count"),
     "cycle_count.completed": ("warehouse", "Completed a cycle count"),
-    "products.imported": ("warehouse", "Imported products from a CSV file"),
+    "products.imported": ("warehouse", "Imported products from a file"),
     "order.stock_taken": ("warehouse", "Took an order's stock when its label was bought"),
     "order.stock_short": ("warehouse", "Shipped an order with stock missing from the shelves"),
     "order.stock_returned": ("warehouse", "Put stock back after a label was voided"),

@@ -202,7 +202,10 @@ CustomerImportTarget = Literal[
 
 class CustomerImportFileIn(BaseModel):
     filename: str = Field(default="customers.csv", max_length=200)
-    data_base64: str = Field(description="The CSV file, base64-encoded (max 2 MB, 5,000 rows)")
+    data_base64: str = Field(
+        description="The CSV or Excel (.xlsx, first sheet) file, base64-encoded "
+        "(max 2 MB, 5,000 rows)"
+    )
 
 
 class CustomerImportPreviewIn(CustomerImportFileIn):
@@ -228,7 +231,7 @@ class CustomerImportPreviewOut(BaseModel):
 
 
 class CustomerImportIn(CustomerImportFileIn):
-    mapping: dict[str, CustomerImportTarget] = Field(description="CSV column → target field")
+    mapping: dict[str, CustomerImportTarget] = Field(description="File column → target field")
 
 
 class CustomerImportSkip(BaseModel):

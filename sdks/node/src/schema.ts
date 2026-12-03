@@ -7082,12 +7082,12 @@ export interface components {
             filename: string;
             /**
              * Data Base64
-             * @description The CSV file, base64-encoded (max 2 MB, 5,000 rows)
+             * @description The CSV or Excel (.xlsx, first sheet) file, base64-encoded (max 2 MB, 5,000 rows)
              */
             data_base64: string;
             /**
              * Mapping
-             * @description CSV column → target field
+             * @description File column → target field
              */
             mapping: {
                 [key: string]: "name" | "legal_name" | "website" | "industry" | "headquarters" | "payment_terms" | "credit_limit" | "primary_contact_name" | "primary_contact_email" | "primary_contact_phone" | "billing_contact_email" | "notes" | "skip";
@@ -7111,7 +7111,7 @@ export interface components {
             filename: string;
             /**
              * Data Base64
-             * @description The CSV file, base64-encoded (max 2 MB, 5,000 rows)
+             * @description The CSV or Excel (.xlsx, first sheet) file, base64-encoded (max 2 MB, 5,000 rows)
              */
             data_base64: string;
             /**
@@ -11398,7 +11398,7 @@ export interface components {
             filename: string;
             /**
              * Data Base64
-             * @description The CSV file, base64-encoded (max 2 MB, 5,000 rows)
+             * @description The CSV or Excel (.xlsx, first sheet) file, base64-encoded (max 2 MB, 5,000 rows)
              */
             data_base64: string;
             /**
@@ -11424,7 +11424,7 @@ export interface components {
             create_bins: boolean;
             /**
              * Mapping
-             * @description CSV column → field
+             * @description File column → field
              */
             mapping: {
                 [key: string]: "sku" | "name" | "customer" | "barcode" | "weight_lb" | "length_in" | "width_in" | "height_in" | "unit_value" | "hs_code" | "origin_country" | "low_stock_at" | "quantity" | "bin" | "skip";
@@ -11462,7 +11462,7 @@ export interface components {
             filename: string;
             /**
              * Data Base64
-             * @description The CSV file, base64-encoded (max 2 MB, 5,000 rows)
+             * @description The CSV or Excel (.xlsx, first sheet) file, base64-encoded (max 2 MB, 5,000 rows)
              */
             data_base64: string;
             /**

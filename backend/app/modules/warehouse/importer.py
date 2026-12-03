@@ -1,4 +1,4 @@
-"""Product CSV import: products (per customer, matched by SKU) and their opening stock.
+"""Product CSV or Excel import: products (per customer, matched by SKU) and their opening stock.
 
 Preview first (columns get a suggested field each; rows are counted as new, updated or needing
 a fix), then import with the confirmed mapping. Existing products get the columns the file has
@@ -102,7 +102,10 @@ LABELS = {
 
 class ProductImportFileIn(BaseModel):
     filename: str = Field(default="products.csv", max_length=200)
-    data_base64: str = Field(description="The CSV file, base64-encoded (max 2 MB, 5,000 rows)")
+    data_base64: str = Field(
+        description="The CSV or Excel (.xlsx, first sheet) file, base64-encoded "
+        "(max 2 MB, 5,000 rows)"
+    )
     customer_id: uuid.UUID | None = Field(
         default=None,
         description="Whose products these are, for rows without a customer column value",
@@ -126,7 +129,7 @@ class ProductImportPreviewIn(ProductImportFileIn):
 
 
 class ProductImportIn(ProductImportFileIn):
-    mapping: dict[str, Target] = Field(description="CSV column → field")
+    mapping: dict[str, Target] = Field(description="File column → field")
 
 
 class ProductImportColumn(BaseModel):

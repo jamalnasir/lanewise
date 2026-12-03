@@ -8153,13 +8153,13 @@
      "name": "data_base64",
      "type": "string",
      "required": true,
-     "description": "The CSV file, base64-encoded (max 2 MB, 5,000 rows)"
+     "description": "The CSV or Excel (.xlsx, first sheet) file, base64-encoded (max 2 MB, 5,000 rows)"
     },
     {
      "name": "mapping",
      "type": "object",
      "required": true,
-     "description": "CSV column → target field"
+     "description": "File column → target field"
     }
    ]
   },
@@ -8199,7 +8199,7 @@
      "name": "data_base64",
      "type": "string",
      "required": true,
-     "description": "The CSV file, base64-encoded (max 2 MB, 5,000 rows)"
+     "description": "The CSV or Excel (.xlsx, first sheet) file, base64-encoded (max 2 MB, 5,000 rows)"
     },
     {
      "name": "mapping",
@@ -13936,7 +13936,7 @@
      "name": "data_base64",
      "type": "string",
      "required": true,
-     "description": "The CSV file, base64-encoded (max 2 MB, 5,000 rows)"
+     "description": "The CSV or Excel (.xlsx, first sheet) file, base64-encoded (max 2 MB, 5,000 rows)"
     },
     {
      "name": "customer_id",
@@ -13966,7 +13966,7 @@
      "name": "mapping",
      "type": "object",
      "required": true,
-     "description": "CSV column → field"
+     "description": "File column → field"
     }
    ]
   },
@@ -14030,7 +14030,7 @@
      "name": "data_base64",
      "type": "string",
      "required": true,
-     "description": "The CSV file, base64-encoded (max 2 MB, 5,000 rows)"
+     "description": "The CSV or Excel (.xlsx, first sheet) file, base64-encoded (max 2 MB, 5,000 rows)"
     },
     {
      "name": "customer_id",

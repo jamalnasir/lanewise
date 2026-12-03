@@ -1,11 +1,13 @@
-"""Customer CSV import (preview, then import with a confirmed mapping) and export."""
+"""Customer CSV or Excel import (preview, then import with a confirmed mapping) and export."""
 
 import base64
 import binascii
 import csv
+import datetime as dt
 import io
 import re
 import uuid
+import zipfile
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from difflib import SequenceMatcher
@@ -26,6 +28,7 @@ from app.modules.crm.service import locations_summary, primary_contact
 
 MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 5000
+MAX_COLUMNS = 200
 MIN_MATCH = 55
 
 SYNONYMS: dict[str, list[str]] = {
@@ -101,15 +104,20 @@ def parse_csv(data_base64: str, noun: str = "customers") -> Table:
     if not raw.strip():
         raise DomainError("The file is empty")
     if len(raw) > MAX_BYTES:
-        raise DomainError("CSV files can be up to 2 MB")
-    try:
-        text = raw.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        text = raw.decode("latin-1")
-    try:
-        records = [r for r in csv.reader(io.StringIO(text)) if any(c.strip() for c in r)]
-    except csv.Error as exc:
-        raise DomainError(f"That doesn't look like a CSV file ({exc})") from exc
+        raise DomainError("Files can be up to 2 MB")
+    if raw.startswith(b"\xd0\xcf\x11\xe0"):  # the old binary .xls format
+        raise DomainError("That's an old .xls workbook. Save it as .xlsx or CSV and try again.")
+    if raw.startswith(b"PK\x03\x04"):  # .xlsx is a zip
+        records = _xlsx_records(raw, noun)
+    else:
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("latin-1")
+        try:
+            records = [r for r in csv.reader(io.StringIO(text)) if any(c.strip() for c in r)]
+        except csv.Error as exc:
+            raise DomainError(f"That doesn't look like a CSV file ({exc})") from exc
     if not records:
         raise DomainError("The file is empty")
     header, body = records[0], records[1:]
@@ -124,6 +132,48 @@ def parse_csv(data_base64: str, noun: str = "customers") -> Table:
     width = len(columns)
     rows = [(r + [""] * width)[:width] for r in body]
     return Table(columns=columns, rows=rows)
+
+
+def _excel_text(v: object) -> str:
+    """An Excel cell as the text a CSV would hold."""
+    if v is None:
+        return ""
+    if isinstance(v, bool):
+        return "TRUE" if v else "FALSE"
+    if isinstance(v, float):
+        return str(int(v)) if v.is_integer() and abs(v) < 1e15 else repr(v)
+    if isinstance(v, dt.datetime):
+        return v.date().isoformat() if v.time() == dt.time() else v.isoformat(sep=" ")
+    if isinstance(v, dt.date | dt.time):
+        return v.isoformat()
+    return str(v).strip()
+
+
+def _xlsx_records(raw: bytes, noun: str) -> list[list[str]]:
+    """The first sheet of an .xlsx workbook (the values, not the formulas)."""
+    from openpyxl import load_workbook  # only needed for Excel files
+
+    try:
+        wb = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    except (zipfile.BadZipFile, KeyError, ValueError, OSError) as exc:
+        raise DomainError("That doesn't look like an Excel (.xlsx) file") from exc
+    try:
+        ws = wb.worksheets[0] if wb.worksheets else None
+        if ws is None:
+            return []
+        records: list[list[str]] = []
+        for row in ws.iter_rows(values_only=True):
+            cells = [_excel_text(v) for v in row[:MAX_COLUMNS]]
+            if not any(cells):
+                continue
+            records.append(cells)
+            if len(records) > MAX_ROWS + 1:
+                raise DomainError(f"Import up to {MAX_ROWS:,} {noun} at a time")
+    finally:
+        wb.close()
+    # Formatted but empty cells make Excel rows wider than the data: drop those columns.
+    width = max((i + 1 for r in records for i, c in enumerate(r) if c), default=0)
+    return [(r + [""] * width)[:width] for r in records]
 
 
 def _norm(s: str) -> str:

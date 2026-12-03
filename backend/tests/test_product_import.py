@@ -1,4 +1,4 @@
-"""Product CSV import: suggested mapping, preview counts, products created and updated per
+"""Product CSV and Excel import: suggested mapping, preview counts, products created and updated per
 customer and SKU, opening stock into bins (only for products with no stock yet), and rows
 that need a fix."""
 
@@ -115,7 +115,7 @@ async def test_import_creates_stocks_and_is_safe_to_repeat(client: AsyncClient, 
     assert [n["row"] for n in again["stock_ignored"]] == [1, 2]
     assert (await get(client, mug["id"]))["on_hand"] == 40
     audit = (await client.get("/v1/audit")).text
-    assert "Imported products from a CSV file" in audit
+    assert "Imported products from a file" in audit
 
 
 async def test_customer_column_default_bin_and_bad_rows(client: AsyncClient, customer_id: str):
@@ -234,3 +234,84 @@ async def test_missing_bins_can_be_created(client: AsyncClient, customer_id: str
         )
     ).json()
     assert off["problems"] == ["Row 1: No bin Z-1 in OAK: add it, or create missing bins"]
+
+
+def xlsx(rows: list[list[object]]) -> str:
+    import io
+
+    from openpyxl import Workbook
+    from openpyxl.styles import PatternFill
+
+    wb = Workbook()
+    ws = wb.active
+    for r in rows:
+        ws.append(r)
+    ws["J1"].fill = PatternFill("solid", fgColor="FFFF00")  # styled but empty
+    buf = io.BytesIO()
+    wb.save(buf)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+async def test_excel_files_import_like_csv(client: AsyncClient, customer_id: str):
+    w = await warehouse(client)
+    data = xlsx(
+        [
+            ["Item Code", "Product Name", "UPC", "Weight (lb)", "Qty", "Bin"],
+            ["MUG-1", "Ceramic mug", "0012345678905", 1.2, 40.0, "A-01-01"],  # text barcode
+            ["TEE-M", "T-shirt medium", 12345678905, 0.4, 25, "A-01-02"],  # number barcode
+            [None, None, None, None, None, None],  # blank row
+        ]
+    )
+    r = await client.post(
+        "/v1/products/import/preview",
+        json={"data_base64": data, "customer_id": customer_id, "warehouse_id": w["id"]},
+    )
+    assert r.status_code == 200, r.text
+    p = r.json()
+    assert [c["column"] for c in p["columns"]] == [
+        "Item Code",
+        "Product Name",
+        "UPC",
+        "Weight (lb)",
+        "Qty",
+        "Bin",
+    ]  # the styled empty column J is dropped
+    assert (p["rows"], p["new"], p["needs_fix"], p["units"]) == (2, 2, 0, 65)
+
+    body = {
+        "filename": "opening.xlsx",
+        "data_base64": data,
+        "customer_id": customer_id,
+        "warehouse_id": w["id"],
+        "mapping": {c["column"]: c["target"] for c in p["columns"]},
+    }
+    out = (await client.post("/v1/products/import", json=body)).json()
+    assert (out["created"], out["units"]) == (2, 65)
+    items = (await client.get("/v1/products", params={"customer_id": customer_id})).json()["items"]
+    by = {x["sku"]: x for x in items}
+    assert (by["MUG-1"]["barcode"], by["MUG-1"]["weight_lb"], by["MUG-1"]["on_hand"]) == (
+        "0012345678905",
+        "1.200",
+        40,
+    )
+    assert (by["TEE-M"]["barcode"], by["TEE-M"]["on_hand"]) == ("12345678905", 25)
+
+
+async def test_old_xls_and_broken_workbooks_are_refused(client: AsyncClient, customer_id: str):
+    old = base64.b64encode(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 100).decode()
+    r = await client.post(
+        "/v1/products/import/preview", json={"data_base64": old, "customer_id": customer_id}
+    )
+    assert r.status_code == 400 and "Save it as .xlsx or CSV" in r.text
+    broken = base64.b64encode(b"PK\x03\x04not really a zip").decode()
+    r = await client.post(
+        "/v1/products/import/preview", json={"data_base64": broken, "customer_id": customer_id}
+    )
+    assert r.status_code == 400 and "Excel (.xlsx)" in r.text
+
+
+async def test_customers_import_from_excel(client: AsyncClient):
+    data = xlsx([["Company", "Email"], ["Harbor Foods", "ops@harbor.example"]])
+    r = await client.post("/v1/customers/import/preview", json={"data_base64": data})
+    assert r.status_code == 200, r.text
+    assert {c["column"]: c["target"] for c in r.json()["columns"]}["Company"] == "name"

@@ -22292,7 +22292,7 @@
           "data_base64": {
             "type": "string",
             "title": "Data Base64",
-            "description": "The CSV file, base64-encoded (max 2 MB, 5,000 rows)"
+            "description": "The CSV or Excel (.xlsx, first sheet) file, base64-encoded (max 2 MB, 5,000 rows)"
           },
           "mapping": {
             "additionalProperties": {
@@ -22315,7 +22315,7 @@
             },
             "type": "object",
             "title": "Mapping",
-            "description": "CSV column \u2192 target field"
+            "description": "File column \u2192 target field"
           }
         },
         "type": "object",
@@ -22362,7 +22362,7 @@
           "data_base64": {
             "type": "string",
             "title": "Data Base64",
-            "description": "The CSV file, base64-encoded (max 2 MB, 5,000 rows)"
+            "description": "The CSV or Excel (.xlsx, first sheet) file, base64-encoded (max 2 MB, 5,000 rows)"
           },
           "mapping": {
             "anyOf": [
@@ -32681,7 +32681,7 @@
           "data_base64": {
             "type": "string",
             "title": "Data Base64",
-            "description": "The CSV file, base64-encoded (max 2 MB, 5,000 rows)"
+            "description": "The CSV or Excel (.xlsx, first sheet) file, base64-encoded (max 2 MB, 5,000 rows)"
           },
           "customer_id": {
             "anyOf": [
@@ -32751,7 +32751,7 @@
             },
             "type": "object",
             "title": "Mapping",
-            "description": "CSV column \u2192 field"
+            "description": "File column \u2192 field"
           }
         },
         "type": "object",
@@ -32826,7 +32826,7 @@
           "data_base64": {
             "type": "string",
             "title": "Data Base64",
-            "description": "The CSV file, base64-encoded (max 2 MB, 5,000 rows)"
+            "description": "The CSV or Excel (.xlsx, first sheet) file, base64-encoded (max 2 MB, 5,000 rows)"
           },
           "customer_id": {
             "anyOf": [
