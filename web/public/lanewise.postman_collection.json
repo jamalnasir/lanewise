@@ -5084,6 +5084,40 @@
           }
         },
         {
+          "name": "Shipment Risk Reasons",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/risk-reasons",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "risk-reasons"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Shipment Risk Reasons.\n\nWhy the shipment may be late: what is happening to it now (a sensor excursion, a\nreported problem, an ETA past the window), and what the company's own delivered shipments\nsay about loads like it (its window length, lane, pickup time, equipment and customer),\nwhere those were clearly late more often than usual.\n\nGET /v1/shipments/{shipment_id}/risk-reasons · needs any key."
+          }
+        },
+        {
           "name": "Check Shipment Address",
           "request": {
             "method": "GET",

@@ -118,6 +118,9 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
   // actionable proposals before information-only notes.
   // The delivery address against the company's history (before a label is bought).
   const addressCheck = await api.shipmentAddressCheck(s.id).catch(() => null);
+  // Why it may be late, when it's at risk: what's happening now, and loads like it before.
+  const atRisk = s.risk_level !== "low" || Number(s.late_probability ?? 0) >= 0.3;
+  const why = atRisk ? await api.shipmentRiskReasons(s.id).catch(() => null) : null;
   // Its temperature range and sensor readings (cold chain), and sensors free to ride with it.
   const [sensors, devices, logged] = await Promise.all([
     api.shipmentSensors(s.id).catch(() => null),
@@ -358,7 +361,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
               )}
             </Panel>
             <LoggedExceptions items={logged} canAct={canAct} tz={tz} />
-            <PredictionPanel s={s} check={addressCheck} tz={tz} />
+            <PredictionPanel s={s} check={addressCheck} why={why} tz={tz} />
             {sensors && (
               <TemperaturePanel
                 shipmentId={s.id}

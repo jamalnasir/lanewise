@@ -81,3 +81,62 @@ def test_lateness_has_causes():
 
     assert avg(81, 15, 10) > avg(81, 9, 10) + 0.4  # afternoon traffic on a long lane
     assert avg(24, 9, 24) > avg(24, 9, 2) + 0.4  # a big load takes longer to handle
+
+
+async def test_risk_reasons_from_now_and_history(client: AsyncClient, monkeypatch):
+    from datetime import timedelta
+
+    from app.core.db import utcnow
+
+    t = uuid.UUID((await client.get("/v1/auth/me")).json()["organization"]["id"])
+    monkeypatch.setattr(seed, "DEMO_TENANT_ID", t)
+    monkeypatch.setattr(seed_store, "T", t)
+    async with open_tenant_session(tenant_db_name(t)) as session:
+        await seed.seed_business(session)
+        await seed_delivery_history(session, t)
+        # A load on the slowest lane, with a tight window, picked up mid-afternoon (Pacific).
+        s = await session.scalar(
+            select(Shipment).where(
+                Shipment.status == ShipmentStatus.IN_TRANSIT,
+                Shipment.origin_city == "Oakland",
+                Shipment.destination_city == "Sacramento",
+            )
+        )
+        assert s is not None
+        start = utcnow().replace(hour=23, minute=0, second=0, microsecond=0)  # 3 PM Pacific
+        s.pickup_window_start, s.pickup_window_end = start, start + timedelta(hours=2)
+        s.delivery_window_start = start + timedelta(hours=2, minutes=30)
+        s.delivery_window_end = s.delivery_window_start + timedelta(minutes=30)
+        s.delay_minutes = 25
+        sid = s.id
+        await session.commit()
+
+    r = await client.get(f"/v1/shipments/{sid}/risk-reasons")
+    assert r.status_code == 200, r.text
+    why = r.json()
+    assert why["deliveries"] >= 280 and 5 < why["overall_late_pct"] < 30
+    kinds = [x["kind"] for x in why["reasons"]]
+    assert kinds[0] == "now" and "25 min after the delivery window" in why["reasons"][0]["text"]
+    history = [x for x in why["reasons"] if x["kind"] == "history"]
+    assert 1 <= len(history) <= 3
+    texts = " ".join(x["text"] for x in history)
+    assert "Oakland → Sacramento lane" in texts or "30 minutes or less" in texts
+    for x in history:  # each one clearly worse than usual, with enough deliveries behind it
+        assert x["deliveries"] >= 8 and x["late_pct"] >= why["overall_late_pct"] * 1.5
+
+    # A reported problem comes first, in its own words.
+    reported = await client.post(
+        "/v1/exceptions/reported",
+        json={
+            "shipment_id": str(sid),
+            "type": "damage",
+            "severity": "high",
+            "description": "Pallet shifted at the scale",
+            "mark_at_risk": True,
+        },
+    )
+    assert reported.status_code == 201, reported.text
+    why = (await client.get(f"/v1/shipments/{sid}/risk-reasons")).json()
+    assert (
+        why["reasons"][0]["text"] == "A problem was reported (damage: Pallet shifted at the scale)"
+    )

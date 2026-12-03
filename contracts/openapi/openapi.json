@@ -17480,6 +17480,55 @@
         }
       }
     },
+    "/v1/shipments/{shipment_id}/risk-reasons": {
+      "get": {
+        "tags": [
+          "predictions"
+        ],
+        "summary": "Shipment Risk Reasons",
+        "description": "Why the shipment may be late: what is happening to it now (a sensor excursion, a\nreported problem, an ETA past the window), and what the company's own delivered shipments\nsay about loads like it (its window length, lane, pickup time, equipment and customer),\nwhere those were clearly late more often than usual.",
+        "operationId": "shipment_risk_reasons_v1_shipments__shipment_id__risk_reasons_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskReasonsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/shipments/{shipment_id}/address-check": {
       "get": {
         "tags": [
@@ -36142,6 +36191,86 @@
           "high"
         ],
         "title": "RiskLevel"
+      },
+      "RiskReasonOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "now: happening to this load; history: loads like it before"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "late_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Pct",
+            "description": "history: how many such deliveries were late, %"
+          },
+          "deliveries": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deliveries",
+            "description": "history: how many such deliveries there were"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text",
+          "late_pct",
+          "deliveries"
+        ],
+        "title": "RiskReasonOut"
+      },
+      "RiskReasonsOut": {
+        "properties": {
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/RiskReasonOut"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "overall_late_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Late Pct",
+            "description": "The company's late rate, %"
+          },
+          "deliveries": {
+            "type": "integer",
+            "title": "Deliveries",
+            "description": "Delivered shipments looked at"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reasons",
+          "overall_late_pct",
+          "deliveries"
+        ],
+        "title": "RiskReasonsOut"
       },
       "RoadLoad": {
         "properties": {

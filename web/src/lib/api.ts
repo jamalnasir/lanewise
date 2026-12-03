@@ -103,6 +103,7 @@ export type FeedbackSummary = S["FeedbackSummary"];
 export type ApiKey = S["ApiKeyOut"];
 export type WarehouseT = S["WarehouseOut"];
 export type AddressCheckT = S["AddressCheckOut"];
+export type RiskReasonsT = S["RiskReasonsOut"];
 export type DeviceT = S["DeviceOut"];
 export type ReportedT = S["ReportOut"];
 export type BookingRequestT = S["BookingRequestOut"];
@@ -346,6 +347,7 @@ export const api = {
   trainPredictions: () => request<TrainT>("/v1/predictions/train", json("POST")),
   updatePredictionSettings: (lateCost: string | null) => request<PredictionModelsT>("/v1/predictions/settings", json("PUT", { late_cost: lateCost })),
   shipmentAddressCheck: (id: string) => request<AddressCheckT>(`/v1/shipments/${id}/address-check`),
+  shipmentRiskReasons: (id: string) => request<RiskReasonsT>(`/v1/shipments/${id}/risk-reasons`),
   shipmentSensors: (id: string) => request<SensorRecordT>(`/v1/shipments/${id}/sensors`),
   setTemperatureRange: (id: string, body: { min_c: string | null; max_c: string | null }) =>
     request<SensorRecordT>(`/v1/shipments/${id}/temperature-range`, json("PUT", body)),

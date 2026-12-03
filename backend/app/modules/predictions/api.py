@@ -167,6 +167,48 @@ async def check_address(
     return _check_out(c)
 
 
+class RiskReasonOut(BaseModel):
+    kind: str = Field(description="now: happening to this load; history: loads like it before")
+    text: str
+    late_pct: float | None = Field(description="history: how many such deliveries were late, %")
+    deliveries: int | None = Field(description="history: how many such deliveries there were")
+
+
+class RiskReasonsOut(BaseModel):
+    reasons: list[RiskReasonOut]
+    overall_late_pct: float | None = Field(description="The company's late rate, %")
+    deliveries: int = Field(description="Delivered shipments looked at")
+
+
+@shipment_router.get("/{shipment_id}/risk-reasons", response_model=RiskReasonsOut)
+async def shipment_risk_reasons(
+    shipment_id: uuid.UUID,
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    """Why the shipment may be late: what is happening to it now (a sensor excursion, a
+    reported problem, an ETA past the window), and what the company's own delivered shipments
+    say about loads like it (its window length, lane, pickup time, equipment and customer),
+    where those were clearly late more often than usual."""
+    from app.modules.crm.queries import customer_names
+    from app.modules.predictions import reasons as why
+    from app.modules.workspace.notify import company_zone
+    from app.modules.workspace.service import get_profile
+
+    s = await shipments.get_shipment(session, tenant.tenant_id, shipment_id)
+    zone = company_zone(await get_profile(session, tenant.tenant_id))
+    name = (await customer_names(session, tenant.tenant_id, {s.customer_id})).get(s.customer_id)
+    found, overall, n = await why.reasons(session, tenant.tenant_id, s, zone, name or "")
+    return RiskReasonsOut(
+        reasons=[
+            RiskReasonOut(kind=r.kind, text=r.text, late_pct=r.late_pct, deliveries=r.deliveries)
+            for r in found
+        ],
+        overall_late_pct=overall,
+        deliveries=n,
+    )
+
+
 @shipment_router.get("/{shipment_id}/address-check", response_model=AddressCheckOut)
 async def check_shipment_address(
     shipment_id: uuid.UUID,

@@ -5242,6 +5242,30 @@
    "response_type": "application/json"
   },
   {
+   "id": "shipment_risk_reasons_v1_shipments__shipment_id__risk_reasons_get",
+   "method": "GET",
+   "path": "/v1/shipments/{shipment_id}/risk-reasons",
+   "tag": "predictions",
+   "summary": "Shipment Risk Reasons",
+   "description": "Why the shipment may be late: what is happening to it now (a sensor excursion, a\nreported problem, an ETA past the window), and what the company's own delivered shipments\nsay about loads like it (its window length, lane, pickup time, equipment and customer),\nwhere those were clearly late more often than usual.",
+   "access": "read",
+   "params": [
+    {
+     "name": "shipment_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "RiskReasonsOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
    "id": "check_shipment_address_v1_shipments__shipment_id__address_check_get",
    "method": "GET",
    "path": "/v1/shipments/{shipment_id}/address-check",
@@ -15932,6 +15956,58 @@
      "type": "ReturnCounts",
      "required": true,
      "description": ""
+    }
+   ]
+  },
+  "RiskReasonOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "kind",
+     "type": "string",
+     "required": true,
+     "description": "now: happening to this load; history: loads like it before"
+    },
+    {
+     "name": "text",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "late_pct",
+     "type": "number | null",
+     "required": true,
+     "description": "history: how many such deliveries were late, %"
+    },
+    {
+     "name": "deliveries",
+     "type": "integer | null",
+     "required": true,
+     "description": "history: how many such deliveries there were"
+    }
+   ]
+  },
+  "RiskReasonsOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "reasons",
+     "type": "RiskReasonOut[]",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "overall_late_pct",
+     "type": "number | null",
+     "required": true,
+     "description": "The company's late rate, %"
+    },
+    {
+     "name": "deliveries",
+     "type": "integer",
+     "required": true,
+     "description": "Delivered shipments looked at"
     }
    ]
   },

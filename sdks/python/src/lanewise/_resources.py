@@ -2825,6 +2825,25 @@ class Predictions(Resource):
             expect="json",
         )
 
+    def shipment_risk_reasons(
+        self,
+        shipment_id: str,
+    ) -> Any:
+        """Shipment Risk Reasons.
+
+        Why the shipment may be late: what is happening to it now (a sensor excursion, a
+        reported problem, an ETA past the window), and what the company's own delivered shipments
+        say about loads like it (its window length, lane, pickup time, equipment and customer),
+        where those were clearly late more often than usual.
+
+        GET /v1/shipments/{shipment_id}/risk-reasons · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            f"/v1/shipments/{path(shipment_id)}/risk-reasons",
+            expect="json",
+        )
+
     def check_shipment_address(
         self,
         shipment_id: str,

@@ -1,8 +1,8 @@
 import clsx from "clsx";
-import { AlertTriangle, BrainCircuit, CheckCircle2, MapPinned } from "lucide-react";
+import { AlertTriangle, BrainCircuit, CheckCircle2, History, MapPinned, Siren } from "lucide-react";
 
 import { Panel } from "@/components/ui";
-import type { AddressCheckT, Shipment } from "@/lib/api";
+import type { AddressCheckT, RiskReasonsT, Shipment } from "@/lib/api";
 import { fmtDateWith } from "@/lib/format";
 
 const FIELD: Record<string, string> = { city: "City", region: "State", postal_code: "ZIP", line1: "Street" };
@@ -11,9 +11,10 @@ const FIELD: Record<string, string> = { city: "City", region: "State", postal_co
  * What the company's own history says about this shipment: the predicted delivery and chance
  * of lateness (once its models are active), and anything doubtful about the delivery address.
  */
-export function PredictionPanel({ s, check, tz }: { s: Shipment; check: AddressCheckT | null; tz: string }) {
+export function PredictionPanel({ s, check, why, tz }: { s: Shipment; check: AddressCheckT | null; why: RiskReasonsT | null; tz: string }) {
   const p = s.late_probability != null ? Number(s.late_probability) : null;
-  const hasPrediction = s.predicted_delivery_at || p !== null;
+  const reasons = why?.reasons ?? [];
+  const hasPrediction = s.predicted_delivery_at || p !== null || reasons.length > 0;
   if (!hasPrediction && !check?.findings.length) return null;
   return (
     <Panel className="space-y-4 p-5">
@@ -42,7 +43,28 @@ export function PredictionPanel({ s, check, tz }: { s: Shipment; check: AddressC
                   style={{ width: `${Math.max(3, p * 100)}%` }}
                 />
               </div>
-              {s.risk_source === "exception" && <p className="mt-1.5 text-[11.5px] text-muted">Risk stays high: someone reported a problem.</p>}
+            </div>
+          )}
+          {reasons.length > 0 && (
+            <div className="mt-3">
+              <p className="text-[12px] font-medium text-ink-2">Why it may be late</p>
+              <ul className="mt-1.5 space-y-1.5">
+                {reasons.map((r) => (
+                  <li key={r.text} className="flex gap-2 text-[12.5px] leading-snug">
+                    {r.kind === "now" ? (
+                      <Siren size={14} className="mt-0.5 shrink-0 text-bad" />
+                    ) : (
+                      <History size={14} className="mt-0.5 shrink-0 text-warn" />
+                    )}
+                    <span>{r.text}</span>
+                  </li>
+                ))}
+              </ul>
+              {reasons.some((r) => r.kind === "history") && (
+                <p className="mt-1.5 text-[11.5px] text-muted">
+                  From your {why?.deliveries.toLocaleString("en-US")} past deliveries: loads like this one that ran late more often than usual.
+                </p>
+              )}
             </div>
           )}
         </div>

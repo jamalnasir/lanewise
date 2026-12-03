@@ -1191,6 +1191,19 @@ export class Predictions extends Resource {
     return this.client.request({ method: "POST", path: `/v1/predictions/address-check`, expect: "json", body, ...options });
   }
   /**
+   * Shipment Risk Reasons.
+   *
+   * Why the shipment may be late: what is happening to it now (a sensor excursion, a
+   * reported problem, an ETA past the window), and what the company's own delivered shipments
+   * say about loads like it (its window length, lane, pickup time, equipment and customer),
+   * where those were clearly late more often than usual.
+   *
+   * GET /v1/shipments/{shipment_id}/risk-reasons · needs any key.
+   */
+  shipmentRiskReasons(shipmentId: string, options?: RequestOptions): Promise<ResultOf<"shipment_risk_reasons_v1_shipments__shipment_id__risk_reasons_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/shipments/${p(shipmentId)}/risk-reasons`, expect: "json", ...options });
+  }
+  /**
    * Check Shipment Address.
    *
    * The shipment's delivery address, checked against earlier deliveries (not itself).

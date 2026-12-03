@@ -5013,6 +5013,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shipments/{shipment_id}/risk-reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shipment Risk Reasons
+         * @description Why the shipment may be late: what is happening to it now (a sensor excursion, a
+         *     reported problem, an ETA past the window), and what the company's own delivered shipments
+         *     say about loads like it (its window length, lane, pickup time, equipment and customer),
+         *     where those were clearly late more often than usual.
+         */
+        get: operations["shipment_risk_reasons_v1_shipments__shipment_id__risk_reasons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/shipments/{shipment_id}/address-check": {
         parameters: {
             query?: never;
@@ -12829,6 +12852,41 @@ export interface components {
          * @enum {string}
          */
         RiskLevel: "low" | "medium" | "high";
+        /** RiskReasonOut */
+        RiskReasonOut: {
+            /**
+             * Kind
+             * @description now: happening to this load; history: loads like it before
+             */
+            kind: string;
+            /** Text */
+            text: string;
+            /**
+             * Late Pct
+             * @description history: how many such deliveries were late, %
+             */
+            late_pct: number | null;
+            /**
+             * Deliveries
+             * @description history: how many such deliveries there were
+             */
+            deliveries: number | null;
+        };
+        /** RiskReasonsOut */
+        RiskReasonsOut: {
+            /** Reasons */
+            reasons: components["schemas"]["RiskReasonOut"][];
+            /**
+             * Overall Late Pct
+             * @description The company's late rate, %
+             */
+            overall_late_pct: number | null;
+            /**
+             * Deliveries
+             * @description Delivered shipments looked at
+             */
+            deliveries: number;
+        };
         /** RoadLoad */
         RoadLoad: {
             /**
@@ -25970,6 +26028,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortalUserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shipment_risk_reasons_v1_shipments__shipment_id__risk_reasons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskReasonsOut"];
                 };
             };
             /** @description Validation Error */
