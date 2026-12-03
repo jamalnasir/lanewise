@@ -6596,6 +6596,171 @@
             },
             "description": "Refresh Tracking.\n\nPOST /v1/shipments/{shipment_id}/tracking/refresh · needs any key."
           }
+        },
+        {
+          "name": "List Requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/booking-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "booking-requests"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"pending\" | \"booked\" | \"declined\" | \"cancelled\" | \"all\""
+                },
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string (uuid) | null"
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "disabled": true,
+                  "description": "integer"
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Requests.\n\nShipments customers asked for from the customer portal, newest first.\n\nGET /v1/booking-requests · needs any key."
+          }
+        },
+        {
+          "name": "Get Request",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/booking-requests/:request_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "booking-requests",
+                ":request_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "request_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Get Request.\n\nGET /v1/booking-requests/{request_id} · needs any key."
+          }
+        },
+        {
+          "name": "Book Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/booking-requests/:request_id/book",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "booking-requests",
+                ":request_id",
+                "book"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "request_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Book Request.\n\nBooks the shipment exactly as requested; change it afterwards like any shipment.\n\nPOST /v1/booking-requests/{request_id}/book · needs a read-and-write key."
+          }
+        },
+        {
+          "name": "Decline Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/booking-requests/:request_id/decline",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "booking-requests",
+                ":request_id",
+                "decline"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "request_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Decline Request.\n\nPOST /v1/booking-requests/{request_id}/decline · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },

@@ -4178,6 +4178,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/booking-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Requests
+         * @description Shipments customers asked for from the customer portal, newest first.
+         */
+        get: operations["list_requests_v1_booking_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/booking-requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Request */
+        get: operations["get_request_v1_booking_requests__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/booking-requests/{request_id}/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Book Request
+         * @description Books the shipment exactly as requested; change it afterwards like any shipment.
+         */
+        post: operations["book_request_v1_booking_requests__request_id__book_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/booking-requests/{request_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Request */
+        post: operations["decline_request_v1_booking_requests__request_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/portal/companies/{slug}": {
         parameters: {
             query?: never;
@@ -4427,6 +4501,68 @@ export interface paths {
         get: operations["portal_commercial_invoice_v1_portal_shipments__shipment_id__commercial_invoice_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/shipments/{shipment_id}/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Portal Request Return
+         * @description Ask for a delivered shipment to come back. The team approves it (a return label is
+         *     then emailed to you) or explains why not.
+         */
+        post: operations["portal_request_return_v1_portal_shipments__shipment_id__returns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/booking-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portal Booking Requests */
+        get: operations["portal_booking_requests_v1_portal_booking_requests_get"];
+        put?: never;
+        /**
+         * Portal Request Booking
+         * @description Ask for a shipment to be booked. The team books it as asked, or says why not.
+         */
+        post: operations["portal_request_booking_v1_portal_booking_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/booking-requests/{request_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Portal Cancel Booking
+         * @description Withdraw a request the team hasn't acted on yet.
+         */
+        post: operations["portal_cancel_booking_v1_portal_booking_requests__request_id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5574,6 +5710,142 @@ export interface components {
              * @default
              */
             zone: string;
+        };
+        /** BookingRequestIn */
+        BookingRequestIn: {
+            /**
+             * Customer Reference
+             * @description Your PO or order
+             * @default
+             */
+            customer_reference: string;
+            pickup: components["schemas"]["StopRequest"];
+            delivery: components["schemas"]["StopRequest"];
+            /**
+             * Pallets
+             * @default 0
+             */
+            pallets: number;
+            /** Weight Lb */
+            weight_lb: number;
+            /** Length In */
+            length_in?: number | string | null;
+            /** Width In */
+            width_in?: number | string | null;
+            /** Height In */
+            height_in?: number | string | null;
+            /**
+             * Commodity
+             * @default
+             */
+            commodity: string;
+            /**
+             * Notes
+             * @description Anything the team should know
+             * @default
+             */
+            notes: string;
+        };
+        /** BookingRequestOut */
+        BookingRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            status: components["schemas"]["BookingStatus"];
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Requested By Name */
+            requested_by_name: string;
+            /** Requested By Email */
+            requested_by_email: string;
+            /** Customer Reference */
+            customer_reference: string;
+            pickup: components["schemas"]["BookingStopOut"];
+            delivery: components["schemas"]["BookingStopOut"];
+            /** Pallets */
+            pallets: number;
+            /** Weight Lb */
+            weight_lb: number;
+            /** Length In */
+            length_in: string | null;
+            /** Width In */
+            width_in: string | null;
+            /** Height In */
+            height_in: string | null;
+            /** Commodity */
+            commodity: string;
+            /** Notes */
+            notes: string;
+            /** Shipment Id */
+            shipment_id: string | null;
+            /** Shipment Number */
+            shipment_number: string;
+            /** Decided By Name */
+            decided_by_name: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Note */
+            decision_note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** BookingRequestPage */
+        BookingRequestPage: {
+            /** Items */
+            items: components["schemas"]["BookingRequestOut"][];
+            /** Total */
+            total: number;
+            /**
+             * Pending
+             * @description Waiting for the team, across all customers
+             */
+            pending: number;
+        };
+        /**
+         * BookingStatus
+         * @enum {string}
+         */
+        BookingStatus: "pending" | "booked" | "declined" | "cancelled";
+        /** BookingStopOut */
+        BookingStopOut: {
+            /** Name */
+            name: string;
+            /** Contact */
+            contact: string;
+            /** Line1 */
+            line1: string;
+            /** City */
+            city: string;
+            /** Region */
+            region: string;
+            /** Postal Code */
+            postal_code: string;
+            /** Country */
+            country: string;
+            /** Phone */
+            phone: string;
+            /**
+             * Window Start
+             * Format: date-time
+             */
+            window_start: string;
+            /**
+             * Window End
+             * Format: date-time
+             */
+            window_end: string;
         };
         /** Brief */
         Brief: {
@@ -7237,6 +7509,14 @@ export interface components {
             late: number;
             /** Revenue */
             revenue: string;
+        };
+        /** DeclineIn */
+        DeclineIn: {
+            /**
+             * Note
+             * @description Shown to the customer
+             */
+            note: string;
         };
         /** DeliveriesToday */
         DeliveriesToday: {
@@ -10149,6 +10429,53 @@ export interface components {
             /** Paused At */
             paused_at: string | null;
         };
+        /** PortalBookingOut */
+        PortalBookingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            status: components["schemas"]["BookingStatus"];
+            /** Customer Reference */
+            customer_reference: string;
+            pickup: components["schemas"]["BookingStopOut"];
+            delivery: components["schemas"]["BookingStopOut"];
+            /** Pallets */
+            pallets: number;
+            /** Weight Lb */
+            weight_lb: number;
+            /** Commodity */
+            commodity: string;
+            /** Notes */
+            notes: string;
+            /**
+             * Shipment Id
+             * @description Set once the team booked it
+             */
+            shipment_id: string | null;
+            /** Shipment Number */
+            shipment_number: string;
+            /**
+             * Decision Note
+             * @description Why it was declined
+             */
+            decision_note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** PortalBookingPage */
+        PortalBookingPage: {
+            /** Items */
+            items: components["schemas"]["PortalBookingOut"][];
+            /** Total */
+            total: number;
+        };
         /** PortalBrandOut */
         PortalBrandOut: {
             /**
@@ -10348,6 +10675,55 @@ export interface components {
             products: number;
             /** Low Stock */
             low_stock: number;
+            /**
+             * Pending Requests
+             * @description Booking requests waiting for the team
+             */
+            pending_requests: number;
+        };
+        /** PortalReturnIn */
+        PortalReturnIn: {
+            reason: components["schemas"]["ReturnReason"];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Items
+             * @description Which items and how many; all of them when left out
+             */
+            items?: components["schemas"]["PortalReturnItem"][] | null;
+        };
+        /** PortalReturnItem */
+        PortalReturnItem: {
+            /** Title */
+            title: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /** PortalReturnOut */
+        PortalReturnOut: {
+            /** Number */
+            number: string;
+            /**
+             * Status
+             * @description requested, approved, label_created, received or rejected
+             */
+            status: string;
+            /** Reason */
+            reason: string;
+            /** Items */
+            items: components["schemas"]["PortalReturnItem"][];
+            /** Notes */
+            notes: string;
+            /** Decision Note */
+            decision_note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** PortalSessionOut */
         PortalSessionOut: {
@@ -10459,6 +10835,17 @@ export interface components {
              * @description The customs invoice filed with the label
              */
             has_commercial_invoice: boolean;
+            /** Returns */
+            returns: components["schemas"]["PortalReturnOut"][];
+            /**
+             * Can Request Return
+             * @description Delivered, inside the return window, none open
+             */
+            can_request_return: boolean;
+            /** Return Window Ends */
+            return_window_ends: string | null;
+            /** Returnable Items */
+            returnable_items: components["schemas"]["PortalReturnItem"][];
         };
         /** PortalShipmentOut */
         PortalShipmentOut: {
@@ -13179,6 +13566,47 @@ export interface components {
              * @description Places earlier (+) or later (-) in the proposed order
              */
             moved: number;
+        };
+        /** StopRequest */
+        StopRequest: {
+            /**
+             * Name
+             * @description Company or place
+             */
+            name: string;
+            /**
+             * Contact
+             * @default
+             */
+            contact: string;
+            /** Line1 */
+            line1: string;
+            /** City */
+            city: string;
+            /** Region */
+            region: string;
+            /** Postal Code */
+            postal_code: string;
+            /**
+             * Country
+             * @default US
+             */
+            country: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+            /**
+             * Window Start
+             * Format: date-time
+             */
+            window_start: string;
+            /**
+             * Window End
+             * Format: date-time
+             */
+            window_end: string;
         };
         /**
          * StoppedLoad
@@ -23409,6 +23837,137 @@ export interface operations {
             };
         };
     };
+    list_requests_v1_booking_requests_get: {
+        parameters: {
+            query?: {
+                status?: "pending" | "booked" | "declined" | "cancelled" | "all";
+                customer_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRequestPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_request_v1_booking_requests__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    book_request_v1_booking_requests__request_id__book_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_request_v1_booking_requests__request_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     portal_company_v1_portal_companies__slug__get: {
         parameters: {
             query?: never;
@@ -23847,6 +24406,137 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_request_return_v1_portal_shipments__shipment_id__returns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalReturnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_booking_requests_v1_portal_booking_requests_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalBookingPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_request_booking_v1_portal_booking_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalBookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_cancel_booking_v1_portal_booking_requests__request_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalBookingOut"];
                 };
             };
             /** @description Validation Error */

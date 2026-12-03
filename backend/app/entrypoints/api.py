@@ -9,6 +9,7 @@ from app.modules.ai.api import agents_router
 from app.modules.ai.api import policy_router as ai_policy_router
 from app.modules.ai.api import settings_router as ai_settings_router
 from app.modules.billing.api import router as wallet_router
+from app.modules.bookings.api import ROUTERS as booking_routers
 from app.modules.carriers.api import router as carriers_router
 from app.modules.crm.api import router as crm_router
 from app.modules.crm.brief import router as crm_brief_router
@@ -125,6 +126,7 @@ def create_app() -> FastAPI:
         *warehouse_routers,
         predictions_router,
         *iot_routers,
+        *booking_routers,
         *portal_routers,
         prediction_shipment_router,
     ):

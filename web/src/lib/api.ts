@@ -105,6 +105,8 @@ export type WarehouseT = S["WarehouseOut"];
 export type AddressCheckT = S["AddressCheckOut"];
 export type DeviceT = S["DeviceOut"];
 export type ReportedT = S["ReportOut"];
+export type BookingRequestT = S["BookingRequestOut"];
+export type BookingRequestPageT = S["BookingRequestPage"];
 export type PortalUserT = S["PortalUserOut"];
 export type DeviceCreatedT = S["DeviceCreated"];
 export type SensorRecordT = S["SensorRecordOut"];
@@ -458,6 +460,12 @@ export const api = {
   dismissRoutePlan: (id: string) => request<RoutePlan>(`/v1/route-plans/${id}/dismiss`, json("POST")),
   // Insights and documents
   logException: (body: S["ReportIn"]) => request<S["ReportOut"]>("/v1/exceptions/reported", json("POST", body)),
+  bookingRequests: (p: { status?: string; customer_id?: string; limit?: number; offset?: number } = {}) =>
+    request<BookingRequestPageT>(
+      `/v1/booking-requests?${new URLSearchParams(Object.entries(p).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)]])))}`,
+    ),
+  bookBookingRequest: (id: string) => request<BookingRequestT>(`/v1/booking-requests/${id}/book`, json("POST")),
+  declineBookingRequest: (id: string, note: string) => request<BookingRequestT>(`/v1/booking-requests/${id}/decline`, json("POST", { note })),
   reportedExceptions: (shipmentId: string, status: "open" | "resolved" | "all" = "open") =>
     request<ReportedT[]>(`/v1/exceptions/reported?${new URLSearchParams({ shipment_id: shipmentId, status })}`),
   resolveReportedException: (id: string) => request<void>(`/v1/exceptions/reported/${id}/resolve`, json("POST", {})),

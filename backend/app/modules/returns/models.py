@@ -54,7 +54,8 @@ class ReturnRequest(TenantMixin, TimestampMixin, TenantBase):
     notes: Mapped[str] = mapped_column(Text, default="")
     # [{title, quantity}]
     items: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
-    requested_by: Mapped[str] = mapped_column(String(20), default="staff")  # buyer | staff
+    # buyer (return page) | staff | customer (the shipper, from the customer portal)
+    requested_by: Mapped[str] = mapped_column(String(20), default="staff")
     contact_email: Mapped[str] = mapped_column(String(254), default="")
     decision_note: Mapped[str] = mapped_column(String(500), default="")
     label_emailed_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)

@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { AlertTriangle, Download, Search } from "lucide-react";
+import { AlertTriangle, Download, Plus, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,6 +10,7 @@ import { brandStyle } from "@/lib/brand";
 import { portalApi } from "@/lib/portal";
 import { getTimeZone } from "@/lib/timezone";
 
+import { CancelBooking } from "./CancelBooking";
 import { PortalHeader, PortalSupport } from "./PortalHeader";
 
 export const metadata: Metadata = { title: "Customer portal", robots: { index: false, follow: false } };
@@ -18,6 +19,7 @@ const TABS = [
   { key: "shipments", label: "Shipments" },
   { key: "orders", label: "Orders" },
   { key: "stock", label: "Stock" },
+  { key: "requests", label: "Requests" },
 ] as const;
 const SHIPMENT_VIEWS = [
   { key: "active", label: "On the way" },
@@ -32,7 +34,13 @@ const ORDER_VIEWS = [
 const ORDER_STATUS: Record<string, string> = { open: "Waiting to ship", shipped: "Shipped", closed: "Closed in store" };
 const PAGE = 25;
 
-type SP = { tab?: string; view?: string; q?: string; page?: string };
+type SP = { tab?: string; view?: string; q?: string; page?: string; sent?: string };
+const BOOKING: Record<string, { label: string; cls: string }> = {
+  pending: { label: "Waiting for review", cls: "bg-warn-bg text-warn" },
+  booked: { label: "Booked", cls: "bg-ok-bg text-ok" },
+  declined: { label: "Declined", cls: "bg-bad-bg text-bad" },
+  cancelled: { label: "Withdrawn", cls: "bg-panel-2 text-ink-2" },
+};
 
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "warn" }) {
   return (
@@ -271,6 +279,82 @@ async function Orders({ slug, sp, tz }: { slug: string; sp: SP; tz: string }) {
   );
 }
 
+async function Requests({ slug, sp, tz }: { slug: string; sp: SP; tz: string }) {
+  const page = Math.max(1, Number(sp.page) || 1);
+  const data = await portalApi.bookings(slug, { limit: PAGE, offset: (page - 1) * PAGE });
+  const when = (iso: string) => fmtDateWith(iso, tz, { weekday: "short", month: "short", day: "numeric" });
+  return (
+    <>
+      {sp.sent && (
+        <p className="rounded-2xl bg-ok-bg px-4 py-3 text-[13px] text-ok">Request {sp.sent} sent. You&apos;ll see here when it&apos;s booked.</p>
+      )}
+      <div className={frame}>
+        {data.items.length === 0 ? (
+          <p className="p-6 text-[13px] text-muted">
+            No requests yet.{" "}
+            <Link href={`/portal/${slug}/request`} className="font-medium text-brand hover:underline">
+              Request a shipment
+            </Link>
+          </p>
+        ) : (
+          <table className="w-full min-w-[720px] text-[13px]">
+            <thead>
+              <tr>
+                <th className={th}>Request</th>
+                <th className={th}>Pickup</th>
+                <th className={th}>Delivery</th>
+                <th className={th}>Status</th>
+                <th className={th} />
+              </tr>
+            </thead>
+            <tbody>
+              {data.items.map((r) => (
+                <tr key={r.id} className="border-t border-line align-top first:border-t-0">
+                  <td className="px-4 py-3">
+                    <span className="font-medium">{r.number}</span>
+                    <span className="block text-[12px] text-muted">
+                      {r.customer_reference ? `Ref ${r.customer_reference} · ` : ""}
+                      {r.weight_lb.toLocaleString("en-US")} lb
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {r.pickup.city}, {r.pickup.region}
+                    <span className="num block text-[12px] text-muted">
+                      {when(r.pickup.window_start)}, {fmtWindow(r.pickup.window_start, r.pickup.window_end, tz)}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {r.delivery.name}
+                    <span className="block text-[12px] text-muted">
+                      {r.delivery.city}, {r.delivery.region} · {when(r.delivery.window_start)}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={clsx("rounded-full px-2.5 py-1 text-[11.5px] font-medium", BOOKING[r.status]?.cls)}>
+                      {BOOKING[r.status]?.label ?? r.status}
+                    </span>
+                    {r.decision_note && <span className="mt-1.5 block max-w-[240px] text-[12px] text-muted">“{r.decision_note}”</span>}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {r.shipment_id ? (
+                      <Link href={`/portal/${slug}/shipments/${r.shipment_id}`} className="font-mono font-medium text-brand hover:underline">
+                        {r.shipment_number}
+                      </Link>
+                    ) : r.status === "pending" ? (
+                      <CancelBooking slug={slug} id={r.id} number={r.number} />
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <Pager slug={slug} sp={sp} total={data.total} page={page} />
+      </div>
+    </>
+  );
+}
+
 async function Stock({ slug, sp }: { slug: string; sp: SP }) {
   const low = sp.view === "low";
   const rows = await portalApi.stock(slug, { q: sp.q, low_stock: low || undefined });
@@ -366,25 +450,35 @@ export default async function PortalHome({ params, searchParams }: { params: Pro
           tone={o.low_stock ? "warn" : undefined}
         />
       </section>
-      <nav className="flex gap-1 rounded-full bg-panel-2 p-1 sm:w-fit" aria-label="Portal sections">
-        {TABS.map((t) => (
-          <Link
-            key={t.key}
-            href={href(slug, { tab: t.key })}
-            aria-current={tab === t.key ? "page" : undefined}
-            className={clsx(
-              "flex-1 rounded-full px-4 py-1.5 text-center text-[13px] font-medium sm:flex-none",
-              tab === t.key ? "bg-white text-ink shadow-card" : "text-ink-2 hover:text-ink",
-            )}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav className="flex gap-1 rounded-full bg-panel-2 p-1 sm:w-fit" aria-label="Portal sections">
+          {TABS.map((t) => (
+            <Link
+              key={t.key}
+              href={href(slug, { tab: t.key })}
+              aria-current={tab === t.key ? "page" : undefined}
+              className={clsx(
+                "flex-1 rounded-full px-4 py-1.5 text-center text-[13px] font-medium sm:flex-none",
+                tab === t.key ? "bg-white text-ink shadow-card" : "text-ink-2 hover:text-ink",
+              )}
+            >
+              {t.label}
+              {t.key === "requests" && o.pending_requests > 0 && <span className="num ml-1.5 text-muted">{o.pending_requests}</span>}
+            </Link>
+          ))}
+        </nav>
+        <Link
+          href={`/portal/${slug}/request`}
+          className="flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-600"
+        >
+          <Plus size={15} /> Request a shipment
+        </Link>
+      </div>
       <section className="space-y-3">
         {tab === "shipments" && <Shipments slug={slug} sp={{ ...sp, tab }} tz={tz} />}
         {tab === "orders" && <Orders slug={slug} sp={{ ...sp, tab }} tz={tz} />}
         {tab === "stock" && <Stock slug={slug} sp={{ ...sp, tab }} />}
+        {tab === "requests" && <Requests slug={slug} sp={{ ...sp, tab }} tz={tz} />}
       </section>
       <PortalSupport brand={me.brand} company={me.company} />
     </main>

@@ -1531,6 +1531,42 @@ export class Shipments extends Resource {
   refreshTracking(shipmentId: string, options?: RequestOptions): Promise<ResultOf<"refresh_tracking_v1_shipments__shipment_id__tracking_refresh_post", 200>> {
     return this.client.request({ method: "POST", path: `/v1/shipments/${p(shipmentId)}/tracking/refresh`, expect: "json", ...options });
   }
+  /**
+   * List Requests.
+   *
+   * Shipments customers asked for from the customer portal, newest first.
+   *
+   * GET /v1/booking-requests · needs any key.
+   */
+  listRequests(query?: QueryOf<"list_requests_v1_booking_requests_get">, options?: RequestOptions): Promise<ResultOf<"list_requests_v1_booking_requests_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/booking-requests`, expect: "json", query, ...options });
+  }
+  /**
+   * Get Request.
+   *
+   * GET /v1/booking-requests/{request_id} · needs any key.
+   */
+  getRequest(requestId: string, options?: RequestOptions): Promise<ResultOf<"get_request_v1_booking_requests__request_id__get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/booking-requests/${p(requestId)}`, expect: "json", ...options });
+  }
+  /**
+   * Book Request.
+   *
+   * Books the shipment exactly as requested; change it afterwards like any shipment.
+   *
+   * POST /v1/booking-requests/{request_id}/book · needs a read-and-write key.
+   */
+  bookRequest(requestId: string, options?: RequestOptions): Promise<ResultOf<"book_request_v1_booking_requests__request_id__book_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/booking-requests/${p(requestId)}/book`, expect: "json", ...options });
+  }
+  /**
+   * Decline Request.
+   *
+   * POST /v1/booking-requests/{request_id}/decline · needs a read-and-write key.
+   */
+  declineRequest(requestId: string, body: BodyOf<"decline_request_v1_booking_requests__request_id__decline_post">, options?: RequestOptions): Promise<ResultOf<"decline_request_v1_booking_requests__request_id__decline_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/booking-requests/${p(requestId)}/decline`, expect: "json", body, ...options });
+  }
 }
 
 /** Shipping rules endpoints. */

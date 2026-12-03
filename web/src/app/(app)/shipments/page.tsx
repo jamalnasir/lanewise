@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Columns3,
   Download,
+  Inbox,
   List,
   Map as MapIcon,
   Plus,
@@ -145,6 +146,7 @@ export default async function ShipmentsPage({
   const paged = mode === "list";
   let data: ShipmentPage;
   let customers: CustomerPage;
+  let requests = 0;
   let drivers: DriverPage | null;
   let lanes: { origin: string; destination: string; shipments: number }[];
   try {
@@ -168,6 +170,7 @@ export default async function ShipmentsPage({
       api.drivers().catch(() => null),
       api.shipmentLanes().catch(() => []),
     ]);
+    requests = (await api.bookingRequests({ status: "pending", limit: 1 }).catch(() => null))?.pending ?? 0;
   } catch (e) {
     return (
       <>
@@ -317,6 +320,15 @@ export default async function ShipmentsPage({
             </TabLink>
           ))}
         </nav>
+        {requests > 0 && (
+          <Link
+            href="/shipments/requests"
+            className="mb-2.5 flex items-center gap-2 rounded-full bg-warn-bg px-3 py-1 text-[12px] font-medium text-warn hover:opacity-90"
+            title="Shipments customers asked for from the customer portal"
+          >
+            <Inbox size={14} /> {fmtInt(requests)} booking request{requests === 1 ? "" : "s"} to review
+          </Link>
+        )}
         {flaggedRefs.length > 0 && (
           <Link
             href="/agents"

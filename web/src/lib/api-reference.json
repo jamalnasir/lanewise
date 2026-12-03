@@ -4882,6 +4882,123 @@
    "response_type": "application/json"
   },
   {
+   "id": "list_requests_v1_booking_requests_get",
+   "method": "GET",
+   "path": "/v1/booking-requests",
+   "tag": "shipments",
+   "summary": "List Requests",
+   "description": "Shipments customers asked for from the customer portal, newest first.",
+   "access": "read",
+   "params": [
+    {
+     "name": "status",
+     "in": "query",
+     "type": "\"pending\" | \"booked\" | \"declined\" | \"cancelled\" | \"all\"",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "customer_id",
+     "in": "query",
+     "type": "string (uuid) | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "offset",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "BookingRequestPage",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "get_request_v1_booking_requests__request_id__get",
+   "method": "GET",
+   "path": "/v1/booking-requests/{request_id}",
+   "tag": "shipments",
+   "summary": "Get Request",
+   "description": "",
+   "access": "read",
+   "params": [
+    {
+     "name": "request_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "BookingRequestOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "book_request_v1_booking_requests__request_id__book_post",
+   "method": "POST",
+   "path": "/v1/booking-requests/{request_id}/book",
+   "tag": "shipments",
+   "summary": "Book Request",
+   "description": "Books the shipment exactly as requested; change it afterwards like any shipment.",
+   "access": "write",
+   "params": [
+    {
+     "name": "request_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "BookingRequestOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "decline_request_v1_booking_requests__request_id__decline_post",
+   "method": "POST",
+   "path": "/v1/booking-requests/{request_id}/decline",
+   "tag": "shipments",
+   "summary": "Decline Request",
+   "description": "",
+   "access": "write",
+   "params": [
+    {
+     "name": "request_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": "DeclineIn",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "BookingRequestOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
    "id": "list_portal_users_v1_customers__customer_id__portal_users_get",
    "method": "GET",
    "path": "/v1/customers/{customer_id}/portal-users",
@@ -6217,6 +6334,237 @@
      "name": "zone",
      "type": "string",
      "required": false,
+     "description": ""
+    }
+   ]
+  },
+  "BookingRequestOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "number",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "status",
+     "type": "BookingStatus",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "customer_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "customer_name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "requested_by_name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "requested_by_email",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "customer_reference",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "pickup",
+     "type": "BookingStopOut",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "delivery",
+     "type": "BookingStopOut",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "pallets",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "weight_lb",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "length_in",
+     "type": "string | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "width_in",
+     "type": "string | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "height_in",
+     "type": "string | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "commodity",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "notes",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "shipment_id",
+     "type": "string (uuid) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "shipment_number",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "decided_by_name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "decided_at",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "decision_note",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "created_at",
+     "type": "string (date-time)",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "BookingRequestPage": {
+   "description": "",
+   "fields": [
+    {
+     "name": "items",
+     "type": "BookingRequestOut[]",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "total",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "pending",
+     "type": "integer",
+     "required": true,
+     "description": "Waiting for the team, across all customers"
+    }
+   ]
+  },
+  "BookingStopOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "contact",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "line1",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "city",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "region",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "postal_code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "country",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "phone",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "window_start",
+     "type": "string (date-time)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "window_end",
+     "type": "string (date-time)",
+     "required": true,
      "description": ""
     }
    ]
@@ -8904,6 +9252,17 @@
      "type": "string",
      "required": true,
      "description": ""
+    }
+   ]
+  },
+  "DeclineIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "note",
+     "type": "string",
+     "required": true,
+     "description": "Shown to the customer"
     }
    ]
   },

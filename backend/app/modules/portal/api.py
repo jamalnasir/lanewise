@@ -30,6 +30,10 @@ from app.core.outbox import Actor, describe_client, record_event, set_actor
 from app.core.ratelimit import RateLimiter, client_ip, login_limiter, reset_limiter
 from app.core.storage import get_storage
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
+from app.modules.bookings import service as bookings
+from app.modules.bookings.api import BookingStopOut, requests_out
+from app.modules.bookings.models import BookingRequest, BookingStatus
+from app.modules.bookings.service import BookingRequestIn
 from app.modules.crm import service as crm
 from app.modules.crm.models import Customer
 from app.modules.documents.models import Document, DocumentKind, DocumentStatus
@@ -46,6 +50,9 @@ from app.modules.iot.service import SENSOR_EVENT
 from app.modules.orders.models import ChannelOrder, OrderStatus, SalesChannel
 from app.modules.portal import service as portal
 from app.modules.portal.models import PortalUser
+from app.modules.returns import service as returns
+from app.modules.returns.models import OPEN_STATUSES as RETURN_OPEN
+from app.modules.returns.models import ReturnReason, ReturnRequest
 from app.modules.shipments import labels
 from app.modules.shipments.models import Shipment, ShipmentEvent, ShipmentStatus
 from app.modules.tracking.public import EVENT_LABELS, PublicTemperature
@@ -127,6 +134,7 @@ class PortalOverviewOut(BaseModel):
     open_orders: int
     products: int
     low_stock: int
+    pending_requests: int = Field(description="Booking requests waiting for the team")
 
 
 class PortalShipmentOut(BaseModel):
@@ -178,6 +186,55 @@ class PortalShipmentDetail(PortalShipmentOut):
     )
     has_label: bool = Field(description="An active shipping label can be downloaded")
     has_commercial_invoice: bool = Field(description="The customs invoice filed with the label")
+    returns: list["PortalReturnOut"]
+    can_request_return: bool = Field(description="Delivered, inside the return window, none open")
+    return_window_ends: datetime | None
+    returnable_items: list["PortalReturnItem"]
+
+
+class PortalReturnItem(BaseModel):
+    title: str
+    quantity: int = Field(ge=1, le=100_000)
+
+
+class PortalReturnOut(BaseModel):
+    number: str
+    status: str = Field(description="requested, approved, label_created, received or rejected")
+    reason: str
+    items: list[PortalReturnItem]
+    notes: str
+    decision_note: str
+    created_at: datetime
+
+
+class PortalReturnIn(BaseModel):
+    reason: ReturnReason
+    notes: str = Field(default="", max_length=2000)
+    items: list[PortalReturnItem] | None = Field(
+        default=None, description="Which items and how many; all of them when left out"
+    )
+
+
+class PortalBookingOut(BaseModel):
+    id: uuid.UUID
+    number: str
+    status: BookingStatus
+    customer_reference: str
+    pickup: BookingStopOut
+    delivery: BookingStopOut
+    pallets: int
+    weight_lb: int
+    commodity: str
+    notes: str
+    shipment_id: uuid.UUID | None = Field(description="Set once the team booked it")
+    shipment_number: str
+    decision_note: str = Field(description="Why it was declined")
+    created_at: datetime
+
+
+class PortalBookingPage(BaseModel):
+    items: list[PortalBookingOut]
+    total: int
 
 
 class PortalDocumentOut(BaseModel):
@@ -553,7 +610,15 @@ async def portal_overview(ctx: PortalCtx = Depends(portal_ctx)):
         )
     )
     levels = await wh.stock_for(session, t, products)
+    pending = await session.scalar(
+        select(func.count()).where(
+            BookingRequest.tenant_id == t,
+            BookingRequest.customer_id == cid,
+            BookingRequest.status == BookingStatus.PENDING,
+        )
+    )
     return PortalOverviewOut(
+        pending_requests=pending or 0,
         active_shipments=active or 0,
         delivered_30d=len(recent),
         on_time_30d=round(on_time / len(recent), 4) if recent else None,
@@ -795,6 +860,7 @@ async def portal_shipment(shipment_id: uuid.UUID, ctx: PortalCtx = Depends(porta
         has_commercial_invoice=bool(
             s.customs_invoice_key and s.label_created_at and not s.label_voided_at
         ),
+        **(await _returns_part(ctx, s)),
         # Described by status only: staff notes and assignment events can name people.
         events=[
             PortalEventOut(
@@ -834,6 +900,147 @@ async def portal_commercial_invoice(shipment_id: uuid.UUID, ctx: PortalCtx = Dep
         raise NotFound("This shipment has no commercial invoice")
     data = await get_storage().get(s.customs_invoice_key)
     return _file(data, "application/pdf", f"{s.number}-commercial-invoice.pdf")
+
+
+def _return_out(r: ReturnRequest) -> PortalReturnOut:
+    return PortalReturnOut(
+        number=r.number,
+        status=str(r.status),
+        reason=str(r.reason),
+        items=[PortalReturnItem(title=i["title"], quantity=int(i["quantity"])) for i in r.items],
+        notes=r.notes,
+        decision_note=r.decision_note,
+        created_at=r.created_at,
+    )
+
+
+async def _returns_part(ctx: PortalCtx, s: Shipment) -> dict:
+    rows = await returns.returns_for_shipment(ctx.session, ctx.tenant_id, s.id)
+    window = returns.return_window_ends(s) if s.status == ShipmentStatus.DELIVERED else None
+    is_return = await returns.return_for_return_shipment(ctx.session, ctx.tenant_id, s.id)
+    can = (
+        window is not None
+        and utcnow() <= window
+        and is_return is None
+        and not any(r.status in RETURN_OPEN for r in rows)
+    )
+    return {
+        "returns": [_return_out(r) for r in rows],
+        "can_request_return": can,
+        "return_window_ends": window,
+        "returnable_items": [
+            PortalReturnItem(title=i["title"], quantity=int(i["quantity"]))
+            for i in await returns.returnable_items(ctx.session, ctx.tenant_id, s)
+        ]
+        if can
+        else [],
+    }
+
+
+@router.post("/shipments/{shipment_id}/returns", response_model=PortalReturnOut, status_code=201)
+async def portal_request_return(
+    shipment_id: uuid.UUID,
+    body: PortalReturnIn,
+    ctx: PortalCtx = Depends(portal_ctx),
+    control: AsyncSession = Depends(get_control_session),
+):
+    """Ask for a delivered shipment to come back. The team approves it (a return label is
+    then emailed to you) or explains why not."""
+    s = await _one(ctx, shipment_id)
+    org = await control.get(Organization, ctx.tenant_id)
+    b = await workspace.brand(ctx.session, ctx.tenant_id, org.name if org else "")
+    rr = await returns.create_return(
+        ctx.session,
+        ctx.tenant_id,
+        s,
+        reason=body.reason,
+        notes=body.notes,
+        items=[i.model_dump() for i in body.items] if body.items else None,
+        contact_email=ctx.user.email,
+        by_buyer=True,  # the same rules as a buyer's request: delivered, inside the window
+        company=b.name,
+        requested_by="customer",
+    )
+    return _return_out(rr)
+
+
+# ---------------------------------------------------------------- booking requests
+
+
+def _booking_out(r: BookingRequest, shipment_number: str) -> PortalBookingOut:
+    return PortalBookingOut(
+        id=r.id,
+        number=r.number,
+        status=BookingStatus(r.status),
+        customer_reference=r.customer_reference,
+        pickup=BookingStopOut(**r.pickup),
+        delivery=BookingStopOut(**r.delivery),
+        pallets=r.pallets,
+        weight_lb=r.weight_lb,
+        commodity=r.commodity,
+        notes=r.notes,
+        shipment_id=r.shipment_id,
+        shipment_number=shipment_number,
+        decision_note=r.decision_note,
+        created_at=r.created_at,
+    )
+
+
+async def _my_request(ctx: PortalCtx, request_id: uuid.UUID) -> BookingRequest:
+    r = await ctx.session.scalar(
+        select(BookingRequest).where(
+            BookingRequest.tenant_id == ctx.tenant_id,
+            BookingRequest.customer_id == ctx.customer_id,
+            BookingRequest.id == request_id,
+        )
+    )
+    if r is None:
+        raise NotFound("Booking request not found")
+    return r
+
+
+@router.get("/booking-requests", response_model=PortalBookingPage)
+async def portal_booking_requests(
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=100_000),
+    ctx: PortalCtx = Depends(portal_ctx),
+):
+    q = select(BookingRequest).where(
+        BookingRequest.tenant_id == ctx.tenant_id, BookingRequest.customer_id == ctx.customer_id
+    )
+    total = await ctx.session.scalar(select(func.count()).select_from(q.subquery()))
+    rows = list(
+        await ctx.session.scalars(
+            q.order_by(BookingRequest.created_at.desc()).limit(limit).offset(offset)
+        )
+    )
+    out = await requests_out(ctx.session, ctx.tenant_id, rows)
+    numbers = {o.id: o.shipment_number for o in out}
+    return PortalBookingPage(
+        items=[_booking_out(r, numbers.get(r.id, "")) for r in rows], total=total or 0
+    )
+
+
+@router.post("/booking-requests", response_model=PortalBookingOut, status_code=201)
+async def portal_request_booking(body: BookingRequestIn, ctx: PortalCtx = Depends(portal_ctx)):
+    """Ask for a shipment to be booked. The team books it as asked, or says why not."""
+    r = await bookings.create(
+        ctx.session,
+        ctx.tenant_id,
+        ctx.customer_id,
+        body,
+        name=ctx.user.name or ctx.user.email,
+        email=ctx.user.email,
+    )
+    return _booking_out(r, "")
+
+
+@router.post("/booking-requests/{request_id}/cancel", response_model=PortalBookingOut)
+async def portal_cancel_booking(request_id: uuid.UUID, ctx: PortalCtx = Depends(portal_ctx)):
+    """Withdraw a request the team hasn't acted on yet."""
+    r = await _my_request(ctx, request_id)
+    await bookings.cancel(ctx.session, ctx.tenant_id, r)
+    return _booking_out(r, "")
 
 
 @router.get("/orders", response_model=PortalOrderPage)

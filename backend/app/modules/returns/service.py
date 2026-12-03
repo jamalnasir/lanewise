@@ -188,6 +188,7 @@ async def create_return(
     contact_email: str,
     by_buyer: bool,
     company: str,
+    requested_by: str | None = None,  # "customer": the shipper, from the customer portal
 ) -> ReturnRequest:
     if await return_for_return_shipment(session, tenant_id, shipment.id) is not None:
         raise DomainError("This is already a return shipment")
@@ -212,7 +213,7 @@ async def create_return(
         reason=reason,
         notes=notes.strip(),
         items=_clean_items(items, await returnable_items(session, tenant_id, shipment)),
-        requested_by="buyer" if by_buyer else "staff",
+        requested_by=requested_by or ("buyer" if by_buyer else "staff"),
         contact_email=(contact_email.strip() or await _buyer_email(session, tenant_id, shipment)),
     )
     session.add(rr)

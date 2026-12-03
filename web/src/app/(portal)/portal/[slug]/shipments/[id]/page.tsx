@@ -11,6 +11,7 @@ import { portalApi, type PortalShipmentDetail } from "@/lib/portal";
 import { getTimeZone } from "@/lib/timezone";
 
 import { PortalHeader, PortalSupport } from "../../PortalHeader";
+import { ReturnCard } from "./ReturnCard";
 
 export const metadata: Metadata = { title: "Shipment · Customer portal", robots: { index: false, follow: false } };
 
@@ -195,6 +196,7 @@ export default async function PortalShipmentPage({ params }: { params: Promise<{
               </ul>
             </section>
           )}
+          <ReturnCard slug={slug} s={s} />
           {s.temperature && (
             <section className="rounded-3xl bg-white p-6 shadow-card">
               <h2 className="flex items-center gap-2 text-[15px] font-medium">

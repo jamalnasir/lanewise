@@ -3610,6 +3610,76 @@ class Shipments(Resource):
             expect="json",
         )
 
+    def list_requests(
+        self,
+        *,
+        status: str | NotGiven = NOT_GIVEN,
+        customer_id: str | None | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        offset: int | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """List Requests.
+
+        Shipments customers asked for from the customer portal, newest first.
+
+        GET /v1/booking-requests · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/booking-requests",
+            params=query(
+                {"status": status, "customer_id": customer_id, "limit": limit, "offset": offset}
+            ),
+            expect="json",
+        )
+
+    def get_request(
+        self,
+        request_id: str,
+    ) -> Any:
+        """Get Request.
+
+        GET /v1/booking-requests/{request_id} · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            f"/v1/booking-requests/{path(request_id)}",
+            expect="json",
+        )
+
+    def book_request(
+        self,
+        request_id: str,
+    ) -> Any:
+        """Book Request.
+
+        Books the shipment exactly as requested; change it afterwards like any shipment.
+
+        POST /v1/booking-requests/{request_id}/book · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/booking-requests/{path(request_id)}/book",
+            expect="json",
+        )
+
+    def decline_request(
+        self,
+        request_id: str,
+        *,
+        note: str,
+    ) -> Any:
+        """Decline Request.
+
+        POST /v1/booking-requests/{request_id}/decline · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/booking-requests/{path(request_id)}/decline",
+            json=body({"note": note}),
+            expect="json",
+        )
+
 
 class ShippingRules(Resource):
     """Shipping rules endpoints."""

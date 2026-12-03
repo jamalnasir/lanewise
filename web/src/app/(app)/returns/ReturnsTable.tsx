@@ -108,7 +108,7 @@ export function ReturnsTable({ items, canManage }: { items: ReturnRequest[]; can
                 <td className={clsx(td, "pl-5")}>
                   <p className="font-medium whitespace-nowrap">{r.number}</p>
                   <p className="text-[12px] text-muted">
-                    {fmtDate(r.created_at, tz)} · {fmtTime(r.created_at, tz)} · {r.requested_by === "buyer" ? "by buyer" : "by your team"}
+                    {fmtDate(r.created_at, tz)} · {fmtTime(r.created_at, tz)} · {r.requested_by === "buyer" ? "by buyer" : r.requested_by === "customer" ? "by customer, portal" : "by your team"}
                   </p>
                 </td>
                 <td className={td}>

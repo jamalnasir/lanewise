@@ -14978,6 +14978,258 @@
         }
       }
     },
+    "/v1/booking-requests": {
+      "get": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "List Requests",
+        "description": "Shipments customers asked for from the customer portal, newest first.",
+        "operationId": "list_requests_v1_booking_requests_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "booked",
+                "declined",
+                "cancelled",
+                "all"
+              ],
+              "type": "string",
+              "default": "pending",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequestPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/booking-requests/{request_id}": {
+      "get": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "Get Request",
+        "operationId": "get_request_v1_booking_requests__request_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/booking-requests/{request_id}/book": {
+      "post": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "Book Request",
+        "description": "Books the shipment exactly as requested; change it afterwards like any shipment.",
+        "operationId": "book_request_v1_booking_requests__request_id__book_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/booking-requests/{request_id}/decline": {
+      "post": {
+        "tags": [
+          "shipments"
+        ],
+        "summary": "Decline Request",
+        "operationId": "decline_request_v1_booking_requests__request_id__decline_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/portal/companies/{slug}": {
       "get": {
         "tags": [
@@ -15717,6 +15969,221 @@
                 "schema": {
                   "type": "string",
                   "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/shipments/{shipment_id}/returns": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Request Return",
+        "description": "Ask for a delivered shipment to come back. The team approves it (a return label is\nthen emailed to you) or explains why not.",
+        "operationId": "portal_request_return_v1_portal_shipments__shipment_id__returns_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalReturnIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/booking-requests": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Booking Requests",
+        "operationId": "portal_booking_requests_v1_portal_booking_requests_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalBookingPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Request Booking",
+        "description": "Ask for a shipment to be booked. The team books it as asked, or says why not.",
+        "operationId": "portal_request_booking_v1_portal_booking_requests_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingRequestIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalBookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/booking-requests/{request_id}/cancel": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Cancel Booking",
+        "description": "Withdraw a request the team hasn't acted on yet.",
+        "operationId": "portal_cancel_booking_v1_portal_booking_requests__request_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalBookingOut"
                 }
               }
             }
@@ -18593,6 +19060,361 @@
         },
         "type": "object",
         "title": "BinsIn"
+      },
+      "BookingRequestIn": {
+        "properties": {
+          "customer_reference": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Customer Reference",
+            "description": "Your PO or order",
+            "default": ""
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/StopRequest"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/StopRequest"
+          },
+          "pallets": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Pallets",
+            "default": 0
+          },
+          "weight_lb": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Weight Lb"
+          },
+          "length_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length In"
+          },
+          "width_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width In"
+          },
+          "height_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height In"
+          },
+          "commodity": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Commodity",
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "description": "Anything the team should know",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "pickup",
+          "delivery",
+          "weight_lb"
+        ],
+        "title": "BookingRequestIn"
+      },
+      "BookingRequestOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "requested_by_name": {
+            "type": "string",
+            "title": "Requested By Name"
+          },
+          "requested_by_email": {
+            "type": "string",
+            "title": "Requested By Email"
+          },
+          "customer_reference": {
+            "type": "string",
+            "title": "Customer Reference"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/BookingStopOut"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/BookingStopOut"
+          },
+          "pallets": {
+            "type": "integer",
+            "title": "Pallets"
+          },
+          "weight_lb": {
+            "type": "integer",
+            "title": "Weight Lb"
+          },
+          "length_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length In"
+          },
+          "width_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width In"
+          },
+          "height_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height In"
+          },
+          "commodity": {
+            "type": "string",
+            "title": "Commodity"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          },
+          "shipment_number": {
+            "type": "string",
+            "title": "Shipment Number"
+          },
+          "decided_by_name": {
+            "type": "string",
+            "title": "Decided By Name"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decision_note": {
+            "type": "string",
+            "title": "Decision Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "customer_id",
+          "customer_name",
+          "requested_by_name",
+          "requested_by_email",
+          "customer_reference",
+          "pickup",
+          "delivery",
+          "pallets",
+          "weight_lb",
+          "length_in",
+          "width_in",
+          "height_in",
+          "commodity",
+          "notes",
+          "shipment_id",
+          "shipment_number",
+          "decided_by_name",
+          "decided_at",
+          "decision_note",
+          "created_at"
+        ],
+        "title": "BookingRequestOut"
+      },
+      "BookingRequestPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BookingRequestOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending",
+            "description": "Waiting for the team, across all customers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "pending"
+        ],
+        "title": "BookingRequestPage"
+      },
+      "BookingStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "booked",
+          "declined",
+          "cancelled"
+        ],
+        "title": "BookingStatus"
+      },
+      "BookingStopOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "contact": {
+            "type": "string",
+            "title": "Contact"
+          },
+          "line1": {
+            "type": "string",
+            "title": "Line1"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "postal_code": {
+            "type": "string",
+            "title": "Postal Code"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window Start"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "contact",
+          "line1",
+          "city",
+          "region",
+          "postal_code",
+          "country",
+          "phone",
+          "window_start",
+          "window_end"
+        ],
+        "title": "BookingStopOut"
       },
       "Brief": {
         "properties": {
@@ -22476,6 +23298,22 @@
           "revenue"
         ],
         "title": "DayPoint"
+      },
+      "DeclineIn": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Note",
+            "description": "Shown to the customer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "DeclineIn"
       },
       "DeliveriesToday": {
         "properties": {
@@ -29702,6 +30540,114 @@
         ],
         "title": "PolicyOut"
       },
+      "PortalBookingOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "customer_reference": {
+            "type": "string",
+            "title": "Customer Reference"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/BookingStopOut"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/BookingStopOut"
+          },
+          "pallets": {
+            "type": "integer",
+            "title": "Pallets"
+          },
+          "weight_lb": {
+            "type": "integer",
+            "title": "Weight Lb"
+          },
+          "commodity": {
+            "type": "string",
+            "title": "Commodity"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id",
+            "description": "Set once the team booked it"
+          },
+          "shipment_number": {
+            "type": "string",
+            "title": "Shipment Number"
+          },
+          "decision_note": {
+            "type": "string",
+            "title": "Decision Note",
+            "description": "Why it was declined"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "customer_reference",
+          "pickup",
+          "delivery",
+          "pallets",
+          "weight_lb",
+          "commodity",
+          "notes",
+          "shipment_id",
+          "shipment_number",
+          "decision_note",
+          "created_at"
+        ],
+        "title": "PortalBookingOut"
+      },
+      "PortalBookingPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PortalBookingOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "PortalBookingPage"
+      },
       "PortalBrandOut": {
         "properties": {
           "color": {
@@ -30111,6 +31057,11 @@
           "low_stock": {
             "type": "integer",
             "title": "Low Stock"
+          },
+          "pending_requests": {
+            "type": "integer",
+            "title": "Pending Requests",
+            "description": "Booking requests waiting for the team"
           }
         },
         "type": "object",
@@ -30120,9 +31071,111 @@
           "on_time_30d",
           "open_orders",
           "products",
-          "low_stock"
+          "low_stock",
+          "pending_requests"
         ],
         "title": "PortalOverviewOut"
+      },
+      "PortalReturnIn": {
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/ReturnReason"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          },
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PortalReturnItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items",
+            "description": "Which items and how many; all of them when left out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "PortalReturnIn"
+      },
+      "PortalReturnItem": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "quantity"
+        ],
+        "title": "PortalReturnItem"
+      },
+      "PortalReturnOut": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "requested, approved, label_created, received or rejected"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PortalReturnItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "decision_note": {
+            "type": "string",
+            "title": "Decision Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "status",
+          "reason",
+          "items",
+          "notes",
+          "decision_note",
+          "created_at"
+        ],
+        "title": "PortalReturnOut"
       },
       "PortalSessionOut": {
         "properties": {
@@ -30340,6 +31393,37 @@
             "type": "boolean",
             "title": "Has Commercial Invoice",
             "description": "The customs invoice filed with the label"
+          },
+          "returns": {
+            "items": {
+              "$ref": "#/components/schemas/PortalReturnOut"
+            },
+            "type": "array",
+            "title": "Returns"
+          },
+          "can_request_return": {
+            "type": "boolean",
+            "title": "Can Request Return",
+            "description": "Delivered, inside the return window, none open"
+          },
+          "return_window_ends": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Window Ends"
+          },
+          "returnable_items": {
+            "items": {
+              "$ref": "#/components/schemas/PortalReturnItem"
+            },
+            "type": "array",
+            "title": "Returnable Items"
           }
         },
         "type": "object",
@@ -30375,7 +31459,11 @@
           "events",
           "documents",
           "has_label",
-          "has_commercial_invoice"
+          "has_commercial_invoice",
+          "returns",
+          "can_request_return",
+          "return_window_ends",
+          "returnable_items"
         ],
         "title": "PortalShipmentDetail"
       },
@@ -37065,6 +38153,81 @@
           "moved"
         ],
         "title": "StopOut"
+      },
+      "StopRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Company or place"
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Contact",
+            "default": ""
+          },
+          "line1": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Line1"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "City"
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Region"
+          },
+          "postal_code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Postal Code"
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country",
+            "default": "US"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Phone",
+            "default": ""
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window Start"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "line1",
+          "city",
+          "region",
+          "postal_code",
+          "window_start",
+          "window_end"
+        ],
+        "title": "StopRequest"
       },
       "StoppedLoad": {
         "properties": {

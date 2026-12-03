@@ -356,3 +356,141 @@ async def test_portal_uses_the_customer_facing_name_and_branding(
     assert public["logo_version"] == company["brand"]["logo_version"]
     assert (await anon.get(f"/v1/public/track/{token}/logo")).status_code == 200
     assert (await anon.get("/v1/public/track/not-a-token/logo")).status_code == 404
+
+
+DELIVERED = ("assigned", "picked_up", "in_transit", "out_for_delivery", "delivered")
+
+
+async def test_customers_request_returns_for_delivered_shipments(
+    client: AsyncClient, anon: AsyncClient, customer_id: str
+):
+    login_limiter.reset()
+    other = await _customer(client)
+    done = await _shipment(client, customer_id, *DELIVERED)
+    moving = await _shipment(client, customer_id, "assigned")
+    theirs = await _shipment(client, other["id"], *DELIVERED)
+    access = await _portal_user(client, anon, customer_id, "returns@retail.example")
+
+    d = (await anon.get(f"/v1/portal/shipments/{done['id']}", headers=_as(access))).json()
+    assert d["can_request_return"] is True and d["return_window_ends"] and d["returns"] == []
+    assert d["returnable_items"]
+    not_yet = (await anon.get(f"/v1/portal/shipments/{moving['id']}", headers=_as(access))).json()
+    assert not_yet["can_request_return"] is False
+
+    r = await anon.post(
+        f"/v1/portal/shipments/{done['id']}/returns",
+        json={"reason": "damaged", "notes": "Two cartons crushed"},
+        headers=_as(access),
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["status"] == "requested" and r.json()["number"].startswith("RMA-")
+    again = await anon.post(
+        f"/v1/portal/shipments/{done['id']}/returns", json={"reason": "other"}, headers=_as(access)
+    )
+    assert again.status_code == 409
+    early = await anon.post(
+        f"/v1/portal/shipments/{moving['id']}/returns",
+        json={"reason": "other"},
+        headers=_as(access),
+    )
+    assert early.status_code == 400
+    foreign = await anon.post(
+        f"/v1/portal/shipments/{theirs['id']}/returns",
+        json={"reason": "other"},
+        headers=_as(access),
+    )
+    assert foreign.status_code == 404
+
+    after = (await anon.get(f"/v1/portal/shipments/{done['id']}", headers=_as(access))).json()
+    assert after["can_request_return"] is False and after["returns"][0]["reason"] == "damaged"
+    staff = (await client.get("/v1/returns", params={"status": "requested"})).json()["items"]
+    mine = next(x for x in staff if x["number"] == r.json()["number"])
+    assert mine["requested_by"] == "customer" and mine["contact_email"] == "returns@retail.example"
+
+
+def _stop(name: str, city: str, hours: int) -> dict:
+    from datetime import timedelta
+
+    from app.core.db import utcnow
+
+    start = utcnow() + timedelta(hours=hours)
+    return {
+        "name": name,
+        "line1": "1450 Maritime St",
+        "city": city,
+        "region": "CA",
+        "postal_code": "94607",
+        "window_start": start.isoformat(),
+        "window_end": (start + timedelta(hours=2)).isoformat(),
+    }
+
+
+async def test_booking_requests_are_booked_or_declined_by_the_team(
+    client: AsyncClient, anon: AsyncClient, customer_id: str
+):
+    login_limiter.reset()
+    other = await _customer(client)
+    access = await _portal_user(client, anon, customer_id, "book@retail.example")
+    theirs = await _portal_user(client, anon, other["id"], "book@harbor.example")
+    body = {
+        "customer_reference": "PO-777",
+        "pickup": _stop("Retail DC", "Oakland", 24),
+        "delivery": _stop("Retail Store 12", "Sacramento", 30),
+        "pallets": 4,
+        "weight_lb": 1800,
+        "commodity": "Apparel",
+        "notes": "Dock 3, call ahead",
+    }
+    made = await anon.post("/v1/portal/booking-requests", json=body, headers=_as(access))
+    assert made.status_code == 201, made.text
+    req = made.json()
+    assert req["status"] == "pending" and req["number"].startswith("BR-")
+    past = {**body, "pickup": _stop("Retail DC", "Oakland", -48)}
+    assert (
+        await anon.post("/v1/portal/booking-requests", json=past, headers=_as(access))
+    ).status_code == 422
+    overview = (await anon.get("/v1/portal/overview", headers=_as(access))).json()
+    assert overview["pending_requests"] == 1
+    # Someone at another customer can't see or withdraw it.
+    assert (await anon.get("/v1/portal/booking-requests", headers=_as(theirs))).json()["total"] == 0
+    assert (
+        await anon.post(f"/v1/portal/booking-requests/{req['id']}/cancel", headers=_as(theirs))
+    ).status_code == 404
+
+    page = (await client.get("/v1/booking-requests")).json()
+    assert page["pending"] == 1 and page["items"][0]["customer_name"] == "Test Retail"
+    assert page["items"][0]["requested_by_email"] == "book@retail.example"
+    no_note = await client.post(f"/v1/booking-requests/{req['id']}/decline", json={"note": " "})
+    assert no_note.status_code == 400
+    booked = await client.post(f"/v1/booking-requests/{req['id']}/book")
+    assert booked.status_code == 200, booked.text
+    assert booked.json()["status"] == "booked" and booked.json()["shipment_number"]
+    s = (await client.get(f"/v1/shipments/{booked.json()['shipment_id']}")).json()
+    assert (s["status"], s["customer_reference"], s["weight_lb"], s["pallets"]) == (
+        "booked",
+        "PO-777",
+        1800,
+        4,
+    )
+    assert s["special_instructions"] == "Dock 3, call ahead"
+    twice = await client.post(f"/v1/booking-requests/{req['id']}/book")
+    assert twice.status_code == 400
+
+    mine = (await anon.get("/v1/portal/booking-requests", headers=_as(access))).json()["items"]
+    assert mine[0]["status"] == "booked" and mine[0]["shipment_number"] == s["number"]
+    listed = (await anon.get("/v1/portal/shipments", headers=_as(access))).json()
+    assert s["number"] in [x["number"] for x in listed["items"]]
+
+    # A second request: withdrawn by the customer, then one declined by the team.
+    r2 = (await anon.post("/v1/portal/booking-requests", json=body, headers=_as(access))).json()
+    gone = await anon.post(f"/v1/portal/booking-requests/{r2['id']}/cancel", headers=_as(access))
+    assert gone.json()["status"] == "cancelled"
+    r3 = (await anon.post("/v1/portal/booking-requests", json=body, headers=_as(access))).json()
+    no = await client.post(
+        f"/v1/booking-requests/{r3['id']}/decline", json={"note": "No trucks that day"}
+    )
+    assert no.json()["status"] == "declined"
+    seen = (await anon.get("/v1/portal/booking-requests", headers=_as(access))).json()["items"]
+    assert seen[0]["decision_note"] == "No trucks that day"
+    audit = (await client.get("/v1/audit")).text
+    assert "Booked a customer" in audit

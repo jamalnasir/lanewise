@@ -1,11 +1,12 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import type { FormState } from "@/components/forms";
 import { ApiError } from "@/lib/api";
-import { PORTAL_COOKIE, portalApi, portalToken, type PortalSession } from "@/lib/portal";
+import { PORTAL_COOKIE, portalApi, portalToken, type PortalBookingIn, type PortalReturnIn, type PortalSession } from "@/lib/portal";
 
 const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
@@ -80,4 +81,29 @@ export async function portalLogoutAction(form: FormData) {
   if (token) await portalApi.logout(token).catch(() => undefined);
   (await cookies()).delete({ name: PORTAL_COOKIE, path: "/portal" });
   redirect(`/portal/${str(form, "slug")}/login?signed_out=1`);
+}
+
+type Done = { ok: true; number: string } | { ok: false; error: string };
+
+async function attempt(fn: () => Promise<{ number: string }>, slug: string): Promise<Done> {
+  try {
+    const r = await fn();
+    revalidatePath(`/portal/${slug}`, "layout");
+    return { ok: true, number: r.number };
+  } catch (e) {
+    if (e instanceof ApiError) return { ok: false, error: e.message };
+    throw e; // includes the redirect to sign in again
+  }
+}
+
+export async function portalReturnAction(slug: string, shipmentId: string, body: PortalReturnIn) {
+  return attempt(() => portalApi.requestReturn(slug, shipmentId, body), slug);
+}
+
+export async function portalBookingAction(slug: string, body: PortalBookingIn) {
+  return attempt(() => portalApi.requestBooking(slug, body), slug);
+}
+
+export async function portalCancelBookingAction(slug: string, id: string) {
+  return attempt(() => portalApi.cancelBooking(slug, id), slug);
 }

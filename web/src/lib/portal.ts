@@ -25,6 +25,11 @@ export type PortalSession = S["PortalSessionOut"];
 export type PortalLink = S["PortalLinkOut"];
 export type PortalCompany = S["PortalCompanyOut"];
 export type PortalUser = S["PortalUserOut"];
+export type PortalReturn = S["PortalReturnOut"];
+export type PortalReturnIn = S["PortalReturnIn"];
+export type PortalBooking = S["PortalBookingOut"];
+export type PortalBookingPage = S["PortalBookingPage"];
+export type PortalBookingIn = S["BookingRequestIn"];
 /** Local demo only (not in the public contract). */
 export type PortalDemoAccount = { email: string; name: string; customer_name: string };
 
@@ -83,6 +88,18 @@ async function signedIn<T>(slug: string, path: string): Promise<T> {
   }
 }
 
+/** A signed-in change (POST). Returns the API's answer; a 401 sends them to sign in again. */
+async function signedInPost<T>(slug: string, path: string, body?: unknown): Promise<T> {
+  const token = await portalToken();
+  if (!token) redirect(`/portal/${slug}/login`);
+  try {
+    return await call<T>(path, { method: "POST", token, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) redirect(`/portal/${slug}/login?ended=1`);
+    throw e;
+  }
+}
+
 const qs = (params: Record<string, string | number | boolean | undefined>) =>
   new URLSearchParams(Object.entries(params).flatMap(([k, v]) => (v === undefined || v === "" ? [] : [[k, String(v)]]))).toString();
 
@@ -106,5 +123,10 @@ export const portalApi = {
   shipment: (slug: string, id: string) => signedIn<PortalShipmentDetail>(slug, `/v1/portal/shipments/${encodeURIComponent(id)}`),
   orders: (slug: string, p: { status?: string; q?: string; limit?: number; offset?: number }) =>
     signedIn<PortalOrderPage>(slug, `/v1/portal/orders?${qs(p)}`),
+  requestReturn: (slug: string, shipmentId: string, body: PortalReturnIn) =>
+    signedInPost<PortalReturn>(slug, `/v1/portal/shipments/${encodeURIComponent(shipmentId)}/returns`, body),
+  bookings: (slug: string, p: { limit?: number; offset?: number } = {}) => signedIn<PortalBookingPage>(slug, `/v1/portal/booking-requests?${qs(p)}`),
+  requestBooking: (slug: string, body: PortalBookingIn) => signedInPost<PortalBooking>(slug, "/v1/portal/booking-requests", body),
+  cancelBooking: (slug: string, id: string) => signedInPost<PortalBooking>(slug, `/v1/portal/booking-requests/${encodeURIComponent(id)}/cancel`),
   stock: (slug: string, p: { q?: string; low_stock?: boolean }) => signedIn<PortalStock[]>(slug, `/v1/portal/stock?${qs(p)}`),
 };
