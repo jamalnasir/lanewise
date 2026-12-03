@@ -31,6 +31,10 @@ DEMO_PORTAL_ACCOUNTS: list[tuple[str, str, str]] = [
     ("laura@harborline.example", "Laura Bennett", "Harborline Retail"),
 ]
 DEMO_PORTAL_EMAILS = {email for email, _, _ in DEMO_PORTAL_ACCOUNTS}
+# The seeded WooCommerce store (Bluewater Distribution). Where demo sign-in is on, this address
+# is answered by a built-in stand-in (orders.channels.DemoStoreClient) instead of the internet:
+# it accepts tracking numbers and stock levels and has no new orders.
+DEMO_STORE_ADDRESS = "https://shop.bluewater.example"
 
 
 def demo_login_enabled() -> bool:

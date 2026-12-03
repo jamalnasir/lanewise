@@ -99,6 +99,24 @@ async def _post(
     return w, entry, before
 
 
+async def adjust(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    amount: Decimal,
+    description: str,
+    *,
+    reference: str,
+    by: str = "Lanewise",
+) -> WalletEntry | None:
+    """A credit (or debit) made by Lanewise, not paid by card: corrections, goodwill, or the
+    local demo's starting credit. Happens once per `reference`; None if it already did."""
+    _, entry, _ = await _post(
+        session, tenant_id, EntryKind.ADJUSTMENT, amount, description, reference=reference, by=by
+    )
+    await session.commit()
+    return entry
+
+
 # ---------------------------------------------------------------- labels
 
 

@@ -162,9 +162,43 @@ CREDENTIALS: dict[Platform, tuple[str, ...]] = {
 }
 
 
+class DemoStoreClient:
+    """Stands in for the seeded demo store (local demo only): takes tracking numbers and stock
+    levels without calling anything, and reports no new orders. Its open-orders answer is
+    marked incomplete, so syncing never closes the seeded orders."""
+
+    def __init__(self, address: str) -> None:
+        self.address = address
+
+    async def verify(self) -> str:
+        return "Bluewater Shop (demo)"
+
+    async def open_orders(self) -> tuple[list[RemoteOrder], bool]:
+        return [], False
+
+    async def fulfill(
+        self, order_id: str, carrier: str, tracking_number: str, notify_customer: bool
+    ) -> str:
+        return f"demo-{order_id}-{tracking_number}"[:80]
+
+    async def cancel_fulfillment(self, order_id: str, fulfillment_id: str) -> None:
+        return None
+
+    async def set_stock(self, sku: str, quantity: int) -> None:
+        return None
+
+
+def _demo_store(address: str) -> bool:
+    from app.modules.identity.demo import DEMO_STORE_ADDRESS, demo_login_enabled
+
+    return address.rstrip("/") == DEMO_STORE_ADDRESS and demo_login_enabled()
+
+
 def make_client(
     platform: Platform, address: str, creds: dict[str, str], http: httpx.AsyncClient | None
 ) -> ChannelClient:
+    if _demo_store(address):
+        return DemoStoreClient(address)
     if platform != Platform.SHOPIFY:
         # Checked on every use, not only at connect: a host name can be repointed later.
         from app.modules.webhooks.service import unsafe_url_reason

@@ -11,6 +11,10 @@ a button for each.
 Add missing demo accounts to an existing demo company, keeping all its data:
   python -m app.scripts.seed --accounts
 
+Demo warehouse, products, a store with open orders and $25 of label credit (adds what's
+missing; everything already there is kept):
+  python -m app.scripts.seed --store
+
 Customer portal demo accounts (read-only, one demo customer each; same password, listed in
 demo.py; the portal sign-in page at /portal/bayline-demo shows a button for each):
   python -m app.scripts.seed --portal
@@ -65,6 +69,7 @@ from app.modules.workspace.models import CompanyProfile, Location
 from app.modules.workspace.service import get_profile
 from app.scripts.seed_documents import seed_documents
 from app.scripts.seed_feedback import seed_feedback
+from app.scripts.seed_store import clear_store_demo, seed_demo_credit, seed_store_demo
 from app.scripts.seed_vehicle_photos import seed_vehicle_photos
 
 # One account per role; the password is DEMO_PASSWORD in app/modules/identity/demo.py.
@@ -468,6 +473,7 @@ async def seed_route_plans(session: AsyncSession) -> None:
 async def seed_business(session: AsyncSession) -> list[Shipment]:
     """Customers and shipments, written into the demo company's own database."""
     rng = random.Random(42)
+    await clear_store_demo(session, everything=True)  # points at what's replaced here
     for model in (
         # Agent suggestions point at the shipments, drivers and vehicles replaced below; the
         # agents write fresh ones on their next run.
@@ -1607,6 +1613,12 @@ async def main() -> None:
             await seed_vehicle_photos(session, DEMO_TENANT_ID)
         await reset_engines()
         return
+    if "--store" in sys.argv:  # demo warehouse, products and store orders only; replaces them
+        async with open_tenant_session(tenant_db_name(DEMO_TENANT_ID)) as session:
+            print(await seed_store_demo(session))
+            print(await seed_demo_credit(session))
+        await reset_engines()
+        return
     if "--portal" in sys.argv:  # customer portal demo accounts only; keep all data
         async with control_sessionmaker()() as control:
             async with open_tenant_session(tenant_db_name(DEMO_TENANT_ID)) as session:
@@ -1634,6 +1646,8 @@ async def main() -> None:
         await seed_documents(session, DEMO_TENANT_ID)
         await seed_feedback(session, DEMO_TENANT_ID)
         await seed_ai_settings(session)
+        print(await seed_store_demo(session))
+        print(await seed_demo_credit(session))
         async with control_sessionmaker()() as control:
             await ensure_portal_accounts(control, session)
     async with control_sessionmaker()() as control:
