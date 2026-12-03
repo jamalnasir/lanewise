@@ -376,6 +376,10 @@ async def update_org(
         org = await service.set_require_two_factor(
             session, tenant.tenant_id, body.require_two_factor, tenant.user_id
         )
+    if body.require_portal_two_factor is not None:
+        org = await service.set_require_portal_two_factor(
+            session, tenant.tenant_id, body.require_portal_two_factor, tenant.user_id
+        )
     if org is None:
         org, _, _ = await service.organization_detail(session, tenant.tenant_id)
     return org

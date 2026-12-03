@@ -11,6 +11,7 @@ import { timeAgo } from "@/lib/format";
 import { isAdmin } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
 
+import { RequirePortalTwoFactor } from "./RequirePortalTwoFactor";
 import { RequireTwoFactor } from "./RequireTwoFactor";
 import { SessionList } from "./SessionList";
 
@@ -87,6 +88,7 @@ export default async function SecurityPage() {
               canEdit={admin}
               selfEnrolled={me.two_factor_enabled}
             />
+            <RequirePortalTwoFactor required={me.organization.require_portal_two_factor ?? false} canEdit={admin} />
             <DefRow label="Single sign-on" hint="Okta, Microsoft Entra ID, Google Workspace">
               <Pill tone="neutral">Planned</Pill>
             </DefRow>

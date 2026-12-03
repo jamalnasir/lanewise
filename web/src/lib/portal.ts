@@ -91,6 +91,8 @@ async function signedIn<T>(slug: string, path: string): Promise<T> {
     return await call<T>(path, { token });
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) redirect(`/portal/${slug}/login?ended=1`);
+    // The company requires two-step verification and it isn't set up yet.
+    if (e instanceof ApiError && e.status === 403 && e.code === "two_factor_required") redirect(`/portal/${slug}/security?required=1`);
     throw e;
   }
 }

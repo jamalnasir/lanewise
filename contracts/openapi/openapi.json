@@ -29711,6 +29711,11 @@
             "title": "Require Two Factor",
             "default": false
           },
+          "require_portal_two_factor": {
+            "type": "boolean",
+            "title": "Require Portal Two Factor",
+            "default": false
+          },
           "member_count": {
             "type": "integer",
             "title": "Member Count"
@@ -29755,6 +29760,11 @@
             "type": "boolean",
             "title": "Require Two Factor",
             "default": false
+          },
+          "require_portal_two_factor": {
+            "type": "boolean",
+            "title": "Require Portal Two Factor",
+            "default": false
           }
         },
         "type": "object",
@@ -29791,6 +29801,18 @@
               }
             ],
             "title": "Require Two Factor"
+          },
+          "require_portal_two_factor": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Require Portal Two Factor",
+            "description": "Customer portal users must set up two-step verification"
           }
         },
         "type": "object",
@@ -31502,6 +31524,11 @@
           },
           "brand": {
             "$ref": "#/components/schemas/PortalBrandOut"
+          },
+          "two_factor_setup_required": {
+            "type": "boolean",
+            "title": "Two Factor Setup Required",
+            "description": "The company requires two-step verification and it isn't on yet"
           }
         },
         "type": "object",
@@ -31511,7 +31538,8 @@
           "customer_name",
           "company",
           "slug",
-          "brand"
+          "brand",
+          "two_factor_setup_required"
         ],
         "title": "PortalMeOut"
       },
@@ -32333,6 +32361,12 @@
           "recovery_codes_left": {
             "type": "integer",
             "title": "Recovery Codes Left"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "description": "The company requires it (it can't be off)",
+            "default": false
           }
         },
         "type": "object",

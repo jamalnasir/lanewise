@@ -678,6 +678,7 @@ export const api = {
   revokeOtherSessions: () => request<{ revoked: number }>("/v1/auth/sessions/revoke-others", json("POST")),
   switchWorkspace: (tenantId: string) => request<Tokens>("/v1/auth/switch", json("POST", { tenant_id: tenantId })),
   setRequireTwoFactor: (required: boolean) => request<unknown>("/v1/org", json("PATCH", { require_two_factor: required })),
+  setRequirePortalTwoFactor: (required: boolean) => request<unknown>("/v1/org", json("PATCH", { require_portal_two_factor: required })),
 
   // Two-factor (the signed-in person's own account)
   twoFactor: () => request<TwoFactorStatus>("/v1/auth/two-factor"),

@@ -791,6 +791,7 @@ AUTH: dict[str, str] = {
     "two_factor_disabled": "Turned off two-factor",
     "two_factor_failed": "Entered a wrong two-factor code",
     "two_factor_policy_changed": "Changed the two-factor policy",
+    "portal_two_factor_policy_changed": "Changed the customer portal two-step policy",
     "sessions_revoked": "Signed out devices",
 }
 Category = Literal[

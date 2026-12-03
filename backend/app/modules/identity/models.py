@@ -50,6 +50,8 @@ class Organization(TimestampMixin, ControlBase):
     slug: Mapped[str] = mapped_column(String(80), unique=True)
     # Workspace policy: members must have two-factor authentication to use this workspace.
     require_two_factor: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Customer portal users must set up two-step verification before they see anything.
+    require_portal_two_factor: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class User(TimestampMixin, ControlBase):

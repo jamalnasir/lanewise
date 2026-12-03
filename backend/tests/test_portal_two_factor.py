@@ -32,6 +32,7 @@ async def test_setup_sign_in_with_a_code_and_recovery_codes(
     assert (await anon.get("/v1/portal/two-factor", headers=_as(access))).json() == {
         "enabled": False,
         "recovery_codes_left": 0,
+        "required": False,
     }
     setup = (await anon.post("/v1/portal/two-factor/setup", headers=_as(access))).json()
     secret = setup["secret"]
@@ -49,7 +50,7 @@ async def test_setup_sign_in_with_a_code_and_recovery_codes(
     codes = on.json()["recovery_codes"]
     assert len(codes) == 10
     status = (await anon.get("/v1/portal/two-factor", headers=_as(access))).json()
-    assert status == {"enabled": True, "recovery_codes_left": 10}
+    assert status == {"enabled": True, "recovery_codes_left": 10, "required": False}
     staff = (await client.get(f"/v1/customers/{customer_id}/portal-users")).json()
     assert staff[0]["two_factor_enabled"] is True
 
@@ -195,3 +196,52 @@ async def test_signed_in_devices_and_signing_them_out(
     me_id = left[0]["id"]
     await anon.post(f"/v1/portal/sessions/{me_id}/revoke", headers=_as(laptop))
     assert (await anon.get("/v1/portal/me", headers=_as(laptop))).status_code == 401
+
+
+async def test_company_can_require_two_step_for_portal_users(
+    client: AsyncClient, anon: AsyncClient, customer_id: str
+):
+    login_limiter.reset()
+    mfa_limiter.reset()
+    email = "required@retail.example"
+    access = await _portal_user(client, anon, customer_id, email)
+    assert (await anon.get("/v1/portal/shipments", headers=_as(access))).status_code == 200
+
+    key = (await client.post("/v1/api-keys", json={"name": "w", "access": "write"})).json()[
+        "secret"
+    ]
+    not_admin = await anon.patch(
+        "/v1/org",
+        json={"require_portal_two_factor": True},
+        headers={"Authorization": f"Bearer {key}"},
+    )
+    assert not_admin.status_code == 403
+    on = await client.patch("/v1/org", json={"require_portal_two_factor": True})
+    assert on.status_code == 200 and on.json()["require_portal_two_factor"] is True
+
+    # Signed in, but only setup is reachable until two-step is on.
+    blocked = await anon.get("/v1/portal/shipments", headers=_as(access))
+    assert blocked.status_code == 403 and blocked.json()["error"]["code"] == "two_factor_required"
+    me = (await anon.get("/v1/portal/me", headers=_as(access))).json()
+    assert me["two_factor_setup_required"] is True
+    assert (await anon.get("/v1/portal/sessions", headers=_as(access))).status_code == 200
+    secret = (await anon.post("/v1/portal/two-factor/setup", headers=_as(access))).json()["secret"]
+    enabled = await anon.post(
+        "/v1/portal/two-factor/enable", json={"code": _code(secret)}, headers=_as(access)
+    )
+    assert enabled.status_code == 200
+    assert (await anon.get("/v1/portal/shipments", headers=_as(access))).status_code == 200
+    me = (await anon.get("/v1/portal/me", headers=_as(access))).json()
+    assert me["two_factor_setup_required"] is False
+
+    # While required, it can't be turned off.
+    codes = enabled.json()["recovery_codes"]
+    keep = await anon.post(
+        "/v1/portal/two-factor/disable",
+        json={"password": NEW_PASSWORD, "code": codes[0]},
+        headers=_as(access),
+    )
+    assert keep.status_code == 403
+    await client.patch("/v1/org", json={"require_portal_two_factor": False})
+    audit = (await client.get("/v1/audit")).text
+    assert "portal two-step policy" in audit

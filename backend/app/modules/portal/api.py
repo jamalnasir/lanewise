@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_control_session, open_tenant_session, utcnow
 from app.core.email import EmailSender, get_email_sender
-from app.core.errors import NotFound
+from app.core.errors import DomainError, NotFound
 from app.core.files import IMAGES, PDF, file_route
 from app.core.outbox import Actor, describe_client, record_event, set_actor
 from app.core.ratelimit import RateLimiter, client_ip, login_limiter, mfa_limiter, reset_limiter
@@ -123,6 +123,7 @@ class PortalVerifyIn(BaseModel):
 class PortalTwoStepOut(BaseModel):
     enabled: bool
     recovery_codes_left: int
+    required: bool = Field(default=False, description="The company requires it (it can't be off)")
 
 
 class PortalTwoStepSetupOut(BaseModel):
@@ -164,6 +165,9 @@ class PortalMeOut(BaseModel):
     company: str
     slug: str
     brand: PortalBrandOut
+    two_factor_setup_required: bool = Field(
+        description="The company requires two-step verification and it isn't on yet"
+    )
 
 
 class PortalOverviewOut(BaseModel):
@@ -357,6 +361,15 @@ class PortalCtx:
     session_id: uuid.UUID
 
 
+class PortalTwoStepRequired(DomainError):
+    status_code = 403
+    code = "two_factor_required"
+
+
+# With two-step required but not set up, a portal user may only reach these (to set it up).
+SETUP_PATHS = ("/v1/portal/me", "/v1/portal/two-factor", "/v1/portal/sessions")
+
+
 def _unauthorized(detail: str = "Sign in to the portal") -> HTTPException:
     return HTTPException(
         status.HTTP_401_UNAUTHORIZED, detail, headers={"WWW-Authenticate": "Bearer"}
@@ -377,6 +390,16 @@ async def portal_ctx(
     if u is None:
         raise _unauthorized("Portal session ended")
     await portal.touch(control, claims.session_id)
+    org = await control.get(Organization, claims.tenant_id)
+    if (
+        org is not None
+        and org.require_portal_two_factor
+        and not u.two_factor_enabled
+        and not request.url.path.startswith(SETUP_PATHS)
+    ):
+        raise PortalTwoStepRequired(
+            f"{org.name} requires two-step verification. Set it up to continue."
+        )
     await portal_read_limiter.hit(f"user:{u.id}")
     try:
         db_name = await tenant_db_for(control, claims.tenant_id)
@@ -701,7 +724,9 @@ async def portal_revoke_others(
 async def portal_two_factor(
     ctx: PortalCtx = Depends(portal_ctx), control: AsyncSession = Depends(get_control_session)
 ):
+    org = await control.get(Organization, ctx.tenant_id)
     return PortalTwoStepOut(
+        required=bool(org and org.require_portal_two_factor),
         enabled=ctx.user.two_factor_enabled,
         recovery_codes_left=await portal.recovery_codes_left(control, ctx.user)
         if ctx.user.two_factor_enabled
@@ -767,6 +792,9 @@ async def portal_me(
         company=b.name,
         slug=org.slug if org else "",
         brand=_brand_out(b),
+        two_factor_setup_required=bool(
+            org and org.require_portal_two_factor and not ctx.user.two_factor_enabled
+        ),
     )
 
 

@@ -145,15 +145,18 @@ export function TwoStepPanel({ slug, status }: { slug: string; status: PortalTwo
       </p>
       <p className="text-[12.5px] text-muted">
         {status.recovery_codes_left} recovery code{status.recovery_codes_left === 1 ? "" : "s"} left.
+        {status.required && " Required for this account, so it stays on."}
       </p>
       {mode === "idle" ? (
         <div className="flex flex-wrap gap-2">
           <button type="button" className={outline} onClick={() => setMode("new-codes")}>
             New recovery codes
           </button>
-          <button type="button" className={`${outline} text-bad`} onClick={() => setMode("off")}>
-            Turn off
-          </button>
+          {!status.required && (
+            <button type="button" className={`${outline} text-bad`} onClick={() => setMode("off")}>
+              Turn off
+            </button>
+          )}
         </div>
       ) : (
         <form

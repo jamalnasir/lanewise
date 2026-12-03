@@ -932,6 +932,26 @@ async def regenerate_recovery_codes(
     return codes
 
 
+async def set_require_portal_two_factor(
+    session: AsyncSession, tenant_id: uuid.UUID, required: bool, actor_id: uuid.UUID
+) -> Organization:
+    """Customer portal users without two-step verification are sent to set it up before they
+    can see anything (they keep their accounts)."""
+    org = await session.get(Organization, tenant_id)
+    if org is None:
+        raise NotFound("Workspace not found")
+    org.require_portal_two_factor = required
+    await _record(
+        session,
+        "portal_two_factor_policy_changed",
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        required="yes" if required else "no",
+    )
+    await session.commit()
+    return org
+
+
 async def set_require_two_factor(
     session: AsyncSession, tenant_id: uuid.UUID, required: bool, actor_id: uuid.UUID
 ) -> Organization:

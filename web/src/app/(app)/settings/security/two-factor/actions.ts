@@ -54,6 +54,11 @@ export async function disableAction(password: string, code: string): Promise<Res
   return r.ok ? { ok: true } : r;
 }
 
+export async function setRequirePortalTwoFactorAction(required: boolean): Promise<Result<object>> {
+  const r = await attempt(() => api.setRequirePortalTwoFactor(required));
+  return r.ok ? { ok: true } : r;
+}
+
 export async function setRequireTwoFactorAction(required: boolean): Promise<Result<object>> {
   const r = await attempt(() => api.setRequireTwoFactor(required));
   return r.ok ? { ok: true } : r;

@@ -23,6 +23,11 @@ export default async function PortalSecurityPage({ params }: { params: Promise<{
       <Link href={`/portal/${slug}`} className="inline-flex items-center gap-1.5 text-[13px] font-medium hover:underline">
         <ArrowLeft size={15} /> Back
       </Link>
+      {me.two_factor_setup_required && (
+        <p className="rounded-2xl bg-warn-bg px-4 py-3 text-[13px] text-warn">
+          {me.company} requires two-step verification. Turn it on below to see your shipments, orders and stock.
+        </p>
+      )}
       <section className="rounded-3xl bg-white p-6 shadow-card">
         <h1 className="flex items-center gap-2 text-[20px] font-normal tracking-[-0.02em]">
           <ShieldCheck size={18} className="text-muted" /> Two-step verification

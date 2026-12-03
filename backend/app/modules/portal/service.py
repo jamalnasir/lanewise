@@ -442,6 +442,11 @@ async def logout(control: AsyncSession, session_id: uuid.UUID) -> None:
 # ---------------------------------------------------------------- two-step verification
 
 
+class StaysOn(DomainError):
+    status_code = 403
+    code = "two_factor_required"
+
+
 class TwoStepError(DomainError):
     code = "two_factor_invalid"
 
@@ -587,6 +592,9 @@ async def enable(control: AsyncSession, u: PortalUser, code: str) -> list[str]:
 async def disable(control: AsyncSession, u: PortalUser, password: str, code: str) -> None:
     if not u.two_factor_enabled:
         raise TwoStepError("Two-step verification is off")
+    org = await control.get(Organization, u.tenant_id)
+    if org is not None and org.require_portal_two_factor:
+        raise StaysOn(f"{org.name} requires two-step verification, so it stays on")
     if not verify_password(u.password_hash or None, password):
         raise DomainError("Password is incorrect")
     if not await check_code(control, u, code):

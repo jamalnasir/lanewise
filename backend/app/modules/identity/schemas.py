@@ -120,6 +120,7 @@ class OrgOut(BaseModel):
     slug: str
     created_at: datetime
     require_two_factor: bool = False
+    require_portal_two_factor: bool = False
 
 
 class WorkspaceOut(BaseModel):
@@ -158,6 +159,9 @@ class OrgDetailOut(OrgOut):
 class OrgUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=160)
     require_two_factor: bool | None = None
+    require_portal_two_factor: bool | None = Field(
+        default=None, description="Customer portal users must set up two-step verification"
+    )
 
 
 class MemberOut(BaseModel):

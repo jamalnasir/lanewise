@@ -10140,6 +10140,11 @@ export interface components {
              * @default false
              */
             require_two_factor: boolean;
+            /**
+             * Require Portal Two Factor
+             * @default false
+             */
+            require_portal_two_factor: boolean;
             /** Member Count */
             member_count: number;
             /** Pending Invitations */
@@ -10166,6 +10171,11 @@ export interface components {
              * @default false
              */
             require_two_factor: boolean;
+            /**
+             * Require Portal Two Factor
+             * @default false
+             */
+            require_portal_two_factor: boolean;
         };
         /** OrgUpdate */
         OrgUpdate: {
@@ -10173,6 +10183,11 @@ export interface components {
             name?: string | null;
             /** Require Two Factor */
             require_two_factor?: boolean | null;
+            /**
+             * Require Portal Two Factor
+             * @description Customer portal users must set up two-step verification
+             */
+            require_portal_two_factor?: boolean | null;
         };
         /** OverviewOut */
         OverviewOut: {
@@ -10881,6 +10896,11 @@ export interface components {
             /** Slug */
             slug: string;
             brand: components["schemas"]["PortalBrandOut"];
+            /**
+             * Two Factor Setup Required
+             * @description The company requires two-step verification and it isn't on yet
+             */
+            two_factor_setup_required: boolean;
         };
         /** PortalOrderItem */
         PortalOrderItem: {
@@ -11226,6 +11246,12 @@ export interface components {
             enabled: boolean;
             /** Recovery Codes Left */
             recovery_codes_left: number;
+            /**
+             * Required
+             * @description The company requires it (it can't be off)
+             * @default false
+             */
+            required: boolean;
         };
         /** PortalTwoStepSetupOut */
         PortalTwoStepSetupOut: {
