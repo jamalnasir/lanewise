@@ -462,12 +462,20 @@ async def set_range(
     session: AsyncSession = Depends(get_tenant_session),
 ):
     """The temperature the goods must stay within (either bound may be left open; both null
-    removes the range). Applies to readings from now on."""
+    removes the range). Readings already received are checked again against the new range:
+    excursions are rebuilt, the shipment's risk follows, and its timeline says what changed."""
     s = await shipments.get_shipment(session, tenant.tenant_id, shipment_id)
-    s.temp_min_c, s.temp_max_c = body.min_c, body.max_c
-    await session.commit()
-    await session.refresh(s)
+    new = (_same(body.min_c), _same(body.max_c))
+    if new != (_same(s.temp_min_c), _same(s.temp_max_c)):
+        s.temp_min_c, s.temp_max_c = body.min_c, body.max_c
+        await session.flush()
+        await iot.recheck(session, tenant.tenant_id, s)
+        await session.refresh(s)
     return await _record(session, tenant.tenant_id, s)
+
+
+def _same(v: Decimal | None) -> Decimal | None:
+    return None if v is None else Decimal(v).quantize(Decimal("0.01"))
 
 
 ROUTERS = [ingest_router, devices_router, shipment_router]

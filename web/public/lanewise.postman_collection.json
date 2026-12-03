@@ -4672,7 +4672,7 @@
                 }
               ]
             },
-            "description": "Set Range.\n\nThe temperature the goods must stay within (either bound may be left open; both null\nremoves the range). Applies to readings from now on.\n\nPUT /v1/shipments/{shipment_id}/temperature-range · needs a read-and-write key.",
+            "description": "Set Range.\n\nThe temperature the goods must stay within (either bound may be left open; both null\nremoves the range). Readings already received are checked again against the new range:\nexcursions are rebuilt, the shipment's risk follows, and its timeline says what changed.\n\nPUT /v1/shipments/{shipment_id}/temperature-range · needs a read-and-write key.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"min_c\": 1.5,\n  \"max_c\": 1.5\n}",

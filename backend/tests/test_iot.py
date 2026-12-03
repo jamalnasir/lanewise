@@ -221,3 +221,72 @@ async def test_temperature_log_pdf(client: AsyncClient, anon: AsyncClient):
     assert put.status_code == 200, put.text
     pdf = _text((await client.get(f"/v1/shipments/{s['id']}/temperature-log")).content)
     assert "2.0 \xb0C to 8.0 \xb0C" in pdf
+
+
+async def test_a_new_range_rechecks_the_readings_so_far(client: AsyncClient, anon: AsyncClient):
+    api_quota.reset()
+    c = await _customer(client)
+    s = await _shipment(client, c["id"], "assigned", "picked_up", "in_transit")
+    d = await _device(client)
+    other = await _device(client, "Door logger")
+    for x in (d, other):
+        await client.put(f"/v1/iot/devices/{x['id']}/shipment", json={"shipment_id": s["id"]})
+    base = utcnow()
+    await _post(
+        anon,
+        d["key"],
+        [
+            {"recorded_at": _at(50, base), "temperature_c": 5.0},
+            {"recorded_at": _at(40, base), "temperature_c": 9.4},
+            {"recorded_at": _at(35, base), "temperature_c": 10.1},
+            {"recorded_at": _at(30, base), "temperature_c": 6.0},
+        ],
+    )
+    await _post(anon, other["key"], [{"recorded_at": _at(45, base), "temperature_c": 1.0}])
+    url = f"/v1/shipments/{s['id']}/temperature-range"
+    assert (await client.get(f"/v1/shipments/{s['id']}/sensors")).json()["excursions"] == []
+
+    # A range set after the readings: they're checked against it at once, per sensor.
+    rec = (await client.put(url, json={"min_c": 2, "max_c": 8})).json()
+    found = sorted((e["direction"], e["worst_c"], e["ended_at"] is None) for e in rec["excursions"])
+    assert found == [("high", "10.10", False), ("low", "1.00", True)]
+    assert rec["minutes_out_of_range"] >= 10
+    shipment = (await client.get(f"/v1/shipments/{s['id']}")).json()
+    assert (shipment["risk_level"], shipment["risk_source"]) == ("high", "sensor")
+    assert any(
+        "Temperature range set to 2.0 °C to 8.0 °C: 2 excursions in the 5 readings so far"
+        in e["description"]
+        for e in shipment["events"]
+    )
+    kinds = [x["kind"] for x in (await client.get("/v1/exceptions")).json()["items"]]
+    assert "temperature" in kinds
+    audit = (await client.get("/v1/audit")).text
+    assert "Changed a temperature range" in audit
+    assert audit.count("A sensor read out of range") == 1  # the door logger is still too cold
+
+    # Saving the same range again changes nothing.
+    again = (await client.put(url, json={"min_c": "2.00", "max_c": 8})).json()
+    assert len(again["excursions"]) == 2
+    events = (await client.get(f"/v1/shipments/{s['id']}")).json()["events"]
+    assert sum("Temperature range set" in e["description"] for e in events) == 1
+
+    # A wider range clears them, and the sensor's high risk with them.
+    wide = (await client.put(url, json={"min_c": 0, "max_c": 12})).json()
+    assert wide["excursions"] == [] and wide["minutes_out_of_range"] == 0
+    shipment = (await client.get(f"/v1/shipments/{s['id']}")).json()
+    assert shipment["risk_source"] != "sensor" and shipment["risk_level"] == "low"
+    kinds = [x["kind"] for x in (await client.get("/v1/exceptions")).json()["items"]]
+    assert "temperature" not in kinds
+    assert any(
+        "all 5 readings so far are within it" in e["description"] for e in shipment["events"]
+    )
+
+    # New readings still open excursions the usual way, against the new range.
+    r = await _post(anon, d["key"], [{"recorded_at": _at(1, base), "temperature_c": 13}])
+    assert r.json()["excursions_opened"] == 1
+
+    # No range: nothing to check.
+    none = (await client.put(url, json={"min_c": None, "max_c": None})).json()
+    assert none["excursions"] == []
+    events = (await client.get(f"/v1/shipments/{s['id']}")).json()["events"]
+    assert any("Range removed" in e["description"] for e in events)

@@ -5,6 +5,9 @@ high (risk_source "sensor", which predictions never lower), its timeline gets an
 `shipment.temperature_excursion` event goes out (webhooks). It closes on the next reading back
 inside the range; the worst temperature and its duration are kept as the compliance record.
 
+A new range (`recheck`) rebuilds the excursions from every reading already received, so the
+record, the exceptions list and the temperature log never mix two ranges.
+
 Device health: a sensor riding with a moving shipment that sends nothing for the company's
 limit (default an hour) is marked offline by `check_devices` (the worker runs it every few
 minutes): the shipment's timeline gets an entry and `device.offline` goes out. Its next reading
@@ -319,6 +322,148 @@ async def _track_excursion(
     )
     await session.flush()
     return 1
+
+
+# ---------------------------------------------------------------- a new range
+
+
+@dataclass
+class Recheck:
+    readings: int  # temperature readings checked
+    before: int  # excursions under the old range
+    after: int  # excursions under the new one
+    minutes_out: int
+
+
+def _c(v: Decimal | None) -> str:
+    return "open" if v is None else f"{Decimal(v):.1f} °C"
+
+
+async def recheck(session: AsyncSession, t: uuid.UUID, s: Shipment) -> Recheck:
+    """Rebuilds the shipment's excursions from every reading it has, against its current range
+    (the caller has just changed it), and commits. The shipment's risk follows, its timeline
+    says what the readings so far show, and if the goods are out of range right now (and
+    weren't before) the usual out-of-range alert goes out. Past excursions found this way are
+    recorded but not alerted: the person who changed the range sees them at once."""
+    old = list(await session.scalars(select(Excursion).where(Excursion.shipment_id == s.id)))
+    was_open = any(e.ended_at is None for e in old)
+    for e in old:
+        await session.delete(e)
+    await session.flush()
+    rows = list(
+        await session.scalars(
+            select(Reading)
+            .where(Reading.shipment_id == s.id, Reading.temperature_c.is_not(None))
+            .order_by(Reading.device_id, Reading.recorded_at)
+        )
+    )
+    made: list[Excursion] = []
+    current: Excursion | None = None
+    last_device = None
+    last_reading: dict[uuid.UUID, Reading] = {}
+    for r in rows:
+        if r.device_id != last_device:
+            current, last_device = None, r.device_id
+        last_reading[r.device_id] = r
+        temp = Decimal(r.temperature_c).quantize(Decimal("0.01"))
+        out = _outside(s, temp)
+        if out is None:
+            if current is not None:
+                current.ended_at = r.recorded_at
+                current = None
+            continue
+        direction, limit = out
+        if current is not None and current.direction == direction:
+            current.worst_c = (
+                max(current.worst_c, temp) if direction == "high" else min(current.worst_c, temp)
+            )
+            continue
+        if current is not None:  # swung from too warm to too cold (or back)
+            current.ended_at = r.recorded_at
+        current = Excursion(
+            tenant_id=t,
+            shipment_id=s.id,
+            device_id=r.device_id,
+            direction=direction,
+            limit_c=limit,
+            worst_c=temp,
+            started_at=r.recorded_at,
+        )
+        made.append(current)
+    session.add_all(made)
+    now = utcnow()
+    minutes = sum(int(((e.ended_at or now) - e.started_at).total_seconds() // 60) for e in made)
+
+    # The shipment's risk: high while its readings show an excursion; otherwise back to what
+    # the predictions say (they never lower a sensor's high risk themselves).
+    if made:
+        s.risk_level, s.risk_source = RiskLevel.HIGH, "sensor"
+    elif s.risk_source == "sensor":
+        from app.modules.predictions.scoring import risk_for
+
+        if s.late_probability is not None:
+            s.risk_level, s.risk_source = risk_for(Decimal(s.late_probability)), "model"
+        else:
+            s.risk_level, s.risk_source = RiskLevel.LOW, "rules"
+
+    ranged = s.temp_min_c is not None or s.temp_max_c is not None
+    if not ranged:
+        result = "no range now, so nothing is checked"
+    elif not rows:
+        result = "no readings yet"
+    elif made:
+        n = len(made)
+        result = (
+            f"{n} excursion{'s' if n != 1 else ''} in the {len(rows)} readings so far "
+            f"({minutes} min out of range)"
+        )
+    else:
+        result = f"all {len(rows)} readings so far are within it"
+    span = f"{_c(s.temp_min_c)} to {_c(s.temp_max_c)}"
+    session.add(
+        _timeline(
+            t,
+            s,
+            f"Temperature range set to {span}: {result}" if ranged else f"Range removed: {result}",
+            "range",
+        )
+    )
+    record_event(
+        session,
+        t,
+        "shipment.temperature_range_changed",
+        str(s.id),
+        {
+            "number": s.number,
+            "min_c": None if s.temp_min_c is None else str(s.temp_min_c),
+            "max_c": None if s.temp_max_c is None else str(s.temp_max_c),
+            "readings": len(rows),
+            "excursions_before": len(old),
+            "excursions": len(made),
+            "minutes_out": minutes,
+        },
+    )
+    still_out = [e for e in made if e.ended_at is None]
+    if still_out and not was_open:
+        e = still_out[-1]
+        r = last_reading[e.device_id]
+        device = await session.get(Device, e.device_id)
+        record_event(
+            session,
+            t,
+            "shipment.temperature_excursion",
+            str(s.id),
+            {
+                "number": s.number,
+                "device": device.name if device else "A sensor",
+                "temperature_c": str(Decimal(r.temperature_c).quantize(Decimal("0.01"))),
+                "limit_c": str(e.limit_c),
+                "direction": e.direction,
+                "recorded_at": r.recorded_at.isoformat(),
+            },
+        )
+    await session.commit()
+    return Recheck(readings=len(rows), before=len(old), after=len(made), minutes_out=minutes)
 
 
 # ---------------------------------------------------------------- device health

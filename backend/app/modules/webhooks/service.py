@@ -37,6 +37,8 @@ TOPICS = {
     "shipment.assigned": "A driver or vehicle was assigned",
     "shipment.rebooked": "A failed delivery was rebooked",
     "shipment.temperature_excursion": "A sensor read outside the shipment's temperature range",
+    "shipment.temperature_range_changed": "A shipment's temperature range changed (readings "
+    "so far re-checked)",
     "device.offline": "A sensor on a moving shipment stopped reporting",
     "device.online": "A sensor that was offline is reporting again",
     "device.low_battery": "A sensor's battery is low",

@@ -15219,7 +15219,7 @@
           "iot"
         ],
         "summary": "Set Range",
-        "description": "The temperature the goods must stay within (either bound may be left open; both null\nremoves the range). Applies to readings from now on.",
+        "description": "The temperature the goods must stay within (either bound may be left open; both null\nremoves the range). Readings already received are checked again against the new range:\nexcursions are rebuilt, the shipment's risk follows, and its timeline says what changed.",
         "operationId": "set_range_v1_shipments__shipment_id__temperature_range_put",
         "security": [
           {

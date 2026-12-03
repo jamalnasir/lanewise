@@ -4979,7 +4979,7 @@
    "path": "/v1/shipments/{shipment_id}/temperature-range",
    "tag": "iot",
    "summary": "Set Range",
-   "description": "The temperature the goods must stay within (either bound may be left open; both null\nremoves the range). Applies to readings from now on.",
+   "description": "The temperature the goods must stay within (either bound may be left open; both null\nremoves the range). Readings already received are checked again against the new range:\nexcursions are rebuilt, the shipment's risk follows, and its timeline says what changed.",
    "access": "write",
    "params": [
     {
@@ -20357,6 +20357,10 @@
   {
    "type": "shipment.temperature_excursion",
    "description": "A sensor read outside the shipment's temperature range"
+  },
+  {
+   "type": "shipment.temperature_range_changed",
+   "description": "A shipment's temperature range changed (readings so far re-checked)"
   },
   {
    "type": "device.offline",

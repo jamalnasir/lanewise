@@ -765,6 +765,7 @@ AUDIT: dict[str, tuple[str, str]] = {
     "booking.cancelled": ("shipments", "Withdrew a shipment request"),
     "portal_user.removed": ("customers", "Removed a customer's portal access"),
     "shipment.temperature_excursion": ("shipments", "A sensor read out of range"),
+    "shipment.temperature_range_changed": ("shipments", "Changed a temperature range"),
     "device.offline": ("shipments", "A sensor stopped reporting"),
     "device.online": ("shipments", "A sensor is reporting again"),
     "device.low_battery": ("shipments", "A sensor's battery is low"),

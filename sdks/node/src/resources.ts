@@ -1069,7 +1069,8 @@ export class Iot extends Resource {
    * Set Range.
    *
    * The temperature the goods must stay within (either bound may be left open; both null
-   * removes the range). Applies to readings from now on.
+   * removes the range). Readings already received are checked again against the new range:
+   * excursions are rebuilt, the shipment's risk follows, and its timeline says what changed.
    *
    * PUT /v1/shipments/{shipment_id}/temperature-range · needs a read-and-write key.
    */

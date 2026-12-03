@@ -4256,7 +4256,8 @@ export interface paths {
         /**
          * Set Range
          * @description The temperature the goods must stay within (either bound may be left open; both null
-         *     removes the range). Applies to readings from now on.
+         *     removes the range). Readings already received are checked again against the new range:
+         *     excursions are rebuilt, the shipment's risk follows, and its timeline says what changed.
          */
         put: operations["set_range_v1_shipments__shipment_id__temperature_range_put"];
         post?: never;

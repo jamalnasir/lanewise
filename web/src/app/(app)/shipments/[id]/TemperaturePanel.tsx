@@ -166,7 +166,16 @@ export function TemperaturePanel({
               const r = await setTemperatureRangeAction(shipmentId, lo.trim() || null, hi.trim() || null);
               if (!r.ok) return toast("Couldn't save the range", r.error);
               setEditing(false);
-              toast("Temperature range saved");
+              const n = r.data.excursions.length;
+              const noRange = r.data.min_c == null && r.data.max_c == null;
+              toast(
+                noRange ? "Temperature range removed" : "Temperature range saved",
+                r.data.readings === 0 || noRange
+                  ? undefined
+                  : n
+                    ? `Re-checked ${r.data.readings} readings: ${n} excursion${n === 1 ? "" : "s"}, ${fmtMinutes(r.data.minutes_out_of_range)} out of range`
+                    : `Re-checked ${r.data.readings} readings: all within the range`,
+              );
             });
           }}
         >
