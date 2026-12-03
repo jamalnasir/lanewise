@@ -6,6 +6,9 @@
 /v1/customers/{id}/portal-users   staff give and remove portal access for a customer.
 """
 
+import csv
+import io
+import re
 import uuid
 from collections import defaultdict
 from collections.abc import AsyncIterator
@@ -22,11 +25,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_control_session, open_tenant_session, utcnow
 from app.core.email import EmailSender, get_email_sender
 from app.core.errors import NotFound
+from app.core.files import IMAGES, PDF, file_route
 from app.core.outbox import Actor, describe_client, record_event, set_actor
 from app.core.ratelimit import RateLimiter, client_ip, login_limiter, reset_limiter
+from app.core.storage import get_storage
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.crm import service as crm
 from app.modules.crm.models import Customer
+from app.modules.documents.models import Document, DocumentKind, DocumentStatus
 from app.modules.identity.demo import (
     DEMO_PORTAL_ACCOUNTS,
     DEMO_PORTAL_EMAILS,
@@ -40,6 +46,7 @@ from app.modules.iot.service import SENSOR_EVENT
 from app.modules.orders.models import ChannelOrder, OrderStatus, SalesChannel
 from app.modules.portal import service as portal
 from app.modules.portal.models import PortalUser
+from app.modules.shipments import labels
 from app.modules.shipments.models import Shipment, ShipmentEvent, ShipmentStatus
 from app.modules.tracking.public import EVENT_LABELS, PublicTemperature
 from app.modules.tracking.share import share_url
@@ -54,6 +61,8 @@ _bearer = HTTPBearer(auto_error=False, description="A customer portal session to
 portal_read_limiter = RateLimiter("portal", limit=600, window_seconds=10 * 60)
 HIDDEN = (ShipmentStatus.DRAFT,)  # not booked yet: the company's own working state
 DONE = (ShipmentStatus.DELIVERED, ShipmentStatus.CANCELLED, ShipmentStatus.FAILED)
+# What a customer may download: never freight invoices or rate confirmations (prices).
+PORTAL_DOCS = (DocumentKind.PROOF_OF_DELIVERY, DocumentKind.BILL_OF_LADING)
 
 
 # ---------------------------------------------------------------- schemas
@@ -153,6 +162,20 @@ class PortalShipmentDetail(PortalShipmentOut):
     tracking_url: str = Field(description="The public tracking page, to share with the receiver")
     temperature: PublicTemperature | None
     events: list[PortalEventOut] = Field(description="Newest first")
+    documents: list["PortalDocumentOut"] = Field(
+        description="Proof of delivery and bills of lading (never freight invoices or rates)"
+    )
+    has_label: bool = Field(description="An active shipping label can be downloaded")
+    has_commercial_invoice: bool = Field(description="The customs invoice filed with the label")
+
+
+class PortalDocumentOut(BaseModel):
+    id: uuid.UUID
+    kind: str = Field(description="proof_of_delivery or bill_of_lading")
+    filename: str
+    content_type: str
+    size_bytes: int
+    created_at: datetime
 
 
 class PortalOrderItem(BaseModel):
@@ -515,14 +538,7 @@ def _shipment_out(s: Shipment, delivered_at: datetime | None) -> dict:
     }
 
 
-@router.get("/shipments", response_model=PortalShipmentPage)
-async def portal_shipments(
-    view: Literal["active", "delivered", "all"] = "active",
-    q: str | None = Query(default=None, max_length=100),
-    limit: int = Query(default=25, ge=1, le=100),
-    offset: int = Query(default=0, ge=0, le=100_000),
-    ctx: PortalCtx = Depends(portal_ctx),
-):
+def _shipments_query(ctx: PortalCtx, view: str, q: str | None):
     stmt = select(Shipment).where(
         Shipment.tenant_id == ctx.tenant_id,
         Shipment.customer_id == ctx.customer_id,
@@ -541,12 +557,137 @@ async def portal_shipments(
             | func.lower(Shipment.destination_name).like(like)
             | func.lower(Shipment.destination_city).like(like)
         )
-    total = await ctx.session.scalar(select(func.count()).select_from(stmt.subquery()))
     order = (
         Shipment.delivery_window_end.desc()
         if view != "active"
         else Shipment.delivery_window_start.asc()
     )
+    return stmt, order
+
+
+async def _one(ctx: PortalCtx, shipment_id: uuid.UUID) -> Shipment:
+    """One of this customer's shipments (never another customer's: those are a 404)."""
+    s = await ctx.session.scalar(
+        select(Shipment).where(
+            Shipment.tenant_id == ctx.tenant_id,
+            Shipment.customer_id == ctx.customer_id,
+            Shipment.id == shipment_id,
+            Shipment.status.not_in(HIDDEN),
+        )
+    )
+    if s is None:
+        raise NotFound("Shipment not found")
+    return s
+
+
+def _docs_query(ctx: PortalCtx, s: Shipment):
+    return select(Document).where(
+        Document.tenant_id == ctx.tenant_id,
+        Document.shipment_id == s.id,
+        Document.kind.in_(PORTAL_DOCS),
+        Document.status.not_in([DocumentStatus.REQUESTED, DocumentStatus.REJECTED]),
+        Document.storage_key != "",
+    )
+
+
+def _file(data: bytes, content_type: str, filename: str, inline: bool = True) -> Response:
+    safe = re.sub(r"[^\w.\- ]+", "_", filename)[:150] or "file"
+    return Response(
+        data,
+        media_type=content_type,
+        headers={
+            "Content-Disposition": f'{"inline" if inline else "attachment"}; filename="{safe}"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+def _cell(value: object) -> object:
+    """Keeps spreadsheet apps from running a cell as a formula."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{value}"
+    return value
+
+
+def _csv(header: list[str], rows: list[list[object]], filename: str) -> Response:
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(header)
+    for r in rows:
+        w.writerow([_cell("" if v is None else v) for v in r])
+    return Response(
+        buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+@router.get("/shipments.csv", **file_route("text/csv"))
+async def portal_shipments_csv(
+    view: Literal["active", "delivered", "all"] = "all",
+    q: str | None = Query(default=None, max_length=100),
+    ctx: PortalCtx = Depends(portal_ctx),
+):
+    """The shipments of a view as a spreadsheet (up to 10,000, newest first)."""
+    stmt, order = _shipments_query(ctx, view, q)
+    rows = list(await ctx.session.scalars(stmt.order_by(order, Shipment.number).limit(10_000)))
+    at = await _delivered_at(ctx.session, [s.id for s in rows])
+    return _csv(
+        [
+            "Shipment",
+            "Your reference",
+            "Status",
+            "From",
+            "To",
+            "To city",
+            "To state",
+            "Delivery window start",
+            "Delivery window end",
+            "Delivered at",
+            "Carrier",
+            "Service",
+            "Tracking number",
+            "Pallets",
+            "Weight (lb)",
+        ],
+        [
+            [
+                s.number,
+                s.customer_reference,
+                EVENT_LABELS.get(ShipmentStatus(s.status), str(s.status)),
+                f"{s.origin_city}, {s.origin_region}",
+                s.destination_name,
+                s.destination_city,
+                s.destination_region,
+                s.delivery_window_start.isoformat(),
+                s.delivery_window_end.isoformat(),
+                at[s.id].isoformat() if s.id in at else "",
+                s.carrier,
+                s.service,
+                s.tracking_number,
+                s.pallets,
+                s.weight_lb,
+            ]
+            for s in rows
+        ],
+        "shipments.csv",
+    )
+
+
+@router.get("/shipments", response_model=PortalShipmentPage)
+async def portal_shipments(
+    view: Literal["active", "delivered", "all"] = "active",
+    q: str | None = Query(default=None, max_length=100),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=100_000),
+    ctx: PortalCtx = Depends(portal_ctx),
+):
+    stmt, order = _shipments_query(ctx, view, q)
+    total = await ctx.session.scalar(select(func.count()).select_from(stmt.subquery()))
     rows = list(
         await ctx.session.scalars(stmt.order_by(order, Shipment.number).limit(limit).offset(offset))
     )
@@ -558,16 +699,8 @@ async def portal_shipments(
 
 @router.get("/shipments/{shipment_id}", response_model=PortalShipmentDetail)
 async def portal_shipment(shipment_id: uuid.UUID, ctx: PortalCtx = Depends(portal_ctx)):
-    s = await ctx.session.scalar(
-        select(Shipment).where(
-            Shipment.tenant_id == ctx.tenant_id,
-            Shipment.customer_id == ctx.customer_id,
-            Shipment.id == shipment_id,
-            Shipment.status.not_in(HIDDEN),
-        )
-    )
-    if s is None:
-        raise NotFound("Shipment not found")
+    s = await _one(ctx, shipment_id)
+    docs = list(await ctx.session.scalars(_docs_query(ctx, s).order_by(Document.created_at)))
     events = sorted(
         (e for e in s.events if not (e.external_key or "").startswith(SENSOR_EVENT)),
         key=lambda e: e.occurred_at,
@@ -602,6 +735,21 @@ async def portal_shipment(shipment_id: uuid.UUID, ctx: PortalCtx = Depends(porta
         service=s.service,
         tracking_url=share_url(ctx.tenant_id, s.id),
         temperature=temperature,
+        documents=[
+            PortalDocumentOut(
+                id=d.id,
+                kind=str(d.kind),
+                filename=d.filename,
+                content_type=d.content_type,
+                size_bytes=d.size_bytes,
+                created_at=d.created_at,
+            )
+            for d in docs
+        ],
+        has_label=bool(s.label_key and s.label_created_at and not s.label_voided_at),
+        has_commercial_invoice=bool(
+            s.customs_invoice_key and s.label_created_at and not s.label_voided_at
+        ),
         # Described by status only: staff notes and assignment events can name people.
         events=[
             PortalEventOut(
@@ -612,6 +760,35 @@ async def portal_shipment(shipment_id: uuid.UUID, ctx: PortalCtx = Depends(porta
             for e in events
         ],
     )
+
+
+@router.get("/shipments/{shipment_id}/documents/{document_id}", **file_route(PDF, *IMAGES))
+async def portal_document(
+    shipment_id: uuid.UUID, document_id: uuid.UUID, ctx: PortalCtx = Depends(portal_ctx)
+):
+    s = await _one(ctx, shipment_id)
+    d = await ctx.session.scalar(_docs_query(ctx, s).where(Document.id == document_id))
+    if d is None:
+        raise NotFound("Document not found")
+    return _file(await get_storage().get(d.storage_key), d.content_type, d.filename)
+
+
+@router.get("/shipments/{shipment_id}/label", **file_route(PDF, "text/plain"))
+async def portal_label(shipment_id: uuid.UUID, ctx: PortalCtx = Depends(portal_ctx)):
+    s = await _one(ctx, shipment_id)
+    if not s.label_key or not s.label_created_at or s.label_voided_at:
+        raise NotFound("This shipment has no label")
+    data, content_type, filename = await labels.label_file(s)
+    return _file(data, content_type, filename)
+
+
+@router.get("/shipments/{shipment_id}/commercial-invoice", **file_route(PDF))
+async def portal_commercial_invoice(shipment_id: uuid.UUID, ctx: PortalCtx = Depends(portal_ctx)):
+    s = await _one(ctx, shipment_id)
+    if not s.customs_invoice_key or not s.label_created_at or s.label_voided_at:
+        raise NotFound("This shipment has no commercial invoice")
+    data = await get_storage().get(s.customs_invoice_key)
+    return _file(data, "application/pdf", f"{s.number}-commercial-invoice.pdf")
 
 
 @router.get("/orders", response_model=PortalOrderPage)
@@ -689,6 +866,54 @@ async def portal_stock(
     low_stock: bool = False,
     ctx: PortalCtx = Depends(portal_ctx),
 ):
+    return await _stock_rows(ctx, q, low_stock)
+
+
+@router.get("/stock.csv", **file_route("text/csv"))
+async def portal_stock_csv(
+    q: str | None = Query(default=None, max_length=100),
+    low_stock: bool = False,
+    ctx: PortalCtx = Depends(portal_ctx),
+):
+    """Stock per product as a spreadsheet, with a row per warehouse that holds some."""
+    rows = await _stock_rows(ctx, q, low_stock)
+    out: list[list[object]] = []
+    for r in rows:
+        places = r.warehouses or [PortalStockWhere(warehouse="", on_hand=0)]
+        for w in places:
+            out.append(
+                [
+                    r.sku,
+                    r.name,
+                    r.barcode,
+                    r.on_hand,
+                    r.reserved,
+                    r.available,
+                    r.low_stock_at,
+                    "yes" if r.low_stock else "",
+                    w.warehouse,
+                    w.on_hand,
+                ]
+            )
+    return _csv(
+        [
+            "SKU",
+            "Product",
+            "Barcode",
+            "On hand",
+            "On open orders",
+            "Available",
+            "Low-stock level",
+            "Running low",
+            "Warehouse",
+            "On hand in warehouse",
+        ],
+        out,
+        "stock.csv",
+    )
+
+
+async def _stock_rows(ctx: PortalCtx, q: str | None, low_stock: bool) -> list[PortalStockOut]:
     stmt = select(Product).where(
         Product.tenant_id == ctx.tenant_id,
         Product.customer_id == ctx.customer_id,

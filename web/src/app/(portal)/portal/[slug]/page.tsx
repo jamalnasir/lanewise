@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { AlertTriangle, Search } from "lucide-react";
+import { AlertTriangle, Download, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -85,6 +85,18 @@ function SearchBox({ slug, sp, placeholder }: { slug: string; sp: SP; placeholde
   );
 }
 
+function CsvLink({ href }: { href: string }) {
+  return (
+    <a
+      href={href}
+      download
+      className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-[12.5px] font-medium hover:bg-panel"
+    >
+      <Download size={14} /> CSV
+    </a>
+  );
+}
+
 function Pager({ slug, sp, total, page }: { slug: string; sp: SP; total: number; page: number }) {
   const pages = Math.ceil(total / PAGE);
   if (pages <= 1) return null;
@@ -120,7 +132,10 @@ async function Shipments({ slug, sp, tz }: { slug: string; sp: SP; tz: string })
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Chips slug={slug} sp={sp} views={SHIPMENT_VIEWS} current={view} />
-        <SearchBox slug={slug} sp={{ ...sp, view }} placeholder="Shipment, reference, tracking, place" />
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <SearchBox slug={slug} sp={{ ...sp, view }} placeholder="Shipment, reference, tracking, place" />
+          <CsvLink href={`/portal/${slug}/files/shipments.csv?${new URLSearchParams({ view, ...(sp.q ? { q: sp.q } : {}) })}`} />
+        </div>
       </div>
       <div className={frame}>
         {data.items.length === 0 ? (
@@ -270,7 +285,12 @@ async function Stock({ slug, sp }: { slug: string; sp: SP }) {
           ]}
           current={low ? "low" : "all"}
         />
-        <SearchBox slug={slug} sp={sp} placeholder="SKU, name or barcode" />
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <SearchBox slug={slug} sp={sp} placeholder="SKU, name or barcode" />
+          <CsvLink
+            href={`/portal/${slug}/files/stock.csv?${new URLSearchParams({ ...(low ? { low_stock: "true" } : {}), ...(sp.q ? { q: sp.q } : {}) })}`}
+          />
+        </div>
       </div>
       <div className={frame}>
         {rows.length === 0 ? (

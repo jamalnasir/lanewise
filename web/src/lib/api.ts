@@ -104,6 +104,7 @@ export type ApiKey = S["ApiKeyOut"];
 export type WarehouseT = S["WarehouseOut"];
 export type AddressCheckT = S["AddressCheckOut"];
 export type DeviceT = S["DeviceOut"];
+export type ReportedT = S["ReportOut"];
 export type PortalUserT = S["PortalUserOut"];
 export type DeviceCreatedT = S["DeviceCreated"];
 export type SensorRecordT = S["SensorRecordOut"];
@@ -114,7 +115,7 @@ export type BinT = S["BinOut"];
 export type ProductImportPreviewT = S["ProductImportPreviewOut"];
 export type ProductImportResultT = S["ProductImportOut"];
 export type ProductImportTarget = S["ProductImportColumn"]["target"];
-export type ProductImportSettings = { customer_id: string | null; warehouse_id: string | null; bin_id: string | null };
+export type ProductImportSettings = { customer_id: string | null; warehouse_id: string | null; bin_id: string | null; create_bins: boolean };
 export type ProductT = S["ProductOut"];
 export type ProductPageT = S["ProductPage"];
 export type ProductInT = S["ProductIn"];
@@ -457,6 +458,8 @@ export const api = {
   dismissRoutePlan: (id: string) => request<RoutePlan>(`/v1/route-plans/${id}/dismiss`, json("POST")),
   // Insights and documents
   logException: (body: S["ReportIn"]) => request<S["ReportOut"]>("/v1/exceptions/reported", json("POST", body)),
+  reportedExceptions: (shipmentId: string, status: "open" | "resolved" | "all" = "open") =>
+    request<ReportedT[]>(`/v1/exceptions/reported?${new URLSearchParams({ shipment_id: shipmentId, status })}`),
   resolveReportedException: (id: string) => request<void>(`/v1/exceptions/reported/${id}/resolve`, json("POST", {})),
   exceptionRules: () => request<ExceptionRules>("/v1/exception-rules"),
   saveExceptionRules: (rules: ExceptionRuleIn[]) => request<ExceptionRules>("/v1/exception-rules", json("PUT", { rules })),

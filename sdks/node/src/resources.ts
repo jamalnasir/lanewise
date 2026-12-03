@@ -984,6 +984,17 @@ export class Insights extends Resource {
     return this.client.request({ method: "POST", path: `/v1/exceptions/reported`, expect: "json", body, ...options });
   }
   /**
+   * List Reported.
+   *
+   * Exceptions logged for one shipment (by people, or by the warehouse when a label was
+   * bought for stock that wasn't on the shelves), newest first.
+   *
+   * GET /v1/exceptions/reported · needs any key.
+   */
+  listReported(query: QueryOf<"list_reported_v1_exceptions_reported_get">, options?: RequestOptions): Promise<ResultOf<"list_reported_v1_exceptions_reported_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/exceptions/reported`, expect: "json", query, ...options });
+  }
+  /**
    * Resolve.
    *
    * POST /v1/exceptions/reported/{report_id}/resolve · needs a read-and-write key.

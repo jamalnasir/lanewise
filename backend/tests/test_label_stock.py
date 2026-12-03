@@ -157,3 +157,37 @@ async def test_customers_without_stored_products_are_left_alone(
     sid = await _label(client, orders["#101"]["id"])
     assert (await client.get(f"/v1/shipments/{sid}")).json()["tracking_number"]
     assert (await client.get("/v1/inventory/movements")).json()["items"] == []
+
+
+async def test_a_shortfall_is_an_exception_until_resolved_or_voided(
+    client: AsyncClient, customer_id: str
+):
+    w = await warehouse(client)
+    p = await product(client, customer_id)
+    await receive(client, p["id"], w["bins"]["A-01-01"], 1)
+    orders = await _store(client, customer_id)
+    first = orders["#101"]
+    sid = await _label(client, first["id"])
+
+    logged = (await client.get("/v1/exceptions/reported", params={"shipment_id": sid})).json()
+    (r,) = logged
+    assert (r["type"], r["severity"], r["reported_by"]) == ("shortage", "high", "Warehouse")
+    assert f"{_mugs(first) - 1} × MUG-1" in r["description"] and first["number"] in r["description"]
+    feed = (await client.get("/v1/exceptions")).json()["items"]
+    assert any(x["kind"] == "reported" and x["reported_id"] == r["id"] for x in feed)
+    order = next(
+        o for o in (await client.get("/v1/orders")).json()["items"] if o["id"] == first["id"]
+    )
+    assert "MUG-1" in order["stock_short"]
+
+    # Voiding the label puts the stock back and closes the shortage.
+    await client.post(f"/v1/shipments/{sid}/label/void")
+    assert (await client.get("/v1/exceptions/reported", params={"shipment_id": sid})).json() == []
+    closed = (
+        await client.get("/v1/exceptions/reported", params={"shipment_id": sid, "status": "all"})
+    ).json()
+    assert closed[0]["status"] == "resolved"
+    order = next(
+        o for o in (await client.get("/v1/orders")).json()["items"] if o["id"] == first["id"]
+    )
+    assert order["stock_short"] == ""

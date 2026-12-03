@@ -113,6 +113,10 @@ class ProductImportFileIn(BaseModel):
     bin_id: uuid.UUID | None = Field(
         default=None, description="Bin for opening stock on rows without a bin column value"
     )
+    create_bins: bool = Field(
+        default=False,
+        description="Create bins the file names that the warehouse doesn't have yet",
+    )
 
 
 class ProductImportPreviewIn(ProductImportFileIn):
@@ -146,6 +150,7 @@ class ProductImportPreviewOut(BaseModel):
     stocked: int = Field(description="Products that get opening stock")
     units: int = Field(description="Opening stock in total")
     stock_ignored: int = Field(description="Quantities ignored: the product already has stock")
+    new_bins: list[str] = Field(description="Bins the import would create (with create_bins)")
     problems: list[str] = Field(description="First few rows that need a fix, with the reason")
 
 
@@ -154,6 +159,7 @@ class ProductImportOut(BaseModel):
     updated: int
     stocked: int
     units: int
+    bins_created: list[str]
     skipped: list[ProductImportRowNote] = Field(description="Rows not imported, and why")
     stock_ignored: list[ProductImportRowNote] = Field(
         description="Rows whose quantity was ignored because the product already had stock"
@@ -212,6 +218,7 @@ class Row:
     quantity: int = 0
     customer_id: uuid.UUID | None = None
     bin_id: uuid.UUID | None = None
+    new_bin: str = ""  # a bin to create first (create_bins)
     problem: str = ""
 
 
@@ -223,6 +230,8 @@ class Context:
     default_bin: uuid.UUID | None
     warehouse_code: str
     has_warehouse: bool
+    retired: set[str] = field(default_factory=set)  # bin codes no longer in use
+    create_bins: bool = False
 
 
 def _number(row: Row, key: str) -> str:
@@ -289,9 +298,16 @@ def _check(row: Row, ctx: Context) -> str:
         if not ctx.has_warehouse:
             return "Pick the warehouse that opening stock goes into"
         if "bin" in t:
-            row.bin_id = ctx.bins.get(t["bin"].strip().upper())
+            code = t["bin"].strip().upper()
+            row.bin_id = ctx.bins.get(code)
             if row.bin_id is None:
-                return f"No bin {t['bin'].strip().upper()} in {ctx.warehouse_code}: add it first"
+                if code in ctx.retired:
+                    return f"Bin {code} in {ctx.warehouse_code} is retired"
+                if not ctx.create_bins:
+                    return f"No bin {code} in {ctx.warehouse_code}: add it, or create missing bins"
+                if not svc.CODE.match(code):
+                    return f"Bin {code}: codes use letters, digits and - . _ /"
+                row.new_bin = code
         else:
             row.bin_id = ctx.default_bin
             if row.bin_id is None:
@@ -332,6 +348,7 @@ async def _context(session: AsyncSession, t: uuid.UUID, body: ProductImportFileI
     if body.customer_id is not None and body.customer_id not in customers.values():
         raise NotFound("Customer not found")
     bins: dict[str, uuid.UUID] = {}
+    retired: set[str] = set()
     code = ""
     if body.warehouse_id is not None:
         w = await session.scalar(
@@ -340,14 +357,11 @@ async def _context(session: AsyncSession, t: uuid.UUID, body: ProductImportFileI
         if w is None or not w.is_active:
             raise NotFound("Warehouse not found")
         code = w.code
-        bins = {
-            b.code: b.id
-            for b in await session.scalars(
-                select(Bin).where(
-                    Bin.tenant_id == t, Bin.warehouse_id == w.id, Bin.is_active.is_(True)
-                )
-            )
-        }
+        all_bins = list(
+            await session.scalars(select(Bin).where(Bin.tenant_id == t, Bin.warehouse_id == w.id))
+        )
+        bins = {b.code: b.id for b in all_bins if b.is_active}
+        retired = {b.code for b in all_bins if not b.is_active}
     if body.bin_id is not None and body.bin_id not in bins.values():
         raise DomainError("Pick a bin in the chosen warehouse")
     return Context(
@@ -357,6 +371,8 @@ async def _context(session: AsyncSession, t: uuid.UUID, body: ProductImportFileI
         default_bin=body.bin_id,
         warehouse_code=code,
         has_warehouse=body.warehouse_id is not None,
+        retired=retired if body.warehouse_id is not None else set(),
+        create_bins=body.create_bins,
     )
 
 
@@ -405,6 +421,7 @@ async def preview(
     ctx = await _context(session, t, body)
     new = updated = fix = stocked_n = units = ignored = 0
     problems: list[str] = []
+    new_bins: set[str] = set()
     if "sku" in mapping.values():
         rows = _rows(table, mapping, ctx)
         existing, has_stock = await _existing(session, t, rows)
@@ -430,6 +447,8 @@ async def preview(
                 else:
                     stocked_n += 1
                     units += row.quantity
+                    if row.new_bin:
+                        new_bins.add(row.new_bin)
     else:
         fix = len(table.rows)
         problems.append("No column looks like the SKU; pick one below")
@@ -451,6 +470,7 @@ async def preview(
         stocked=stocked_n,
         units=units,
         stock_ignored=ignored,
+        new_bins=sorted(new_bins),
         problems=problems,
     )
 
@@ -464,6 +484,28 @@ async def run_import(
     ctx = await _context(session, t, body)
     rows = _rows(table, mapping, ctx)
     existing, has_stock = await _existing(session, t, rows)
+    # Bins to create: only for rows whose opening stock will actually be received.
+    wanted_bins: list[str] = []
+    for r in rows:
+        if not r.new_bin or r.problem or not r.quantity:
+            continue
+        p = existing.get((r.customer_id, r.text["sku"]))  # type: ignore[arg-type]
+        if p is None and "name" not in r.values:
+            continue  # a new product without a name is skipped
+        if (p is None or p.id not in has_stock) and r.new_bin not in wanted_bins:
+            wanted_bins.append(r.new_bin)
+    made: list[str] = []
+    if wanted_bins and body.warehouse_id is not None:
+        made = [b.code for b in await svc.add_bins(session, t, body.warehouse_id, wanted_bins, "")]
+        codes = {
+            b.code: b.id
+            for b in await session.scalars(
+                select(Bin).where(Bin.warehouse_id == body.warehouse_id, Bin.code.in_(wanted_bins))
+            )
+        }
+        for r in rows:
+            if r.new_bin:
+                r.bin_id = codes.get(r.new_bin)
     created = updated = stocked_n = units = 0
     skipped: list[ProductImportRowNote] = []
     ignored: list[ProductImportRowNote] = []
@@ -525,6 +567,7 @@ async def run_import(
             "created": created,
             "updated": updated,
             "units": units,
+            "bins_created": len(made),
             "skipped": len(skipped),
         },
     )
@@ -536,4 +579,5 @@ async def run_import(
         units=units,
         skipped=skipped,
         stock_ignored=ignored,
+        bins_created=made,
     )

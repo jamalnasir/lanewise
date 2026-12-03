@@ -20,7 +20,9 @@ from dataclasses import dataclass, field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import utcnow
 from app.core.outbox import record_event
+from app.modules.insights.models import ReportedException
 from app.modules.orders import service as orders
 from app.modules.orders.models import SalesChannel
 from app.modules.shipments.models import Shipment
@@ -38,6 +40,7 @@ from app.modules.warehouse.models import (
 
 TAKEN = "Label bought without picking"
 PUT_BACK = "Label voided"
+REPORTER = "Warehouse"  # who logged the shortage exception (resolved again by a void)
 
 
 def reference(shipment: Shipment) -> str:
@@ -190,6 +193,22 @@ async def label_bought(session: AsyncSession, t: uuid.UUID, shipment: Shipment) 
     for p, b, n in plan:
         await stock.move(session, t, p, b, -n, MovementKind.PICK, reason=TAKEN, reference=ref)
         outcome.units += n
+    if outcome.short:
+        missing = ", ".join(f"{n} × {sku}" for sku, n in outcome.short.items())
+        session.add(
+            ReportedException(
+                tenant_id=t,
+                shipment_id=shipment.id,
+                type="shortage",
+                severity="high",
+                description=(
+                    f"Label bought for order {order.number}, but {missing} "
+                    f"{'wasn' if sum(outcome.short.values()) == 1 else 'weren'}'t on the shelves. "
+                    "Check the bins or count them, then resolve this."
+                )[:2000],
+                reported_by=REPORTER,
+            )
+        )
     record_event(
         session,
         t,
@@ -219,6 +238,23 @@ async def label_voided(session: AsyncSession, t: uuid.UUID, shipment: Shipment) 
             continue
         await stock.move(session, t, p, b, n, MovementKind.UNPICK, reason=PUT_BACK, reference=ref)
         units += n
+    # The shortage it logged no longer applies.
+    shortages = list(
+        await session.scalars(
+            select(ReportedException).where(
+                ReportedException.tenant_id == t,
+                ReportedException.shipment_id == shipment.id,
+                ReportedException.type == "shortage",
+                ReportedException.reported_by == REPORTER,
+                ReportedException.status == "open",
+            )
+        )
+    )
+    for r in shortages:
+        r.status = "resolved"
+        r.resolved_by = REPORTER
+        r.resolved_at = utcnow()
+        r.resolution = "Label voided: the stock it took went back to the bins"
     if units:
         record_event(
             session,
@@ -227,5 +263,6 @@ async def label_voided(session: AsyncSession, t: uuid.UUID, shipment: Shipment) 
             shipment.number,
             {"shipment": shipment.number, "units": units},
         )
+    if units or shortages:
         await session.commit()
     return units

@@ -2221,7 +2221,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Reported
+         * @description Exceptions logged for one shipment (by people, or by the warehouse when a label was
+         *     bought for stock that wasn't on the shelves), newest first.
+         */
+        get: operations["list_reported_v1_exceptions_reported_get"];
         put?: never;
         /** Log Exception */
         post: operations["log_exception_v1_exceptions_reported_post"];
@@ -4283,6 +4288,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/portal/shipments.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portal Shipments Csv
+         * @description The shipments of a view as a spreadsheet (up to 10,000, newest first).
+         */
+        get: operations["portal_shipments_csv_v1_portal_shipments_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/portal/shipments": {
         parameters: {
             query?: never;
@@ -4317,6 +4342,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/portal/shipments/{shipment_id}/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portal Document */
+        get: operations["portal_document_v1_portal_shipments__shipment_id__documents__document_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/shipments/{shipment_id}/label": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portal Label */
+        get: operations["portal_label_v1_portal_shipments__shipment_id__label_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/shipments/{shipment_id}/commercial-invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portal Commercial Invoice */
+        get: operations["portal_commercial_invoice_v1_portal_shipments__shipment_id__commercial_invoice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/portal/orders": {
         parameters: {
             query?: never;
@@ -4343,6 +4419,26 @@ export interface paths {
         };
         /** Portal Stock */
         get: operations["portal_stock_v1_portal_stock_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/stock.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portal Stock Csv
+         * @description Stock per product as a spreadsheet, with a row per warehouse that holds some.
+         */
+        get: operations["portal_stock_csv_v1_portal_stock_csv_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9485,6 +9581,12 @@ export interface components {
             fulfillment_error: string;
             /** Fulfilled At */
             fulfilled_at: string | null;
+            /**
+             * Stock Short
+             * @description Set when the label was bought for stock that wasn't on the shelves
+             * @default
+             */
+            stock_short: string;
         };
         /** OrderPage */
         OrderPage: {
@@ -10008,6 +10110,30 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** PortalDocumentOut */
+        PortalDocumentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @description proof_of_delivery or bill_of_lading
+             */
+            kind: string;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** PortalEventOut */
         PortalEventOut: {
             /** Description */
@@ -10245,6 +10371,21 @@ export interface components {
              * @description Newest first
              */
             events: components["schemas"]["PortalEventOut"][];
+            /**
+             * Documents
+             * @description Proof of delivery and bills of lading (never freight invoices or rates)
+             */
+            documents: components["schemas"]["PortalDocumentOut"][];
+            /**
+             * Has Label
+             * @description An active shipping label can be downloaded
+             */
+            has_label: boolean;
+            /**
+             * Has Commercial Invoice
+             * @description The customs invoice filed with the label
+             */
+            has_commercial_invoice: boolean;
         };
         /** PortalShipmentOut */
         PortalShipmentOut: {
@@ -10398,6 +10539,12 @@ export interface components {
              */
             bin_id?: string | null;
             /**
+             * Create Bins
+             * @description Create bins the file names that the warehouse doesn't have yet
+             * @default false
+             */
+            create_bins: boolean;
+            /**
              * Mapping
              * @description CSV column → field
              */
@@ -10415,6 +10562,8 @@ export interface components {
             stocked: number;
             /** Units */
             units: number;
+            /** Bins Created */
+            bins_created: string[];
             /**
              * Skipped
              * @description Rows not imported, and why
@@ -10454,6 +10603,12 @@ export interface components {
              */
             bin_id?: string | null;
             /**
+             * Create Bins
+             * @description Create bins the file names that the warehouse doesn't have yet
+             * @default false
+             */
+            create_bins: boolean;
+            /**
              * Mapping
              * @description Count with this mapping instead of the suggested one
              */
@@ -10491,6 +10646,11 @@ export interface components {
              * @description Quantities ignored: the product already has stock
              */
             stock_ignored: number;
+            /**
+             * New Bins
+             * @description Bins the import would create (with create_bins)
+             */
+            new_bins: string[];
             /**
              * Problems
              * @description First few rows that need a fix, with the reason
@@ -19077,6 +19237,38 @@ export interface operations {
             };
         };
     };
+    list_reported_v1_exceptions_reported_get: {
+        parameters: {
+            query: {
+                shipment_id: string;
+                status?: "open" | "resolved" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     log_exception_v1_exceptions_reported_post: {
         parameters: {
             query?: never;
@@ -23316,6 +23508,38 @@ export interface operations {
             };
         };
     };
+    portal_shipments_csv_v1_portal_shipments_csv_get: {
+        parameters: {
+            query?: {
+                view?: "active" | "delivered" | "all";
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     portal_shipments_v1_portal_shipments_get: {
         parameters: {
             query?: {
@@ -23368,6 +23592,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortalShipmentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_document_v1_portal_shipments__shipment_id__documents__document_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_label_v1_portal_shipments__shipment_id__label_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_commercial_invoice_v1_portal_shipments__shipment_id__commercial_invoice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Validation Error */
@@ -23434,6 +23756,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortalStockOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_stock_csv_v1_portal_stock_csv_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                low_stock?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             /** @description Validation Error */

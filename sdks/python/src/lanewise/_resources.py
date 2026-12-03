@@ -2453,6 +2453,26 @@ class Insights(Resource):
             expect="json",
         )
 
+    def list_reported(
+        self,
+        *,
+        shipment_id: str,
+        status: str | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """List Reported.
+
+        Exceptions logged for one shipment (by people, or by the warehouse when a label was
+        bought for stock that wasn't on the shelves), newest first.
+
+        GET /v1/exceptions/reported · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/exceptions/reported",
+            params=query({"shipment_id": shipment_id, "status": status}),
+            expect="json",
+        )
+
     def resolve(
         self,
         report_id: str,
@@ -3862,6 +3882,7 @@ class Warehouse(Resource):
         customer_id: str | None | NotGiven = NOT_GIVEN,
         warehouse_id: str | None | NotGiven = NOT_GIVEN,
         bin_id: str | None | NotGiven = NOT_GIVEN,
+        create_bins: bool | NotGiven = NOT_GIVEN,
         mapping: dict[str, Any] | None | NotGiven = NOT_GIVEN,
     ) -> Any:
         """Preview Product Import.
@@ -3881,6 +3902,7 @@ class Warehouse(Resource):
                     "customer_id": customer_id,
                     "warehouse_id": warehouse_id,
                     "bin_id": bin_id,
+                    "create_bins": create_bins,
                     "mapping": mapping,
                 }
             ),
@@ -3896,6 +3918,7 @@ class Warehouse(Resource):
         customer_id: str | None | NotGiven = NOT_GIVEN,
         warehouse_id: str | None | NotGiven = NOT_GIVEN,
         bin_id: str | None | NotGiven = NOT_GIVEN,
+        create_bins: bool | NotGiven = NOT_GIVEN,
     ) -> Any:
         """Import Products.
 
@@ -3916,6 +3939,7 @@ class Warehouse(Resource):
                     "customer_id": customer_id,
                     "warehouse_id": warehouse_id,
                     "bin_id": bin_id,
+                    "create_bins": create_bins,
                 }
             ),
             expect="json",

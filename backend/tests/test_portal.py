@@ -229,3 +229,73 @@ async def test_only_operators_give_access_and_companies_stay_apart(
         "/v1/portal/companies/no-such-company/login", json={"email": "a@b.example", "password": "x"}
     )
     assert unknown.status_code == 400
+
+
+async def test_documents_label_and_csv_exports(
+    client: AsyncClient, anon: AsyncClient, customer_id: str
+):
+    import base64
+
+    from tests.test_labels import addressed_shipment, buy, cheapest_test_quote
+
+    login_limiter.reset()
+    other = await _customer(client)
+    mine = await addressed_shipment(client, customer_id)
+    theirs = await _shipment(client, other["id"], "assigned")
+    pdf = base64.b64encode(b"%PDF-1.4 test").decode()
+    ids = {}
+    for kind, sid in (
+        ("proof_of_delivery", mine["id"]),
+        ("bill_of_lading", mine["id"]),
+        ("invoice", mine["id"]),  # a freight invoice: prices, never shown
+        ("proof_of_delivery", theirs["id"]),
+    ):
+        r = await client.post(
+            "/v1/documents",
+            json={
+                "kind": kind,
+                "filename": f"{kind}.pdf",
+                "content_type": "application/pdf",
+                "data_base64": pdf,
+                "shipment_id": sid,
+            },
+        )
+        assert r.status_code == 201, r.text
+        ids[(kind, sid)] = r.json()["id"]
+    label = await buy(client, mine["id"], await cheapest_test_quote(client, mine["id"]))
+    assert label.status_code == 200, label.text
+    access = await _portal_user(client, anon, customer_id, "docs@retail.example")
+
+    d = (await anon.get(f"/v1/portal/shipments/{mine['id']}", headers=_as(access))).json()
+    assert sorted(x["kind"] for x in d["documents"]) == ["bill_of_lading", "proof_of_delivery"]
+    assert d["has_label"] is True
+    pod = ids[("proof_of_delivery", mine["id"])]
+    got = await anon.get(f"/v1/portal/shipments/{mine['id']}/documents/{pod}", headers=_as(access))
+    assert got.status_code == 200 and got.content.startswith(b"%PDF")
+    assert "private" in got.headers["cache-control"]
+    freight = ids[("invoice", mine["id"])]
+    hidden = await anon.get(
+        f"/v1/portal/shipments/{mine['id']}/documents/{freight}", headers=_as(access)
+    )
+    assert hidden.status_code == 404
+    # Another customer's document, even through this customer's shipment URL, is a 404.
+    foreign = ids[("proof_of_delivery", theirs["id"])]
+    for url in (
+        f"/v1/portal/shipments/{mine['id']}/documents/{foreign}",
+        f"/v1/portal/shipments/{theirs['id']}/documents/{foreign}",
+        f"/v1/portal/shipments/{theirs['id']}/label",
+    ):
+        assert (await anon.get(url, headers=_as(access))).status_code == 404, url
+    lbl = await anon.get(f"/v1/portal/shipments/{mine['id']}/label", headers=_as(access))
+    assert lbl.status_code == 200 and lbl.content
+    assert (
+        await anon.get(f"/v1/portal/shipments/{mine['id']}/commercial-invoice", headers=_as(access))
+    ).status_code == 404  # domestic: no customs
+
+    csv_text = (await anon.get("/v1/portal/shipments.csv", headers=_as(access))).text
+    lines = csv_text.strip().splitlines()
+    assert lines[0].startswith("Shipment,Your reference,Status") and len(lines) == 2
+    assert mine["number"] in lines[1] and theirs["number"] not in csv_text
+    stock_csv = await anon.get("/v1/portal/stock.csv", headers=_as(access))
+    assert stock_csv.status_code == 200 and stock_csv.text.startswith("SKU,Product")
+    assert "attachment" in stock_csv.headers["content-disposition"]

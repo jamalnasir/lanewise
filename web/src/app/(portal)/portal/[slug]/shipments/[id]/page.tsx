@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, MapPin, Thermometer } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileText, MapPin, Tag, Thermometer } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -12,6 +12,9 @@ import { getTimeZone } from "@/lib/timezone";
 import { PortalHeader } from "../../PortalHeader";
 
 export const metadata: Metadata = { title: "Shipment · Customer portal", robots: { index: false, follow: false } };
+
+const DOC_KIND: Record<string, string> = { proof_of_delivery: "Proof of delivery", bill_of_lading: "Bill of lading" };
+const docLink = "flex items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] hover:bg-panel";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -39,6 +42,7 @@ export default async function PortalShipmentPage({ params }: { params: Promise<{
     if (e instanceof ApiError && (e.status === 404 || e.status === 422)) notFound();
     throw e;
   }
+  const files = `/portal/${slug}/files/shipments/${s.id}`;
   const when = (iso: string) => fmtDateWith(iso, tz, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   return (
     <main className="mx-auto w-full max-w-[1080px] space-y-6">
@@ -158,6 +162,38 @@ export default async function PortalShipmentPage({ params }: { params: Promise<{
               <ExternalLink size={14} /> Tracking page to share with the receiver
             </a>
           </section>
+          {(s.documents.length > 0 || s.has_label || s.has_commercial_invoice) && (
+            <section className="rounded-3xl bg-white p-6 shadow-card">
+              <h2 className="text-[15px] font-medium">Documents</h2>
+              <ul className="mt-3 space-y-1.5">
+                {s.documents.map((d) => (
+                  <li key={d.id}>
+                    <a href={`${files}/documents/${d.id}`} target="_blank" rel="noreferrer" className={docLink}>
+                      <FileText size={15} className="shrink-0 text-muted" />
+                      <span className="min-w-0 flex-1 truncate">{DOC_KIND[d.kind] ?? d.filename}</span>
+                      <span className="text-[11.5px] text-muted">{fmtDateWith(d.created_at, tz, { month: "short", day: "numeric" })}</span>
+                    </a>
+                  </li>
+                ))}
+                {s.has_label && (
+                  <li>
+                    <a href={`${files}/label`} target="_blank" rel="noreferrer" className={docLink}>
+                      <Tag size={15} className="shrink-0 text-muted" />
+                      <span className="min-w-0 flex-1 truncate">Shipping label</span>
+                    </a>
+                  </li>
+                )}
+                {s.has_commercial_invoice && (
+                  <li>
+                    <a href={`${files}/commercial-invoice`} target="_blank" rel="noreferrer" className={docLink}>
+                      <FileText size={15} className="shrink-0 text-muted" />
+                      <span className="min-w-0 flex-1 truncate">Commercial invoice</span>
+                    </a>
+                  </li>
+                )}
+              </ul>
+            </section>
+          )}
           {s.temperature && (
             <section className="rounded-3xl bg-white p-6 shadow-card">
               <h2 className="flex items-center gap-2 text-[15px] font-medium">

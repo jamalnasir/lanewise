@@ -261,6 +261,12 @@ export function OrdersTable({ items, canShip, warehouses = [] }: { items: Order[
                           {o.shipment_number} <ArrowRight size={14} />
                         </span>
                         <span className="font-mono text-[11.5px] text-muted">{o.tracking_number || "No label yet"}</span>
+                        {o.stock_short && (
+                          <span className="mt-1 flex max-w-[260px] items-start gap-1.5 text-[12px] text-warn" title={o.stock_short}>
+                            <TriangleAlert size={13} className="mt-0.5 shrink-0" />
+                            <span className="line-clamp-2">Stock missing from the shelves</span>
+                          </span>
+                        )}
                       </Link>
                     ) : o.status === "open" && canShip ? (
                       <span className="flex flex-wrap gap-2">

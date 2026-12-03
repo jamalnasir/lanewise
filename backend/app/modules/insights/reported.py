@@ -11,7 +11,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,7 +21,7 @@ from app.core.db import get_control_session, utcnow
 from app.core.errors import DomainError, NotFound
 from app.core.outbox import record_event
 from app.core.storage import get_storage
-from app.core.tenancy import TenantContext, get_tenant_session, require_role
+from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.crm.models import Customer
 from app.modules.identity.models import OPERATOR_ROLES, Organization, User
 from app.modules.insights.models import ReportedException
@@ -240,6 +240,42 @@ async def log_exception(
         done=done,
         suggestion_id=suggestion_id,
     )
+
+
+@router.get("", response_model=list[ReportOut])
+async def list_reported(
+    shipment_id: uuid.UUID,
+    status_: Literal["open", "resolved", "all"] = Query(default="open", alias="status"),
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    """Exceptions logged for one shipment (by people, or by the warehouse when a label was
+    bought for stock that wasn't on the shelves), newest first."""
+    s = await session.scalar(
+        select(Shipment).where(Shipment.tenant_id == tenant.tenant_id, Shipment.id == shipment_id)
+    )
+    if s is None:
+        raise NotFound("Shipment not found")
+    q = select(ReportedException).where(
+        ReportedException.tenant_id == tenant.tenant_id, ReportedException.shipment_id == s.id
+    )
+    if status_ != "all":
+        q = q.where(ReportedException.status == status_)
+    return [
+        ReportOut(
+            id=r.id,
+            shipment_id=s.id,
+            shipment_number=s.number,
+            type=r.type,
+            severity=r.severity,
+            description=r.description,
+            status=r.status,
+            reported_by=r.reported_by,
+            created_at=r.created_at,
+            done=[],
+        )
+        for r in await session.scalars(q.order_by(ReportedException.created_at.desc()))
+    ]
 
 
 @router.post("/{report_id}/resolve", status_code=status.HTTP_204_NO_CONTENT)

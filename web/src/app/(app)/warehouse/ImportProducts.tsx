@@ -102,6 +102,7 @@ function ImportFlow({
     customer_id: defaultCustomer || customers[0]?.id || null,
     warehouse_id: warehouses[0]?.id ?? null,
     bin_id: null,
+    create_bins: false,
   });
   const bins = useBins(settings.warehouse_id ?? "");
   const [file, setFile] = useState<{ name: string; data: string } | null>(null);
@@ -129,7 +130,10 @@ function ImportFlow({
 
   const change = (patch: Partial<ProductImportSettings>) => {
     const next = { ...settings, ...patch };
-    if ("warehouse_id" in patch) next.bin_id = null;
+    if ("warehouse_id" in patch) {
+      next.bin_id = null;
+      if (!patch.warehouse_id) next.create_bins = false;
+    }
     setSettings(next);
     recount(next);
   };
@@ -179,58 +183,72 @@ function ImportFlow({
   };
 
   const settingsBlock = (
-    <div className="grid gap-3 sm:grid-cols-3">
-      <label className="block">
-        <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Customer</span>
-        <select
-          aria-label="Customer"
-          value={settings.customer_id ?? ""}
-          onChange={(e) => change({ customer_id: e.target.value || null })}
-          className={select}
-          disabled={pending}
-        >
-          <option value="">{hasCustomerColumn ? "From the customer column" : "Pick a customer"}</option>
-          {customers.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block">
-        <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Opening stock goes to</span>
-        <select
-          aria-label="Warehouse"
-          value={settings.warehouse_id ?? ""}
-          onChange={(e) => change({ warehouse_id: e.target.value || null })}
-          className={select}
-          disabled={pending}
-        >
-          <option value="">No stock, products only</option>
-          {warehouses.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.code} · {w.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block">
-        <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Bin</span>
-        <select
-          aria-label="Bin"
-          value={settings.bin_id ?? ""}
-          onChange={(e) => change({ bin_id: e.target.value || null })}
-          className={select}
-          disabled={pending || !settings.warehouse_id}
-        >
-          <option value="">From the bin column</option>
-          {bins.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.code}
-            </option>
-          ))}
-        </select>
-      </label>
+    <div className="space-y-2">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="block">
+          <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Customer</span>
+          <select
+            aria-label="Customer"
+            value={settings.customer_id ?? ""}
+            onChange={(e) => change({ customer_id: e.target.value || null })}
+            className={select}
+            disabled={pending}
+          >
+            <option value="">{hasCustomerColumn ? "From the customer column" : "Pick a customer"}</option>
+            {customers.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Opening stock goes to</span>
+          <select
+            aria-label="Warehouse"
+            value={settings.warehouse_id ?? ""}
+            onChange={(e) => change({ warehouse_id: e.target.value || null })}
+            className={select}
+            disabled={pending}
+          >
+            <option value="">No stock, products only</option>
+            {warehouses.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.code} · {w.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-[12.5px] font-medium text-ink-2">Bin</span>
+          <select
+            aria-label="Bin"
+            value={settings.bin_id ?? ""}
+            onChange={(e) => change({ bin_id: e.target.value || null })}
+            className={select}
+            disabled={pending || !settings.warehouse_id}
+          >
+            <option value="">From the bin column</option>
+            {bins.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.code}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {settings.warehouse_id && (
+        <label className="flex items-center gap-2 text-[12.5px] text-ink-2">
+          <input
+            type="checkbox"
+            checked={settings.create_bins}
+            onChange={(e) => change({ create_bins: e.target.checked })}
+            disabled={pending}
+            className="h-4 w-4 accent-[var(--color-brand)]"
+          />
+          Create bins the file names that this warehouse doesn&apos;t have yet
+        </label>
+      )}
     </div>
   );
 
@@ -243,6 +261,11 @@ function ImportFlow({
           {result.units > 0 && (
             <Chip tone="brand">
               {result.units.toLocaleString("en-US")} units into {result.stocked} product{result.stocked === 1 ? "" : "s"}
+            </Chip>
+          )}
+          {result.bins_created.length > 0 && (
+            <Chip tone="neutral">
+              {result.bins_created.length} bin{result.bins_created.length === 1 ? "" : "s"} created
             </Chip>
           )}
           {result.skipped.length > 0 && <Chip tone="warn">{result.skipped.length} skipped</Chip>}
@@ -322,6 +345,12 @@ function ImportFlow({
           </Chip>
         )}
         {preview.stock_ignored > 0 && <Chip tone="neutral">{preview.stock_ignored} already stocked: quantity left out</Chip>}
+        {preview.new_bins.length > 0 && (
+          <Chip tone="brand">
+            {preview.new_bins.length} new bin{preview.new_bins.length === 1 ? "" : "s"}: {preview.new_bins.slice(0, 4).join(", ")}
+            {preview.new_bins.length > 4 ? "…" : ""}
+          </Chip>
+        )}
         {preview.needs_fix > 0 && <Chip tone="warn">{preview.needs_fix} need a fix</Chip>}
       </div>
       {preview.problems.length > 0 && (

@@ -3012,6 +3012,37 @@
    "response_type": "application/json"
   },
   {
+   "id": "list_reported_v1_exceptions_reported_get",
+   "method": "GET",
+   "path": "/v1/exceptions/reported",
+   "tag": "insights",
+   "summary": "List Reported",
+   "description": "Exceptions logged for one shipment (by people, or by the warehouse when a label was\nbought for stock that wasn't on the shelves), newest first.",
+   "access": "read",
+   "params": [
+    {
+     "name": "shipment_id",
+     "in": "query",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "status",
+     "in": "query",
+     "type": "\"open\" | \"resolved\" | \"all\"",
+     "required": false,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "ReportOut[]",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
    "id": "resolve_v1_exceptions_reported__report_id__resolve_post",
    "method": "POST",
    "path": "/v1/exceptions/reported/{report_id}/resolve",
@@ -12462,6 +12493,12 @@
      "type": "string (date-time) | null",
      "required": true,
      "description": ""
+    },
+    {
+     "name": "stock_short",
+     "type": "string",
+     "required": false,
+     "description": "Set when the label was bought for stock that wasn't on the shelves"
     }
    ]
   },
@@ -13462,6 +13499,12 @@
      "description": "Bin for opening stock on rows without a bin column value"
     },
     {
+     "name": "create_bins",
+     "type": "boolean",
+     "required": false,
+     "description": "Create bins the file names that the warehouse doesn't have yet"
+    },
+    {
      "name": "mapping",
      "type": "object",
      "required": true,
@@ -13493,6 +13536,12 @@
     {
      "name": "units",
      "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bins_created",
+     "type": "string[]",
      "required": true,
      "description": ""
     },
@@ -13542,6 +13591,12 @@
      "type": "string (uuid) | null",
      "required": false,
      "description": "Bin for opening stock on rows without a bin column value"
+    },
+    {
+     "name": "create_bins",
+     "type": "boolean",
+     "required": false,
+     "description": "Create bins the file names that the warehouse doesn't have yet"
     },
     {
      "name": "mapping",
@@ -13601,6 +13656,12 @@
      "type": "integer",
      "required": true,
      "description": "Quantities ignored: the product already has stock"
+    },
+    {
+     "name": "new_bins",
+     "type": "string[]",
+     "required": true,
+     "description": "Bins the import would create (with create_bins)"
     },
     {
      "name": "problems",

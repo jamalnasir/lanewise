@@ -8018,15 +8018,20 @@
         ],
         "summary": "Log Exception",
         "operationId": "log_exception_v1_exceptions_reported_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ReportIn"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -8049,12 +8054,73 @@
               }
             }
           }
-        },
+        }
+      },
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "List Reported",
+        "description": "Exceptions logged for one shipment (by people, or by the warehouse when a label was\nbought for stock that wasn't on the shelves), newest first.",
+        "operationId": "list_reported_v1_exceptions_reported_get",
         "security": [
           {
             "HTTPBearer": []
           }
-        ]
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "resolved",
+                "all"
+              ],
+              "type": "string",
+              "default": "open",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReportOut"
+                  },
+                  "title": "Response List Reported V1 Exceptions Reported Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/exceptions/reported/{report_id}/resolve": {
@@ -15161,6 +15227,78 @@
         ]
       }
     },
+    "/v1/portal/shipments.csv": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Shipments Csv",
+        "description": "The shipments of a view as a spreadsheet (up to 10,000, newest first).",
+        "operationId": "portal_shipments_csv_v1_portal_shipments_csv_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "delivered",
+                "all"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "View"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/portal/shipments": {
       "get": {
         "tags": [
@@ -15286,6 +15424,187 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PortalShipmentDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/shipments/{shipment_id}/documents/{document_id}": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Document",
+        "operationId": "portal_document_v1_portal_shipments__shipment_id__documents__document_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/shipments/{shipment_id}/label": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Label",
+        "operationId": "portal_label_v1_portal_shipments__shipment_id__label_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/shipments/{shipment_id}/commercial-invoice": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Commercial Invoice",
+        "operationId": "portal_commercial_invoice_v1_portal_shipments__shipment_id__commercial_invoice_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -15449,6 +15768,73 @@
                     "$ref": "#/components/schemas/PortalStockOut"
                   },
                   "title": "Response Portal Stock V1 Portal Stock Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/stock.csv": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Stock Csv",
+        "description": "Stock per product as a spreadsheet, with a row per warehouse that holds some.",
+        "operationId": "portal_stock_csv_v1_portal_stock_csv_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "low_stock",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Low Stock"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -27837,6 +28223,12 @@
               }
             ],
             "title": "Fulfilled At"
+          },
+          "stock_short": {
+            "type": "string",
+            "title": "Stock Short",
+            "description": "Set when the label was bought for stock that wasn't on the shelves",
+            "default": ""
           }
         },
         "type": "object",
@@ -29209,6 +29601,47 @@
         ],
         "title": "PortalCompanyOut"
       },
+      "PortalDocumentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "proof_of_delivery or bill_of_lading"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "filename",
+          "content_type",
+          "size_bytes",
+          "created_at"
+        ],
+        "title": "PortalDocumentOut"
+      },
       "PortalEventOut": {
         "properties": {
           "description": {
@@ -29725,6 +30158,24 @@
             "type": "array",
             "title": "Events",
             "description": "Newest first"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/PortalDocumentOut"
+            },
+            "type": "array",
+            "title": "Documents",
+            "description": "Proof of delivery and bills of lading (never freight invoices or rates)"
+          },
+          "has_label": {
+            "type": "boolean",
+            "title": "Has Label",
+            "description": "An active shipping label can be downloaded"
+          },
+          "has_commercial_invoice": {
+            "type": "boolean",
+            "title": "Has Commercial Invoice",
+            "description": "The customs invoice filed with the label"
           }
         },
         "type": "object",
@@ -29757,7 +30208,10 @@
           "service",
           "tracking_url",
           "temperature",
-          "events"
+          "events",
+          "documents",
+          "has_label",
+          "has_commercial_invoice"
         ],
         "title": "PortalShipmentDetail"
       },
@@ -30118,6 +30572,12 @@
             "title": "Bin Id",
             "description": "Bin for opening stock on rows without a bin column value"
           },
+          "create_bins": {
+            "type": "boolean",
+            "title": "Create Bins",
+            "description": "Create bins the file names that the warehouse doesn't have yet",
+            "default": false
+          },
           "mapping": {
             "additionalProperties": {
               "type": "string",
@@ -30169,6 +30629,13 @@
             "type": "integer",
             "title": "Units"
           },
+          "bins_created": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bins Created"
+          },
           "skipped": {
             "items": {
               "$ref": "#/components/schemas/ProductImportRowNote"
@@ -30192,6 +30659,7 @@
           "updated",
           "stocked",
           "units",
+          "bins_created",
           "skipped",
           "stock_ignored"
         ],
@@ -30248,6 +30716,12 @@
             ],
             "title": "Bin Id",
             "description": "Bin for opening stock on rows without a bin column value"
+          },
+          "create_bins": {
+            "type": "boolean",
+            "title": "Create Bins",
+            "description": "Create bins the file names that the warehouse doesn't have yet",
+            "default": false
           },
           "mapping": {
             "anyOf": [
@@ -30329,6 +30803,14 @@
             "title": "Stock Ignored",
             "description": "Quantities ignored: the product already has stock"
           },
+          "new_bins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Bins",
+            "description": "Bins the import would create (with create_bins)"
+          },
           "problems": {
             "items": {
               "type": "string"
@@ -30348,6 +30830,7 @@
           "stocked",
           "units",
           "stock_ignored",
+          "new_bins",
           "problems"
         ],
         "title": "ProductImportPreviewOut"

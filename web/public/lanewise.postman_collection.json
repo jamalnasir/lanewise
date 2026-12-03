@@ -4327,6 +4327,46 @@
           }
         },
         {
+          "name": "List Reported",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/exceptions/reported?shipment_id=00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "exceptions",
+                "reported"
+              ],
+              "query": [
+                {
+                  "key": "shipment_id",
+                  "value": "00000000-0000-0000-0000-000000000000",
+                  "disabled": false,
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"open\" | \"resolved\" | \"all\""
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Reported.\n\nExceptions logged for one shipment (by people, or by the warehouse when a label was\nbought for stock that wasn't on the shelves), newest first.\n\nGET /v1/exceptions/reported · needs any key."
+          }
+        },
+        {
           "name": "Resolve",
           "request": {
             "method": "POST",

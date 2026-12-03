@@ -189,6 +189,10 @@ class OrderOut(BaseModel):
     fulfillment_status: str
     fulfillment_error: str
     fulfilled_at: datetime | None
+    stock_short: str = Field(
+        default="",
+        description="Set when the label was bought for stock that wasn't on the shelves",
+    )
 
 
 class OrderCounts(BaseModel):
@@ -308,6 +312,23 @@ async def _orders_out(
             row.id: (row.number, "" if row.label_voided_at else row.tracking_number)
             for row in rows.all()
         }
+    short: dict[uuid.UUID, str] = {}
+    if shipment_ids:
+        from app.modules.insights.models import ReportedException
+        from app.modules.warehouse.shipping import REPORTER
+
+        for sid, text in (
+            await session.execute(
+                select(ReportedException.shipment_id, ReportedException.description).where(
+                    ReportedException.tenant_id == tenant_id,
+                    ReportedException.shipment_id.in_(shipment_ids),
+                    ReportedException.type == "shortage",
+                    ReportedException.reported_by == REPORTER,
+                    ReportedException.status == "open",
+                )
+            )
+        ).all():
+            short[sid] = text
     out = []
     for o in orders:
         number, tracking = shipments.get(o.shipment_id, ("", "")) if o.shipment_id else ("", "")
@@ -340,6 +361,7 @@ async def _orders_out(
                 fulfillment_status=o.fulfillment_status,
                 fulfillment_error=o.fulfillment_error,
                 fulfilled_at=o.fulfilled_at,
+                stock_short=short.get(o.shipment_id, "") if o.shipment_id else "",
             )
         )
     return out

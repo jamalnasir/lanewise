@@ -32,6 +32,7 @@ import { getTimeZone } from "@/lib/timezone";
 
 import { CustomsPanel } from "./CustomsPanel";
 import { LabelPanel } from "./LabelPanel";
+import { LoggedExceptions } from "./LoggedExceptions";
 import { PredictionPanel } from "./PredictionPanel";
 import { TemperaturePanel } from "./TemperaturePanel";
 import { ReturnsPanel } from "./ReturnsPanel";
@@ -118,7 +119,11 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
   // The delivery address against the company's history (before a label is bought).
   const addressCheck = await api.shipmentAddressCheck(s.id).catch(() => null);
   // Its temperature range and sensor readings (cold chain), and sensors free to ride with it.
-  const [sensors, devices] = await Promise.all([api.shipmentSensors(s.id).catch(() => null), api.devices().catch(() => [])]);
+  const [sensors, devices, logged] = await Promise.all([
+    api.shipmentSensors(s.id).catch(() => null),
+    api.devices().catch(() => []),
+    api.reportedExceptions(s.id).catch(() => []),
+  ]);
   const [suggestion, docs] = await Promise.all([
     api
       .suggestions({ status: "open", limit: 100 })
@@ -352,6 +357,7 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
                 </dl>
               )}
             </Panel>
+            <LoggedExceptions items={logged} canAct={canAct} tz={tz} />
             <PredictionPanel s={s} check={addressCheck} tz={tz} />
             {sensors && (
               <TemperaturePanel

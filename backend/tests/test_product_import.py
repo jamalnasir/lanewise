@@ -46,7 +46,7 @@ async def test_preview_suggests_columns_and_counts(client: AsyncClient, customer
     }
     assert (p["rows"], p["new"], p["updated"], p["needs_fix"]) == (4, 3, 0, 1)
     assert (p["stocked"], p["units"]) == (2, 65)
-    assert p["problems"] == ["Row 4: No bin Z-99-99 in OAK: add it first"]
+    assert p["problems"] == ["Row 4: No bin Z-99-99 in OAK: add it, or create missing bins"]
 
     # Without a warehouse, rows with a quantity can't be stocked.
     r = await client.post(
@@ -79,7 +79,9 @@ async def test_import_creates_stocks_and_is_safe_to_repeat(client: AsyncClient, 
     assert r.status_code == 200, r.text
     out = r.json()
     assert (out["created"], out["updated"], out["stocked"], out["units"]) == (2, 1, 2, 65)
-    assert out["skipped"] == [{"row": 4, "reason": "No bin Z-99-99 in OAK: add it first"}]
+    assert out["skipped"] == [
+        {"row": 4, "reason": "No bin Z-99-99 in OAK: add it, or create missing bins"}
+    ]
 
     products = {
         x["sku"]: x
@@ -195,3 +197,40 @@ async def test_needs_a_sku_column_and_operators(
         headers={"Authorization": f"Bearer {key}"},
     )
     assert ro.status_code == 403
+
+
+async def test_missing_bins_can_be_created(client: AsyncClient, customer_id: str):
+    w = await warehouse(client)
+    csv_text = (
+        "sku,name,qty,bin\n"
+        "N-1,New one,5,b-02-01\n"
+        "N-2,New two,3,B-02-01\n"
+        "N-3,Bad code,1,B 02\n"
+        "N-4,No stock,,C-09-09\n"
+    )
+    mapping = {"sku": "sku", "name": "name", "qty": "quantity", "bin": "bin"}
+    base = {
+        "data_base64": b64(csv_text),
+        "customer_id": customer_id,
+        "warehouse_id": w["id"],
+        "create_bins": True,
+    }
+    preview = (await client.post("/v1/products/import/preview", json=base)).json()
+    assert preview["new_bins"] == ["B-02-01"] and preview["needs_fix"] == 1
+    assert "B 02" in preview["problems"][0]
+    out = (await client.post("/v1/products/import", json={**base, "mapping": mapping})).json()
+    assert out["bins_created"] == ["B-02-01"] and out["units"] == 8 and out["created"] == 3
+    bins = {b["code"] for b in (await client.get(f"/v1/warehouses/{w['id']}/bins")).json()}
+    assert "B-02-01" in bins and "C-09-09" not in bins  # no stock there: no bin needed
+    # Without the option, an unknown bin is a row to fix.
+    off = (
+        await client.post(
+            "/v1/products/import/preview",
+            json={
+                **base,
+                "create_bins": False,
+                "data_base64": b64("sku,name,qty,bin\nX-1,X,1,Z-1\n"),
+            },
+        )
+    ).json()
+    assert off["problems"] == ["Row 1: No bin Z-1 in OAK: add it, or create missing bins"]
