@@ -338,14 +338,17 @@ async def alert_levels(session: AsyncSession, t: uuid.UUID) -> tuple[int, int]:
     return int(row[0]), int(row[1])
 
 
-def _timeline(t: uuid.UUID, s: Shipment, text: str, key: str) -> ShipmentEvent:
+def _timeline(t: uuid.UUID, s: Shipment, text: str, kind: str) -> ShipmentEvent:
+    """A device-health entry on the shipment's timeline (kind: offline, online, battery)."""
     return ShipmentEvent(
         tenant_id=t,
         shipment_id=s.id,
         status=s.status,
         description=text[:300],
         occurred_at=utcnow(),
-        external_key=f"{SENSOR_EVENT}{key}",  # kept off the public tracking page
+        # sensor:<kind>:<32 hex> stays well inside the 80-character column; kept off the
+        # public tracking page like every sensor entry.
+        external_key=f"{SENSOR_EVENT}{kind}:{uuid.uuid4().hex}",
     )
 
 
@@ -369,7 +372,7 @@ async def _check_battery(
                 t,
                 shipment,
                 f"Sensor battery low: {pct}% · {d.name}",
-                f"battery:{d.id}:{d.low_battery_since.isoformat()}",
+                "battery",
             )
         )
     record_event(
@@ -392,9 +395,7 @@ async def _back_online(
     went = d.offline_since
     d.offline_since = None
     if shipment is not None:
-        session.add(
-            _timeline(t, shipment, f"Sensor reporting again · {d.name}", f"online:{d.id}:{went}")
-        )
+        session.add(_timeline(t, shipment, f"Sensor reporting again · {d.name}", "online"))
     record_event(
         session,
         t,
@@ -447,7 +448,7 @@ async def check_devices(session: AsyncSession, t: uuid.UUID | None = None) -> in
             else f"Sensor hasn't reported since it joined this shipment "
             f"({_duration(quiet)} ago) · {d.name}"
         )
-        session.add(_timeline(t, s, text, f"offline:{d.id}:{now.isoformat()}"))
+        session.add(_timeline(t, s, text, "offline"))
         record_event(
             session,
             t,

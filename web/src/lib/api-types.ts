@@ -4223,6 +4223,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shipments/{shipment_id}/temperature-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Temperature Log
+         * @description The shipment's cold-chain record as a PDF: the range and whether it was kept, a chart,
+         *     the sensors, any excursions and every reading. Times are in the company's time zone and
+         *     temperatures in its unit.
+         */
+        get: operations["download_temperature_log_v1_shipments__shipment_id__temperature_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/shipments/{shipment_id}/temperature-range": {
         parameters: {
             query?: never;
@@ -24457,6 +24479,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SensorRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_temperature_log_v1_shipments__shipment_id__temperature_log_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Validation Error */

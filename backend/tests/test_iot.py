@@ -177,3 +177,47 @@ async def test_readings_stop_counting_once_delivered(client: AsyncClient, anon: 
     assert (await client.get(f"/v1/shipments/{s['id']}/sensors")).json()["readings"] == 1
     joined = await client.put(f"/v1/iot/devices/{d['id']}/shipment", json={"shipment_id": s["id"]})
     assert joined.status_code == 400  # delivered: a sensor can't join it
+
+
+def _text(pdf: bytes) -> str:
+    """The PDF's drawn text as written (its strings escape parentheses)."""
+    return pdf.decode("latin-1").replace(r"\(", "(").replace(r"\)", ")")
+
+
+async def test_temperature_log_pdf(client: AsyncClient, anon: AsyncClient):
+    api_quota.reset()
+    c = await _customer(client)
+    s = await _shipment(client, c["id"], "assigned", "picked_up", "in_transit")
+    empty = await client.get(f"/v1/shipments/{s['id']}/temperature-log")
+    assert empty.status_code == 200 and empty.content.startswith(b"%PDF-")
+    assert b"No temperature readings" in empty.content
+
+    await client.put(f"/v1/shipments/{s['id']}/temperature-range", json={"min_c": 2, "max_c": 8})
+    d = await _device(client)
+    await client.put(f"/v1/iot/devices/{d['id']}/shipment", json={"shipment_id": s["id"]})
+    base = utcnow()
+    readings = [
+        {"recorded_at": _at(300 - i, base), "temperature_c": 5 + (i % 3) * 0.5, "humidity_pct": 60}
+        for i in range(0, 120)
+    ]
+    readings[50]["temperature_c"] = 9.5  # one stretch too warm
+    readings[51]["temperature_c"] = 10.0
+    await _post(anon, d["key"], readings)
+
+    r = await client.get(f"/v1/shipments/{s['id']}/temperature-log")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
+    assert f"temperature-log-{s['number']}.pdf" in r.headers["content-disposition"]
+    pdf = _text(r.content)
+    assert "TEMPERATURE LOG" in pdf and f"Shipment {s['number']}" in pdf
+    assert "Out of range 2 min (1 excursion)" in pdf
+    assert "35.6 \xb0F to 46.4 \xb0F" in pdf  # the company shows Fahrenheit: 2-8 C
+    assert "Too warm" in pdf and "Reefer 12 logger" in pdf and "Tive Solo 5G" in pdf
+    assert "Page 3 of 3" in pdf  # 120 readings run onto more pages
+    assert pdf.count("(OUT) Tj") == 2
+
+    # Celsius when the company uses it.
+    company = (await client.get("/v1/company")).json()
+    put = await client.put("/v1/company", json={**company, "temperature_unit": "C"})
+    assert put.status_code == 200, put.text
+    pdf = _text((await client.get(f"/v1/shipments/{s['id']}/temperature-log")).content)
+    assert "2.0 \xb0C to 8.0 \xb0C" in pdf

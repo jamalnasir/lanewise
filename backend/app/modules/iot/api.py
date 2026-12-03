@@ -6,19 +6,21 @@ from collections.abc import AsyncIterator
 from datetime import datetime
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db import get_control_session, open_tenant_session
+from app.core.db import get_control_session, open_tenant_session, utcnow
+from app.core.files import PDF, file_route
 from app.core.outbox import record_event
 from app.core.ratelimit import api_quota
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.identity.models import ADMIN_ROLES, OPERATOR_ROLES
 from app.modules.iot import service as iot
 from app.modules.iot.models import Device
+from app.modules.iot.pdf import LogInput, temperature_log_pdf
 from app.modules.shipments import service as shipments
 from app.modules.shipments.models import Shipment
 from app.modules.workspace.service import get_profile
@@ -373,6 +375,83 @@ async def shipment_sensors(
     """The shipment's temperature range, its sensors, their readings and any excursions."""
     s = await shipments.get_shipment(session, tenant.tenant_id, shipment_id)
     return await _record(session, tenant.tenant_id, s)
+
+
+def _place(name: str, city: str, region: str) -> str:
+    return ", ".join(x for x in (name, f"{city} {region}".strip()) if x)
+
+
+async def temperature_log(
+    session: AsyncSession, control: AsyncSession, t: uuid.UUID, s: Shipment
+) -> tuple[bytes, str]:
+    """The shipment's temperature log as a PDF, and its file name."""
+    from app.modules.crm.queries import customer_names
+    from app.modules.identity.models import Organization
+    from app.modules.workspace.notify import company_zone
+
+    summary, rows = await iot.summary(session, s)
+    ids = {r.device_id for r in rows} | set(
+        await session.scalars(select(Device.id).where(Device.shipment_id == s.id))
+    )
+    devices = (
+        {d.id: d for d in await session.scalars(select(Device).where(Device.id.in_(ids)))}
+        if ids
+        else {}
+    )
+    profile = await get_profile(session, t)
+    zone = company_zone(profile)
+    company = profile.sender_name or (await control.get(Organization, t)).name  # type: ignore[union-attr]
+    customer = (await customer_names(session, t, {s.customer_id})).get(s.customer_id, "")
+    data = temperature_log_pdf(
+        LogInput(
+            company=company,
+            number=s.number,
+            customer=customer,
+            reference=s.customer_reference,
+            origin=_place(s.origin_name, s.origin_city, s.origin_region),
+            destination=_place(s.destination_name, s.destination_city, s.destination_region),
+            carrier=s.carrier,
+            tracking_number=s.tracking_number,
+            status=str(s.status),
+            min_c=s.temp_min_c,
+            max_c=s.temp_max_c,
+            readings=rows,
+            excursions=summary.excursions,
+            devices=devices,
+            zone=zone,
+            zone_name=str(zone),
+            unit="F" if profile.temperature_unit == "F" else "C",
+            generated_at=utcnow(),
+            in_range_pct=summary.in_range_pct,
+            minutes_out=summary.minutes_out,
+            lowest_c=summary.min_c,
+            highest_c=summary.max_c,
+            average_c=summary.avg_c,
+        )
+    )
+    return data, f"temperature-log-{s.number}.pdf"
+
+
+@shipment_router.get("/{shipment_id}/temperature-log", **file_route(PDF))
+async def download_temperature_log(
+    shipment_id: uuid.UUID,
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_tenant_session),
+    control: AsyncSession = Depends(get_control_session),
+) -> Response:
+    """The shipment's cold-chain record as a PDF: the range and whether it was kept, a chart,
+    the sensors, any excursions and every reading. Times are in the company's time zone and
+    temperatures in its unit."""
+    s = await shipments.get_shipment(session, tenant.tenant_id, shipment_id)
+    data, filename = await temperature_log(session, control, tenant.tenant_id, s)
+    return Response(
+        data,
+        media_type=PDF,
+        headers={
+            "Content-Disposition": f'inline; filename="{filename}"',
+            "Cache-Control": "private, no-store",
+        },
+    )
 
 
 @shipment_router.put("/{shipment_id}/temperature-range", response_model=SensorRecordOut)

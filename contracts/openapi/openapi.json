@@ -15163,6 +15163,56 @@
         }
       }
     },
+    "/v1/shipments/{shipment_id}/temperature-log": {
+      "get": {
+        "tags": [
+          "iot"
+        ],
+        "summary": "Download Temperature Log",
+        "description": "The shipment's cold-chain record as a PDF: the range and whether it was kept, a chart,\nthe sensors, any excursions and every reading. Times are in the company's time zone and\ntemperatures in its unit.",
+        "operationId": "download_temperature_log_v1_shipments__shipment_id__temperature_log_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/shipments/{shipment_id}/temperature-range": {
       "put": {
         "tags": [

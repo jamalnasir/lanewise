@@ -2577,6 +2577,24 @@ class Iot(Resource):
             expect="json",
         )
 
+    def download_temperature_log(
+        self,
+        shipment_id: str,
+    ) -> bytes:
+        """Download Temperature Log.
+
+        The shipment's cold-chain record as a PDF: the range and whether it was kept, a chart,
+        the sensors, any excursions and every reading. Times are in the company's time zone and
+        temperatures in its unit.
+
+        GET /v1/shipments/{shipment_id}/temperature-log · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            f"/v1/shipments/{path(shipment_id)}/temperature-log",
+            expect="bytes",
+        )
+
     def set_range(
         self,
         shipment_id: str,

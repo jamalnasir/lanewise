@@ -4604,6 +4604,40 @@
           }
         },
         {
+          "name": "Download Temperature Log",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/temperature-log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "temperature-log"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Download Temperature Log.\n\nThe shipment's cold-chain record as a PDF: the range and whether it was kept, a chart,\nthe sensors, any excursions and every reading. Times are in the company's time zone and\ntemperatures in its unit.\n\nGET /v1/shipments/{shipment_id}/temperature-log · needs any key."
+          }
+        },
+        {
           "name": "Set Range",
           "request": {
             "method": "PUT",

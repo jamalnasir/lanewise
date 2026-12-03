@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Plus, Thermometer, Unlink } from "lucide-react";
+import { FileText, Plus, Thermometer, Unlink } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -236,6 +236,17 @@ export function TemperaturePanel({
             </li>
           ))}
         </ul>
+      )}
+
+      {rec.readings > 0 && (
+        <a
+          href={`/api/shipments/${shipmentId}/temperature-log`}
+          target="_blank"
+          rel="noopener"
+          className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-brand hover:underline"
+        >
+          <FileText size={14} /> Temperature log (PDF)
+        </a>
       )}
 
       {(rec.devices.length > 0 || (canAct && active)) && (

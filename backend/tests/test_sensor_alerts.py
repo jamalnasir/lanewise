@@ -208,3 +208,13 @@ async def test_sensor_alert_emails(client: AsyncClient, anon: AsyncClient, monke
 
     prefs = (await client.get("/v1/notifications/preferences")).json()
     assert "sensor_alerts" in str(prefs)
+
+
+def test_timeline_keys_fit_their_column():
+    from app.modules.shipments.models import Shipment, ShipmentEvent
+
+    limit = ShipmentEvent.__table__.c.external_key.type.length
+    s = Shipment(id=uuid.uuid4(), status="in_transit")
+    for kind in ("offline", "online", "battery"):
+        e = iot._timeline(uuid.uuid4(), s, "x" * 400, kind)
+        assert len(e.external_key) <= limit and len(e.description) <= 300  # Postgres enforces

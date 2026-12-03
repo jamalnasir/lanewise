@@ -1054,6 +1054,18 @@ export class Iot extends Resource {
     return this.client.request({ method: "GET", path: `/v1/shipments/${p(shipmentId)}/sensors`, expect: "json", ...options });
   }
   /**
+   * Download Temperature Log.
+   *
+   * The shipment's cold-chain record as a PDF: the range and whether it was kept, a chart,
+   * the sensors, any excursions and every reading. Times are in the company's time zone and
+   * temperatures in its unit.
+   *
+   * GET /v1/shipments/{shipment_id}/temperature-log · needs any key.
+   */
+  downloadTemperatureLog(shipmentId: string, options?: RequestOptions): Promise<ArrayBuffer> {
+    return this.client.request({ method: "GET", path: `/v1/shipments/${p(shipmentId)}/temperature-log`, expect: "bytes", ...options });
+  }
+  /**
    * Set Range.
    *
    * The temperature the goods must stay within (either bound may be left open; both null
