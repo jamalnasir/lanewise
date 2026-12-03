@@ -47,7 +47,7 @@ export function PredictionPanel({ s, check, why, tz }: { s: Shipment; check: Add
           )}
           {reasons.length > 0 && (
             <div className="mt-3">
-              <p className="text-[12px] font-medium text-ink-2">Why it may be late</p>
+              <p className="text-[12px] font-medium text-ink-2">Why it&apos;s at risk</p>
               <ul className="mt-1.5 space-y-1.5">
                 {reasons.map((r) => (
                   <li key={r.text} className="flex gap-2 text-[12.5px] leading-snug">
