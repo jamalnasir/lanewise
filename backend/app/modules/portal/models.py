@@ -59,6 +59,8 @@ class PortalSession(ControlBase):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(UtcDateTime())
     revoked_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    # Refreshed at most every few minutes while the session is used.
+    last_used_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     ip: Mapped[str] = mapped_column(String(64), default="")
     user_agent: Mapped[str] = mapped_column(String(300), default="")
 

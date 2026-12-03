@@ -191,3 +191,20 @@ export async function portalTwoStepDisableAction(slug: string, password: string,
   const r = await twoStep(slug, () => portalApi.twoStepDisable(slug, password, code), true);
   return r.ok ? { ok: true } : r;
 }
+
+// ---------------------------------------------------------------- signed-in devices
+
+export async function portalSignOutDeviceAction(slug: string, id: string, current: boolean): Promise<TwoStep<object>> {
+  const r = await twoStep(slug, () => portalApi.signOutDevice(slug, id), true);
+  if (r.ok && current) {
+    // This browser's own session: forget its cookie and go to the sign-in page.
+    (await cookies()).delete({ name: PORTAL_COOKIE, path: "/portal" });
+    redirect(`/portal/${slug}/login?signed_out=1`);
+  }
+  return r.ok ? { ok: true } : r;
+}
+
+export async function portalSignOutOthersAction(slug: string): Promise<TwoStep<{ revoked: number }>> {
+  const r = await twoStep(slug, () => portalApi.signOutOthers(slug), true);
+  return r.ok ? { ok: true, revoked: r.data.revoked } : r;
+}

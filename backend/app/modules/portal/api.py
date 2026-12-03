@@ -376,6 +376,7 @@ async def portal_ctx(
     u = await portal.active_user(control, claims)
     if u is None:
         raise _unauthorized("Portal session ended")
+    await portal.touch(control, claims.session_id)
     await portal_read_limiter.hit(f"user:{u.id}")
     try:
         db_name = await tenant_db_for(control, claims.tenant_id)
@@ -644,6 +645,56 @@ async def portal_set_alerts(
     u.alerts = {**(u.alerts or {}), **body.model_dump(exclude_none=True)}
     await control.commit()
     return _alerts_out(u)
+
+
+class PortalDeviceOut(BaseModel):
+    id: uuid.UUID
+    device: str = Field(description="Browser and system, e.g. 'Chrome on Windows'")
+    ip: str
+    signed_in_at: datetime
+    last_used_at: datetime
+    current: bool = Field(description="The browser making this request")
+
+
+@router.get("/sessions", response_model=list[PortalDeviceOut])
+async def portal_sessions(
+    ctx: PortalCtx = Depends(portal_ctx), control: AsyncSession = Depends(get_control_session)
+):
+    """Browsers signed in to this account, most recently used first."""
+    return [
+        PortalDeviceOut(
+            id=s.id,
+            device=describe_client(s.user_agent) if s.user_agent else "Unknown device",
+            ip=s.ip,
+            signed_in_at=s.created_at,
+            last_used_at=s.last_used_at or s.created_at,
+            current=s.id == ctx.session_id,
+        )
+        for s in await portal.active_sessions(control, ctx.user)
+    ]
+
+
+@router.post("/sessions/{session_id}/revoke", status_code=status.HTTP_204_NO_CONTENT)
+async def portal_revoke_session(
+    session_id: uuid.UUID,
+    ctx: PortalCtx = Depends(portal_ctx),
+    control: AsyncSession = Depends(get_control_session),
+):
+    """Signs that browser out at once (this one too, if it's the current session)."""
+    await portal.revoke_session(control, ctx.user, session_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class PortalRevokedOut(BaseModel):
+    revoked: int
+
+
+@router.post("/sessions/revoke-others", response_model=PortalRevokedOut)
+async def portal_revoke_others(
+    ctx: PortalCtx = Depends(portal_ctx), control: AsyncSession = Depends(get_control_session)
+):
+    """Signs out every other browser; this one stays signed in."""
+    return PortalRevokedOut(revoked=await portal.revoke_others(control, ctx.user, ctx.session_id))
 
 
 @router.get("/two-factor", response_model=PortalTwoStepOut)

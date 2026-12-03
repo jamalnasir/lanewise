@@ -35,6 +35,7 @@ export type PortalChallenge = S["PortalChallengeOut"];
 export type PortalTwoStep = S["PortalTwoStepOut"];
 export type PortalTwoStepSetup = S["PortalTwoStepSetupOut"];
 export type PortalRecoveryCodes = S["PortalRecoveryCodesOut"];
+export type PortalDevice = S["PortalDeviceOut"];
 export type PortalAlertsIn = S["PortalAlertsIn"];
 /** Local demo only (not in the public contract). */
 export type PortalDemoAccount = { email: string; name: string; customer_name: string };
@@ -130,6 +131,9 @@ export const portalApi = {
       method: "POST",
       body: JSON.stringify({ mfa_token: mfaToken, code }),
     }),
+  devices: (slug: string) => signedIn<PortalDevice[]>(slug, "/v1/portal/sessions"),
+  signOutDevice: (slug: string, id: string) => signedInPost<void>(slug, `/v1/portal/sessions/${encodeURIComponent(id)}/revoke`),
+  signOutOthers: (slug: string) => signedInPost<{ revoked: number }>(slug, "/v1/portal/sessions/revoke-others"),
   twoStep: (slug: string) => signedIn<PortalTwoStep>(slug, "/v1/portal/two-factor"),
   twoStepSetup: (slug: string) => signedInPost<PortalTwoStepSetup>(slug, "/v1/portal/two-factor/setup"),
   twoStepEnable: (slug: string, code: string) => signedInPost<PortalRecoveryCodes>(slug, "/v1/portal/two-factor/enable", { code }),

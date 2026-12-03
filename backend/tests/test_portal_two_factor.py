@@ -142,3 +142,56 @@ async def test_reinvited_users_start_without_two_step(
     await client.delete(f"/v1/customers/{customer_id}/portal-users/{u['id']}")
     back = await client.post(f"/v1/customers/{customer_id}/portal-users", json={"email": email})
     assert back.json()["two_factor_enabled"] is False  # lost phone: remove and invite again
+
+
+CHROME_WIN = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"
+)
+SAFARI_IPHONE = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 "
+    "Version/18.0 Mobile/15E148 Safari/604.1"
+)
+
+
+async def test_signed_in_devices_and_signing_them_out(
+    client: AsyncClient, anon: AsyncClient, customer_id: str
+):
+    login_limiter.reset()
+    email = "devices@retail.example"
+    first = await _portal_user(client, anon, customer_id, email)
+    slug = await _slug(client)
+
+    async def sign_in(agent: str) -> str:
+        r = await anon.post(
+            f"/v1/portal/companies/{slug}/login",
+            json={"email": email, "password": NEW_PASSWORD},
+            headers={"User-Agent": agent},
+        )
+        return r.json()["access_token"]
+
+    laptop = await sign_in(CHROME_WIN)
+    phone = await sign_in(SAFARI_IPHONE)
+    listed = (await anon.get("/v1/portal/sessions", headers=_as(laptop))).json()
+    assert len(listed) == 3  # the invitation's sign-in, the laptop and the phone
+    devices = {d["device"] for d in listed}
+    assert {"Chrome on Windows", "Safari on iPhone"} <= devices
+    (me,) = [d for d in listed if d["current"]]
+    assert me["device"] == "Chrome on Windows" and me["last_used_at"]
+
+    other = await _portal_user(client, anon, customer_id, "someone-else@retail.example")
+    theirs = (await anon.get("/v1/portal/sessions", headers=_as(other))).json()[0]["id"]
+    nope = await anon.post(f"/v1/portal/sessions/{theirs}/revoke", headers=_as(laptop))
+    assert nope.status_code == 404  # only your own devices
+
+    phone_id = next(d["id"] for d in listed if d["device"] == "Safari on iPhone")
+    out = await anon.post(f"/v1/portal/sessions/{phone_id}/revoke", headers=_as(laptop))
+    assert out.status_code == 204
+    assert (await anon.get("/v1/portal/me", headers=_as(phone))).status_code == 401
+    others = (await anon.post("/v1/portal/sessions/revoke-others", headers=_as(laptop))).json()
+    assert others == {"revoked": 1}  # the invitation's session
+    assert (await anon.get("/v1/portal/me", headers=_as(first))).status_code == 401
+    left = (await anon.get("/v1/portal/sessions", headers=_as(laptop))).json()
+    assert [d["current"] for d in left] == [True]
+    me_id = left[0]["id"]
+    await anon.post(f"/v1/portal/sessions/{me_id}/revoke", headers=_as(laptop))
+    assert (await anon.get("/v1/portal/me", headers=_as(laptop))).status_code == 401

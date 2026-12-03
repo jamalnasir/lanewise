@@ -15679,6 +15679,106 @@
         ]
       }
     },
+    "/v1/portal/sessions": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Sessions",
+        "description": "Browsers signed in to this account, most recently used first.",
+        "operationId": "portal_sessions_v1_portal_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortalDeviceOut"
+                  },
+                  "type": "array",
+                  "title": "Response Portal Sessions V1 Portal Sessions Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/portal/sessions/{session_id}/revoke": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Revoke Session",
+        "description": "Signs that browser out at once (this one too, if it's the current session).",
+        "operationId": "portal_revoke_session_v1_portal_sessions__session_id__revoke_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/sessions/revoke-others": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Revoke Others",
+        "description": "Signs out every other browser; this one stays signed in.",
+        "operationId": "portal_revoke_others_v1_portal_sessions_revoke_others_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRevokedOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/portal/two-factor": {
       "get": {
         "tags": [
@@ -31153,6 +31253,49 @@
         ],
         "title": "PortalCompanyOut"
       },
+      "PortalDeviceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "device": {
+            "type": "string",
+            "title": "Device",
+            "description": "Browser and system, e.g. 'Chrome on Windows'"
+          },
+          "ip": {
+            "type": "string",
+            "title": "Ip"
+          },
+          "signed_in_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Signed In At"
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Used At"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "The browser making this request"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "device",
+          "ip",
+          "signed_in_at",
+          "last_used_at",
+          "current"
+        ],
+        "title": "PortalDeviceOut"
+      },
       "PortalDisableIn": {
         "properties": {
           "code": {
@@ -31667,6 +31810,19 @@
           "created_at"
         ],
         "title": "PortalReturnOut"
+      },
+      "PortalRevokedOut": {
+        "properties": {
+          "revoked": {
+            "type": "integer",
+            "title": "Revoked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revoked"
+        ],
+        "title": "PortalRevokedOut"
       },
       "PortalSessionOut": {
         "properties": {

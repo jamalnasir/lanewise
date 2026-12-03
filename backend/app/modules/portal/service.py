@@ -34,6 +34,7 @@ SESSION_TTL = timedelta(hours=12)
 INVITE_TTL = timedelta(days=7)
 RESET_TTL = timedelta(hours=2)
 CHALLENGE_TTL = timedelta(minutes=5)
+TOUCH_EVERY = timedelta(minutes=5)
 BAD_LOGIN = "Email or password is incorrect"
 
 
@@ -275,7 +276,11 @@ async def _start_session(
     control: AsyncSession, u: PortalUser, org: Organization, ip: str, agent: str
 ) -> SignedIn:
     sess = PortalSession(
-        portal_user_id=u.id, expires_at=utcnow() + SESSION_TTL, ip=ip[:64], user_agent=agent[:300]
+        portal_user_id=u.id,
+        expires_at=utcnow() + SESSION_TTL,
+        last_used_at=utcnow(),
+        ip=ip[:64],
+        user_agent=agent[:300],
     )
     control.add(sess)
     u.last_login_at = utcnow()
@@ -377,6 +382,52 @@ async def set_password(
     if name and name.strip():
         u.name = name.strip()[:160]
     return await _start_session(control, u, org, ip, agent)
+
+
+async def touch(control: AsyncSession, session_id: uuid.UUID) -> None:
+    """Marks the session as used (at most every few minutes, to spare the database)."""
+    s = await control.get(PortalSession, session_id)
+    now = utcnow()
+    if s is not None and (s.last_used_at is None or (now - s.last_used_at) > TOUCH_EVERY):
+        s.last_used_at = now
+        await control.commit()
+
+
+async def active_sessions(control: AsyncSession, u: PortalUser) -> list[PortalSession]:
+    return list(
+        await control.scalars(
+            select(PortalSession)
+            .where(
+                PortalSession.portal_user_id == u.id,
+                PortalSession.revoked_at.is_(None),
+                PortalSession.expires_at > utcnow(),
+            )
+            .order_by(func.coalesce(PortalSession.last_used_at, PortalSession.created_at).desc())
+        )
+    )
+
+
+async def revoke_session(control: AsyncSession, u: PortalUser, session_id: uuid.UUID) -> None:
+    """Signs one of their own browsers out."""
+    s = await control.get(PortalSession, session_id)
+    if s is None or s.portal_user_id != u.id or s.revoked_at is not None:
+        raise NotFound("That device isn't signed in")
+    s.revoked_at = utcnow()
+    await control.commit()
+
+
+async def revoke_others(control: AsyncSession, u: PortalUser, keep: uuid.UUID) -> int:
+    rows = await control.execute(
+        update(PortalSession)
+        .where(
+            PortalSession.portal_user_id == u.id,
+            PortalSession.id != keep,
+            PortalSession.revoked_at.is_(None),
+        )
+        .values(revoked_at=utcnow())
+    )
+    await control.commit()
+    return rows.rowcount or 0
 
 
 async def logout(control: AsyncSession, session_id: uuid.UUID) -> None:

@@ -4409,6 +4409,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/portal/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portal Sessions
+         * @description Browsers signed in to this account, most recently used first.
+         */
+        get: operations["portal_sessions_v1_portal_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/sessions/{session_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Portal Revoke Session
+         * @description Signs that browser out at once (this one too, if it's the current session).
+         */
+        post: operations["portal_revoke_session_v1_portal_sessions__session_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/sessions/revoke-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Portal Revoke Others
+         * @description Signs out every other browser; this one stays signed in.
+         */
+        post: operations["portal_revoke_others_v1_portal_sessions_revoke_others_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/portal/two-factor": {
         parameters: {
             query?: never;
@@ -10683,6 +10743,36 @@ export interface components {
             slug: string;
             brand: components["schemas"]["PortalBrandOut"];
         };
+        /** PortalDeviceOut */
+        PortalDeviceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Device
+             * @description Browser and system, e.g. 'Chrome on Windows'
+             */
+            device: string;
+            /** Ip */
+            ip: string;
+            /**
+             * Signed In At
+             * Format: date-time
+             */
+            signed_in_at: string;
+            /**
+             * Last Used At
+             * Format: date-time
+             */
+            last_used_at: string;
+            /**
+             * Current
+             * @description The browser making this request
+             */
+            current: boolean;
+        };
         /** PortalDisableIn */
         PortalDisableIn: {
             /** Code */
@@ -10918,6 +11008,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** PortalRevokedOut */
+        PortalRevokedOut: {
+            /** Revoked */
+            revoked: number;
         };
         /** PortalSessionOut */
         PortalSessionOut: {
@@ -24493,6 +24588,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_sessions_v1_portal_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalDeviceOut"][];
+                };
+            };
+        };
+    };
+    portal_revoke_session_v1_portal_sessions__session_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_revoke_others_v1_portal_sessions_revoke_others_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRevokedOut"];
                 };
             };
         };
