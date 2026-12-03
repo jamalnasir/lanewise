@@ -13211,7 +13211,7 @@ export interface components {
             excursions: components["schemas"]["ExcursionOut"][];
             /**
              * Points
-             * @description Up to 400 readings for a chart, oldest first
+             * @description Up to 400 readings for a chart (shared between the sensors), oldest first
              */
             points: components["schemas"]["PointOut"][];
         };

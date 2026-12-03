@@ -18,6 +18,10 @@ missing; everything already there is kept):
 Customer portal demo accounts (read-only, one demo customer each; same password, listed in
 demo.py; the portal sign-in page at /portal/bayline-demo shows a button for each):
   python -m app.scripts.seed --portal
+
+Past deliveries with real lateness (in place, keeping everything else), their ratings to match,
+and the prediction models trained on them:
+  python -m app.scripts.seed --history
 """
 
 import asyncio
@@ -69,6 +73,7 @@ from app.modules.workspace.models import CompanyProfile, Location
 from app.modules.workspace.service import get_profile
 from app.scripts.seed_documents import seed_documents
 from app.scripts.seed_feedback import seed_feedback
+from app.scripts.seed_history import seed_delivery_history, train_models
 from app.scripts.seed_store import clear_store_demo, seed_demo_credit, seed_store_demo
 from app.scripts.seed_vehicle_photos import seed_vehicle_photos
 
@@ -1619,6 +1624,14 @@ async def main() -> None:
             print(await seed_demo_credit(session))
         await reset_engines()
         return
+    if "--history" in sys.argv:  # delivery history with lateness, then train; keeps the rest
+        async with open_tenant_session(tenant_db_name(DEMO_TENANT_ID)) as session:
+            h = await seed_delivery_history(session, DEMO_TENANT_ID)
+            print(f"{h.shipments} past deliveries, {h.late} late ({h.late_rate:.0%})")
+            print(f"{await seed_feedback(session, DEMO_TENANT_ID)} ratings re-seeded to match")
+            print(await train_models(session, DEMO_TENANT_ID))
+        await reset_engines()
+        return
     if "--portal" in sys.argv:  # customer portal demo accounts only; keep all data
         async with control_sessionmaker()() as control:
             async with open_tenant_session(tenant_db_name(DEMO_TENANT_ID)) as session:
@@ -1636,6 +1649,8 @@ async def main() -> None:
         await seed_control(control, db_name)
     async with open_tenant_session(db_name) as session:
         shipments = await seed_business(session)
+        h = await seed_delivery_history(session, DEMO_TENANT_ID)
+        print(f"{h.shipments} past deliveries, {h.late} late ({h.late_rate:.0%})")
         await seed_customer_profiles(session)
         await seed_fleet(session)
         await seed_driver_profiles(session)
@@ -1648,6 +1663,7 @@ async def main() -> None:
         await seed_ai_settings(session)
         print(await seed_store_demo(session))
         print(await seed_demo_credit(session))
+        print(await train_models(session, DEMO_TENANT_ID))
         async with control_sessionmaker()() as control:
             await ensure_portal_accounts(control, session)
     async with control_sessionmaker()() as control:
