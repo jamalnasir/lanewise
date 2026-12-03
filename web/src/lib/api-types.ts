@@ -11445,6 +11445,12 @@ export interface components {
              */
             create_bins: boolean;
             /**
+             * Set Stock
+             * @description For products that already have stock, set the bin's quantity to the file's number (recorded as an adjustment). Without a bin column or bin, a product in one bin of the warehouse uses that bin.
+             * @default false
+             */
+            set_stock: boolean;
+            /**
              * Mapping
              * @description File column → field
              */
@@ -11474,6 +11480,11 @@ export interface components {
              * @description Rows whose quantity was ignored because the product already had stock
              */
             stock_ignored: components["schemas"]["ProductImportRowNote"][];
+            /**
+             * Stock Set
+             * @description Bins whose quantity was set from the file (set_stock), as adjustments
+             */
+            stock_set: components["schemas"]["ProductImportStockChange"][];
         };
         /** ProductImportPreviewIn */
         ProductImportPreviewIn: {
@@ -11508,6 +11519,12 @@ export interface components {
              * @default false
              */
             create_bins: boolean;
+            /**
+             * Set Stock
+             * @description For products that already have stock, set the bin's quantity to the file's number (recorded as an adjustment). Without a bin column or bin, a product in one bin of the warehouse uses that bin.
+             * @default false
+             */
+            set_stock: boolean;
             /**
              * Mapping
              * @description Count with this mapping instead of the suggested one
@@ -11547,6 +11564,16 @@ export interface components {
              */
             stock_ignored: number;
             /**
+             * Stock Set
+             * @description Products whose stock is set from the file (set_stock)
+             */
+            stock_set: number;
+            /**
+             * Stock Change
+             * @description Net units those adjustments add (negative: remove)
+             */
+            stock_change: number;
+            /**
              * New Bins
              * @description Bins the import would create (with create_bins)
              */
@@ -11563,6 +11590,19 @@ export interface components {
             row: number;
             /** Reason */
             reason: string;
+        };
+        /** ProductImportStockChange */
+        ProductImportStockChange: {
+            /** Row */
+            row: number;
+            /** Sku */
+            sku: string;
+            /** Bin Code */
+            bin_code: string;
+            /** Before */
+            before: number;
+            /** After */
+            after: number;
         };
         /** ProductIn */
         ProductIn: {

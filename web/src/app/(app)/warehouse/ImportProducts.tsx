@@ -81,11 +81,33 @@ function Notes({ items }: { items: { row: number; reason: string }[] }) {
 
 const DESCRIPTION =
   "Upload a CSV or Excel file of products, with opening stock if you like. Each column is matched to a field; products you already have are updated, never duplicated.";
-const NOTE = (
+const note = (setStock: boolean) => (
   <span className="flex items-center gap-1.5">
-    <ShieldCheck size={14} /> Matched by customer and SKU. Stock is only added to products with none yet.
+    <ShieldCheck size={14} /> Matched by customer and SKU.{" "}
+    {setStock ? "Products with stock get the file's quantity, as adjustments." : "Stock is only added to products with none yet."}
   </span>
 );
+
+function Changes({ items }: { items: ProductImportResultT["stock_set"] }) {
+  return (
+    <ul className="max-h-40 overflow-y-auto rounded-2xl bg-panel px-4 py-3 text-[12px]">
+      {items.map((c) => (
+        <li key={c.row} className="py-1">
+          <span className="num font-medium">Row {c.row}</span> · {c.sku} in {c.bin_code}:{" "}
+          <span className="num">
+            {c.before} → {c.after}
+          </span>{" "}
+          <span className={clsx("num", c.after > c.before ? "text-ok" : "text-bad")}>
+            ({c.after > c.before ? "+" : ""}
+            {c.after - c.before})
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("en-US")}`;
 
 function ImportFlow({
   customers,
@@ -104,6 +126,7 @@ function ImportFlow({
     warehouse_id: warehouses[0]?.id ?? null,
     bin_id: null,
     create_bins: false,
+    set_stock: false,
   });
   const bins = useBins(settings.warehouse_id ?? "");
   const [file, setFile] = useState<{ name: string; data: string } | null>(null);
@@ -114,7 +137,14 @@ function ImportFlow({
   const [pending, start] = useTransition();
 
   const shell = (body: ReactNode, footer: ReactNode) => (
-    <SheetDialog title="Import products" description={DESCRIPTION} width={680} onClose={onClose} footerNote={NOTE} footer={footer}>
+    <SheetDialog
+      title="Import products"
+      description={DESCRIPTION}
+      width={680}
+      onClose={onClose}
+      footerNote={note(settings.set_stock)}
+      footer={footer}
+    >
       {body}
     </SheetDialog>
   );
@@ -133,7 +163,10 @@ function ImportFlow({
     const next = { ...settings, ...patch };
     if ("warehouse_id" in patch) {
       next.bin_id = null;
-      if (!patch.warehouse_id) next.create_bins = false;
+      if (!patch.warehouse_id) {
+        next.create_bins = false;
+        next.set_stock = false;
+      }
     }
     setSettings(next);
     recount(next);
@@ -177,7 +210,9 @@ function ImportFlow({
       setResult(r.data);
       toast(
         `Imported ${r.data.created + r.data.updated} products`,
-        `${r.data.created} new, ${r.data.updated} updated${r.data.units ? `, ${r.data.units.toLocaleString("en-US")} units of opening stock` : ""}`,
+        `${r.data.created} new, ${r.data.updated} updated${r.data.units ? `, ${r.data.units.toLocaleString("en-US")} units of opening stock` : ""}${
+          r.data.stock_set.length ? `, ${r.data.stock_set.length} stock level${r.data.stock_set.length === 1 ? "" : "s"} set` : ""
+        }`,
       );
       router.refresh();
     });
@@ -250,6 +285,23 @@ function ImportFlow({
           Create bins the file names that this warehouse doesn&apos;t have yet
         </label>
       )}
+      {settings.warehouse_id && (
+        <label className="flex items-start gap-2 text-[12.5px] text-ink-2">
+          <input
+            type="checkbox"
+            checked={settings.set_stock}
+            onChange={(e) => change({ set_stock: e.target.checked })}
+            disabled={pending}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-brand)]"
+          />
+          <span>
+            Set stock to the file&apos;s quantity for products that already have stock
+            <span className="block text-[12px] text-muted">
+              Each difference is recorded as an adjustment. Without a bin column or bin, a product in one bin uses that bin.
+            </span>
+          </span>
+        </label>
+      )}
     </div>
   );
 
@@ -269,9 +321,20 @@ function ImportFlow({
               {result.bins_created.length} bin{result.bins_created.length === 1 ? "" : "s"} created
             </Chip>
           )}
+          {result.stock_set.length > 0 && (
+            <Chip tone="brand">
+              {result.stock_set.length} stock level{result.stock_set.length === 1 ? "" : "s"} set
+            </Chip>
+          )}
           {result.skipped.length > 0 && <Chip tone="warn">{result.skipped.length} skipped</Chip>}
         </div>
         {result.skipped.length > 0 && <Notes items={result.skipped} />}
+        {result.stock_set.length > 0 && (
+          <>
+            <p className="text-[12.5px] text-muted">Stock set from the file (recorded as adjustments):</p>
+            <Changes items={result.stock_set} />
+          </>
+        )}
         {result.stock_ignored.length > 0 && (
           <>
             <p className="text-[12.5px] text-muted">These products already had stock, so their quantity was left out:</p>
@@ -343,6 +406,11 @@ function ImportFlow({
         {hasQuantity && preview.units > 0 && (
           <Chip tone="brand">
             {preview.units.toLocaleString("en-US")} units of opening stock into {preview.stocked} product{preview.stocked === 1 ? "" : "s"}
+          </Chip>
+        )}
+        {preview.stock_set > 0 && (
+          <Chip tone="brand">
+            {preview.stock_set} stock level{preview.stock_set === 1 ? "" : "s"} to set ({signed(preview.stock_change)} units)
           </Chip>
         )}
         {preview.stock_ignored > 0 && <Chip tone="neutral">{preview.stock_ignored} already stocked: quantity left out</Chip>}

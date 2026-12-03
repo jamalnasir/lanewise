@@ -117,7 +117,13 @@ export type BinT = S["BinOut"];
 export type ProductImportPreviewT = S["ProductImportPreviewOut"];
 export type ProductImportResultT = S["ProductImportOut"];
 export type ProductImportTarget = S["ProductImportColumn"]["target"];
-export type ProductImportSettings = { customer_id: string | null; warehouse_id: string | null; bin_id: string | null; create_bins: boolean };
+export type ProductImportSettings = {
+  customer_id: string | null;
+  warehouse_id: string | null;
+  bin_id: string | null;
+  create_bins: boolean;
+  set_stock: boolean;
+};
 export type ProductT = S["ProductOut"];
 export type ProductPageT = S["ProductPage"];
 export type ProductInT = S["ProductIn"];

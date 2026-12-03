@@ -3985,6 +3985,7 @@ class Warehouse(Resource):
         warehouse_id: str | None | NotGiven = NOT_GIVEN,
         bin_id: str | None | NotGiven = NOT_GIVEN,
         create_bins: bool | NotGiven = NOT_GIVEN,
+        set_stock: bool | NotGiven = NOT_GIVEN,
         mapping: dict[str, Any] | None | NotGiven = NOT_GIVEN,
     ) -> Any:
         """Preview Product Import.
@@ -4005,6 +4006,7 @@ class Warehouse(Resource):
                     "warehouse_id": warehouse_id,
                     "bin_id": bin_id,
                     "create_bins": create_bins,
+                    "set_stock": set_stock,
                     "mapping": mapping,
                 }
             ),
@@ -4021,6 +4023,7 @@ class Warehouse(Resource):
         warehouse_id: str | None | NotGiven = NOT_GIVEN,
         bin_id: str | None | NotGiven = NOT_GIVEN,
         create_bins: bool | NotGiven = NOT_GIVEN,
+        set_stock: bool | NotGiven = NOT_GIVEN,
     ) -> Any:
         """Import Products.
 
@@ -4042,6 +4045,7 @@ class Warehouse(Resource):
                     "warehouse_id": warehouse_id,
                     "bin_id": bin_id,
                     "create_bins": create_bins,
+                    "set_stock": set_stock,
                 }
             ),
             expect="json",

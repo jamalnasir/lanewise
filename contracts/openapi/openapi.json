@@ -32842,6 +32842,12 @@
             "description": "Create bins the file names that the warehouse doesn't have yet",
             "default": false
           },
+          "set_stock": {
+            "type": "boolean",
+            "title": "Set Stock",
+            "description": "For products that already have stock, set the bin's quantity to the file's number (recorded as an adjustment). Without a bin column or bin, a product in one bin of the warehouse uses that bin.",
+            "default": false
+          },
           "mapping": {
             "additionalProperties": {
               "type": "string",
@@ -32915,6 +32921,14 @@
             "type": "array",
             "title": "Stock Ignored",
             "description": "Rows whose quantity was ignored because the product already had stock"
+          },
+          "stock_set": {
+            "items": {
+              "$ref": "#/components/schemas/ProductImportStockChange"
+            },
+            "type": "array",
+            "title": "Stock Set",
+            "description": "Bins whose quantity was set from the file (set_stock), as adjustments"
           }
         },
         "type": "object",
@@ -32925,7 +32939,8 @@
           "units",
           "bins_created",
           "skipped",
-          "stock_ignored"
+          "stock_ignored",
+          "stock_set"
         ],
         "title": "ProductImportOut"
       },
@@ -32985,6 +33000,12 @@
             "type": "boolean",
             "title": "Create Bins",
             "description": "Create bins the file names that the warehouse doesn't have yet",
+            "default": false
+          },
+          "set_stock": {
+            "type": "boolean",
+            "title": "Set Stock",
+            "description": "For products that already have stock, set the bin's quantity to the file's number (recorded as an adjustment). Without a bin column or bin, a product in one bin of the warehouse uses that bin.",
             "default": false
           },
           "mapping": {
@@ -33067,6 +33088,16 @@
             "title": "Stock Ignored",
             "description": "Quantities ignored: the product already has stock"
           },
+          "stock_set": {
+            "type": "integer",
+            "title": "Stock Set",
+            "description": "Products whose stock is set from the file (set_stock)"
+          },
+          "stock_change": {
+            "type": "integer",
+            "title": "Stock Change",
+            "description": "Net units those adjustments add (negative: remove)"
+          },
           "new_bins": {
             "items": {
               "type": "string"
@@ -33094,6 +33125,8 @@
           "stocked",
           "units",
           "stock_ignored",
+          "stock_set",
+          "stock_change",
           "new_bins",
           "problems"
         ],
@@ -33116,6 +33149,39 @@
           "reason"
         ],
         "title": "ProductImportRowNote"
+      },
+      "ProductImportStockChange": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "bin_code": {
+            "type": "string",
+            "title": "Bin Code"
+          },
+          "before": {
+            "type": "integer",
+            "title": "Before"
+          },
+          "after": {
+            "type": "integer",
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "sku",
+          "bin_code",
+          "before",
+          "after"
+        ],
+        "title": "ProductImportStockChange"
       },
       "ProductIn": {
         "properties": {

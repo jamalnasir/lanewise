@@ -315,3 +315,97 @@ async def test_customers_import_from_excel(client: AsyncClient):
     r = await client.post("/v1/customers/import/preview", json={"data_base64": data})
     assert r.status_code == 200, r.text
     assert {c["column"]: c["target"] for c in r.json()["columns"]}["Company"] == "name"
+
+
+async def _import(client: AsyncClient, csv_text: str, customer_id: str, w: dict, **extra):
+    body = {
+        "filename": "count.csv",
+        "data_base64": b64(csv_text),
+        "customer_id": customer_id,
+        "warehouse_id": w["id"],
+        **extra,
+    }
+    pre = (await client.post("/v1/products/import/preview", json=body)).json()
+    body["mapping"] = {c["column"]: c["target"] for c in pre["columns"]}
+    r = await client.post("/v1/products/import", json=body)
+    assert r.status_code == 200, r.text
+    return pre, r.json()
+
+
+async def test_set_stock_from_the_file(client: AsyncClient, customer_id: str):
+    w = await warehouse(client)
+    mug = await product(client, customer_id, sku="MUG-1")
+    cup = await product(client, customer_id, sku="CUP-1")
+    plate = await product(client, customer_id, sku="PLT-1")
+    bowl = await product(client, customer_id, sku="BWL-1")
+    await receive(client, mug["id"], w["bins"]["A-01-01"], 40)
+    await receive(client, cup["id"], w["bins"]["A-01-01"], 3)
+    await receive(client, cup["id"], w["bins"]["A-01-02"], 4)  # two bins
+    await receive(client, plate["id"], w["bins"]["A-01-03"], 9)
+    await receive(client, bowl["id"], w["bins"]["A-01-03"], 6)
+    count = "SKU,Qty\nMUG-1,38\nCUP-1,10\nPLT-1,9\nBWL-1,0\n"
+
+    # Off (the default): quantities of stocked products are left out, as before.
+    pre, out = await _import(client, count, customer_id, w)
+    assert (pre["stock_ignored"], pre["stock_set"]) == (3, 0)  # BWL-1's 0 isn't a quantity
+    assert out["stock_set"] == [] and "turn on setting stock" in out["stock_ignored"][0]["reason"]
+    assert (await get(client, mug["id"]))["on_hand"] == 40
+
+    # On: each product's only bin gets the file's number; two bins need a bin column.
+    pre, out = await _import(client, count, customer_id, w, set_stock=True)
+    assert (pre["stock_set"], pre["stock_change"], pre["needs_fix"]) == (2, -8, 1)
+    assert pre["problems"] == [
+        "Row 2: CUP-1 is in 2 bins in OAK (A-01-01, A-01-02): map a bin column or pick a bin"
+    ]
+    assert [(c["sku"], c["bin_code"], c["before"], c["after"]) for c in out["stock_set"]] == [
+        ("MUG-1", "A-01-01", 40, 38),
+        ("BWL-1", "A-01-03", 6, 0),  # a 0 empties the bin; PLT-1 already matches
+    ]
+    assert (await get(client, mug["id"]))["on_hand"] == 38
+    assert (await get(client, bowl["id"]))["on_hand"] == 0
+    ledger = (await client.get("/v1/inventory/movements", params={"product_id": mug["id"]})).json()
+    adjust = ledger["items"][0]
+    assert (adjust["kind"], adjust["quantity"], adjust["reference"]) == (
+        "adjust",
+        -2,
+        "Import count.csv",
+    )
+    assert adjust["reason"] == "Set from an import file"
+
+    # With a bin column, that bin is set (others stay as they are).
+    _, out = await _import(
+        client,
+        "SKU,Qty,Bin\nCUP-1,1,A-01-02\nMUG-1,5,A-01-05\n",
+        customer_id,
+        w,
+        set_stock=True,
+        create_bins=True,
+    )
+    assert [(c["sku"], c["bin_code"], c["before"], c["after"]) for c in out["stock_set"]] == [
+        ("CUP-1", "A-01-02", 4, 1),
+        ("MUG-1", "A-01-05", 0, 5),
+    ]
+    assert out["bins_created"] == ["A-01-05"]
+    assert (await get(client, cup["id"]))["on_hand"] == 4  # 3 in A-01-01 + 1
+    assert (await get(client, mug["id"]))["on_hand"] == 43
+
+
+async def test_set_stock_leaves_kits_and_new_products_alone(client: AsyncClient, customer_id: str):
+    w = await warehouse(client)
+    part = await product(client, customer_id, sku="PART-1")
+    await receive(client, part["id"], w["bins"]["A-01-01"], 5)
+    kit = await product(client, customer_id, sku="KIT-1")
+    await client.put(
+        f"/v1/products/{kit['id']}/components", json={"components": [{"product_id": part["id"]}]}
+    )
+    pre, out = await _import(
+        client,
+        "SKU,Name,Qty\nKIT-1,Kit,3\nNEW-1,New thing,7\n",
+        customer_id,
+        w,
+        set_stock=True,
+        bin_id=w["bins"]["A-01-02"],
+    )
+    assert (pre["stock_ignored"], pre["stocked"], pre["units"]) == (1, 1, 7)
+    assert "is a kit" in out["stock_ignored"][0]["reason"]
+    assert out["stock_set"] == [] and out["units"] == 7  # the new product gets opening stock

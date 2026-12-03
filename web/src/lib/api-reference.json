@@ -14015,6 +14015,12 @@
      "description": "Create bins the file names that the warehouse doesn't have yet"
     },
     {
+     "name": "set_stock",
+     "type": "boolean",
+     "required": false,
+     "description": "For products that already have stock, set the bin's quantity to the file's number (recorded as an adjustment). Without a bin column or bin, a product in one bin of the warehouse uses that bin."
+    },
+    {
      "name": "mapping",
      "type": "object",
      "required": true,
@@ -14066,6 +14072,12 @@
      "type": "ProductImportRowNote[]",
      "required": true,
      "description": "Rows whose quantity was ignored because the product already had stock"
+    },
+    {
+     "name": "stock_set",
+     "type": "ProductImportStockChange[]",
+     "required": true,
+     "description": "Bins whose quantity was set from the file (set_stock), as adjustments"
     }
    ]
   },
@@ -14107,6 +14119,12 @@
      "type": "boolean",
      "required": false,
      "description": "Create bins the file names that the warehouse doesn't have yet"
+    },
+    {
+     "name": "set_stock",
+     "type": "boolean",
+     "required": false,
+     "description": "For products that already have stock, set the bin's quantity to the file's number (recorded as an adjustment). Without a bin column or bin, a product in one bin of the warehouse uses that bin."
     },
     {
      "name": "mapping",
@@ -14168,6 +14186,18 @@
      "description": "Quantities ignored: the product already has stock"
     },
     {
+     "name": "stock_set",
+     "type": "integer",
+     "required": true,
+     "description": "Products whose stock is set from the file (set_stock)"
+    },
+    {
+     "name": "stock_change",
+     "type": "integer",
+     "required": true,
+     "description": "Net units those adjustments add (negative: remove)"
+    },
+    {
      "name": "new_bins",
      "type": "string[]",
      "required": true,
@@ -14193,6 +14223,41 @@
     {
      "name": "reason",
      "type": "string",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "ProductImportStockChange": {
+   "description": "",
+   "fields": [
+    {
+     "name": "row",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "sku",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "bin_code",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "before",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "after",
+     "type": "integer",
      "required": true,
      "description": ""
     }

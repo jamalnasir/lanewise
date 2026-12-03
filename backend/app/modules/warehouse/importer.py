@@ -121,6 +121,12 @@ class ProductImportFileIn(BaseModel):
         default=False,
         description="Create bins the file names that the warehouse doesn't have yet",
     )
+    set_stock: bool = Field(
+        default=False,
+        description="For products that already have stock, set the bin's quantity to the "
+        "file's number (recorded as an adjustment). Without a bin column or bin, a product "
+        "in one bin of the warehouse uses that bin.",
+    )
 
 
 class ProductImportPreviewIn(ProductImportFileIn):
@@ -154,8 +160,18 @@ class ProductImportPreviewOut(BaseModel):
     stocked: int = Field(description="Products that get opening stock")
     units: int = Field(description="Opening stock in total")
     stock_ignored: int = Field(description="Quantities ignored: the product already has stock")
+    stock_set: int = Field(description="Products whose stock is set from the file (set_stock)")
+    stock_change: int = Field(description="Net units those adjustments add (negative: remove)")
     new_bins: list[str] = Field(description="Bins the import would create (with create_bins)")
     problems: list[str] = Field(description="First few rows that need a fix, with the reason")
+
+
+class ProductImportStockChange(BaseModel):
+    row: int
+    sku: str
+    bin_code: str
+    before: int
+    after: int
 
 
 class ProductImportOut(BaseModel):
@@ -167,6 +183,9 @@ class ProductImportOut(BaseModel):
     skipped: list[ProductImportRowNote] = Field(description="Rows not imported, and why")
     stock_ignored: list[ProductImportRowNote] = Field(
         description="Rows whose quantity was ignored because the product already had stock"
+    )
+    stock_set: list[ProductImportStockChange] = Field(
+        description="Bins whose quantity was set from the file (set_stock), as adjustments"
     )
 
 
@@ -221,10 +240,13 @@ class Row:
     text: dict[str, str] = field(default_factory=dict)
     values: dict[str, object] = field(default_factory=dict)  # parsed product fields
     quantity: int = 0
+    has_quantity: bool = False  # the file gives a quantity (0 counts with set_stock)
     customer_id: uuid.UUID | None = None
     bin_id: uuid.UUID | None = None
     new_bin: str = ""  # a bin to create first (create_bins)
     problem: str = ""
+    action: str = ""  # receive | set | same | ignored | kit (see _plan_stock)
+    before: int = 0  # set: the bin's quantity now
 
 
 @dataclass
@@ -237,6 +259,8 @@ class Context:
     has_warehouse: bool
     retired: set[str] = field(default_factory=set)  # bin codes no longer in use
     create_bins: bool = False
+    set_stock: bool = False
+    warehouse_id: uuid.UUID | None = None
 
 
 def _number(row: Row, key: str) -> str:
@@ -299,7 +323,8 @@ def _check(row: Row, ctx: Context) -> str:
         if msg:
             return msg
         row.quantity = n or 0
-    if row.quantity:
+        row.has_quantity = True
+    if row.quantity or (ctx.set_stock and row.has_quantity):
         if not ctx.has_warehouse:
             return "Pick the warehouse that opening stock goes into"
         if "bin" in t:
@@ -314,9 +339,7 @@ def _check(row: Row, ctx: Context) -> str:
                     return f"Bin {code}: codes use letters, digits and - . _ /"
                 row.new_bin = code
         else:
-            row.bin_id = ctx.default_bin
-            if row.bin_id is None:
-                return "No bin: pick a bin for opening stock or map a bin column"
+            row.bin_id = ctx.default_bin  # none yet: _plan_stock decides (or asks for one)
     return ""
 
 
@@ -378,6 +401,8 @@ async def _context(session: AsyncSession, t: uuid.UUID, body: ProductImportFileI
         has_warehouse=body.warehouse_id is not None,
         retired=retired if body.warehouse_id is not None else set(),
         create_bins=body.create_bins,
+        set_stock=body.set_stock and body.warehouse_id is not None,
+        warehouse_id=body.warehouse_id,
     )
 
 
@@ -412,6 +437,64 @@ async def _existing(
     return found, stocked
 
 
+async def _plan_stock(
+    session: AsyncSession,
+    t: uuid.UUID,
+    rows: list[Row],
+    existing: dict[tuple[uuid.UUID, str], Product],
+    has_stock: set[uuid.UUID],
+    ctx: Context,
+) -> None:
+    """What each row's quantity does: opening stock for products without stock ("receive"),
+    or with set_stock, the bin's new quantity for products with stock ("set", or "same" when
+    it already matches). Otherwise it's ignored. Rows that can't be placed get a problem."""
+    stocked = [p.id for p in existing.values() if p.id in has_stock]
+    levels: dict[uuid.UUID, dict[uuid.UUID, int]] = {}
+    if ctx.set_stock and stocked:
+        for pid, bid, qty in (
+            await session.execute(
+                select(StockLevel.product_id, StockLevel.bin_id, StockLevel.quantity)
+                .join(Bin, Bin.id == StockLevel.bin_id)
+                .where(
+                    StockLevel.tenant_id == t,
+                    StockLevel.product_id.in_(stocked),
+                    Bin.warehouse_id == ctx.warehouse_id,
+                )
+            )
+        ).all():
+            levels.setdefault(pid, {})[bid] = qty
+    codes = {v: k for k, v in ctx.bins.items()}
+    for row in rows:
+        if row.problem or not row.has_quantity:
+            continue
+        p = existing.get((row.customer_id, row.text["sku"]))  # type: ignore[arg-type]
+        if p is not None and p.is_kit:
+            row.action = "kit" if row.quantity or ctx.set_stock else ""
+        elif p is not None and p.id in has_stock:
+            if not ctx.set_stock:
+                row.action = "ignored" if row.quantity else ""
+                continue
+            here = {b: q for b, q in levels.get(p.id, {}).items() if q > 0}
+            if row.bin_id is None and not row.new_bin:
+                if len(here) != 1:
+                    where = ctx.warehouse_code
+                    if here:
+                        found = ", ".join(sorted(codes.get(b, "?") for b in here))
+                        row.problem = f"{p.sku} is in {len(here)} bins in {where} ({found})"
+                    else:
+                        row.problem = f"{p.sku} has no stock in {where}"
+                    row.problem += ": map a bin column or pick a bin"
+                    continue
+                row.bin_id = next(iter(here))
+            row.before = 0 if row.new_bin else levels.get(p.id, {}).get(row.bin_id, 0)  # type: ignore[arg-type]
+            row.action = "same" if row.before == row.quantity else "set"
+        elif row.quantity:
+            if row.bin_id is None and not row.new_bin:
+                row.problem = "No bin: pick a bin for opening stock or map a bin column"
+                continue
+            row.action = "receive"
+
+
 # ---------------------------------------------------------------- preview / import
 
 
@@ -424,12 +507,13 @@ async def preview(
     if body.mapping is not None:
         mapping = {c: body.mapping.get(c, "skip") for c in table.columns}
     ctx = await _context(session, t, body)
-    new = updated = fix = stocked_n = units = ignored = 0
+    new = updated = fix = stocked_n = units = ignored = set_n = change = 0
     problems: list[str] = []
     new_bins: set[str] = set()
     if "sku" in mapping.values():
         rows = _rows(table, mapping, ctx)
         existing, has_stock = await _existing(session, t, rows)
+        await _plan_stock(session, t, rows, existing, has_stock, ctx)
         for row in rows:
             if row.problem:
                 fix += 1
@@ -446,14 +530,16 @@ async def preview(
                 new += 1
             else:
                 updated += 1
-            if row.quantity:
-                if p is not None and (p.id in has_stock or p.is_kit):
-                    ignored += 1
-                else:
-                    stocked_n += 1
-                    units += row.quantity
-                    if row.new_bin:
-                        new_bins.add(row.new_bin)
+            if row.action in ("ignored", "kit"):
+                ignored += 1
+            elif row.action == "set":
+                set_n += 1
+                change += row.quantity - row.before
+            elif row.action == "receive":
+                stocked_n += 1
+                units += row.quantity
+            if row.new_bin and row.action in ("receive", "set"):
+                new_bins.add(row.new_bin)
     else:
         fix = len(table.rows)
         problems.append("No column looks like the SKU; pick one below")
@@ -475,6 +561,8 @@ async def preview(
         stocked=stocked_n,
         units=units,
         stock_ignored=ignored,
+        stock_set=set_n,
+        stock_change=change,
         new_bins=sorted(new_bins),
         problems=problems,
     )
@@ -489,15 +577,16 @@ async def run_import(
     ctx = await _context(session, t, body)
     rows = _rows(table, mapping, ctx)
     existing, has_stock = await _existing(session, t, rows)
-    # Bins to create: only for rows whose opening stock will actually be received.
+    await _plan_stock(session, t, rows, existing, has_stock, ctx)
+    # Bins to create: only for rows whose stock will actually go there.
     wanted_bins: list[str] = []
     for r in rows:
-        if not r.new_bin or r.problem or not r.quantity:
+        if not r.new_bin or r.problem or r.action not in ("receive", "set"):
             continue
         p = existing.get((r.customer_id, r.text["sku"]))  # type: ignore[arg-type]
         if p is None and "name" not in r.values:
             continue  # a new product without a name is skipped
-        if (p is None or p.id not in has_stock) and r.new_bin not in wanted_bins:
+        if r.new_bin not in wanted_bins:
             wanted_bins.append(r.new_bin)
     made: list[str] = []
     if wanted_bins and body.warehouse_id is not None:
@@ -514,6 +603,7 @@ async def run_import(
     created = updated = stocked_n = units = 0
     skipped: list[ProductImportRowNote] = []
     ignored: list[ProductImportRowNote] = []
+    changes: list[ProductImportStockChange] = []
     bins: dict[uuid.UUID, Bin] = {}
     reference = f"Import {body.filename}"[:80]
     for row in rows:
@@ -538,22 +628,40 @@ async def run_import(
                     setattr(p, key, row.values[key])
             p.stock_changed_at = utcnow()  # a new low-stock level: stores get re-told
             updated += 1
-        if row.quantity:
-            if p.is_kit:
-                ignored.append(
-                    ProductImportRowNote(
-                        row=row.number, reason=f"{sku} is a kit: its stock comes from its parts"
-                    )
+        if row.action == "kit":
+            ignored.append(
+                ProductImportRowNote(
+                    row=row.number, reason=f"{sku} is a kit: its stock comes from its parts"
                 )
-                continue
-            if p.id in has_stock:
-                ignored.append(
-                    ProductImportRowNote(
-                        row=row.number,
-                        reason=f"{sku} already has stock: receive or count it instead",
-                    )
+            )
+        elif row.action == "ignored":
+            ignored.append(
+                ProductImportRowNote(
+                    row=row.number,
+                    reason=f"{sku} already has stock: turn on setting stock from the file, "
+                    "or receive or count it instead",
                 )
-                continue
+            )
+        elif row.action == "set":
+            if row.bin_id not in bins:
+                bins[row.bin_id] = await svc.get_bin(session, t, row.bin_id)  # type: ignore[arg-type]
+            b = bins[row.bin_id]  # type: ignore[index]
+            await svc.move(
+                session,
+                t,
+                p,
+                b,
+                row.quantity - row.before,
+                MovementKind.ADJUST,
+                reason="Set from an import file",
+                reference=reference,
+            )
+            changes.append(
+                ProductImportStockChange(
+                    row=row.number, sku=sku, bin_code=b.code, before=row.before, after=row.quantity
+                )
+            )
+        elif row.action == "receive":
             if row.bin_id not in bins:
                 bins[row.bin_id] = await svc.get_bin(session, t, row.bin_id)  # type: ignore[arg-type]
             await svc.move(
@@ -579,6 +687,7 @@ async def run_import(
             "created": created,
             "updated": updated,
             "units": units,
+            "stock_set": len(changes),
             "bins_created": len(made),
             "skipped": len(skipped),
         },
@@ -591,5 +700,6 @@ async def run_import(
         units=units,
         skipped=skipped,
         stock_ignored=ignored,
+        stock_set=changes,
         bins_created=made,
     )
