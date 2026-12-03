@@ -76,6 +76,7 @@ export function CompanyEditor({ company, canEdit, nameRow, aside }: { company: C
     reply_to: company.reply_to,
     sms_number: company.sms_number,
     include_tracking_link: company.include_tracking_link,
+    brand_color: company.brand_color,
   };
   const [p, setP] = useState(initial);
   const [area, setArea] = useState("");
@@ -336,9 +337,40 @@ export function CompanyEditor({ company, canEdit, nameRow, aside }: { company: C
             </div>
           </SettingsCard>
 
-          <SettingsCard title="Customer facing identity" subtitle="How you appear in ETA emails, SMS and portals">
+          <SettingsCard
+            title="Customer facing identity"
+            subtitle="How you appear in ETA emails, SMS, the tracking page and the customer portal"
+          >
             <div>
-              <DefRow label="Sender name">{text("sender_name", { maxLength: 120, placeholder: `${company.name} Dispatch` })}</DefRow>
+              <DefRow label="Sender name" hint="The name customers see everywhere">
+                {text("sender_name", { maxLength: 120, placeholder: `${company.name} Dispatch` })}
+              </DefRow>
+              <DefRow label="Brand color" hint="Buttons and links on the tracking page and customer portal">
+                <span className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    aria-label="Pick a brand color"
+                    value={p.brand_color || "#5b3cf2"}
+                    disabled={!canEdit}
+                    onChange={(e) => set("brand_color", e.target.value)}
+                    className="h-8 w-10 cursor-pointer rounded-lg border border-line bg-white p-0.5"
+                  />
+                  <input
+                    value={p.brand_color ?? ""}
+                    disabled={!canEdit}
+                    onChange={(e) => set("brand_color", e.target.value.trim())}
+                    placeholder="Lanewise purple"
+                    maxLength={7}
+                    aria-label="Brand color hex code"
+                    className={clsx(inlineInput, "w-[130px] font-mono")}
+                  />
+                  {p.brand_color && canEdit && (
+                    <button type="button" onClick={() => set("brand_color", "")} className="text-[12px] text-muted hover:text-ink">
+                      Reset
+                    </button>
+                  )}
+                </span>
+              </DefRow>
               <DefRow label="Reply to">{text("reply_to", { maxLength: 254, inputMode: "email", placeholder: "dispatch@yourcompany.com" })}</DefRow>
               <DefRow label="SMS number">{text("sms_number", { maxLength: 40, inputMode: "tel" })}</DefRow>
               <DefRow label="Include live tracking link" hint="Customers can follow the shipment until delivery">

@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_control_session, open_tenant_session, utcnow
 from app.core.errors import NotFound
+from app.core.files import IMAGES, file_route
 from app.core.ratelimit import RateLimiter, client_ip
 from app.modules.feedback.api import FeedbackOut, feedback_state
 from app.modules.identity.models import Organization
@@ -22,7 +23,7 @@ from app.modules.identity.provisioning import WorkspaceUnavailable, tenant_db_fo
 from app.modules.iot.service import SENSOR_EVENT
 from app.modules.shipments.models import Shipment, ShipmentStatus
 from app.modules.tracking.share import read_share_token
-from app.modules.workspace.service import customer_identity
+from app.modules.workspace.service import brand, logo_response
 
 router = APIRouter(prefix="/v1/public/track", tags=["tracking (public)"])
 
@@ -80,6 +81,8 @@ class PublicTrackingOut(BaseModel):
     events: list[PublicTrackingEvent] = Field(description="Newest first")
     can_rate: bool = Field(default=False, description="Delivered recently: feedback is open")
     feedback: FeedbackOut | None = None
+    brand_color: str = Field(default="", description="#rrggbb, or empty for the default")
+    logo_version: str = Field(default="", description="Empty when the company has no logo")
     temperature: PublicTemperature | None = Field(
         default=None, description="Only for shipments with a temperature range and sensor readings"
     )
@@ -120,7 +123,8 @@ async def public_tracking(
         )
         if s is None or s.status in (ShipmentStatus.DRAFT, ShipmentStatus.CANCELLED):
             raise NotFound(NOT_FOUND)
-        sender, _ = await customer_identity(session, tenant_id, org.name if org else "")
+        b = await brand(session, tenant_id, org.name if org else "")
+        sender = b.name
         can_rate, feedback = await feedback_state(session, s)
         temperature = None
         if s.temp_min_c is not None or s.temp_max_c is not None:
@@ -136,6 +140,8 @@ async def public_tracking(
                     minutes_out_of_range=summary.minutes_out,
                 )
         return PublicTrackingOut(
+            brand_color=b.color,
+            logo_version=b.logo_version,
             temperature=temperature,
             can_rate=can_rate,
             feedback=feedback,
@@ -163,3 +169,21 @@ async def public_tracking(
                 )[:EVENTS_SHOWN]
             ],
         )
+
+
+@router.get("/{token}/logo", **file_route(*IMAGES))
+async def public_logo(
+    token: str, request: Request, control: AsyncSession = Depends(get_control_session)
+):
+    """The shipping company's logo for its tracking page. Any bad link is a 404."""
+    await public_ip_limiter.hit(client_ip(request))
+    ids = read_share_token(token)
+    if ids is None:
+        raise NotFound(NOT_FOUND)
+    tenant_id, _ = ids
+    try:
+        db_name = await tenant_db_for(control, tenant_id)
+    except WorkspaceUnavailable as exc:
+        raise NotFound(NOT_FOUND) from exc
+    async with open_tenant_session(db_name) as session:
+        return await logo_response(session, tenant_id)

@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { DeliveryFeedback } from "@/components/tracking/DeliveryFeedback";
 import { StatusPill } from "@/components/ui";
 import { API_URL } from "@/lib/api";
+import { brandStyle } from "@/lib/brand";
 import type { components } from "@/lib/api-types";
 import { fmtDay, fmtTime, fmtWindow } from "@/lib/format";
 import { getTimeZone } from "@/lib/timezone";
@@ -63,10 +64,14 @@ export default async function PublicTrackingPage({ params }: { params: Promise<{
   const etaIso = s.eta ?? s.delivery_window_start;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" style={brandStyle(s.brand_color)}>
       <Card>
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
+            {s.logo_version && (
+              // eslint-disable-next-line @next/next/no-img-element -- the company's own logo, served by our route
+              <img src={`/track/${token}/logo?v=${s.logo_version}`} alt={`${s.company} logo`} className="mb-3 h-10 max-w-[180px] object-contain object-left" />
+            )}
             <p className="eyebrow truncate">{s.company}</p>
             <h1 className="num text-[22px] leading-7 font-medium tracking-[-0.02em]">Shipment {s.number}</h1>
           </div>

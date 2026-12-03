@@ -2367,6 +2367,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/track/{token}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Logo
+         * @description The shipping company's logo for its tracking page. Any bad link is a 404.
+         */
+        get: operations["public_logo_v1_public_track__token__logo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/feedback/summary": {
         parameters: {
             query?: never;
@@ -4178,6 +4198,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/portal/companies/{slug}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portal Logo
+         * @description The company's logo for its portal pages (public, like the logo in its emails).
+         */
+        get: operations["portal_logo_v1_portal_companies__slug__logo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/portal/companies/{slug}/login": {
         parameters: {
             query?: never;
@@ -5974,6 +6014,12 @@ export interface components {
              * @default true
              */
             include_tracking_link: boolean;
+            /**
+             * Brand Color
+             * @description #rrggbb for buttons and links on the customer portal and tracking page
+             * @default
+             */
+            brand_color: string;
             /** Name */
             name: string;
             /** Slug */
@@ -10103,12 +10149,38 @@ export interface components {
             /** Paused At */
             paused_at: string | null;
         };
+        /** PortalBrandOut */
+        PortalBrandOut: {
+            /**
+             * Color
+             * @description #rrggbb for buttons and links; empty for the default
+             */
+            color: string;
+            /**
+             * Logo Version
+             * @description Empty when there's no logo; changes with the logo
+             */
+            logo_version: string;
+            /** Phone */
+            phone: string;
+            /**
+             * Email
+             * @description Where customer questions go
+             */
+            email: string;
+            /** Website */
+            website: string;
+        };
         /** PortalCompanyOut */
         PortalCompanyOut: {
-            /** Company */
+            /**
+             * Company
+             * @description The name customers know: the sender name, else the company
+             */
             company: string;
             /** Slug */
             slug: string;
+            brand: components["schemas"]["PortalBrandOut"];
         };
         /** PortalDocumentOut */
         PortalDocumentOut: {
@@ -10205,6 +10277,7 @@ export interface components {
             company: string;
             /** Slug */
             slug: string;
+            brand: components["schemas"]["PortalBrandOut"];
         };
         /** PortalOrderItem */
         PortalOrderItem: {
@@ -10918,6 +10991,12 @@ export interface components {
              * @default true
              */
             include_tracking_link: boolean;
+            /**
+             * Brand Color
+             * @description #rrggbb for buttons and links on the customer portal and tracking page
+             * @default
+             */
+            brand_color: string;
         };
         /**
          * Provider
@@ -11028,6 +11107,18 @@ export interface components {
              */
             can_rate: boolean;
             feedback?: components["schemas"]["FeedbackOut"] | null;
+            /**
+             * Brand Color
+             * @description #rrggbb, or empty for the default
+             * @default
+             */
+            brand_color: string;
+            /**
+             * Logo Version
+             * @description Empty when the company has no logo
+             * @default
+             */
+            logo_version: string;
             /** @description Only for shipments with a temperature range and sensor readings */
             temperature?: components["schemas"]["PublicTemperature"] | null;
         };
@@ -19599,6 +19690,39 @@ export interface operations {
             };
         };
     };
+    public_logo_v1_public_track__token__logo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     summary_v1_feedback_summary_get: {
         parameters: {
             query?: {
@@ -23303,6 +23427,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortalCompanyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_logo_v1_portal_companies__slug__logo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
                 };
             };
             /** @description Validation Error */

@@ -6835,6 +6835,12 @@
      "description": ""
     },
     {
+     "name": "brand_color",
+     "type": "string",
+     "required": false,
+     "description": "#rrggbb for buttons and links on the customer portal and tracking page"
+    },
+    {
      "name": "name",
      "type": "string",
      "required": true,

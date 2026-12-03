@@ -21,6 +21,7 @@ from app.core.security import (
 )
 from app.modules.identity.models import Organization
 from app.modules.portal.models import PortalSession, PortalToken, PortalUser
+from app.modules.workspace.service import Brand
 
 SESSION_TTL = timedelta(hours=12)
 INVITE_TTL = timedelta(days=7)
@@ -155,6 +156,7 @@ async def invite(
     email: str,
     name: str,
     invited_by: str,
+    brand: "Brand | None" = None,
 ) -> PortalUser:
     email = normalize_email(email)
     u = await control.scalar(
@@ -176,10 +178,12 @@ async def invite(
     link = await _link(control, u, "invite")
     org = await control.get(Organization, t)
     await control.commit()
-    company = org.name if org else "Your logistics provider"
+    company = (brand.name if brand else "") or (org.name if org else "Your logistics provider")
     await sender.send(
         EmailMessage(
             to=email,
+            from_name=company,
+            reply_to=brand.email if brand else "",
             subject=f"{company} gave you access to your shipments and stock",
             text=(
                 f"{invited_by} at {company} invited you to their customer portal, where you can "
@@ -193,7 +197,15 @@ async def invite(
     return u
 
 
-async def send_reset(control: AsyncSession, sender: EmailSender, slug: str, email: str) -> None:
+async def send_reset(
+    control: AsyncSession,
+    sender: EmailSender,
+    slug: str,
+    email: str,
+    *,
+    company: str = "",
+    reply_to: str = "",
+) -> None:
     """Emails a password link if the address has portal access here; says nothing otherwise."""
     org = await control.scalar(select(Organization).where(Organization.slug == slug))
     if org is None:
@@ -212,7 +224,9 @@ async def send_reset(control: AsyncSession, sender: EmailSender, slug: str, emai
     await sender.send(
         EmailMessage(
             to=u.email,
-            subject=f"Set a new password for {org.name}'s customer portal",
+            from_name=company or org.name,
+            reply_to=reply_to,
+            subject=f"Set a new password for {company or org.name}'s customer portal",
             text=f"Set a new password: {link}\n\nIf you didn't ask for this, ignore this email.",
             link=link,
             action_label="Set a new password",

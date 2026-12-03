@@ -58,7 +58,7 @@ export function SubmitButton({ children, pendingText }: { children: ReactNode; p
     <button
       type="submit"
       disabled={pending}
-      className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-[14px] font-medium text-white shadow-[0_8px_20px_-8px_rgb(91_60_242/0.7)] transition hover:bg-brand-600 disabled:opacity-60"
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-[14px] font-medium text-white shadow-[0_8px_20px_-8px_color-mix(in_srgb,var(--color-brand)_70%,transparent)] transition hover:bg-brand-600 disabled:opacity-60"
     >
       {pending ? pendingText : children}
     </button>

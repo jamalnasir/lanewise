@@ -32,7 +32,7 @@ from app.modules.identity.models import (
 from app.modules.shipments.models import Shipment
 from app.modules.workspace import notify
 from app.modules.workspace.models import Location, NotificationPreference
-from app.modules.workspace.service import get_profile
+from app.modules.workspace.service import get_profile, logo_version
 
 admin_only = require_role(ADMIN_ROLES)
 company_router = APIRouter(prefix="/v1/company", tags=["company"])
@@ -47,6 +47,18 @@ LOGO_MAX = 2 * 1024 * 1024
 
 
 # ---------------------------------------------------------------- company profile
+
+
+def contrast_with_white(hex_color: str) -> float:
+    """WCAG contrast ratio of white against `hex_color` ("#rrggbb")."""
+
+    def channel(c: int) -> float:
+        s = c / 255
+        return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
+    lum = 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    return 1.05 / (lum + 0.05)
 
 
 class ProfileFields(BaseModel):
@@ -74,6 +86,18 @@ class ProfileFields(BaseModel):
     reply_to: EmailStr | Literal[""] = ""
     sms_number: str = Field(default="", max_length=40)
     include_tracking_link: bool = True
+    brand_color: str = Field(
+        default="",
+        pattern=r"^(#[0-9A-Fa-f]{6})?$",
+        description="#rrggbb for buttons and links on the customer portal and tracking page",
+    )
+
+    @field_validator("brand_color")
+    @classmethod
+    def _readable(cls, v: str) -> str:
+        if v and contrast_with_white(v) < 3:
+            raise ValueError("Pick a darker color: white text on it would be hard to read")
+        return v.lower()
 
     @field_validator("time_zone")
     @classmethod
@@ -175,7 +199,7 @@ async def _company(session: AsyncSession, control: AsyncSession, t: uuid.UUID) -
         slug=org.slug if org else "",
         created_at=org.created_at if org else utcnow(),
         has_logo=bool(p.logo_key),
-        logo_version=p.logo_key.rsplit("/", 1)[-1][:12] if p.logo_key else "",
+        logo_version=logo_version(p),
         locations=locs,
         vehicles_total=total,
         **{f: getattr(p, f) for f in ProfileFields.model_fields},

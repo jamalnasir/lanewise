@@ -6,10 +6,11 @@ import { notFound, redirect } from "next/navigation";
 import { StatusPill } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { fmtDateWith, fmtDay, fmtTime, fmtWindow } from "@/lib/format";
+import { brandStyle } from "@/lib/brand";
 import { portalApi, type PortalShipmentDetail } from "@/lib/portal";
 import { getTimeZone } from "@/lib/timezone";
 
-import { PortalHeader } from "../../PortalHeader";
+import { PortalHeader, PortalSupport } from "../../PortalHeader";
 
 export const metadata: Metadata = { title: "Shipment · Customer portal", robots: { index: false, follow: false } };
 
@@ -45,7 +46,7 @@ export default async function PortalShipmentPage({ params }: { params: Promise<{
   const files = `/portal/${slug}/files/shipments/${s.id}`;
   const when = (iso: string) => fmtDateWith(iso, tz, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   return (
-    <main className="mx-auto w-full max-w-[1080px] space-y-6">
+    <main className="mx-auto w-full max-w-[1080px] space-y-6" style={brandStyle(me.brand.color)}>
       <PortalHeader me={me} />
       <Link href={`/portal/${slug}`} className="inline-flex items-center gap-1.5 text-[13px] font-medium hover:underline">
         <ArrowLeft size={15} /> All shipments
@@ -210,6 +211,7 @@ export default async function PortalShipmentPage({ params }: { params: Promise<{
           )}
         </aside>
       </div>
+      <PortalSupport brand={me.brand} company={me.company} />
     </main>
   );
 }

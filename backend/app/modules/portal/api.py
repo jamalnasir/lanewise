@@ -52,6 +52,7 @@ from app.modules.tracking.public import EVENT_LABELS, PublicTemperature
 from app.modules.tracking.share import share_url
 from app.modules.warehouse import service as wh
 from app.modules.warehouse.models import Bin, Product, Warehouse
+from app.modules.workspace import service as workspace
 from app.modules.workspace.models import Location
 
 router = APIRouter(prefix="/v1/portal", tags=["portal"])
@@ -68,9 +69,18 @@ PORTAL_DOCS = (DocumentKind.PROOF_OF_DELIVERY, DocumentKind.BILL_OF_LADING)
 # ---------------------------------------------------------------- schemas
 
 
+class PortalBrandOut(BaseModel):
+    color: str = Field(description="#rrggbb for buttons and links; empty for the default")
+    logo_version: str = Field(description="Empty when there's no logo; changes with the logo")
+    phone: str
+    email: str = Field(description="Where customer questions go")
+    website: str
+
+
 class PortalCompanyOut(BaseModel):
-    company: str
+    company: str = Field(description="The name customers know: the sender name, else the company")
     slug: str
+    brand: PortalBrandOut
 
 
 class PortalLoginIn(BaseModel):
@@ -107,6 +117,7 @@ class PortalMeOut(BaseModel):
     customer_name: str
     company: str
     slug: str
+    brand: PortalBrandOut
 
 
 class PortalOverviewOut(BaseModel):
@@ -292,6 +303,24 @@ def _client(request: Request) -> tuple[str, str]:
 # ---------------------------------------------------------------- signing in (no session)
 
 
+def _brand_out(b: workspace.Brand) -> PortalBrandOut:
+    return PortalBrandOut(
+        color=b.color, logo_version=b.logo_version, phone=b.phone, email=b.email, website=b.website
+    )
+
+
+async def _db(control: AsyncSession, org: Organization) -> str:
+    try:
+        return await tenant_db_for(control, org.id)
+    except WorkspaceUnavailable as exc:
+        raise NotFound("This portal isn't available right now") from exc
+
+
+async def _org_name(control: AsyncSession, tenant: TenantContext) -> str:
+    org = await control.get(Organization, tenant.tenant_id)
+    return org.name if org else ""
+
+
 async def _org(control: AsyncSession, slug: str) -> Organization:
     org = await control.scalar(select(Organization).where(Organization.slug == slug))
     if org is None:
@@ -303,7 +332,17 @@ async def _org(control: AsyncSession, slug: str) -> Organization:
 async def portal_company(slug: str, control: AsyncSession = Depends(get_control_session)):
     """The company whose portal this is, for the sign-in page."""
     org = await _org(control, slug)
-    return PortalCompanyOut(company=org.name, slug=org.slug)
+    async with open_tenant_session(await _db(control, org)) as session:
+        b = await workspace.brand(session, org.id, org.name)
+    return PortalCompanyOut(company=b.name, slug=org.slug, brand=_brand_out(b))
+
+
+@router.get("/companies/{slug}/logo", **file_route(*IMAGES))
+async def portal_logo(slug: str, control: AsyncSession = Depends(get_control_session)):
+    """The company's logo for its portal pages (public, like the logo in its emails)."""
+    org = await _org(control, slug)
+    async with open_tenant_session(await _db(control, org)) as session:
+        return await workspace.logo_response(session, org.id)
 
 
 @router.post("/companies/{slug}/login", response_model=PortalSessionOut)
@@ -388,7 +427,11 @@ async def portal_forgot_password(
     """Emails a password link when the address has portal access; the answer is the same
     either way, so it can't be used to find out who has access."""
     await reset_limiter.hit(f"portal:{slug}:{portal.normalize_email(body.email)}")
-    await portal.send_reset(control, sender, slug, body.email)
+    org = await control.scalar(select(Organization).where(Organization.slug == slug))
+    if org is not None:
+        async with open_tenant_session(await _db(control, org)) as session:
+            b = await workspace.brand(session, org.id, org.name)
+        await portal.send_reset(control, sender, slug, body.email, company=b.name, reply_to=b.email)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -444,12 +487,14 @@ async def portal_me(
 ):
     c = await _customer(ctx)
     org = await control.get(Organization, ctx.tenant_id)
+    b = await workspace.brand(ctx.session, ctx.tenant_id, org.name if org else "")
     return PortalMeOut(
         name=ctx.user.name,
         email=ctx.user.email,
         customer_name=c.name,
-        company=org.name if org else "",
+        company=b.name,
         slug=org.slug if org else "",
+        brand=_brand_out(b),
     )
 
 
@@ -1023,6 +1068,7 @@ async def invite_portal_user(
         email=str(body.email),
         name=body.name,
         invited_by=current_actor().name,
+        brand=await workspace.brand(session, tenant.tenant_id, await _org_name(control, tenant)),
     )
     record_event(
         session,

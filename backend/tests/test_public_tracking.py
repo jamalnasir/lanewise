@@ -11,6 +11,8 @@ from tests.test_inbox import _customer, _shipment
 
 ALLOWED = {
     "company",
+    "brand_color",  # the company's color for buttons and links
+    "logo_version",  # whether (and which) company logo to show
     "can_rate",  # delivered recently: the customer may rate it
     "feedback",  # their earlier answer, if any
     "temperature",  # cold chain: range and whether sensors kept it (null without sensors)

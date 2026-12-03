@@ -28,6 +28,8 @@ class CompanyProfile(TenantMixin, TimestampMixin, TenantBase):
     website: Mapped[str] = mapped_column(String(200), default="")
     logo_key: Mapped[str] = mapped_column(String(300), default="")
     logo_type: Mapped[str] = mapped_column(String(60), default="")
+    # "#1f6feb": buttons and links on the customer portal and tracking page ("" = Lanewise's)
+    brand_color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     # Operating defaults
     time_zone: Mapped[str] = mapped_column(String(60), default="America/Los_Angeles")
     distance_unit: Mapped[str] = mapped_column(String(4), default="mi")  # mi | km

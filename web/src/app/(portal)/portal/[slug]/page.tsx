@@ -6,10 +6,11 @@ import { redirect } from "next/navigation";
 
 import { StatusPill } from "@/components/ui";
 import { fmtDateWith, fmtDay, fmtWindow } from "@/lib/format";
+import { brandStyle } from "@/lib/brand";
 import { portalApi } from "@/lib/portal";
 import { getTimeZone } from "@/lib/timezone";
 
-import { PortalHeader } from "./PortalHeader";
+import { PortalHeader, PortalSupport } from "./PortalHeader";
 
 export const metadata: Metadata = { title: "Customer portal", robots: { index: false, follow: false } };
 
@@ -348,7 +349,7 @@ export default async function PortalHome({ params, searchParams }: { params: Pro
   const [me, o] = await Promise.all([portalApi.me(slug), portalApi.overview(slug)]);
   if (me.slug !== slug) redirect(`/portal/${me.slug}`); // signed in to another company's portal
   return (
-    <main className="mx-auto w-full max-w-[1080px] space-y-6">
+    <main className="mx-auto w-full max-w-[1080px] space-y-6" style={brandStyle(me.brand.color)}>
       <PortalHeader me={me} />
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Summary">
         <Stat label="On the way" value={String(o.active_shipments)} />
@@ -385,6 +386,7 @@ export default async function PortalHome({ params, searchParams }: { params: Pro
         {tab === "orders" && <Orders slug={slug} sp={{ ...sp, tab }} tz={tz} />}
         {tab === "stock" && <Stock slug={slug} sp={{ ...sp, tab }} />}
       </section>
+      <PortalSupport brand={me.brand} company={me.company} />
     </main>
   );
 }

@@ -299,3 +299,60 @@ async def test_documents_label_and_csv_exports(
     stock_csv = await anon.get("/v1/portal/stock.csv", headers=_as(access))
     assert stock_csv.status_code == 200 and stock_csv.text.startswith("SKU,Product")
     assert "attachment" in stock_csv.headers["content-disposition"]
+
+
+async def test_portal_uses_the_customer_facing_name_and_branding(
+    client: AsyncClient, anon: AsyncClient, customer_id: str
+):
+    from tests.test_workspace_settings import PNG
+
+    login_limiter.reset()
+    slug = await _slug(client)
+    plain = (await anon.get(f"/v1/portal/companies/{slug}")).json()
+    assert plain["company"] == "Company A" and plain["brand"]["color"] == ""
+    assert plain["brand"]["logo_version"] == ""
+    assert (await anon.get(f"/v1/portal/companies/{slug}/logo")).status_code == 404
+
+    too_light = await client.put("/v1/company", json={"brand_color": "#ffee99"})
+    assert too_light.status_code == 422 and "darker" in too_light.text
+    saved = await client.put(
+        "/v1/company",
+        json={
+            "sender_name": "Acme Dispatch",
+            "brand_color": "#0B5FFF",
+            "phone": "(510) 555-0100",
+            "reply_to": "help@acme.example",
+        },
+    )
+    assert saved.status_code == 200 and saved.json()["brand_color"] == "#0b5fff"
+    up = await client.put(
+        "/v1/company/logo",
+        json={"filename": "logo.png", "content_type": "image/png", "data_base64": PNG},
+    )
+    assert up.status_code == 200
+
+    company = (await anon.get(f"/v1/portal/companies/{slug}")).json()
+    assert company["company"] == "Acme Dispatch"
+    assert company["brand"]["color"] == "#0b5fff" and company["brand"]["logo_version"]
+    assert (company["brand"]["phone"], company["brand"]["email"]) == (
+        "(510) 555-0100",
+        "help@acme.example",
+    )
+    logo = await anon.get(f"/v1/portal/companies/{slug}/logo")
+    assert logo.status_code == 200 and logo.headers["content-type"] == "image/png"
+
+    access = await _portal_user(client, anon, customer_id, "brand@retail.example")
+    invite = [m for m in get_dev_mailbox().messages if m.to == "brand@retail.example"][-1]
+    assert invite.from_name == "Acme Dispatch" and invite.reply_to == "help@acme.example"
+    assert "Acme Dispatch" in invite.subject
+    me = (await anon.get("/v1/portal/me", headers=_as(access))).json()
+    assert me["company"] == "Acme Dispatch" and me["brand"]["color"] == "#0b5fff"
+
+    # The public tracking page carries the same branding.
+    s = await _shipment(client, customer_id, "assigned")
+    token = s["share_url"].rsplit("/track/", 1)[1]
+    public = (await anon.get(f"/v1/public/track/{token}")).json()
+    assert public["company"] == "Acme Dispatch" and public["brand_color"] == "#0b5fff"
+    assert public["logo_version"] == company["brand"]["logo_version"]
+    assert (await anon.get(f"/v1/public/track/{token}/logo")).status_code == 200
+    assert (await anon.get("/v1/public/track/not-a-token/logo")).status_code == 404

@@ -27,7 +27,7 @@ type Size = "sm" | "md";
 const buttonBase =
   "inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 disabled:pointer-events-none";
 const buttonVariants: Record<Variant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-600 shadow-[0_6px_16px_-6px_rgb(91_60_242/0.6)]",
+  primary: "bg-brand text-white hover:bg-brand-600 shadow-[0_6px_16px_-6px_color-mix(in_srgb,var(--color-brand)_60%,transparent)]",
   dark: "bg-ink text-white hover:bg-ink-2",
   outline: "bg-white text-ink border border-line-strong hover:bg-panel",
   ghost: "text-ink-2 hover:bg-panel",

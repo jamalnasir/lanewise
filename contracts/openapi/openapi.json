@@ -8646,6 +8646,62 @@
         }
       }
     },
+    "/v1/public/track/{token}/logo": {
+      "get": {
+        "tags": [
+          "tracking (public)"
+        ],
+        "summary": "Public Logo",
+        "description": "The shipping company's logo for its tracking page. Any bad link is a 404.",
+        "operationId": "public_logo_v1_public_track__token__logo_get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/feedback/summary": {
       "get": {
         "tags": [
@@ -14965,6 +15021,62 @@
         }
       }
     },
+    "/v1/portal/companies/{slug}/logo": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Logo",
+        "description": "The company's logo for its portal pages (public, like the logo in its emails).",
+        "operationId": "portal_logo_v1_portal_companies__slug__logo_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/portal/companies/{slug}/login": {
       "post": {
         "tags": [
@@ -19435,6 +19547,13 @@
             "type": "boolean",
             "title": "Include Tracking Link",
             "default": true
+          },
+          "brand_color": {
+            "type": "string",
+            "pattern": "^(#[0-9A-Fa-f]{6})?$",
+            "title": "Brand Color",
+            "description": "#rrggbb for buttons and links on the customer portal and tracking page",
+            "default": ""
           },
           "name": {
             "type": "string",
@@ -29583,21 +29702,62 @@
         ],
         "title": "PolicyOut"
       },
+      "PortalBrandOut": {
+        "properties": {
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "description": "#rrggbb for buttons and links; empty for the default"
+          },
+          "logo_version": {
+            "type": "string",
+            "title": "Logo Version",
+            "description": "Empty when there's no logo; changes with the logo"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "description": "Where customer questions go"
+          },
+          "website": {
+            "type": "string",
+            "title": "Website"
+          }
+        },
+        "type": "object",
+        "required": [
+          "color",
+          "logo_version",
+          "phone",
+          "email",
+          "website"
+        ],
+        "title": "PortalBrandOut"
+      },
       "PortalCompanyOut": {
         "properties": {
           "company": {
             "type": "string",
-            "title": "Company"
+            "title": "Company",
+            "description": "The name customers know: the sender name, else the company"
           },
           "slug": {
             "type": "string",
             "title": "Slug"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/PortalBrandOut"
           }
         },
         "type": "object",
         "required": [
           "company",
-          "slug"
+          "slug",
+          "brand"
         ],
         "title": "PortalCompanyOut"
       },
@@ -29776,6 +29936,9 @@
           "slug": {
             "type": "string",
             "title": "Slug"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/PortalBrandOut"
           }
         },
         "type": "object",
@@ -29784,7 +29947,8 @@
           "email",
           "customer_name",
           "company",
-          "slug"
+          "slug",
+          "brand"
         ],
         "title": "PortalMeOut"
       },
@@ -31462,6 +31626,13 @@
             "type": "boolean",
             "title": "Include Tracking Link",
             "default": true
+          },
+          "brand_color": {
+            "type": "string",
+            "pattern": "^(#[0-9A-Fa-f]{6})?$",
+            "title": "Brand Color",
+            "description": "#rrggbb for buttons and links on the customer portal and tracking page",
+            "default": ""
           }
         },
         "type": "object",
@@ -31697,6 +31868,18 @@
                 "type": "null"
               }
             ]
+          },
+          "brand_color": {
+            "type": "string",
+            "title": "Brand Color",
+            "description": "#rrggbb, or empty for the default",
+            "default": ""
+          },
+          "logo_version": {
+            "type": "string",
+            "title": "Logo Version",
+            "description": "Empty when the company has no logo",
+            "default": ""
           },
           "temperature": {
             "anyOf": [
