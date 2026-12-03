@@ -290,3 +290,26 @@ async def test_a_new_range_rechecks_the_readings_so_far(client: AsyncClient, ano
     assert none["excursions"] == []
     events = (await client.get(f"/v1/shipments/{s['id']}")).json()["events"]
     assert any("Range removed" in e["description"] for e in events)
+
+
+def test_chart_points_are_shared_between_sensors():
+    import uuid
+
+    from app.modules.iot.models import Reading
+    from app.modules.iot.service import downsample_per_device
+
+    busy, quiet = uuid.uuid4(), uuid.uuid4()
+    base = utcnow()
+    rows = [
+        Reading(device_id=busy, recorded_at=base + timedelta(minutes=i), temperature_c=4)
+        for i in range(1000)
+    ] + [
+        Reading(device_id=quiet, recorded_at=base + timedelta(minutes=i * 100), temperature_c=5)
+        for i in range(10)
+    ]
+    picked = downsample_per_device(rows)
+    assert len(picked) <= 400
+    assert sum(r.device_id == quiet for r in picked) == 10  # the quiet sensor keeps every point
+    assert sum(r.device_id == busy for r in picked) == 200  # the busy one its share
+    assert [r.recorded_at for r in picked] == sorted(r.recorded_at for r in picked)
+    assert downsample_per_device([]) == []

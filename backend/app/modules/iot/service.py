@@ -668,6 +668,19 @@ async def summary(session: AsyncSession, s: Shipment) -> tuple[Summary, list[Rea
     )
 
 
+def downsample_per_device(rows: list[Reading], points: int = 400) -> list[Reading]:
+    """At most `points` readings for a chart, shared evenly between the sensors (so each keeps
+    its own line), oldest first."""
+    by_device: dict[uuid.UUID, list[Reading]] = {}
+    for r in rows:
+        by_device.setdefault(r.device_id, []).append(r)
+    if not by_device:
+        return []
+    share = max(2, points // len(by_device))
+    picked = [r for group in by_device.values() for r in downsample(group, share)]
+    return sorted(picked, key=lambda r: r.recorded_at)
+
+
 def downsample(rows: list[Reading], points: int = 400) -> list[Reading]:
     """At most `points` readings for a chart, evenly spread, always keeping the first and last."""
     if len(rows) <= points:

@@ -148,7 +148,9 @@ class SensorRecordOut(BaseModel):
     in_range_pct: float | None
     minutes_out_of_range: int
     excursions: list[ExcursionOut]
-    points: list[PointOut] = Field(description="Up to 400 readings for a chart, oldest first")
+    points: list[PointOut] = Field(
+        description="Up to 400 readings for a chart (shared between the sensors), oldest first"
+    )
 
 
 # ---------------------------------------------------------------- helpers
@@ -361,7 +363,7 @@ async def _record(session: AsyncSession, t: uuid.UUID, s: Shipment) -> SensorRec
                 humidity_pct=r.humidity_pct,
                 device_id=r.device_id,
             )
-            for r in iot.downsample(rows)
+            for r in iot.downsample_per_device(rows)
         ],
     )
 

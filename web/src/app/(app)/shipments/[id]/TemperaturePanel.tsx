@@ -25,11 +25,19 @@ function fmtMinutes(m: number) {
   return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
 }
 
-/** Temperature over time with the allowed range as a band; readings outside it in red. */
+// One line per sensor: the first in ink (as with a single sensor), then distinct colours.
+const LINE_COLORS = ["#111113", "#2f6fdb", "#d9731a", "#2f9a5a", "#8a4fc0"];
+
+/** Temperature over time with the allowed range as a band, a line per sensor; readings outside it in red. */
 function Chart({ rec, tz }: { rec: SensorRecordT; tz: string }) {
   const [ref, W] = useWidth<HTMLDivElement>(320);
   const [hover, setHover] = useState<number | null>(null);
-  const pts = rec.points.filter((p) => p.temperature_c != null).map((p) => ({ t: Date.parse(p.at), v: Number(p.temperature_c), at: p.at }));
+  const pts = rec.points
+    .filter((p) => p.temperature_c != null)
+    .map((p) => ({ t: Date.parse(p.at), v: Number(p.temperature_c), at: p.at, device: p.device_id }));
+  const sensors = [...new Set(pts.map((p) => p.device))];
+  const label = (id: string) => rec.devices.find((d) => d.id === id)?.name ?? "Sensor (no longer on it)";
+  const color = (id: string) => LINE_COLORS[sensors.indexOf(id) % LINE_COLORS.length]!;
   if (pts.length < 2) return null;
   const min = rec.min_c != null ? Number(rec.min_c) : null;
   const max = rec.max_c != null ? Number(rec.max_c) : null;
@@ -41,7 +49,13 @@ function Chart({ rec, tz }: { rec: SensorRecordT; tz: string }) {
   const t1 = pts[pts.length - 1]!.t;
   const x = (t: number) => PAD.l + ((t - t0) / (t1 - t0 || 1)) * (W - PAD.l - PAD.r);
   const y = (v: number) => PAD.t + (1 - (v - lo) / (hi - lo || 1)) * (H - PAD.t - PAD.b);
-  const line = pts.map((p, k) => `${k ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
+  const lines = sensors.map((id) => ({
+    id,
+    d: pts
+      .filter((p) => p.device === id)
+      .map((p, k) => `${k ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`)
+      .join(" "),
+  }));
   const out = (v: number) => (max != null && v > max) || (min != null && v < min);
   const hp = hover !== null ? pts[hover] : null;
   const when = (iso: string) => fmtDateWith(iso, tz, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -53,7 +67,9 @@ function Chart({ rec, tz }: { rec: SensorRecordT; tz: string }) {
           height={H}
           className="absolute top-0 left-0 block"
           role="img"
-          aria-label={`Temperature from ${when(pts[0]!.at)} to ${when(pts[pts.length - 1]!.at)}, ${pts.length} readings`}
+          aria-label={`Temperature from ${when(pts[0]!.at)} to ${when(pts[pts.length - 1]!.at)}, ${pts.length} readings${
+            sensors.length > 1 ? ` from ${sensors.length} sensors` : ""
+          }`}
           onMouseMove={(e) => {
             const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
             let best = 0;
@@ -74,7 +90,9 @@ function Chart({ rec, tz }: { rec: SensorRecordT; tz: string }) {
               </text>
             </g>
           ))}
-          <path d={line} fill="none" stroke="#111113" strokeWidth={1.5} strokeLinejoin="round" />
+          {lines.map((l) => (
+            <path key={l.id} d={l.d} fill="none" stroke={color(l.id)} strokeWidth={1.5} strokeLinejoin="round" />
+          ))}
           {pts.map((p, k) => (out(p.v) ? <circle key={k} cx={x(p.t)} cy={y(p.v)} r={2.5} className="fill-bad" /> : null))}
           {hp && (
             <>
@@ -95,9 +113,20 @@ function Chart({ rec, tz }: { rec: SensorRecordT; tz: string }) {
             style={{ left: Math.min(Math.max(0, x(hp.t) - 60), W - 130) }}
           >
             <span className="num font-medium">{hp.v.toFixed(1)} °C</span> · {when(hp.at)}
+            {sensors.length > 1 && <> · {label(hp.device)}</>}
           </div>
         )}
       </div>
+      {sensors.length > 1 && (
+        <figcaption className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-muted">
+          {sensors.map((id) => (
+            <span key={id} className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-0.5 w-3.5 rounded" style={{ backgroundColor: color(id) }} />
+              {label(id)}
+            </span>
+          ))}
+        </figcaption>
+      )}
     </figure>
   );
 }
