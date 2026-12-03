@@ -4707,6 +4707,118 @@
    "response_type": "application/json"
   },
   {
+   "id": "post_readings_v1_iot_readings_post",
+   "method": "POST",
+   "path": "/v1/iot/readings",
+   "tag": "iot",
+   "summary": "Post Readings",
+   "description": "For devices and gateways: post up to 500 readings at once with the device's key. Sending\na reading twice is harmless (same device and time: ignored).",
+   "access": "device",
+   "params": [],
+   "body": "ReadingsIn",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "IngestOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "list_devices_v1_iot_devices_get",
+   "method": "GET",
+   "path": "/v1/iot/devices",
+   "tag": "iot",
+   "summary": "List Devices",
+   "description": "",
+   "access": "read",
+   "params": [
+    {
+     "name": "include_retired",
+     "in": "query",
+     "type": "boolean",
+     "required": false,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "DeviceOut[]",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "assign_device_v1_iot_devices__device_id__shipment_put",
+   "method": "PUT",
+   "path": "/v1/iot/devices/{device_id}/shipment",
+   "tag": "iot",
+   "summary": "Assign Device",
+   "description": "",
+   "access": "write",
+   "params": [
+    {
+     "name": "device_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": "AssignIn",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "DeviceOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "shipment_sensors_v1_shipments__shipment_id__sensors_get",
+   "method": "GET",
+   "path": "/v1/shipments/{shipment_id}/sensors",
+   "tag": "iot",
+   "summary": "Shipment Sensors",
+   "description": "The shipment's temperature range, its sensors, their readings and any excursions.",
+   "access": "read",
+   "params": [
+    {
+     "name": "shipment_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "SensorRecordOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "set_range_v1_shipments__shipment_id__temperature_range_put",
+   "method": "PUT",
+   "path": "/v1/shipments/{shipment_id}/temperature-range",
+   "tag": "iot",
+   "summary": "Set Range",
+   "description": "The temperature the goods must stay within (either bound may be left open; both null\nremoves the range). Applies to readings from now on.",
+   "access": "write",
+   "params": [
+    {
+     "name": "shipment_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": "RangeIn",
+   "body_type": "application/json",
+   "status": 200,
+   "response": "SensorRecordOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
    "id": "check_shipment_address_v1_shipments__shipment_id__address_check_get",
    "method": "GET",
    "path": "/v1/shipments/{shipment_id}/address-check",
@@ -5820,6 +5932,17 @@
      "type": "string",
      "required": false,
      "description": ""
+    }
+   ]
+  },
+  "AssignIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "shipment_id",
+     "type": "string (uuid) | null",
+     "required": true,
+     "description": "null takes the device off its shipment"
     }
    ]
   },
@@ -8688,6 +8811,83 @@
     }
    ]
   },
+  "DeviceOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "serial",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "model",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "key_prefix",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "is_active",
+     "type": "boolean",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "shipment_id",
+     "type": "string (uuid) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "shipment_number",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "last_seen_at",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "last_temperature_c",
+     "type": "string | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "last_battery_pct",
+     "type": "integer | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "created_at",
+     "type": "string (date-time)",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
   "DismissIn": {
    "description": "",
    "fields": [
@@ -10300,7 +10500,7 @@
     },
     {
      "name": "kind",
-     "type": "\"failed_delivery\" | \"late\" | \"at_risk\" | \"unassigned\" | \"store_sync\" | \"tracking_update\" | \"return_request\" | \"vehicle\" | \"driver_document\" | \"reported\"",
+     "type": "\"failed_delivery\" | \"late\" | \"at_risk\" | \"unassigned\" | \"store_sync\" | \"tracking_update\" | \"return_request\" | \"vehicle\" | \"driver_document\" | \"reported\" | \"temperature\"",
      "required": true,
      "description": ""
     },
@@ -10517,6 +10717,53 @@
      "type": "string (date-time) | null",
      "required": false,
      "description": ""
+    }
+   ]
+  },
+  "ExcursionOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "device_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "direction",
+     "type": "string",
+     "required": true,
+     "description": "high: too warm; low: too cold"
+    },
+    {
+     "name": "limit_c",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "worst_c",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "started_at",
+     "type": "string (date-time)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "ended_at",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": "null: still out of range"
     }
    ]
   },
@@ -11157,6 +11404,29 @@
     {
      "name": "status_note",
      "type": "string",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "IngestOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "accepted",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "duplicates",
+     "type": "integer",
+     "required": true,
+     "description": "Already received (same device and time): ignored"
+    },
+    {
+     "name": "excursions_opened",
+     "type": "integer",
      "required": true,
      "description": ""
     }
@@ -12801,6 +13071,35 @@
     }
    ]
   },
+  "PointOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "at",
+     "type": "string (date-time)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "temperature_c",
+     "type": "string | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "humidity_pct",
+     "type": "string | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "device_id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
   "PolicyCapabilityOut": {
    "description": "",
    "fields": [
@@ -13256,6 +13555,23 @@
     }
    ]
   },
+  "RangeIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "min_c",
+     "type": "number | string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "max_c",
+     "type": "number | string | null",
+     "required": false,
+     "description": ""
+    }
+   ]
+  },
   "RateShopIn": {
    "description": "",
    "fields": [
@@ -13321,6 +13637,70 @@
      "name": "credit",
      "type": "LabelCreditOut",
      "required": false,
+     "description": ""
+    }
+   ]
+  },
+  "ReadingIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "recorded_at",
+     "type": "string (date-time)",
+     "required": true,
+     "description": "When the device measured it (ISO 8601 with a zone)"
+    },
+    {
+     "name": "temperature_c",
+     "type": "number | string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "humidity_pct",
+     "type": "number | string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "lat",
+     "type": "number | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "lon",
+     "type": "number | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "battery_pct",
+     "type": "integer | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "shock_g",
+     "type": "number | string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "door_open",
+     "type": "boolean | null",
+     "required": false,
+     "description": ""
+    }
+   ]
+  },
+  "ReadingsIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "readings",
+     "type": "ReadingIn[]",
+     "required": true,
      "description": ""
     }
    ]
@@ -15046,6 +15426,77 @@
      "type": "string | null",
      "required": false,
      "description": ""
+    }
+   ]
+  },
+  "SensorRecordOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "min_c",
+     "type": "string | null",
+     "required": true,
+     "description": "The shipment's range"
+    },
+    {
+     "name": "max_c",
+     "type": "string | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "devices",
+     "type": "DeviceOut[]",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "readings",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "lowest_c",
+     "type": "string | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "highest_c",
+     "type": "string | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "average_c",
+     "type": "string | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "in_range_pct",
+     "type": "number | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "minutes_out_of_range",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "excursions",
+     "type": "ExcursionOut[]",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "points",
+     "type": "PointOut[]",
+     "required": true,
+     "description": "Up to 400 readings for a chart, oldest first"
     }
    ]
   },
@@ -18776,6 +19227,10 @@
   {
    "type": "shipment.rebooked",
    "description": "A failed delivery was rebooked"
+  },
+  {
+   "type": "shipment.temperature_excursion",
+   "description": "A sensor read outside the shipment's temperature range"
   },
   {
    "type": "document.uploaded",

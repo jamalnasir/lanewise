@@ -17,6 +17,7 @@ from fastapi.routing import APIRoute
 from app.core.tenancy import get_tenant
 from app.entrypoints.api import create_app
 from app.modules.identity.models import Role
+from app.modules.iot.api import _device_session
 
 # Areas that are about people and the workspace, not shipping data.
 SKIP_TAGS = {
@@ -78,8 +79,10 @@ def _roles(call) -> frozenset[str] | None:
 
 
 def key_access(route) -> str | None:
-    """'read', 'write' or None (no API key can call it)."""
+    """'read', 'write', 'device' (a sensor's own key) or None (no API key can call it)."""
     calls = _calls(route.dependant)
+    if any(c is _device_session for c in calls):
+        return "device"
     if not any(c is get_tenant for c in calls) and not any(_roles(c) for c in calls):
         return None  # public, or not tied to a company
     allowed: frozenset[str] | None = None

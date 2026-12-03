@@ -120,10 +120,16 @@ function EndpointCard({ e }: { e: Endpoint }) {
           </a>
         )}
         <span
-          className={`ml-auto rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${e.access === "write" ? "bg-ink text-white" : "bg-panel-2 text-ink-2"}`}
-          title={e.access === "write" ? "Needs a read-and-write key" : "Any key, including read-only keys"}
+          className={`ml-auto rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${e.access === "write" ? "bg-ink text-white" : e.access === "device" ? "bg-brand-50 text-brand" : "bg-panel-2 text-ink-2"}`}
+          title={
+            e.access === "write"
+              ? "Needs a read-and-write key"
+              : e.access === "device"
+                ? "Needs a device key (lwd_...), from Settings › Sensors; API keys can't call it"
+                : "Any key, including read-only keys"
+          }
         >
-          {e.access === "write" ? "Read and write key" : "Any key"}
+          {e.access === "write" ? "Read and write key" : e.access === "device" ? "Device key" : "Any key"}
         </span>
       </div>
       <h3 className="mt-3 text-[17px] font-semibold tracking-[-0.01em]">{e.summary}</h3>

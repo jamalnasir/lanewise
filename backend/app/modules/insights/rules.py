@@ -11,6 +11,7 @@ A company that never saved rules uses DEFAULT_RULES, which match the built-in be
 
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends
@@ -96,6 +97,11 @@ TRIGGERS: dict[str, dict[str, Any]] = {
         "icon": "return",
         "action": None,
     },
+    "temperature": {
+        "when": "A sensor reads outside a shipment's temperature range",
+        "icon": "thermometer",
+        "action": None,
+    },
 }
 
 DEFAULT_RULES: list[tuple[str, int | None, Severity]] = [
@@ -112,7 +118,10 @@ DEFAULT_RULES: list[tuple[str, int | None, Severity]] = [
     ("store_sync", None, "high"),
     ("tracking_not_sent", None, "high"),
     ("return_requested", None, "low"),
+    ("temperature", None, "critical"),
 ]
+# When built-in triggers arrived, for companies whose rules were saved before then.
+TRIGGER_ADDED = {"temperature": datetime(2026, 12, 3, tzinfo=UTC)}
 
 
 @dataclass(frozen=True)
@@ -138,10 +147,19 @@ async def load_rules(session: AsyncSession, tenant_id: uuid.UUID) -> list[Rule]:
     )
     if not rows:
         return [Rule(t, n, s) for t, n, s in DEFAULT_RULES]
-    return [
+    saved = [
         Rule(r.trigger, r.threshold, r.severity, r.enabled, r.id)
         for r in rows
         if r.trigger in TRIGGERS
+    ]
+    # A trigger added after the company last saved its rules works with its default until they
+    # change it; one they removed since stays removed.
+    have = {r.trigger for r in saved}
+    saved_at = max(r.created_at for r in rows)
+    return saved + [
+        Rule(t, n, s)
+        for t, n, s in DEFAULT_RULES
+        if t not in have and t in TRIGGER_ADDED and saved_at < TRIGGER_ADDED[t]
     ]
 
 

@@ -6,6 +6,7 @@ tracking events. Never prices, contacts, phone numbers, addresses or the custome
 """
 
 from datetime import datetime
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -18,6 +19,7 @@ from app.core.ratelimit import RateLimiter, client_ip
 from app.modules.feedback.api import FeedbackOut, feedback_state
 from app.modules.identity.models import Organization
 from app.modules.identity.provisioning import WorkspaceUnavailable, tenant_db_for
+from app.modules.iot.service import SENSOR_EVENT
 from app.modules.shipments.models import Shipment, ShipmentStatus
 from app.modules.tracking.share import read_share_token
 from app.modules.workspace.service import customer_identity
@@ -51,6 +53,16 @@ class PublicTrackingEvent(BaseModel):
     occurred_at: datetime
 
 
+class PublicTemperature(BaseModel):
+    """Cold chain, for the receiver: the range and whether sensors kept it."""
+
+    min_c: Decimal | None
+    max_c: Decimal | None
+    readings: int
+    kept_in_range: bool = Field(description="No sensor reading went outside the range")
+    minutes_out_of_range: int
+
+
 class PublicTrackingOut(BaseModel):
     company: str = Field(description="The sender's name, as on its customer emails")
     number: str
@@ -68,6 +80,9 @@ class PublicTrackingOut(BaseModel):
     events: list[PublicTrackingEvent] = Field(description="Newest first")
     can_rate: bool = Field(default=False, description="Delivered recently: feedback is open")
     feedback: FeedbackOut | None = None
+    temperature: PublicTemperature | None = Field(
+        default=None, description="Only for shipments with a temperature range and sensor readings"
+    )
 
 
 def estimated_progress(s: Shipment, now: datetime) -> float:
@@ -107,7 +122,21 @@ async def public_tracking(
             raise NotFound(NOT_FOUND)
         sender, _ = await customer_identity(session, tenant_id, org.name if org else "")
         can_rate, feedback = await feedback_state(session, s)
+        temperature = None
+        if s.temp_min_c is not None or s.temp_max_c is not None:
+            from app.modules.iot import service as iot
+
+            summary, _ = await iot.summary(session, s)
+            if summary.readings:
+                temperature = PublicTemperature(
+                    min_c=s.temp_min_c,
+                    max_c=s.temp_max_c,
+                    readings=summary.readings,
+                    kept_in_range=not summary.excursions,
+                    minutes_out_of_range=summary.minutes_out,
+                )
         return PublicTrackingOut(
+            temperature=temperature,
             can_rate=can_rate,
             feedback=feedback,
             company=sender or "Your shipper",
@@ -127,6 +156,10 @@ async def public_tracking(
                     city=e.location,
                     occurred_at=e.occurred_at,
                 )
-                for e in sorted(s.events, key=lambda e: e.occurred_at, reverse=True)[:EVENTS_SHOWN]
+                for e in sorted(
+                    (e for e in s.events if not (e.external_key or "").startswith(SENSOR_EVENT)),
+                    key=lambda e: e.occurred_at,
+                    reverse=True,
+                )[:EVENTS_SHOWN]
             ],
         )

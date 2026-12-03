@@ -57,6 +57,7 @@ class ExceptionOut(BaseModel):
         "vehicle",
         "driver_document",
         "reported",
+        "temperature",
     ]
     severity: Severity
     title: str
@@ -417,6 +418,43 @@ async def collect_exceptions(session: AsyncSession, t: uuid.UUID) -> ExceptionsO
                 **ship_extra(s),
             )
         )
+    # Sensors: a shipment on its way that went (or is) outside its temperature range.
+    sev_temp = rules.severity("temperature")
+    if sev_temp:
+        from app.modules.iot.models import Excursion
+
+        rows = await session.execute(
+            select(Excursion, Shipment)
+            .join(Shipment, Shipment.id == Excursion.shipment_id)
+            .where(Excursion.tenant_id == t, Shipment.status.in_(ACTIVE_STATUSES))
+            .order_by(Excursion.started_at.desc())
+        )
+        seen_temp: set = set()
+        for e, s in rows.all():
+            if s.id in seen_temp:
+                continue  # the newest excursion speaks for the shipment
+            seen_temp.add(s.id)
+            word = "above" if e.direction == "high" else "below"
+            items.append(
+                ExceptionOut(
+                    id=f"temperature:{s.id}",
+                    kind="temperature",
+                    severity=sev_temp,
+                    title="Temperature out of range"
+                    if e.ended_at is None
+                    else "Was out of temperature range",
+                    detail=(
+                        f"{s.number}: reached {e.worst_c} °C, {word} the {e.limit_c} °C limit"
+                        + ("" if e.ended_at is None else " (back in range now)")
+                    ),
+                    impact="The goods may be damaged; the customer may need to know",
+                    href=f"/shipments/{s.id}",
+                    ref=s.number,
+                    owner=s.driver_name,
+                    occurred_at=e.started_at,
+                    **ship_extra(s),
+                )
+            )
     for store in await session.scalars(
         select(SalesChannel).where(SalesChannel.tenant_id == t, SalesChannel.is_active.is_(True))
     ):

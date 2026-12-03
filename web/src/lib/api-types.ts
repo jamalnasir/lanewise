@@ -3973,6 +3973,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/iot/readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Readings
+         * @description For devices and gateways: post up to 500 readings at once with the device's key. Sending
+         *     a reading twice is harmless (same device and time: ignored).
+         */
+        post: operations["post_readings_v1_iot_readings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/iot/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Devices */
+        get: operations["list_devices_v1_iot_devices_get"];
+        put?: never;
+        /** Add Device */
+        post: operations["add_device_v1_iot_devices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/iot/devices/{device_id}/shipment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Assign Device */
+        put: operations["assign_device_v1_iot_devices__device_id__shipment_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/iot/devices/{device_id}/rotate-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate Key
+         * @description A new key; the old one stops working at once.
+         */
+        post: operations["rotate_key_v1_iot_devices__device_id__rotate_key_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/iot/devices/{device_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retire Device
+         * @description Retires the device (its key stops working); its readings stay with their shipments.
+         */
+        delete: operations["retire_device_v1_iot_devices__device_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shipments/{shipment_id}/sensors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shipment Sensors
+         * @description The shipment's temperature range, its sensors, their readings and any excursions.
+         */
+        get: operations["shipment_sensors_v1_shipments__shipment_id__sensors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shipments/{shipment_id}/temperature-range": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Range
+         * @description The temperature the goods must stay within (either bound may be left open; both null
+         *     removes the range). Applies to readings from now on.
+         */
+        put: operations["set_range_v1_shipments__shipment_id__temperature_range_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/shipments/{shipment_id}/address-check": {
         parameters: {
             query?: never;
@@ -4825,6 +4962,14 @@ export interface components {
              * @default UTC
              */
             tz: string;
+        };
+        /** AssignIn */
+        AssignIn: {
+            /**
+             * Shipment Id
+             * @description null takes the device off its shipment
+             */
+            shipment_id: string | null;
         };
         /** AssignmentIn */
         AssignmentIn: {
@@ -6713,6 +6858,96 @@ export interface components {
             /** Lng */
             lng: number;
         };
+        /** DeviceCreated */
+        DeviceCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Serial */
+            serial: string;
+            /** Model */
+            model: string;
+            /** Key Prefix */
+            key_prefix: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Shipment Id */
+            shipment_id: string | null;
+            /** Shipment Number */
+            shipment_number: string;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Last Temperature C */
+            last_temperature_c: string | null;
+            /** Last Battery Pct */
+            last_battery_pct: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Key
+             * @description Shown once: the device sends it as Authorization: Bearer <key>
+             */
+            key: string;
+        };
+        /** DeviceIn */
+        DeviceIn: {
+            /**
+             * Name
+             * @description e.g. 'Reefer 12 logger'
+             */
+            name: string;
+            /**
+             * Serial
+             * @default
+             */
+            serial: string;
+            /**
+             * Model
+             * @description Maker and model, for people
+             * @default
+             */
+            model: string;
+        };
+        /** DeviceOut */
+        DeviceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Serial */
+            serial: string;
+            /** Model */
+            model: string;
+            /** Key Prefix */
+            key_prefix: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Shipment Id */
+            shipment_id: string | null;
+            /** Shipment Number */
+            shipment_number: string;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Last Temperature C */
+            last_temperature_c: string | null;
+            /** Last Battery Pct */
+            last_battery_pct: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** DismissIn */
         DismissIn: {
             /**
@@ -7656,7 +7891,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "failed_delivery" | "late" | "at_risk" | "unassigned" | "store_sync" | "tracking_update" | "return_request" | "vehicle" | "driver_document" | "reported";
+            kind: "failed_delivery" | "late" | "at_risk" | "unassigned" | "store_sync" | "tracking_update" | "return_request" | "vehicle" | "driver_document" | "reported" | "temperature";
             /**
              * Severity
              * @enum {string}
@@ -7763,6 +7998,38 @@ export interface components {
             awaiting_approval: number;
             /** Oldest Awaiting At */
             oldest_awaiting_at?: string | null;
+        };
+        /** ExcursionOut */
+        ExcursionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /**
+             * Direction
+             * @description high: too warm; low: too cold
+             */
+            direction: string;
+            /** Limit C */
+            limit_c: string;
+            /** Worst C */
+            worst_c: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Ended At
+             * @description null: still out of range
+             */
+            ended_at: string | null;
         };
         /** FailureOut */
         FailureOut: {
@@ -8145,6 +8412,18 @@ export interface components {
             delay_minutes: number;
             /** Status Note */
             status_note: string;
+        };
+        /** IngestOut */
+        IngestOut: {
+            /** Accepted */
+            accepted: number;
+            /**
+             * Duplicates
+             * @description Already received (same device and time): ignored
+             */
+            duplicates: number;
+            /** Excursions Opened */
+            excursions_opened: number;
         };
         /** InsightOut */
         InsightOut: {
@@ -9332,6 +9611,23 @@ export interface components {
              */
             credentials: string[];
         };
+        /** PointOut */
+        PointOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Temperature C */
+            temperature_c: string | null;
+            /** Humidity Pct */
+            humidity_pct: string | null;
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+        };
         /** PolicyCapabilityOut */
         PolicyCapabilityOut: {
             /** Kind */
@@ -9704,6 +10000,25 @@ export interface components {
             number: string;
             status: components["schemas"]["ReturnStatus"];
         };
+        /**
+         * PublicTemperature
+         * @description Cold chain, for the receiver: the range and whether sensors kept it.
+         */
+        PublicTemperature: {
+            /** Min C */
+            min_c: string | null;
+            /** Max C */
+            max_c: string | null;
+            /** Readings */
+            readings: number;
+            /**
+             * Kept In Range
+             * @description No sensor reading went outside the range
+             */
+            kept_in_range: boolean;
+            /** Minutes Out Of Range */
+            minutes_out_of_range: number;
+        };
         /** PublicTrackingEvent */
         PublicTrackingEvent: {
             /** Description */
@@ -9763,6 +10078,8 @@ export interface components {
              */
             can_rate: boolean;
             feedback?: components["schemas"]["FeedbackOut"] | null;
+            /** @description Only for shipments with a temperature range and sensor readings */
+            temperature?: components["schemas"]["PublicTemperature"] | null;
         };
         /** QuoteOut */
         QuoteOut: {
@@ -9778,6 +10095,13 @@ export interface components {
             transit_days: number;
             /** Quote Id */
             quote_id: string;
+        };
+        /** RangeIn */
+        RangeIn: {
+            /** Min C */
+            min_c?: number | string | null;
+            /** Max C */
+            max_c?: number | string | null;
         };
         /** RateShopIn */
         RateShopIn: {
@@ -9801,6 +10125,34 @@ export interface components {
             failures: components["schemas"]["ShipmentQuoteFailureOut"][];
             rule?: components["schemas"]["AppliedRuleOut"] | null;
             credit?: components["schemas"]["LabelCreditOut"] | null;
+        };
+        /** ReadingIn */
+        ReadingIn: {
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description When the device measured it (ISO 8601 with a zone)
+             */
+            recorded_at: string;
+            /** Temperature C */
+            temperature_c?: number | string | null;
+            /** Humidity Pct */
+            humidity_pct?: number | string | null;
+            /** Lat */
+            lat?: number | null;
+            /** Lon */
+            lon?: number | null;
+            /** Battery Pct */
+            battery_pct?: number | null;
+            /** Shock G */
+            shock_g?: number | string | null;
+            /** Door Open */
+            door_open?: boolean | null;
+        };
+        /** ReadingsIn */
+        ReadingsIn: {
+            /** Readings */
+            readings: components["schemas"]["ReadingIn"][];
         };
         /** ReasonOut */
         ReasonOut: {
@@ -10836,6 +11188,37 @@ export interface components {
             ask?: string | null;
             /** Ask Shipment Id */
             ask_shipment_id?: string | null;
+        };
+        /** SensorRecordOut */
+        SensorRecordOut: {
+            /**
+             * Min C
+             * @description The shipment's range
+             */
+            min_c: string | null;
+            /** Max C */
+            max_c: string | null;
+            /** Devices */
+            devices: components["schemas"]["DeviceOut"][];
+            /** Readings */
+            readings: number;
+            /** Lowest C */
+            lowest_c: string | null;
+            /** Highest C */
+            highest_c: string | null;
+            /** Average C */
+            average_c: string | null;
+            /** In Range Pct */
+            in_range_pct: number | null;
+            /** Minutes Out Of Range */
+            minutes_out_of_range: number;
+            /** Excursions */
+            excursions: components["schemas"]["ExcursionOut"][];
+            /**
+             * Points
+             * @description Up to 400 readings for a chart, oldest first
+             */
+            points: components["schemas"]["PointOut"][];
         };
         /** ServiceCompleteIn */
         ServiceCompleteIn: {
@@ -21581,6 +21964,266 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AddressCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_readings_v1_iot_readings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_devices_v1_iot_devices_get: {
+        parameters: {
+            query?: {
+                include_retired?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_device_v1_iot_devices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_device_v1_iot_devices__device_id__shipment_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rotate_key_v1_iot_devices__device_id__rotate_key_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retire_device_v1_iot_devices__device_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shipment_sensors_v1_shipments__shipment_id__sensors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SensorRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_range_v1_shipments__shipment_id__temperature_range_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SensorRecordOut"];
                 };
             };
             /** @description Validation Error */

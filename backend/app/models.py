@@ -32,6 +32,7 @@ from app.modules.identity.models import (
 )
 from app.modules.inbox.models import Conversation, Message, MessageTemplate
 from app.modules.insights.models import ExceptionRule, ReportedException
+from app.modules.iot.models import Device, DeviceKey, Excursion, Reading
 from app.modules.orders.models import ChannelOrder, SalesChannel
 from app.modules.predictions.models import MlModel, PredictionSettings
 from app.modules.reports.models import ScheduledReport
@@ -57,6 +58,7 @@ from app.modules.webhooks.models import WebhookDelivery, WebhookEndpoint
 from app.modules.workspace.models import CompanyProfile, Location, NotificationPreference
 
 CONTROL_MODELS = [
+    DeviceKey,
     ApiKey,
     ApiKeyUsage,
     ApiRequest,
@@ -125,6 +127,9 @@ TENANT_MODELS = [
     ChannelStock,
     MlModel,
     PredictionSettings,
+    Device,
+    Reading,
+    Excursion,
 ]
 
 __all__ = ["CONTROL_MODELS", "TENANT_MODELS", "ControlBase", "TenantBase"]

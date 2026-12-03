@@ -92,7 +92,8 @@ async def score_shipments(
         if late is not None:
             p = Decimal(str(round(float(late[i]), 4)))
             s.late_probability = p
-            if s.risk_source != "exception":  # a reported problem keeps its high risk
+            if s.risk_source not in ("exception", "sensor"):  # a reported problem or a
+                # sensor reading out of range keeps its high risk
                 s.risk_level = risk_for(p)
                 s.risk_source = "model"
         s.predicted_at = now

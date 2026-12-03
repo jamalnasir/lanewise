@@ -4251,6 +4251,214 @@
       ]
     },
     {
+      "name": "Iot",
+      "item": [
+        {
+          "name": "Post Readings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/iot/readings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "iot",
+                "readings"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Post Readings.\n\nFor devices and gateways: post up to 500 readings at once with the device's key. Sending\na reading twice is harmless (same device and time: ignored).\n\nPOST /v1/iot/readings · needs a device key (lwd_...).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"readings\": [\n    {\n      \"recorded_at\": \"2026-12-03T09:00:00Z\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List Devices",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/iot/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "iot",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "include_retired",
+                  "value": "",
+                  "disabled": true,
+                  "description": "boolean"
+                }
+              ],
+              "variable": []
+            },
+            "description": "List Devices.\n\nGET /v1/iot/devices · needs any key."
+          }
+        },
+        {
+          "name": "Assign Device",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/iot/devices/:device_id/shipment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "iot",
+                "devices",
+                ":device_id",
+                "shipment"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "device_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Assign Device.\n\nPUT /v1/iot/devices/{device_id}/shipment · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipment_id\": \"00000000-0000-0000-0000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Shipment Sensors",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "sensors"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Shipment Sensors.\n\nThe shipment's temperature range, its sensors, their readings and any excursions.\n\nGET /v1/shipments/{shipment_id}/sensors · needs any key."
+          }
+        },
+        {
+          "name": "Set Range",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/shipments/:shipment_id/temperature-range",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "shipments",
+                ":shipment_id",
+                "temperature-range"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "shipment_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Set Range.\n\nThe temperature the goods must stay within (either bound may be left open; both null\nremoves the range). Applies to readings from now on.\n\nPUT /v1/shipments/{shipment_id}/temperature-range · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"min_c\": 1.5,\n  \"max_c\": 1.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Orders",
       "item": [
         {

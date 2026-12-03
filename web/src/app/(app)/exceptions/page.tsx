@@ -37,6 +37,7 @@ const KIND: Record<string, string> = {
   vehicle: "Vehicle",
   driver_document: "Driver papers",
   reported: "Logged",
+  temperature: "Temperature",
 };
 const SORTS = [
   { v: "impact", label: "Severity" },

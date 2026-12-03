@@ -36,6 +36,7 @@ TOPICS = {
     "shipment.status_changed": "A shipment moved to a new status",
     "shipment.assigned": "A driver or vehicle was assigned",
     "shipment.rebooked": "A failed delivery was rebooked",
+    "shipment.temperature_excursion": "A sensor read outside the shipment's temperature range",
     "document.uploaded": "A document was uploaded",
     "document.requested": "A document was requested from a driver",
     "exception.logged": "Someone logged an exception",

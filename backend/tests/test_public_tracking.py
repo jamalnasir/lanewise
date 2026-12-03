@@ -13,6 +13,7 @@ ALLOWED = {
     "company",
     "can_rate",  # delivered recently: the customer may rate it
     "feedback",  # their earlier answer, if any
+    "temperature",  # cold chain: range and whether sensors kept it (null without sensors)
     "number",
     "status",
     "eta",

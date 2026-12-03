@@ -957,6 +957,58 @@ export class Insights extends Resource {
   }
 }
 
+/** Iot endpoints. */
+export class Iot extends Resource {
+  /**
+   * Post Readings.
+   *
+   * For devices and gateways: post up to 500 readings at once with the device's key. Sending
+   * a reading twice is harmless (same device and time: ignored).
+   *
+   * POST /v1/iot/readings · needs a device key (lwd_...).
+   */
+  postReadings(body: BodyOf<"post_readings_v1_iot_readings_post">, options?: RequestOptions): Promise<ResultOf<"post_readings_v1_iot_readings_post", 200>> {
+    return this.client.request({ method: "POST", path: `/v1/iot/readings`, expect: "json", body, ...options });
+  }
+  /**
+   * List Devices.
+   *
+   * GET /v1/iot/devices · needs any key.
+   */
+  listDevices(query?: QueryOf<"list_devices_v1_iot_devices_get">, options?: RequestOptions): Promise<ResultOf<"list_devices_v1_iot_devices_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/iot/devices`, expect: "json", query, ...options });
+  }
+  /**
+   * Assign Device.
+   *
+   * PUT /v1/iot/devices/{device_id}/shipment · needs a read-and-write key.
+   */
+  assignDevice(deviceId: string, body: BodyOf<"assign_device_v1_iot_devices__device_id__shipment_put">, options?: RequestOptions): Promise<ResultOf<"assign_device_v1_iot_devices__device_id__shipment_put", 200>> {
+    return this.client.request({ method: "PUT", path: `/v1/iot/devices/${p(deviceId)}/shipment`, expect: "json", body, ...options });
+  }
+  /**
+   * Shipment Sensors.
+   *
+   * The shipment's temperature range, its sensors, their readings and any excursions.
+   *
+   * GET /v1/shipments/{shipment_id}/sensors · needs any key.
+   */
+  shipmentSensors(shipmentId: string, options?: RequestOptions): Promise<ResultOf<"shipment_sensors_v1_shipments__shipment_id__sensors_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/shipments/${p(shipmentId)}/sensors`, expect: "json", ...options });
+  }
+  /**
+   * Set Range.
+   *
+   * The temperature the goods must stay within (either bound may be left open; both null
+   * removes the range). Applies to readings from now on.
+   *
+   * PUT /v1/shipments/{shipment_id}/temperature-range · needs a read-and-write key.
+   */
+  setRange(shipmentId: string, body: BodyOf<"set_range_v1_shipments__shipment_id__temperature_range_put">, options?: RequestOptions): Promise<ResultOf<"set_range_v1_shipments__shipment_id__temperature_range_put", 200>> {
+    return this.client.request({ method: "PUT", path: `/v1/shipments/${p(shipmentId)}/temperature-range`, expect: "json", body, ...options });
+  }
+}
+
 /** Orders endpoints. */
 export class Orders extends Resource {
   /**
@@ -1769,6 +1821,7 @@ export function resources(client: Client) {
     fleet: new Fleet(client),
     inbox: new Inbox(client),
     insights: new Insights(client),
+    iot: new Iot(client),
     orders: new Orders(client),
     predictions: new Predictions(client),
     rating: new Rating(client),

@@ -35,7 +35,9 @@ EXAMPLES = int(os.environ.get("FUZZ_EXAMPLES", "100"))
 # process: the AI assistant asks a language model.
 SKIP_TAGS = {"ai"}
 ENDPOINTS = sorted(
-    (e["method"], e["path"]) for e in build()["endpoints"] if e["tag"] not in SKIP_TAGS
+    (e["method"], e["path"])
+    for e in build()["endpoints"]
+    if e["tag"] not in SKIP_TAGS and e["access"] != "device"  # sensors' own keys: see test_iot
 )
 
 CHECKS = [

@@ -1,0 +1,179 @@
+"""Sensors: device keys, posting readings, temperature ranges and excursions on shipments, the
+exceptions list, and what the receiver sees on the public tracking page."""
+
+from datetime import timedelta
+
+from httpx import AsyncClient
+
+from app.core.db import utcnow
+from app.core.ratelimit import api_quota
+from tests.test_inbox import _customer, _shipment
+
+
+async def _device(client: AsyncClient, name: str = "Reefer 12 logger") -> dict:
+    r = await client.post(
+        "/v1/iot/devices", json={"name": name, "serial": "TV-0042", "model": "Tive Solo 5G"}
+    )
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def _at(minutes_ago: float, now=None) -> str:
+    return ((now or utcnow()) - timedelta(minutes=minutes_ago)).isoformat()
+
+
+async def _post(anon: AsyncClient, key: str, readings: list[dict]):
+    return await anon.post(
+        "/v1/iot/readings", json={"readings": readings}, headers={"Authorization": f"Bearer {key}"}
+    )
+
+
+async def test_devices_post_readings_with_their_own_key(client: AsyncClient, anon: AsyncClient):
+    api_quota.reset()
+    d = await _device(client)
+    assert d["key"].startswith("lwd_") and d["key_prefix"] == d["key"][:12]
+    listed = (await client.get("/v1/iot/devices")).json()
+    assert [x["name"] for x in listed] == ["Reefer 12 logger"] and "key" not in listed[0]
+
+    assert (
+        await anon.post("/v1/iot/readings", json={"readings": [{"recorded_at": _at(1)}]})
+    ).status_code == 401
+    bad = await _post(anon, "lwd_nope", [{"recorded_at": _at(1), "temperature_c": 4}])
+    assert bad.status_code == 401
+    # A device key isn't an API key, and an API key isn't a device key.
+    assert (
+        await anon.get("/v1/shipments", headers={"Authorization": f"Bearer {d['key']}"})
+    ).status_code == 401
+
+    when = _at(2)
+    ok = await _post(
+        anon, d["key"], [{"recorded_at": when, "temperature_c": 4.5, "battery_pct": 81}]
+    )
+    assert ok.status_code == 200 and ok.json() == {
+        "accepted": 1,
+        "duplicates": 0,
+        "excursions_opened": 0,
+    }
+    again = await _post(anon, d["key"], [{"recorded_at": when, "temperature_c": 4.5}])
+    assert again.json()["duplicates"] == 1  # resending is harmless
+    naive = await _post(
+        anon, d["key"], [{"recorded_at": "2026-12-03T10:00:00", "temperature_c": 4}]
+    )
+    assert naive.status_code == 422
+    future = await _post(
+        anon, d["key"], [{"recorded_at": (utcnow() + timedelta(hours=1)).isoformat()}]
+    )
+    assert future.status_code == 400 and "device clock" in future.text
+    seen = (await client.get("/v1/iot/devices")).json()[0]
+    assert seen["last_temperature_c"] == "4.50" and seen["last_battery_pct"] == 81
+
+    # A new key replaces the old one at once; a retired device can't post at all.
+    rotated = (await client.post(f"/v1/iot/devices/{d['id']}/rotate-key")).json()
+    assert (await _post(anon, d["key"], [{"recorded_at": _at(1)}])).status_code == 401
+    assert (await _post(anon, rotated["key"], [{"recorded_at": _at(1)}])).status_code == 200
+    await client.delete(f"/v1/iot/devices/{d['id']}")
+    assert (await _post(anon, rotated["key"], [{"recorded_at": _at(0.5)}])).status_code == 401
+    assert (await client.get("/v1/iot/devices")).json() == []
+
+
+async def test_only_admins_add_devices_and_companies_stay_apart(
+    client: AsyncClient, other_client: AsyncClient, anon: AsyncClient
+):
+    key = (await client.post("/v1/api-keys", json={"name": "ops", "access": "write"})).json()[
+        "secret"
+    ]
+    anon.headers["Authorization"] = f"Bearer {key}"
+    assert (await anon.post("/v1/iot/devices", json={"name": "x"})).status_code == 403
+    d = await _device(client)
+    assert (await other_client.get("/v1/iot/devices")).json() == []
+    assert (
+        await other_client.put(f"/v1/iot/devices/{d['id']}/shipment", json={"shipment_id": None})
+    ).status_code == 404
+
+
+async def test_out_of_range_readings_open_an_excursion(client: AsyncClient, anon: AsyncClient):
+    api_quota.reset()
+    c = await _customer(client)
+    s = await _shipment(client, c["id"], "assigned", "picked_up", "in_transit")
+    rng = await client.put(
+        f"/v1/shipments/{s['id']}/temperature-range", json={"min_c": 2, "max_c": 8}
+    )
+    assert rng.status_code == 200 and (rng.json()["min_c"], rng.json()["max_c"]) == ("2.00", "8.00")
+    bad_range = await client.put(
+        f"/v1/shipments/{s['id']}/temperature-range", json={"min_c": 8, "max_c": 2}
+    )
+    assert bad_range.status_code == 422
+
+    d = await _device(client)
+    assigned = await client.put(
+        f"/v1/iot/devices/{d['id']}/shipment", json={"shipment_id": s["id"]}
+    )
+    assert assigned.json()["shipment_number"] == s["number"]
+
+    base = utcnow()
+    r = await _post(
+        anon,
+        d["key"],
+        [  # sent out of order on purpose: they're processed by time
+            {"recorded_at": _at(30, base), "temperature_c": 6.0},
+            {"recorded_at": _at(50, base), "temperature_c": 5.0},
+            {"recorded_at": _at(40, base), "temperature_c": 9.4},
+            {"recorded_at": _at(35, base), "temperature_c": 10.1},
+        ],
+    )
+    assert r.json() == {"accepted": 4, "duplicates": 0, "excursions_opened": 1}
+
+    record = (await client.get(f"/v1/shipments/{s['id']}/sensors")).json()
+    assert record["readings"] == 4 and (record["lowest_c"], record["highest_c"]) == (
+        "5.00",
+        "10.10",
+    )
+    assert record["in_range_pct"] == 0.5 and record["minutes_out_of_range"] == 10
+    (e,) = record["excursions"]
+    assert (e["direction"], e["limit_c"], e["worst_c"]) == ("high", "8.00", "10.10") and e[
+        "ended_at"
+    ]
+    assert [p["temperature_c"] for p in record["points"]] == ["5.00", "9.40", "10.10", "6.00"]
+
+    shipment = (await client.get(f"/v1/shipments/{s['id']}")).json()
+    assert (shipment["risk_level"], shipment["risk_source"]) == ("high", "sensor")
+    assert any(
+        "Temperature 9.40 °C, above the 8.00 °C limit" in ev["description"]
+        for ev in shipment["events"]
+    )
+
+    exceptions = (await client.get("/v1/exceptions")).json()["items"]
+    temp = [x for x in exceptions if x["kind"] == "temperature"]
+    assert len(temp) == 1 and temp[0]["severity"] == "critical" and "10.10" in temp[0]["detail"]
+
+    # The receiver sees whether the range was kept, and nothing about the devices.
+    public = (await anon.get(f"/v1/public/track/{s['share_url'].rsplit('/track/', 1)[1]}")).json()
+    assert public["temperature"] == {
+        "min_c": "2.00",
+        "max_c": "8.00",
+        "readings": 4,
+        "kept_in_range": False,
+        "minutes_out_of_range": 10,
+    }
+    # The sensor's timeline entry (which names the device) isn't a public update.
+    assert len(public["events"]) == len(
+        [e for e in shipment["events"] if "Temperature" not in e["description"]]
+    )
+
+
+async def test_readings_stop_counting_once_delivered(client: AsyncClient, anon: AsyncClient):
+    api_quota.reset()
+    c = await _customer(client)
+    s = await _shipment(client, c["id"], "assigned", "picked_up", "in_transit")
+    await client.put(f"/v1/shipments/{s['id']}/temperature-range", json={"max_c": 8})
+    d = await _device(client)
+    await client.put(f"/v1/iot/devices/{d['id']}/shipment", json={"shipment_id": s["id"]})
+    await _post(anon, d["key"], [{"recorded_at": _at(20), "temperature_c": 4}])
+    for status in ("out_for_delivery", "delivered"):
+        r = await client.post(f"/v1/shipments/{s['id']}/transitions", json={"status": status})
+        assert r.status_code == 200, r.text
+    late = await _post(anon, d["key"], [{"recorded_at": _at(1), "temperature_c": 30}])
+    assert late.json()["excursions_opened"] == 0
+    assert (await client.get(f"/v1/shipments/{s['id']}/sensors")).json()["readings"] == 1
+    joined = await client.put(f"/v1/iot/devices/{d['id']}/shipment", json={"shipment_id": s["id"]})
+    assert joined.status_code == 400  # delivered: a sensor can't join it

@@ -118,6 +118,9 @@ class Shipment(TenantMixin, TimestampMixin, TenantBase):
     predicted_delivery_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     late_probability: Mapped[Decimal | None] = mapped_column(Numeric(5, 4), nullable=True)
     predicted_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    # Cold chain: the temperature the goods must stay within (sensors check it), if any.
+    temp_min_c: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    temp_max_c: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
     delay_minutes: Mapped[int] = mapped_column(Integer, default=0)
     status_note: Mapped[str] = mapped_column(String(200), default="")
 

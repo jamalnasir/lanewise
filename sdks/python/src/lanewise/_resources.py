@@ -2412,6 +2412,99 @@ class Insights(Resource):
         )
 
 
+class Iot(Resource):
+    """Iot endpoints."""
+
+    def post_readings(
+        self,
+        *,
+        readings: list[Any],
+    ) -> Any:
+        """Post Readings.
+
+        For devices and gateways: post up to 500 readings at once with the device's key. Sending
+        a reading twice is harmless (same device and time: ignored).
+
+        POST /v1/iot/readings · needs a device key (lwd_...).
+        """
+        return self._client.request(
+            "POST",
+            "/v1/iot/readings",
+            json=body({"readings": readings}),
+            expect="json",
+        )
+
+    def list_devices(
+        self,
+        *,
+        include_retired: bool | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """List Devices.
+
+        GET /v1/iot/devices · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/iot/devices",
+            params=query({"include_retired": include_retired}),
+            expect="json",
+        )
+
+    def assign_device(
+        self,
+        device_id: str,
+        *,
+        shipment_id: str | None,
+    ) -> Any:
+        """Assign Device.
+
+        PUT /v1/iot/devices/{device_id}/shipment · needs a read-and-write key.
+        """
+        return self._client.request(
+            "PUT",
+            f"/v1/iot/devices/{path(device_id)}/shipment",
+            json=body({"shipment_id": shipment_id}),
+            expect="json",
+        )
+
+    def shipment_sensors(
+        self,
+        shipment_id: str,
+    ) -> Any:
+        """Shipment Sensors.
+
+        The shipment's temperature range, its sensors, their readings and any excursions.
+
+        GET /v1/shipments/{shipment_id}/sensors · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            f"/v1/shipments/{path(shipment_id)}/sensors",
+            expect="json",
+        )
+
+    def set_range(
+        self,
+        shipment_id: str,
+        *,
+        min_c: float | str | None | NotGiven = NOT_GIVEN,
+        max_c: float | str | None | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Set Range.
+
+        The temperature the goods must stay within (either bound may be left open; both null
+        removes the range). Applies to readings from now on.
+
+        PUT /v1/shipments/{shipment_id}/temperature-range · needs a read-and-write key.
+        """
+        return self._client.request(
+            "PUT",
+            f"/v1/shipments/{path(shipment_id)}/temperature-range",
+            json=body({"min_c": min_c, "max_c": max_c}),
+            expect="json",
+        )
+
+
 class Orders(Resource):
     """Orders endpoints."""
 
@@ -4178,6 +4271,7 @@ class Resources:
         self.fleet = Fleet(client)
         self.inbox = Inbox(client)
         self.insights = Insights(client)
+        self.iot = Iot(client)
         self.orders = Orders(client)
         self.predictions = Predictions(client)
         self.rating = Rating(client)

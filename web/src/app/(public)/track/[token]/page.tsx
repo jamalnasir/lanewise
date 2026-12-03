@@ -1,4 +1,4 @@
-import { MapPin, PackageSearch } from "lucide-react";
+import { MapPin, PackageSearch, Thermometer } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 
@@ -10,6 +10,11 @@ import { fmtDay, fmtTime, fmtWindow } from "@/lib/format";
 import { getTimeZone } from "@/lib/timezone";
 
 type PublicTracking = components["schemas"]["PublicTrackingOut"];
+
+function tempRange(min: string | null | undefined, max: string | null | undefined) {
+  if (min != null && max != null) return `${Number(min)}–${Number(max)} °C`;
+  return max != null ? `at most ${Number(max)} °C` : `at least ${Number(min)} °C`;
+}
 
 export const metadata: Metadata = { title: "Track your shipment", robots: { index: false, follow: false } };
 
@@ -107,6 +112,21 @@ export default async function PublicTrackingPage({ params }: { params: Promise<{
           </p>
         </div>
       </Card>
+
+      {s.temperature && (
+        <Card>
+          <h2 className="flex items-center gap-2 text-[15px] leading-5 font-medium">
+            <Thermometer size={16} className="text-muted" /> Temperature
+          </h2>
+          <p className="mt-2 text-[13px] text-ink-2">
+            {s.temperature.kept_in_range ? "Kept within " : "Required range "}
+            <span className="num font-medium">{tempRange(s.temperature.min_c, s.temperature.max_c)}</span>
+            {s.temperature.kept_in_range
+              ? ` across ${s.temperature.readings} sensor readings.`
+              : `: out of range for ${s.temperature.minutes_out_of_range} min in total across ${s.temperature.readings} readings. ${s.company} has been alerted.`}
+          </p>
+        </Card>
+      )}
 
       {s.can_rate && (
         <Card>

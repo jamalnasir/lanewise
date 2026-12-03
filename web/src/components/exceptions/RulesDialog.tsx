@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { CircleUserRound, Clock, Gauge, IdCard, Plus, Settings2, ShieldCheck, Store, TriangleAlert, Truck, Undo2, X } from "lucide-react";
+import { CircleUserRound, Clock, Gauge, IdCard, Plus, Settings2, ShieldCheck, Store, Thermometer, TriangleAlert, Truck, Undo2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 
@@ -26,6 +26,7 @@ const ICON: Record<string, ReactNode> = {
   id: <IdCard size={18} />,
   store: <Store size={18} />,
   return: <Undo2 size={18} />,
+  thermometer: <Thermometer size={18} />,
 };
 const MODE_CLASS: Record<string, string> = {
   approve_first: "bg-brand-50 text-brand",

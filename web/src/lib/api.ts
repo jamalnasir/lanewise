@@ -103,6 +103,9 @@ export type FeedbackSummary = S["FeedbackSummary"];
 export type ApiKey = S["ApiKeyOut"];
 export type WarehouseT = S["WarehouseOut"];
 export type AddressCheckT = S["AddressCheckOut"];
+export type DeviceT = S["DeviceOut"];
+export type DeviceCreatedT = S["DeviceCreated"];
+export type SensorRecordT = S["SensorRecordOut"];
 export type PredictionModelsT = S["ModelsOut"];
 export type PredictionModelT = S["ModelOut"];
 export type TrainT = S["TrainOut"];
@@ -326,6 +329,14 @@ export const api = {
   trainPredictions: () => request<TrainT>("/v1/predictions/train", json("POST")),
   updatePredictionSettings: (lateCost: string | null) => request<PredictionModelsT>("/v1/predictions/settings", json("PUT", { late_cost: lateCost })),
   shipmentAddressCheck: (id: string) => request<AddressCheckT>(`/v1/shipments/${id}/address-check`),
+  shipmentSensors: (id: string) => request<SensorRecordT>(`/v1/shipments/${id}/sensors`),
+  setTemperatureRange: (id: string, body: { min_c: string | null; max_c: string | null }) =>
+    request<SensorRecordT>(`/v1/shipments/${id}/temperature-range`, json("PUT", body)),
+  devices: (includeRetired = false) => request<DeviceT[]>(`/v1/iot/devices${includeRetired ? "?include_retired=true" : ""}`),
+  createDevice: (body: { name: string; serial: string; model: string }) => request<DeviceCreatedT>("/v1/iot/devices", json("POST", body)),
+  assignDevice: (id: string, shipmentId: string | null) => request<DeviceT>(`/v1/iot/devices/${id}/shipment`, json("PUT", { shipment_id: shipmentId })),
+  rotateDeviceKey: (id: string) => request<DeviceCreatedT>(`/v1/iot/devices/${id}/rotate-key`, json("POST")),
+  retireDevice: (id: string) => request<DeviceT>(`/v1/iot/devices/${id}`, json("DELETE")),
 
   // Warehouse
   warehouses: () => request<WarehouseT[]>("/v1/warehouses"),

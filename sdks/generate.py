@@ -82,7 +82,7 @@ def doc_lines(e: dict) -> list[str]:
     lines = [e["summary"] + "."]
     if e["description"] and e["description"].rstrip(".") != e["summary"]:
         lines += ["", *e["description"].splitlines()]
-    access = "a read-and-write key" if e["access"] == "write" else "any key"
+    access = {"write": "a read-and-write key", "device": "a device key (lwd_...)"}.get(e["access"], "any key")
     lines += ["", f"{e['method']} {e['path']} · needs {access}."]
     if dep := e.get("deprecated"):
         when = f", stops working {dep['sunset']}" if dep.get("sunset") else ""

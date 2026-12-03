@@ -33,6 +33,7 @@ import { getTimeZone } from "@/lib/timezone";
 import { CustomsPanel } from "./CustomsPanel";
 import { LabelPanel } from "./LabelPanel";
 import { PredictionPanel } from "./PredictionPanel";
+import { TemperaturePanel } from "./TemperaturePanel";
 import { ReturnsPanel } from "./ReturnsPanel";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -116,6 +117,8 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
   // actionable proposals before information-only notes.
   // The delivery address against the company's history (before a label is bought).
   const addressCheck = await api.shipmentAddressCheck(s.id).catch(() => null);
+  // Its temperature range and sensor readings (cold chain), and sensors free to ride with it.
+  const [sensors, devices] = await Promise.all([api.shipmentSensors(s.id).catch(() => null), api.devices().catch(() => [])]);
   const [suggestion, docs] = await Promise.all([
     api
       .suggestions({ status: "open", limit: 100 })
@@ -350,6 +353,16 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
               )}
             </Panel>
             <PredictionPanel s={s} check={addressCheck} tz={tz} />
+            {sensors && (
+              <TemperaturePanel
+                shipmentId={s.id}
+                rec={sensors}
+                idle={devices.filter((d) => d.is_active && !d.shipment_id)}
+                canAct={canAct}
+                active={!["delivered", "cancelled", "failed"].includes(s.status)}
+                tz={tz}
+              />
+            )}
             <LabelPanel shipment={s} canBuy={canAct} customs={{ required: customs.required, declared: !!customs.declaration }} />
           </div>
           <ReturnsPanel shipmentId={s.id} data={returns} canManage={canAct} />
