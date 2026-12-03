@@ -3902,6 +3902,38 @@ class Warehouse(Resource):
             expect="json",
         )
 
+    def export_products(
+        self,
+        *,
+        format: str | NotGiven = NOT_GIVEN,
+        customer_id: str | None | NotGiven = NOT_GIVEN,
+        q: str | None | NotGiven = NOT_GIVEN,
+        low_stock: bool | NotGiven = NOT_GIVEN,
+        include_inactive: bool | NotGiven = NOT_GIVEN,
+    ) -> bytes:
+        """Export Products.
+
+        Products with the same filters as the list, as CSV or Excel. The editable columns use
+        the product import's names, so the file can be edited and imported again; the stock columns
+        are read-only (the import skips them).
+
+        GET /v1/products/export · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            "/v1/products/export",
+            params=query(
+                {
+                    "format": format,
+                    "customer_id": customer_id,
+                    "q": q,
+                    "low_stock": low_stock,
+                    "include_inactive": include_inactive,
+                }
+            ),
+            expect="bytes",
+        )
+
     def create_product(
         self,
         *,

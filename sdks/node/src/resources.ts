@@ -1680,6 +1680,18 @@ export class Warehouse extends Resource {
     return this.client.request({ method: "GET", path: `/v1/products`, expect: "json", query, ...options });
   }
   /**
+   * Export Products.
+   *
+   * Products with the same filters as the list, as CSV or Excel. The editable columns use
+   * the product import's names, so the file can be edited and imported again; the stock columns
+   * are read-only (the import skips them).
+   *
+   * GET /v1/products/export · needs any key.
+   */
+  exportProducts(query?: QueryOf<"export_products_v1_products_export_get">, options?: RequestOptions): Promise<ArrayBuffer> {
+    return this.client.request({ method: "GET", path: `/v1/products/export`, expect: "bytes", query, ...options });
+  }
+  /**
    * Create Product.
    *
    * POST /v1/products · needs a read-and-write key.

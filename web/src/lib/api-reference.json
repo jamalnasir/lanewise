@@ -4067,6 +4067,58 @@
    "response_type": "application/json"
   },
   {
+   "id": "export_products_v1_products_export_get",
+   "method": "GET",
+   "path": "/v1/products/export",
+   "tag": "warehouse",
+   "summary": "Export Products",
+   "description": "Products with the same filters as the list, as CSV or Excel. The editable columns use\nthe product import's names, so the file can be edited and imported again; the stock columns\nare read-only (the import skips them).",
+   "access": "read",
+   "params": [
+    {
+     "name": "format",
+     "in": "query",
+     "type": "\"csv\" | \"xlsx\"",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "customer_id",
+     "in": "query",
+     "type": "string (uuid) | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "q",
+     "in": "query",
+     "type": "string | null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "low_stock",
+     "in": "query",
+     "type": "boolean",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "include_inactive",
+     "in": "query",
+     "type": "boolean",
+     "required": false,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": null,
+   "deprecated": null,
+   "response_type": null
+  },
+  {
    "id": "create_product_v1_products_post",
    "method": "POST",
    "path": "/v1/products",

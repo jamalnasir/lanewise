@@ -8,18 +8,21 @@ from decimal import Decimal
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import DomainError
+from app.core.files import CSV, XLSX, file_route
+from app.core.outbox import record_event
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
 from app.modules.crm.queries import customer_names
 from app.modules.identity.models import ADMIN_ROLES, OPERATOR_ROLES
 from app.modules.orders import service as orders
 from app.modules.orders.models import ChannelOrder, SalesChannel
 from app.modules.orders.shopify import STOCK_SCOPES
-from app.modules.warehouse import counts, importer, picking, sync
+from app.modules.warehouse import counts, export, importer, picking, sync
 from app.modules.warehouse import service as svc
 from app.modules.warehouse.models import (
     Bin,
@@ -353,6 +356,19 @@ async def list_products(
     session: AsyncSession = Depends(get_tenant_session),
 ):
     t = tenant.tenant_id
+    stmt = _product_query(t, customer_id, q, include_inactive)
+    if low_stock:  # needs stock numbers: filter after computing them
+        everything = await _products_out(session, t, list(await session.scalars(stmt)))
+        hits = [p for p in everything if p.low_stock]
+        return ProductPage(items=hits[offset : offset + limit], total=len(hits))
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = list(await session.scalars(stmt.limit(limit).offset(offset)))
+    return ProductPage(items=await _products_out(session, t, rows), total=int(total or 0))
+
+
+def _product_query(
+    t: uuid.UUID, customer_id: uuid.UUID | None, q: str | None, include_inactive: bool
+):
     stmt = select(Product).where(Product.tenant_id == t)
     if not include_inactive:
         stmt = stmt.where(Product.is_active.is_(True))
@@ -365,14 +381,42 @@ async def list_products(
             | func.lower(Product.name).like(like)
             | (Product.barcode == q.strip())
         )
-    stmt = stmt.order_by(Product.sku)
-    if low_stock:  # needs stock numbers: filter after computing them
-        everything = await _products_out(session, t, list(await session.scalars(stmt)))
-        hits = [p for p in everything if p.low_stock]
-        return ProductPage(items=hits[offset : offset + limit], total=len(hits))
-    total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
-    rows = list(await session.scalars(stmt.limit(limit).offset(offset)))
-    return ProductPage(items=await _products_out(session, t, rows), total=int(total or 0))
+    return stmt.order_by(Product.sku)
+
+
+@products_router.get("/export", **file_route(CSV, XLSX))
+async def export_products(
+    format: Literal["csv", "xlsx"] = "csv",
+    customer_id: uuid.UUID | None = None,
+    q: str | None = Query(default=None, max_length=100),
+    low_stock: bool = False,
+    include_inactive: bool = False,
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_tenant_session),
+):
+    """Products with the same filters as the list, as CSV or Excel. The editable columns use
+    the product import's names, so the file can be edited and imported again; the stock columns
+    are read-only (the import skips them)."""
+    t = tenant.tenant_id
+    products = await _products_out(
+        session, t, list(await session.scalars(_product_query(t, customer_id, q, include_inactive)))
+    )
+    if low_stock:
+        products = [p for p in products if p.low_stock]
+    table = export.rows(products)
+    record_event(session, t, "products.exported", "products", {"rows": len(table)})
+    await session.commit()
+    if format == "xlsx":
+        return Response(
+            export.to_xlsx(table),
+            media_type=XLSX,
+            headers={"Content-Disposition": 'attachment; filename="lanewise-products.xlsx"'},
+        )
+    return Response(
+        export.to_csv(table),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="lanewise-products.csv"'},
+    )
 
 
 @products_router.post("", response_model=ProductOut, status_code=201)

@@ -22,6 +22,7 @@ import { fmtDateWith, fmtInt } from "@/lib/format";
 import { canOperate, isAdmin } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
 
+import { ExportProductsMenu } from "./ExportProducts";
 import { ImportProductsButton } from "./ImportProducts";
 import { AddProductButton, ReceiveButton, SetupPanel, StartCountButton, StockActions } from "./WarehouseClient";
 
@@ -146,6 +147,7 @@ export default async function WarehousePage({
                 />
               </span>
             </form>
+            {tab === "stock" && <ExportProductsMenu customer={customer} q={sp.q} low={sp.low === "1"} />}
             {canWork && <ImportProductsButton customers={options} warehouses={warehouses} defaultCustomer={customer} />}
             {canWork && <AddProductButton customers={options} defaultCustomer={customer} />}
             {canWork && <ReceiveButton warehouses={warehouses} customer={customer} />}

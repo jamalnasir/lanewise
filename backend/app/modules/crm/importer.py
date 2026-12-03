@@ -115,7 +115,11 @@ def parse_csv(data_base64: str, noun: str = "customers") -> Table:
         except UnicodeDecodeError:
             text = raw.decode("latin-1")
         try:
-            records = [r for r in csv.reader(io.StringIO(text)) if any(c.strip() for c in r)]
+            records = [
+                [_unquote(c) for c in r]
+                for r in csv.reader(io.StringIO(text))
+                if any(c.strip() for c in r)
+            ]
         except csv.Error as exc:
             raise DomainError(f"That doesn't look like a CSV file ({exc})") from exc
     if not records:
@@ -132,6 +136,11 @@ def parse_csv(data_base64: str, noun: str = "customers") -> Table:
     width = len(columns)
     rows = [(r + [""] * width)[:width] for r in body]
     return Table(columns=columns, rows=rows)
+
+
+def _unquote(cell: str) -> str:
+    """Undoes our exports' formula guard ('=x becomes =x), so files import back unchanged."""
+    return cell[1:] if cell[:1] == "'" and cell[1:2] in ("=", "+", "-", "@") else cell
 
 
 def _excel_text(v: object) -> str:

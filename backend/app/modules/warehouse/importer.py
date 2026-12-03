@@ -23,6 +23,7 @@ from app.core.outbox import record_event
 from app.modules.crm.importer import Table, parse_csv
 from app.modules.crm.models import Customer
 from app.modules.warehouse import service as svc
+from app.modules.warehouse.export import READ_ONLY
 from app.modules.warehouse.models import Bin, MovementKind, Product, StockLevel, Warehouse
 
 MIN_MATCH = 55
@@ -189,7 +190,8 @@ def _score(column: str, target: str) -> int:
 def suggest_mapping(columns: list[str]) -> dict[str, tuple[str, int]]:
     """Best field per column (each field used once), with a match percentage."""
     scored = sorted(((_score(c, t), c, t) for c in columns for t in SYNONYMS), key=lambda x: -x[0])
-    out: dict[str, tuple[str, int]] = {}
+    # Stock columns of our own export are read-only: never imported.
+    out: dict[str, tuple[str, int]] = {c: ("skip", 0) for c in columns if c in READ_ONLY}
     used: set[str] = set()
     for score, col, target in scored:
         if score < MIN_MATCH or col in out or target in used:

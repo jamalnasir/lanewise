@@ -7226,6 +7226,64 @@
           }
         },
         {
+          "name": "Export Products",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/products/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "products",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "",
+                  "disabled": true,
+                  "description": "\"csv\" | \"xlsx\""
+                },
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string (uuid) | null"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "string | null"
+                },
+                {
+                  "key": "low_stock",
+                  "value": "",
+                  "disabled": true,
+                  "description": "boolean"
+                },
+                {
+                  "key": "include_inactive",
+                  "value": "",
+                  "disabled": true,
+                  "description": "boolean"
+                }
+              ],
+              "variable": []
+            },
+            "description": "Export Products.\n\nProducts with the same filters as the list, as CSV or Excel. The editable columns use\nthe product import's names, so the file can be edited and imported again; the stock columns\nare read-only (the import skips them).\n\nGET /v1/products/export · needs any key."
+          }
+        },
+        {
           "name": "Create Product",
           "request": {
             "method": "POST",
