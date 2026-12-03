@@ -348,6 +348,42 @@ export class CRM extends Resource {
   }
 }
 
+/** Customers endpoints. */
+export class Customers extends Resource {
+  /**
+   * List Portal Users.
+   *
+   * People at this customer who can sign in to the read-only customer portal.
+   *
+   * GET /v1/customers/{customer_id}/portal-users · needs any key.
+   */
+  listPortalUsers(customerId: string, options?: RequestOptions): Promise<ResultOf<"list_portal_users_v1_customers__customer_id__portal_users_get", 200>> {
+    return this.client.request({ method: "GET", path: `/v1/customers/${p(customerId)}/portal-users`, expect: "json", ...options });
+  }
+  /**
+   * Invite Portal User.
+   *
+   * Emails them a link to set a password. They then see this customer's shipments, store
+   * orders and stock, and nothing else. Inviting someone again sends a fresh link.
+   *
+   * POST /v1/customers/{customer_id}/portal-users · needs a read-and-write key.
+   */
+  invitePortalUser(customerId: string, body: BodyOf<"invite_portal_user_v1_customers__customer_id__portal_users_post">, options?: RequestOptions): Promise<ResultOf<"invite_portal_user_v1_customers__customer_id__portal_users_post", 201>> {
+    return this.client.request({ method: "POST", path: `/v1/customers/${p(customerId)}/portal-users`, expect: "json", body, ...options });
+  }
+  /**
+   * Remove Portal User.
+   *
+   * Removes their access at once: signed out everywhere, links stop working. Invite them
+   * again to give it back.
+   *
+   * DELETE /v1/customers/{customer_id}/portal-users/{portal_user_id} · needs a read-and-write key.
+   */
+  removePortalUser(customerId: string, portalUserId: string, options?: RequestOptions): Promise<ResultOf<"remove_portal_user_v1_customers__customer_id__portal_users__portal_user_id__delete", 200>> {
+    return this.client.request({ method: "DELETE", path: `/v1/customers/${p(customerId)}/portal-users/${p(portalUserId)}`, expect: "json", ...options });
+  }
+}
+
 /** Customs endpoints. */
 export class Customs extends Resource {
   /**
@@ -1815,6 +1851,7 @@ export function resources(client: Client) {
     carriers: new Carriers(client),
     company: new Company(client),
     crm: new CRM(client),
+    customers: new Customers(client),
     customs: new Customs(client),
     dashboard: new Dashboard(client),
     documents: new Documents(client),

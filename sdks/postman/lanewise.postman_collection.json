@@ -1560,6 +1560,132 @@
       ]
     },
     {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "List Portal Users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/portal-users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "portal-users"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "List Portal Users.\n\nPeople at this customer who can sign in to the read-only customer portal.\n\nGET /v1/customers/{customer_id}/portal-users · needs any key."
+          }
+        },
+        {
+          "name": "Invite Portal User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/portal-users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "portal-users"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Invite Portal User.\n\nEmails them a link to set a password. They then see this customer's shipments, store\norders and stock, and nothing else. Inviting someone again sends a fresh link.\n\nPOST /v1/customers/{customer_id}/portal-users · needs a read-and-write key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"name@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Remove Portal User",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Lanewise-Version",
+                "value": "{{apiVersion}}",
+                "description": "API version"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/customers/:customer_id/portal-users/:portal_user_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                ":customer_id",
+                "portal-users",
+                ":portal_user_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                },
+                {
+                  "key": "portal_user_id",
+                  "value": "",
+                  "description": "string (uuid)"
+                }
+              ]
+            },
+            "description": "Remove Portal User.\n\nRemoves their access at once: signed out everywhere, links stop working. Invite them\nagain to give it back.\n\nDELETE /v1/customers/{customer_id}/portal-users/{portal_user_id} · needs a read-and-write key."
+          }
+        }
+      ]
+    },
+    {
       "name": "Customs",
       "item": [
         {

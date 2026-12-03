@@ -104,6 +104,7 @@ export type ApiKey = S["ApiKeyOut"];
 export type WarehouseT = S["WarehouseOut"];
 export type AddressCheckT = S["AddressCheckOut"];
 export type DeviceT = S["DeviceOut"];
+export type PortalUserT = S["PortalUserOut"];
 export type DeviceCreatedT = S["DeviceCreated"];
 export type SensorRecordT = S["SensorRecordOut"];
 export type PredictionModelsT = S["ModelsOut"];
@@ -543,6 +544,10 @@ export const api = {
   customers: (limit = 50, offset = 0) => request<CustomerPage>(`/v1/customers?limit=${limit}&offset=${offset}`),
   customer: (id: string) => request<Customer>(`/v1/customers/${id}`),
   customerBrief: (id: string) => request<AccountBrief>(`/v1/customers/${id}/brief`),
+  portalUsers: (customerId: string) => request<PortalUserT[]>(`/v1/customers/${customerId}/portal-users`),
+  invitePortalUser: (customerId: string, body: { email: string; name: string }) =>
+    request<PortalUserT>(`/v1/customers/${customerId}/portal-users`, json("POST", body)),
+  removePortalUser: (customerId: string, id: string) => request<PortalUserT>(`/v1/customers/${customerId}/portal-users/${id}`, json("DELETE")),
   apiKeys: () => request<ApiKey[]>("/v1/api-keys"),
   createApiKey: (body: { name: string; access: "read" | "write"; mode: "live" | "test" }) => request<ApiKeyCreated>("/v1/api-keys", json("POST", body)),
   revokeApiKey: (id: string) => request<void>(`/v1/api-keys/${id}`, json("DELETE")),

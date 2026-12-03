@@ -10,6 +10,10 @@ a button for each.
 
 Add missing demo accounts to an existing demo company, keeping all its data:
   python -m app.scripts.seed --accounts
+
+Customer portal demo accounts (read-only, one demo customer each; same password, listed in
+demo.py; the portal sign-in page at /portal/bayline-demo shows a button for each):
+  python -m app.scripts.seed --portal
 """
 
 import asyncio
@@ -34,7 +38,13 @@ from app.modules.ai.models import AgentSuggestion
 from app.modules.crm.models import Contact, Customer, CustomerStatus, CustomerTier
 from app.modules.fleet.backfill import backfill_fleet
 from app.modules.fleet.models import Driver, Vehicle
-from app.modules.identity.demo import DEMO_ACCOUNTS, DEMO_COMPANY, DEMO_PASSWORD, DEMO_TENANT_ID
+from app.modules.identity.demo import (
+    DEMO_ACCOUNTS,
+    DEMO_COMPANY,
+    DEMO_PASSWORD,
+    DEMO_PORTAL_ACCOUNTS,
+    DEMO_TENANT_ID,
+)
 from app.modules.identity.models import (
     AuthSession,
     Invitation,
@@ -46,6 +56,7 @@ from app.modules.identity.models import (
     User,
 )
 from app.modules.identity.provisioning import create_tenant_database, registry_row
+from app.modules.portal.models import PortalSession, PortalToken, PortalUser
 from app.modules.routeplans.models import PlanStatus, RoutePlan, RouteStop
 from app.modules.shipments.models import RiskLevel, Shipment, ShipmentEvent, ShipmentStatus
 from app.modules.tracking.api import register_tracking_number
@@ -552,6 +563,10 @@ async def seed_control(control: AsyncSession, db_name: str) -> None:
     for model in (RecoveryCode, PasswordResetToken):
         await control.execute(delete(model).where(model.user_id.in_(demo_user_ids)))
     await control.execute(delete(User).where(User.email.in_(emails)))
+    portal_ids = select(PortalUser.id).where(PortalUser.tenant_id == DEMO_TENANT_ID)
+    for model in (PortalSession, PortalToken):
+        await control.execute(delete(model).where(model.portal_user_id.in_(portal_ids)))
+    await control.execute(delete(PortalUser).where(PortalUser.tenant_id == DEMO_TENANT_ID))
     await control.execute(delete(Organization).where(Organization.id == DEMO_TENANT_ID))
     await control.flush()
 
@@ -566,6 +581,37 @@ async def seed_control(control: AsyncSession, db_name: str) -> None:
         control.add(Membership(user_id=user.id, tenant_id=DEMO_TENANT_ID, role=role))
     await control.commit()
     print(f"demo company {DEMO_COMPANY!r} with {len(DEMO_USERS)} accounts")
+
+
+async def ensure_portal_accounts(control: AsyncSession, session: AsyncSession) -> int:
+    """Customer portal demo accounts (one per demo customer listed), same demo password.
+    Existing ones are switched back on and given the demo password again."""
+    added = 0
+    password_hash = hash_password(DEMO_PASSWORD)
+    for email, name, customer_name in DEMO_PORTAL_ACCOUNTS:
+        customer = await session.scalar(
+            select(Customer).where(
+                Customer.tenant_id == DEMO_TENANT_ID, Customer.name == customer_name
+            )
+        )
+        if customer is None:
+            continue
+        u = await control.scalar(
+            select(PortalUser).where(
+                PortalUser.tenant_id == DEMO_TENANT_ID, PortalUser.email == email
+            )
+        )
+        if u is None:
+            u = PortalUser(tenant_id=DEMO_TENANT_ID, email=email)
+            control.add(u)
+            added += 1
+        u.customer_id = customer.id
+        u.name = name
+        u.password_hash = password_hash
+        u.is_active = True
+        u.invited_by = "Demo"
+    await control.commit()
+    return added
 
 
 async def ensure_demo_accounts(control: AsyncSession) -> int:
@@ -1561,6 +1607,12 @@ async def main() -> None:
             await seed_vehicle_photos(session, DEMO_TENANT_ID)
         await reset_engines()
         return
+    if "--portal" in sys.argv:  # customer portal demo accounts only; keep all data
+        async with control_sessionmaker()() as control:
+            async with open_tenant_session(tenant_db_name(DEMO_TENANT_ID)) as session:
+                print(f"added {await ensure_portal_accounts(control, session)} portal accounts")
+        await reset_engines()
+        return
     if "--accounts" in sys.argv:  # add missing demo accounts only; keep all data
         async with control_sessionmaker()() as control:
             print(f"added {await ensure_demo_accounts(control)} demo accounts")
@@ -1582,6 +1634,8 @@ async def main() -> None:
         await seed_documents(session, DEMO_TENANT_ID)
         await seed_feedback(session, DEMO_TENANT_ID)
         await seed_ai_settings(session)
+        async with control_sessionmaker()() as control:
+            await ensure_portal_accounts(control, session)
     async with control_sessionmaker()() as control:
         for s in shipments:
             await register_tracking_number(control, DEMO_TENANT_ID, s.tracking_number, s.carrier)

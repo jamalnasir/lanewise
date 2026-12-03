@@ -14762,6 +14762,785 @@
         }
       }
     },
+    "/v1/portal/companies/{slug}": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Company",
+        "description": "The company whose portal this is, for the sign-in page.",
+        "operationId": "portal_company_v1_portal_companies__slug__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalCompanyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/companies/{slug}/login": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Login",
+        "operationId": "portal_login_v1_portal_companies__slug__login_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalLoginIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalSessionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/companies/{slug}/forgot-password": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Forgot Password",
+        "description": "Emails a password link when the address has portal access; the answer is the same\neither way, so it can't be used to find out who has access.",
+        "operationId": "portal_forgot_password_v1_portal_companies__slug__forgot_password_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalForgotIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/links/{token}": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Link",
+        "operationId": "portal_link_v1_portal_links__token__get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalLinkOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Set Password",
+        "description": "Sets the password from an invitation or reset link, and signs in.",
+        "operationId": "portal_set_password_v1_portal_links__token__post",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalSetPasswordIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalSessionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/logout": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Logout",
+        "operationId": "portal_logout_v1_portal_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/portal/me": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Me",
+        "operationId": "portal_me_v1_portal_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalMeOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/portal/overview": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Overview",
+        "operationId": "portal_overview_v1_portal_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalOverviewOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/portal/shipments": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Shipments",
+        "operationId": "portal_shipments_v1_portal_shipments_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "delivered",
+                "all"
+              ],
+              "type": "string",
+              "default": "active",
+              "title": "View"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalShipmentPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/shipments/{shipment_id}": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Shipment",
+        "operationId": "portal_shipment_v1_portal_shipments__shipment_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalShipmentDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/orders": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Orders",
+        "operationId": "portal_orders_v1_portal_orders_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "shipped",
+                "all"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalOrderPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal/stock": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Stock",
+        "operationId": "portal_stock_v1_portal_stock_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "low_stock",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Low Stock"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortalStockOut"
+                  },
+                  "title": "Response Portal Stock V1 Portal Stock Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer_id}/portal-users": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "List Portal Users",
+        "description": "People at this customer who can sign in to the read-only customer portal.",
+        "operationId": "list_portal_users_v1_customers__customer_id__portal_users_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortalUserOut"
+                  },
+                  "title": "Response List Portal Users V1 Customers  Customer Id  Portal Users Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Invite Portal User",
+        "description": "Emails them a link to set a password. They then see this customer's shipments, store\norders and stock, and nothing else. Inviting someone again sends a fresh link.",
+        "operationId": "invite_portal_user_v1_customers__customer_id__portal_users_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalInviteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalUserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customers/{customer_id}/portal-users/{portal_user_id}": {
+      "delete": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Remove Portal User",
+        "description": "Removes their access at once: signed out everywhere, links stop working. Invite them\nagain to give it back.",
+        "operationId": "remove_portal_user_v1_customers__customer_id__portal_users__portal_user_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "portal_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portal User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalUserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/shipments/{shipment_id}/address-check": {
       "get": {
         "tags": [
@@ -28317,6 +29096,832 @@
           "paused_at"
         ],
         "title": "PolicyOut"
+      },
+      "PortalCompanyOut": {
+        "properties": {
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "slug"
+        ],
+        "title": "PortalCompanyOut"
+      },
+      "PortalEventOut": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "description",
+          "location",
+          "occurred_at"
+        ],
+        "title": "PortalEventOut"
+      },
+      "PortalForgotIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "PortalForgotIn"
+      },
+      "PortalInviteIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Name",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "PortalInviteIn"
+      },
+      "PortalLinkOut": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose",
+            "description": "invite: first password; reset: a new one"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "name",
+          "company",
+          "slug",
+          "purpose"
+        ],
+        "title": "PortalLinkOut"
+      },
+      "PortalLoginIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "PortalLoginIn"
+      },
+      "PortalMeOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "customer_name",
+          "company",
+          "slug"
+        ],
+        "title": "PortalMeOut"
+      },
+      "PortalOrderItem": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "title",
+          "quantity"
+        ],
+        "title": "PortalOrderItem"
+      },
+      "PortalOrderOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "store": {
+            "type": "string",
+            "title": "Store"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "ship_to": {
+            "type": "string",
+            "title": "Ship To"
+          },
+          "ship_city": {
+            "type": "string",
+            "title": "Ship City"
+          },
+          "ship_region": {
+            "type": "string",
+            "title": "Ship Region"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "open: waiting to ship; shipped; closed (in the store)"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PortalOrderItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          },
+          "shipment_number": {
+            "type": "string",
+            "title": "Shipment Number"
+          },
+          "tracking_number": {
+            "type": "string",
+            "title": "Tracking Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "store",
+          "placed_at",
+          "ship_to",
+          "ship_city",
+          "ship_region",
+          "status",
+          "items",
+          "shipment_id",
+          "shipment_number",
+          "tracking_number"
+        ],
+        "title": "PortalOrderOut"
+      },
+      "PortalOrderPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PortalOrderOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "PortalOrderPage"
+      },
+      "PortalOverviewOut": {
+        "properties": {
+          "active_shipments": {
+            "type": "integer",
+            "title": "Active Shipments"
+          },
+          "delivered_30d": {
+            "type": "integer",
+            "title": "Delivered 30D"
+          },
+          "on_time_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time 30D",
+            "description": "Share delivered by the end of the window"
+          },
+          "open_orders": {
+            "type": "integer",
+            "title": "Open Orders"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "low_stock": {
+            "type": "integer",
+            "title": "Low Stock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active_shipments",
+          "delivered_30d",
+          "on_time_30d",
+          "open_orders",
+          "products",
+          "low_stock"
+        ],
+        "title": "PortalOverviewOut"
+      },
+      "PortalSessionOut": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in",
+          "slug"
+        ],
+        "title": "PortalSessionOut"
+      },
+      "PortalSetPasswordIn": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 10,
+            "title": "Password"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "PortalSetPasswordIn"
+      },
+      "PortalShipmentDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ShipmentStatus"
+          },
+          "origin_city": {
+            "type": "string",
+            "title": "Origin City"
+          },
+          "origin_region": {
+            "type": "string",
+            "title": "Origin Region"
+          },
+          "destination_name": {
+            "type": "string",
+            "title": "Destination Name"
+          },
+          "destination_city": {
+            "type": "string",
+            "title": "Destination City"
+          },
+          "destination_region": {
+            "type": "string",
+            "title": "Destination Region"
+          },
+          "delivery_window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Delivery Window Start"
+          },
+          "delivery_window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Delivery Window End"
+          },
+          "eta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "carrier": {
+            "type": "string",
+            "title": "Carrier"
+          },
+          "tracking_number": {
+            "type": "string",
+            "title": "Tracking Number"
+          },
+          "origin_name": {
+            "type": "string",
+            "title": "Origin Name"
+          },
+          "origin_line1": {
+            "type": "string",
+            "title": "Origin Line1"
+          },
+          "origin_postal_code": {
+            "type": "string",
+            "title": "Origin Postal Code"
+          },
+          "destination_line1": {
+            "type": "string",
+            "title": "Destination Line1"
+          },
+          "destination_postal_code": {
+            "type": "string",
+            "title": "Destination Postal Code"
+          },
+          "pickup_window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Pickup Window Start"
+          },
+          "pickup_window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Pickup Window End"
+          },
+          "pallets": {
+            "type": "integer",
+            "title": "Pallets"
+          },
+          "weight_lb": {
+            "type": "integer",
+            "title": "Weight Lb"
+          },
+          "commodity": {
+            "type": "string",
+            "title": "Commodity"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "tracking_url": {
+            "type": "string",
+            "title": "Tracking Url",
+            "description": "The public tracking page, to share with the receiver"
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicTemperature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/PortalEventOut"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "Newest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "reference",
+          "status",
+          "origin_city",
+          "origin_region",
+          "destination_name",
+          "destination_city",
+          "destination_region",
+          "delivery_window_start",
+          "delivery_window_end",
+          "eta",
+          "delivered_at",
+          "carrier",
+          "tracking_number",
+          "origin_name",
+          "origin_line1",
+          "origin_postal_code",
+          "destination_line1",
+          "destination_postal_code",
+          "pickup_window_start",
+          "pickup_window_end",
+          "pallets",
+          "weight_lb",
+          "commodity",
+          "service",
+          "tracking_url",
+          "temperature",
+          "events"
+        ],
+        "title": "PortalShipmentDetail"
+      },
+      "PortalShipmentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ShipmentStatus"
+          },
+          "origin_city": {
+            "type": "string",
+            "title": "Origin City"
+          },
+          "origin_region": {
+            "type": "string",
+            "title": "Origin Region"
+          },
+          "destination_name": {
+            "type": "string",
+            "title": "Destination Name"
+          },
+          "destination_city": {
+            "type": "string",
+            "title": "Destination City"
+          },
+          "destination_region": {
+            "type": "string",
+            "title": "Destination Region"
+          },
+          "delivery_window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Delivery Window Start"
+          },
+          "delivery_window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Delivery Window End"
+          },
+          "eta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "carrier": {
+            "type": "string",
+            "title": "Carrier"
+          },
+          "tracking_number": {
+            "type": "string",
+            "title": "Tracking Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "reference",
+          "status",
+          "origin_city",
+          "origin_region",
+          "destination_name",
+          "destination_city",
+          "destination_region",
+          "delivery_window_start",
+          "delivery_window_end",
+          "eta",
+          "delivered_at",
+          "carrier",
+          "tracking_number"
+        ],
+        "title": "PortalShipmentOut"
+      },
+      "PortalShipmentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PortalShipmentOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "PortalShipmentPage"
+      },
+      "PortalStockOut": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "barcode": {
+            "type": "string",
+            "title": "Barcode"
+          },
+          "on_hand": {
+            "type": "integer",
+            "title": "On Hand"
+          },
+          "reserved": {
+            "type": "integer",
+            "title": "Reserved",
+            "description": "Sold on open orders, not shipped yet"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available"
+          },
+          "low_stock_at": {
+            "type": "integer",
+            "title": "Low Stock At"
+          },
+          "low_stock": {
+            "type": "boolean",
+            "title": "Low Stock"
+          },
+          "warehouses": {
+            "items": {
+              "$ref": "#/components/schemas/PortalStockWhere"
+            },
+            "type": "array",
+            "title": "Warehouses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "name",
+          "barcode",
+          "on_hand",
+          "reserved",
+          "available",
+          "low_stock_at",
+          "low_stock",
+          "warehouses"
+        ],
+        "title": "PortalStockOut"
+      },
+      "PortalStockWhere": {
+        "properties": {
+          "warehouse": {
+            "type": "string",
+            "title": "Warehouse"
+          },
+          "on_hand": {
+            "type": "integer",
+            "title": "On Hand"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warehouse",
+          "on_hand"
+        ],
+        "title": "PortalStockWhere"
+      },
+      "PortalUserOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password",
+            "description": "False until they use their invitation link"
+          },
+          "invited_by": {
+            "type": "string",
+            "title": "Invited By"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "name",
+          "is_active",
+          "has_password",
+          "invited_by",
+          "last_login_at",
+          "created_at"
+        ],
+        "title": "PortalUserOut"
       },
       "ProductIn": {
         "properties": {

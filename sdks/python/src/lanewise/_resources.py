@@ -821,6 +821,65 @@ class CRM(Resource):
         )
 
 
+class Customers(Resource):
+    """Customers endpoints."""
+
+    def list_portal_users(
+        self,
+        customer_id: str,
+    ) -> Any:
+        """List Portal Users.
+
+        People at this customer who can sign in to the read-only customer portal.
+
+        GET /v1/customers/{customer_id}/portal-users · needs any key.
+        """
+        return self._client.request(
+            "GET",
+            f"/v1/customers/{path(customer_id)}/portal-users",
+            expect="json",
+        )
+
+    def invite_portal_user(
+        self,
+        customer_id: str,
+        *,
+        email: str,
+        name: str | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Invite Portal User.
+
+        Emails them a link to set a password. They then see this customer's shipments, store
+        orders and stock, and nothing else. Inviting someone again sends a fresh link.
+
+        POST /v1/customers/{customer_id}/portal-users · needs a read-and-write key.
+        """
+        return self._client.request(
+            "POST",
+            f"/v1/customers/{path(customer_id)}/portal-users",
+            json=body({"email": email, "name": name}),
+            expect="json",
+        )
+
+    def remove_portal_user(
+        self,
+        customer_id: str,
+        portal_user_id: str,
+    ) -> Any:
+        """Remove Portal User.
+
+        Removes their access at once: signed out everywhere, links stop working. Invite them
+        again to give it back.
+
+        DELETE /v1/customers/{customer_id}/portal-users/{portal_user_id} · needs a read-and-write key.
+        """
+        return self._client.request(
+            "DELETE",
+            f"/v1/customers/{path(customer_id)}/portal-users/{path(portal_user_id)}",
+            expect="json",
+        )
+
+
 class Customs(Resource):
     """Customs endpoints."""
 
@@ -4265,6 +4324,7 @@ class Resources:
         self.carriers = Carriers(client)
         self.company = Company(client)
         self.crm = CRM(client)
+        self.customers = Customers(client)
         self.customs = Customs(client)
         self.dashboard = Dashboard(client)
         self.documents = Documents(client)

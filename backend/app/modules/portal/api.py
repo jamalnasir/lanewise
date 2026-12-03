@@ -1,0 +1,839 @@
+"""Customer portal API.
+
+/v1/portal/...        what a signed-in portal user sees: only their own customer's shipments,
+                      store orders and stock, read-only. Portal tokens work nowhere else, and
+                      staff tokens and API keys don't work here.
+/v1/customers/{id}/portal-users   staff give and remove portal access for a customer.
+"""
+
+import uuid
+from collections import defaultdict
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.db import get_control_session, open_tenant_session, utcnow
+from app.core.email import EmailSender, get_email_sender
+from app.core.errors import NotFound
+from app.core.outbox import Actor, describe_client, record_event, set_actor
+from app.core.ratelimit import RateLimiter, client_ip, login_limiter, reset_limiter
+from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
+from app.modules.crm import service as crm
+from app.modules.crm.models import Customer
+from app.modules.identity.demo import (
+    DEMO_PORTAL_ACCOUNTS,
+    DEMO_PORTAL_EMAILS,
+    DEMO_TENANT_ID,
+    demo_login_enabled,
+)
+from app.modules.identity.models import OPERATOR_ROLES, Organization
+from app.modules.identity.provisioning import WorkspaceUnavailable, tenant_db_for
+from app.modules.identity.schemas import NewPassword
+from app.modules.iot.service import SENSOR_EVENT
+from app.modules.orders.models import ChannelOrder, OrderStatus, SalesChannel
+from app.modules.portal import service as portal
+from app.modules.portal.models import PortalUser
+from app.modules.shipments.models import Shipment, ShipmentEvent, ShipmentStatus
+from app.modules.tracking.public import EVENT_LABELS, PublicTemperature
+from app.modules.tracking.share import share_url
+from app.modules.warehouse import service as wh
+from app.modules.warehouse.models import Bin, Product, Warehouse
+from app.modules.workspace.models import Location
+
+router = APIRouter(prefix="/v1/portal", tags=["portal"])
+staff_router = APIRouter(prefix="/v1/customers", tags=["customers"])
+operators_only = require_role(OPERATOR_ROLES)
+_bearer = HTTPBearer(auto_error=False, description="A customer portal session token")
+portal_read_limiter = RateLimiter("portal", limit=600, window_seconds=10 * 60)
+HIDDEN = (ShipmentStatus.DRAFT,)  # not booked yet: the company's own working state
+DONE = (ShipmentStatus.DELIVERED, ShipmentStatus.CANCELLED, ShipmentStatus.FAILED)
+
+
+# ---------------------------------------------------------------- schemas
+
+
+class PortalCompanyOut(BaseModel):
+    company: str
+    slug: str
+
+
+class PortalLoginIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
+class PortalForgotIn(BaseModel):
+    email: EmailStr
+
+
+class PortalSetPasswordIn(BaseModel):
+    password: NewPassword
+    name: str | None = Field(default=None, max_length=160)
+
+
+class PortalLinkOut(BaseModel):
+    email: str
+    name: str
+    company: str
+    slug: str
+    purpose: str = Field(description="invite: first password; reset: a new one")
+
+
+class PortalSessionOut(BaseModel):
+    access_token: str
+    expires_in: int
+    slug: str
+
+
+class PortalMeOut(BaseModel):
+    name: str
+    email: str
+    customer_name: str
+    company: str
+    slug: str
+
+
+class PortalOverviewOut(BaseModel):
+    active_shipments: int
+    delivered_30d: int
+    on_time_30d: float | None = Field(description="Share delivered by the end of the window")
+    open_orders: int
+    products: int
+    low_stock: int
+
+
+class PortalShipmentOut(BaseModel):
+    id: uuid.UUID
+    number: str
+    reference: str
+    status: ShipmentStatus
+    origin_city: str
+    origin_region: str
+    destination_name: str
+    destination_city: str
+    destination_region: str
+    delivery_window_start: datetime
+    delivery_window_end: datetime
+    eta: datetime | None
+    delivered_at: datetime | None
+    carrier: str
+    tracking_number: str
+
+
+class PortalShipmentPage(BaseModel):
+    items: list[PortalShipmentOut]
+    total: int
+
+
+class PortalEventOut(BaseModel):
+    description: str
+    location: str
+    occurred_at: datetime
+
+
+class PortalShipmentDetail(PortalShipmentOut):
+    origin_name: str
+    origin_line1: str
+    origin_postal_code: str
+    destination_line1: str
+    destination_postal_code: str
+    pickup_window_start: datetime
+    pickup_window_end: datetime
+    pallets: int
+    weight_lb: int
+    commodity: str
+    service: str
+    tracking_url: str = Field(description="The public tracking page, to share with the receiver")
+    temperature: PublicTemperature | None
+    events: list[PortalEventOut] = Field(description="Newest first")
+
+
+class PortalOrderItem(BaseModel):
+    sku: str
+    title: str
+    quantity: int
+
+
+class PortalOrderOut(BaseModel):
+    id: uuid.UUID
+    number: str
+    store: str
+    placed_at: datetime
+    ship_to: str
+    ship_city: str
+    ship_region: str
+    status: str = Field(description="open: waiting to ship; shipped; closed (in the store)")
+    items: list[PortalOrderItem]
+    shipment_id: uuid.UUID | None
+    shipment_number: str
+    tracking_number: str
+
+
+class PortalOrderPage(BaseModel):
+    items: list[PortalOrderOut]
+    total: int
+
+
+class PortalStockWhere(BaseModel):
+    warehouse: str
+    on_hand: int
+
+
+class PortalStockOut(BaseModel):
+    sku: str
+    name: str
+    barcode: str
+    on_hand: int
+    reserved: int = Field(description="Sold on open orders, not shipped yet")
+    available: int
+    low_stock_at: int
+    low_stock: bool
+    warehouses: list[PortalStockWhere]
+
+
+class PortalUserOut(BaseModel):
+    id: uuid.UUID
+    email: str
+    name: str
+    is_active: bool
+    has_password: bool = Field(description="False until they use their invitation link")
+    invited_by: str
+    last_login_at: datetime | None
+    created_at: datetime
+
+
+class PortalInviteIn(BaseModel):
+    email: EmailStr
+    name: str = Field(default="", max_length=160)
+
+
+# ---------------------------------------------------------------- the signed-in portal user
+
+
+@dataclass
+class PortalCtx:
+    session: AsyncSession
+    tenant_id: uuid.UUID
+    customer_id: uuid.UUID
+    user: PortalUser
+    session_id: uuid.UUID
+
+
+def _unauthorized(detail: str = "Sign in to the portal") -> HTTPException:
+    return HTTPException(
+        status.HTTP_401_UNAUTHORIZED, detail, headers={"WWW-Authenticate": "Bearer"}
+    )
+
+
+async def portal_ctx(
+    request: Request,
+    creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    control: AsyncSession = Depends(get_control_session),
+) -> AsyncIterator[PortalCtx]:
+    if creds is None or creds.scheme.lower() != "bearer":
+        raise _unauthorized()
+    claims = portal.decode_token(creds.credentials)
+    if claims is None:
+        raise _unauthorized("Portal session expired or invalid")
+    u = await portal.active_user(control, claims)
+    if u is None:
+        raise _unauthorized("Portal session ended")
+    await portal_read_limiter.hit(f"user:{u.id}")
+    try:
+        db_name = await tenant_db_for(control, claims.tenant_id)
+    except WorkspaceUnavailable as exc:
+        raise _unauthorized("This portal isn't available right now") from exc
+    set_actor(
+        Actor(
+            "customer",
+            u.name or u.email,
+            str(u.id),
+            describe_client(request.headers.get("user-agent", "")),
+        )
+    )
+    async with open_tenant_session(db_name) as session:
+        yield PortalCtx(session, claims.tenant_id, claims.customer_id, u, claims.session_id)
+
+
+def _client(request: Request) -> tuple[str, str]:
+    return client_ip(request), request.headers.get("user-agent", "")
+
+
+# ---------------------------------------------------------------- signing in (no session)
+
+
+async def _org(control: AsyncSession, slug: str) -> Organization:
+    org = await control.scalar(select(Organization).where(Organization.slug == slug))
+    if org is None:
+        raise NotFound("No portal here")
+    return org
+
+
+@router.get("/companies/{slug}", response_model=PortalCompanyOut)
+async def portal_company(slug: str, control: AsyncSession = Depends(get_control_session)):
+    """The company whose portal this is, for the sign-in page."""
+    org = await _org(control, slug)
+    return PortalCompanyOut(company=org.name, slug=org.slug)
+
+
+@router.post("/companies/{slug}/login", response_model=PortalSessionOut)
+async def portal_login(
+    slug: str,
+    body: PortalLoginIn,
+    request: Request,
+    control: AsyncSession = Depends(get_control_session),
+):
+    ip, agent = _client(request)
+    await login_limiter.hit(f"portal:{slug}:{portal.normalize_email(body.email)}:{ip}")
+    s = await portal.login(control, slug, body.email, body.password, ip, agent)
+    return PortalSessionOut(access_token=s.token, expires_in=s.expires_in, slug=s.org.slug)
+
+
+class PortalDemoAccount(BaseModel):
+    email: str
+    name: str
+    customer_name: str
+
+
+class PortalDemoIn(BaseModel):
+    email: EmailStr
+
+
+def _require_demo() -> None:
+    if not demo_login_enabled():
+        raise NotFound("Not found")
+
+
+@router.get(
+    "/companies/{slug}/demo-accounts",
+    response_model=list[PortalDemoAccount],
+    include_in_schema=False,
+)
+async def portal_demo_accounts(slug: str, control: AsyncSession = Depends(get_control_session)):
+    """Local demo only (DEMO_LOGIN_ENABLED): the seeded portal accounts of the demo company."""
+    _require_demo()
+    org = await _org(control, slug)
+    if org.id != DEMO_TENANT_ID:
+        return []
+    found = set(
+        await control.scalars(
+            select(PortalUser.email).where(
+                PortalUser.tenant_id == org.id,
+                PortalUser.email.in_(DEMO_PORTAL_EMAILS),
+                PortalUser.is_active.is_(True),
+            )
+        )
+    )
+    return [
+        PortalDemoAccount(email=e, name=n, customer_name=c)
+        for e, n, c in DEMO_PORTAL_ACCOUNTS
+        if e in found
+    ]
+
+
+@router.post(
+    "/companies/{slug}/demo-login", response_model=PortalSessionOut, include_in_schema=False
+)
+async def portal_demo_login(
+    slug: str,
+    body: PortalDemoIn,
+    request: Request,
+    control: AsyncSession = Depends(get_control_session),
+):
+    """Local demo only: sign in to a seeded demo portal account without its password."""
+    _require_demo()
+    ip, agent = _client(request)
+    await login_limiter.hit(f"portal-demo:{ip}")
+    s = await portal.demo_login(control, slug, str(body.email), ip, agent)
+    return PortalSessionOut(access_token=s.token, expires_in=s.expires_in, slug=s.org.slug)
+
+
+@router.post("/companies/{slug}/forgot-password", status_code=status.HTTP_204_NO_CONTENT)
+async def portal_forgot_password(
+    slug: str,
+    body: PortalForgotIn,
+    control: AsyncSession = Depends(get_control_session),
+    sender: EmailSender = Depends(get_email_sender),
+):
+    """Emails a password link when the address has portal access; the answer is the same
+    either way, so it can't be used to find out who has access."""
+    await reset_limiter.hit(f"portal:{slug}:{portal.normalize_email(body.email)}")
+    await portal.send_reset(control, sender, slug, body.email)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/links/{token}", response_model=PortalLinkOut)
+async def portal_link(
+    token: str, request: Request, control: AsyncSession = Depends(get_control_session)
+):
+    await login_limiter.hit(f"portal-link:{client_ip(request)}")
+    u, org, purpose = await portal.preview_link(control, token)
+    return PortalLinkOut(
+        email=u.email, name=u.name, company=org.name, slug=org.slug, purpose=purpose
+    )
+
+
+@router.post("/links/{token}", response_model=PortalSessionOut)
+async def portal_set_password(
+    token: str,
+    body: PortalSetPasswordIn,
+    request: Request,
+    control: AsyncSession = Depends(get_control_session),
+):
+    """Sets the password from an invitation or reset link, and signs in."""
+    ip, agent = _client(request)
+    await login_limiter.hit(f"portal-link:{ip}")
+    s = await portal.set_password(control, token, body.password, body.name, ip, agent)
+    return PortalSessionOut(access_token=s.token, expires_in=s.expires_in, slug=s.org.slug)
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def portal_logout(
+    creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    control: AsyncSession = Depends(get_control_session),
+):
+    claims = portal.decode_token(creds.credentials) if creds else None
+    if claims is not None:
+        await portal.logout(control, claims.session_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---------------------------------------------------------------- what they see
+
+
+async def _customer(ctx: PortalCtx) -> Customer:
+    c = await ctx.session.get(Customer, ctx.customer_id)
+    if c is None or c.tenant_id != ctx.tenant_id:
+        raise _unauthorized("This portal account no longer has a customer")
+    return c
+
+
+@router.get("/me", response_model=PortalMeOut)
+async def portal_me(
+    ctx: PortalCtx = Depends(portal_ctx), control: AsyncSession = Depends(get_control_session)
+):
+    c = await _customer(ctx)
+    org = await control.get(Organization, ctx.tenant_id)
+    return PortalMeOut(
+        name=ctx.user.name,
+        email=ctx.user.email,
+        customer_name=c.name,
+        company=org.name if org else "",
+        slug=org.slug if org else "",
+    )
+
+
+def _orders_q(ctx: PortalCtx):
+    return (
+        select(ChannelOrder, SalesChannel.name)
+        .join(SalesChannel, SalesChannel.id == ChannelOrder.store_id)
+        .where(ChannelOrder.tenant_id == ctx.tenant_id, SalesChannel.customer_id == ctx.customer_id)
+    )
+
+
+async def _delivered_at(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, datetime]:
+    if not ids:
+        return {}
+    rows = await session.execute(
+        select(ShipmentEvent.shipment_id, func.max(ShipmentEvent.occurred_at))
+        .where(
+            ShipmentEvent.shipment_id.in_(ids),
+            ShipmentEvent.status == ShipmentStatus.DELIVERED,
+        )
+        .group_by(ShipmentEvent.shipment_id)
+    )
+    return {sid: at for sid, at in rows.all()}
+
+
+@router.get("/overview", response_model=PortalOverviewOut)
+async def portal_overview(ctx: PortalCtx = Depends(portal_ctx)):
+    session, t, cid = ctx.session, ctx.tenant_id, ctx.customer_id
+    mine = (Shipment.tenant_id == t, Shipment.customer_id == cid)
+    active = await session.scalar(
+        select(func.count()).where(*mine, Shipment.status.not_in([*HIDDEN, *DONE]))
+    )
+    since = utcnow() - timedelta(days=30)
+    delivered = list(
+        (
+            await session.execute(
+                select(Shipment.id, Shipment.delivery_window_end).where(
+                    *mine, Shipment.status == ShipmentStatus.DELIVERED
+                )
+            )
+        ).all()
+    )
+    at = await _delivered_at(session, [sid for sid, _ in delivered])
+    recent = [(sid, end) for sid, end in delivered if sid in at and at[sid] >= since]
+    on_time = sum(1 for sid, end in recent if at[sid] <= end)
+    open_orders = await session.scalar(
+        select(func.count()).select_from(
+            _orders_q(ctx).where(ChannelOrder.status == OrderStatus.OPEN).subquery()
+        )
+    )
+    products = list(
+        await session.scalars(
+            select(Product).where(
+                Product.tenant_id == t, Product.customer_id == cid, Product.is_active.is_(True)
+            )
+        )
+    )
+    levels = await wh.stock_for(session, t, products)
+    return PortalOverviewOut(
+        active_shipments=active or 0,
+        delivered_30d=len(recent),
+        on_time_30d=round(on_time / len(recent), 4) if recent else None,
+        open_orders=open_orders or 0,
+        products=len(products),
+        low_stock=sum(1 for p in products if wh.low_stock(p, levels[p.id])),
+    )
+
+
+def _shipment_out(s: Shipment, delivered_at: datetime | None) -> dict:
+    return {
+        "id": s.id,
+        "number": s.number,
+        "reference": s.customer_reference,
+        "status": ShipmentStatus(s.status),
+        "origin_city": s.origin_city,
+        "origin_region": s.origin_region,
+        "destination_name": s.destination_name,
+        "destination_city": s.destination_city,
+        "destination_region": s.destination_region,
+        "delivery_window_start": s.delivery_window_start,
+        "delivery_window_end": s.delivery_window_end,
+        "eta": s.eta,
+        "delivered_at": delivered_at,
+        "carrier": s.carrier,
+        "tracking_number": s.tracking_number,
+    }
+
+
+@router.get("/shipments", response_model=PortalShipmentPage)
+async def portal_shipments(
+    view: Literal["active", "delivered", "all"] = "active",
+    q: str | None = Query(default=None, max_length=100),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=100_000),
+    ctx: PortalCtx = Depends(portal_ctx),
+):
+    stmt = select(Shipment).where(
+        Shipment.tenant_id == ctx.tenant_id,
+        Shipment.customer_id == ctx.customer_id,
+        Shipment.status.not_in(HIDDEN),
+    )
+    if view == "active":
+        stmt = stmt.where(Shipment.status.not_in(DONE))
+    elif view == "delivered":
+        stmt = stmt.where(Shipment.status == ShipmentStatus.DELIVERED)
+    if q and q.strip():
+        like = f"%{q.strip().lower()}%"
+        stmt = stmt.where(
+            func.lower(Shipment.number).like(like)
+            | func.lower(Shipment.customer_reference).like(like)
+            | func.lower(Shipment.tracking_number).like(like)
+            | func.lower(Shipment.destination_name).like(like)
+            | func.lower(Shipment.destination_city).like(like)
+        )
+    total = await ctx.session.scalar(select(func.count()).select_from(stmt.subquery()))
+    order = (
+        Shipment.delivery_window_end.desc()
+        if view != "active"
+        else Shipment.delivery_window_start.asc()
+    )
+    rows = list(
+        await ctx.session.scalars(stmt.order_by(order, Shipment.number).limit(limit).offset(offset))
+    )
+    at = await _delivered_at(ctx.session, [s.id for s in rows])
+    return PortalShipmentPage(
+        items=[PortalShipmentOut(**_shipment_out(s, at.get(s.id))) for s in rows], total=total or 0
+    )
+
+
+@router.get("/shipments/{shipment_id}", response_model=PortalShipmentDetail)
+async def portal_shipment(shipment_id: uuid.UUID, ctx: PortalCtx = Depends(portal_ctx)):
+    s = await ctx.session.scalar(
+        select(Shipment).where(
+            Shipment.tenant_id == ctx.tenant_id,
+            Shipment.customer_id == ctx.customer_id,
+            Shipment.id == shipment_id,
+            Shipment.status.not_in(HIDDEN),
+        )
+    )
+    if s is None:
+        raise NotFound("Shipment not found")
+    events = sorted(
+        (e for e in s.events if not (e.external_key or "").startswith(SENSOR_EVENT)),
+        key=lambda e: e.occurred_at,
+        reverse=True,
+    )
+    delivered = next((e.occurred_at for e in events if e.status == ShipmentStatus.DELIVERED), None)
+    temperature = None
+    if s.temp_min_c is not None or s.temp_max_c is not None:
+        from app.modules.iot import service as iot
+
+        summary, _ = await iot.summary(ctx.session, s)
+        if summary.readings:
+            temperature = PublicTemperature(
+                min_c=s.temp_min_c,
+                max_c=s.temp_max_c,
+                readings=summary.readings,
+                kept_in_range=not summary.excursions,
+                minutes_out_of_range=summary.minutes_out,
+            )
+    return PortalShipmentDetail(
+        **_shipment_out(s, delivered),
+        origin_name=s.origin_name,
+        origin_line1=s.origin_line1,
+        origin_postal_code=s.origin_postal_code,
+        destination_line1=s.destination_line1,
+        destination_postal_code=s.destination_postal_code,
+        pickup_window_start=s.pickup_window_start,
+        pickup_window_end=s.pickup_window_end,
+        pallets=s.pallets,
+        weight_lb=s.weight_lb,
+        commodity=s.commodity,
+        service=s.service,
+        tracking_url=share_url(ctx.tenant_id, s.id),
+        temperature=temperature,
+        # Described by status only: staff notes and assignment events can name people.
+        events=[
+            PortalEventOut(
+                description=EVENT_LABELS.get(ShipmentStatus(e.status), "Update"),
+                location=e.location,
+                occurred_at=e.occurred_at,
+            )
+            for e in events
+        ],
+    )
+
+
+@router.get("/orders", response_model=PortalOrderPage)
+async def portal_orders(
+    status_: Literal["open", "shipped", "all"] = Query(default="all", alias="status"),
+    q: str | None = Query(default=None, max_length=100),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=100_000),
+    ctx: PortalCtx = Depends(portal_ctx),
+):
+    stmt = _orders_q(ctx)
+    if status_ == "open":
+        stmt = stmt.where(ChannelOrder.status == OrderStatus.OPEN)
+    elif status_ == "shipped":
+        stmt = stmt.where(ChannelOrder.status == OrderStatus.SHIPPED)
+    if q and q.strip():
+        like = f"%{q.strip().lower()}%"
+        stmt = stmt.where(
+            func.lower(ChannelOrder.number).like(like)
+            | func.lower(ChannelOrder.ship_name).like(like)
+        )
+    total = await ctx.session.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = (
+        await ctx.session.execute(
+            stmt.order_by(ChannelOrder.placed_at.desc()).limit(limit).offset(offset)
+        )
+    ).all()
+    sids = [o.shipment_id for o, _ in rows if o.shipment_id]
+    ships = {}
+    if sids:
+        ships = {
+            sid: (num, trk)
+            for sid, num, trk in (
+                await ctx.session.execute(
+                    select(Shipment.id, Shipment.number, Shipment.tracking_number).where(
+                        Shipment.tenant_id == ctx.tenant_id,
+                        Shipment.customer_id == ctx.customer_id,
+                        Shipment.id.in_(sids),
+                    )
+                )
+            ).all()
+        }
+    items = []
+    for o, store in rows:
+        num, trk = ships.get(o.shipment_id, ("", "")) if o.shipment_id else ("", "")
+        items.append(
+            PortalOrderOut(
+                id=o.id,
+                number=o.number,
+                store=store,
+                placed_at=o.placed_at,
+                ship_to=o.ship_name or o.ship_company,
+                ship_city=o.ship_city,
+                ship_region=o.ship_region,
+                status=str(o.status),
+                items=[
+                    PortalOrderItem(
+                        sku=str(i.get("sku") or ""),
+                        title=str(i.get("title") or ""),
+                        quantity=int(i.get("quantity") or 0),
+                    )
+                    for i in o.items or []
+                ],
+                shipment_id=o.shipment_id if num else None,
+                shipment_number=num,
+                tracking_number=trk,
+            )
+        )
+    return PortalOrderPage(items=items, total=total or 0)
+
+
+@router.get("/stock", response_model=list[PortalStockOut])
+async def portal_stock(
+    q: str | None = Query(default=None, max_length=100),
+    low_stock: bool = False,
+    ctx: PortalCtx = Depends(portal_ctx),
+):
+    stmt = select(Product).where(
+        Product.tenant_id == ctx.tenant_id,
+        Product.customer_id == ctx.customer_id,
+        Product.is_active.is_(True),
+    )
+    if q and q.strip():
+        like = f"%{q.strip().lower()}%"
+        stmt = stmt.where(
+            func.lower(Product.sku).like(like)
+            | func.lower(Product.name).like(like)
+            | (Product.barcode == q.strip())
+        )
+    products = list(await ctx.session.scalars(stmt.order_by(Product.sku)))
+    levels = await wh.stock_for(ctx.session, ctx.tenant_id, products)
+    bin_ids = {b for s in levels.values() for b in s.bins}
+    where: dict[uuid.UUID, str] = {}
+    if bin_ids:
+        where = {
+            bid: name
+            for bid, name in (
+                await ctx.session.execute(
+                    select(Bin.id, Location.name)
+                    .join(Warehouse, Warehouse.id == Bin.warehouse_id)
+                    .join(Location, Location.id == Warehouse.location_id)
+                    .where(Bin.id.in_(bin_ids))
+                )
+            ).all()
+        }
+    out = []
+    for p in products:
+        s = levels[p.id]
+        if low_stock and not wh.low_stock(p, s):
+            continue
+        per: dict[str, int] = defaultdict(int)
+        for bid, qty in s.bins.items():
+            per[where.get(bid, "")] += qty
+        out.append(
+            PortalStockOut(
+                sku=p.sku,
+                name=p.name,
+                barcode=p.barcode,
+                on_hand=s.on_hand,
+                reserved=s.reserved,
+                available=s.available,
+                low_stock_at=p.low_stock_at,
+                low_stock=wh.low_stock(p, s),
+                warehouses=[
+                    PortalStockWhere(warehouse=w, on_hand=n) for w, n in sorted(per.items())
+                ],
+            )
+        )
+    return out
+
+
+# ---------------------------------------------------------------- staff: portal access
+
+
+def _user_out(u: PortalUser) -> PortalUserOut:
+    return PortalUserOut(
+        id=u.id,
+        email=u.email,
+        name=u.name,
+        is_active=u.is_active,
+        has_password=bool(u.password_hash),
+        invited_by=u.invited_by,
+        last_login_at=u.last_login_at,
+        created_at=u.created_at,
+    )
+
+
+@staff_router.get("/{customer_id}/portal-users", response_model=list[PortalUserOut])
+async def list_portal_users(
+    customer_id: uuid.UUID,
+    tenant: TenantContext = Depends(get_tenant),
+    session: AsyncSession = Depends(get_tenant_session),
+    control: AsyncSession = Depends(get_control_session),
+):
+    """People at this customer who can sign in to the read-only customer portal."""
+    await crm.get_customer(session, tenant.tenant_id, customer_id)
+    return [_user_out(u) for u in await portal.list_users(control, tenant.tenant_id, customer_id)]
+
+
+@staff_router.post(
+    "/{customer_id}/portal-users",
+    response_model=PortalUserOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def invite_portal_user(
+    customer_id: uuid.UUID,
+    body: PortalInviteIn,
+    tenant: TenantContext = Depends(operators_only),
+    session: AsyncSession = Depends(get_tenant_session),
+    control: AsyncSession = Depends(get_control_session),
+    sender: EmailSender = Depends(get_email_sender),
+):
+    """Emails them a link to set a password. They then see this customer's shipments, store
+    orders and stock, and nothing else. Inviting someone again sends a fresh link."""
+    c = await crm.get_customer(session, tenant.tenant_id, customer_id)
+    from app.core.outbox import current_actor
+
+    u = await portal.invite(
+        control,
+        sender,
+        tenant.tenant_id,
+        customer_id=c.id,
+        customer_name=c.name,
+        email=str(body.email),
+        name=body.name,
+        invited_by=current_actor().name,
+    )
+    record_event(
+        session,
+        tenant.tenant_id,
+        "portal_user.invited",
+        str(u.id),
+        {"email": u.email, "customer": c.name, "customer_id": str(c.id)},
+    )
+    await session.commit()
+    return _user_out(u)
+
+
+@staff_router.delete("/{customer_id}/portal-users/{portal_user_id}", response_model=PortalUserOut)
+async def remove_portal_user(
+    customer_id: uuid.UUID,
+    portal_user_id: uuid.UUID,
+    tenant: TenantContext = Depends(operators_only),
+    session: AsyncSession = Depends(get_tenant_session),
+    control: AsyncSession = Depends(get_control_session),
+):
+    """Removes their access at once: signed out everywhere, links stop working. Invite them
+    again to give it back."""
+    c = await crm.get_customer(session, tenant.tenant_id, customer_id)
+    u = await portal.get_user(control, tenant.tenant_id, portal_user_id)
+    if u.customer_id != c.id:
+        raise NotFound("Portal user not found")
+    await portal.revoke(control, u)
+    record_event(
+        session,
+        tenant.tenant_id,
+        "portal_user.removed",
+        str(u.id),
+        {"email": u.email, "customer": c.name, "customer_id": str(c.id)},
+    )
+    await session.commit()
+    return _user_out(u)
+
+
+ROUTERS = [router, staff_router]

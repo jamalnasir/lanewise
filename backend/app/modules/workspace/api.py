@@ -729,6 +729,8 @@ AUDIT: dict[str, tuple[str, str]] = {
     "cycle_count.completed": ("warehouse", "Completed a cycle count"),
     "predictions.trained": ("ai", "Trained the delivery-time models"),
     "device.added": ("fleet", "Added a sensor"),
+    "portal_user.invited": ("customers", "Gave a customer portal access"),
+    "portal_user.removed": ("customers", "Removed a customer's portal access"),
     "shipment.temperature_excursion": ("shipments", "A sensor read out of range"),
     "orders.imported": ("integrations", "Imported store orders"),
     "order.fulfilled": ("integrations", "Sent tracking to a store"),

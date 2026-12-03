@@ -158,6 +158,14 @@ export async function removeContractAction(customerId: string, contractId: strin
   return run(async () => (await api.removeCustomerContract(customerId, contractId), {}), [`/customers/${customerId}`]);
 }
 
+export async function invitePortalUserAction(customerId: string, email: string, name: string) {
+  return run(async () => ({ user: await api.invitePortalUser(customerId, { email, name }) }), [`/customers/${customerId}`]);
+}
+
+export async function removePortalUserAction(customerId: string, id: string) {
+  return run(async () => ({ user: await api.removePortalUser(customerId, id) }), [`/customers/${customerId}`]);
+}
+
 export async function sendTestReportAction(customerId: string): Promise<Result<{ report: CustomerWeeklyReport }>> {
   return run(async () => ({ report: await api.customerTestReport(customerId) }), []);
 }

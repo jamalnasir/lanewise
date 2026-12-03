@@ -31,6 +31,7 @@ from app.modules.insights.reported import router as reported_router
 from app.modules.insights.rules import router as exception_rules_router
 from app.modules.iot.api import ROUTERS as iot_routers
 from app.modules.orders.api import channels_router, orders_router, stores_router
+from app.modules.portal.api import ROUTERS as portal_routers
 from app.modules.predictions.api import router as predictions_router
 from app.modules.predictions.api import shipment_router as prediction_shipment_router
 from app.modules.rating.api import router as rating_router
@@ -124,6 +125,7 @@ def create_app() -> FastAPI:
         *warehouse_routers,
         predictions_router,
         *iot_routers,
+        *portal_routers,
         prediction_shipment_router,
     ):
         app.include_router(router)

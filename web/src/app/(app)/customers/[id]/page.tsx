@@ -17,6 +17,7 @@ import {
   type CustomerOnTime,
   type DocumentsPage,
   type Shipment,
+  type PortalUserT,
   type ShipmentPage,
   type AccountBrief as AccountBriefData,
 } from "@/lib/api";
@@ -39,6 +40,7 @@ import { getTimeZone } from "@/lib/timezone";
 
 import { ContractsManager, RenewBadge, SitesManager, TestReportButton } from "./Managers";
 import { OnTimeLine } from "./OnTimeLine";
+import { PortalAccess } from "./PortalAccess";
 
 type Params = { tab?: string; range?: string; view?: string; page?: string };
 
@@ -126,15 +128,20 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   let c: Customer;
   let recent: ShipmentPage;
   let role = "viewer";
+  let slug = "";
+  let portalUsers: PortalUserT[] = [];
   try {
-    const [customer, ships, me] = await Promise.all([
+    const [customer, ships, me, portal] = await Promise.all([
       api.customer(id),
       api.shipments({ customer_id: id, limit: 200 }),
       getMe().catch(() => null),
+      api.portalUsers(id).catch(() => [] as PortalUserT[]),
     ]);
     c = customer;
     recent = ships;
     role = me?.role ?? "viewer";
+    slug = me?.organization.slug ?? "";
+    portalUsers = portal;
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 422)) notFound();
     return (
@@ -293,6 +300,8 @@ export default async function CustomerPage({ params, searchParams }: { params: P
             ))}
             {c.contacts.length === 0 && <li className="py-1 text-[12px] text-muted">No contacts yet.</li>}
           </ul>
+
+          <PortalAccess customerId={c.id} slug={slug} users={portalUsers} canEdit={canEdit} />
 
           <h2 className="eyebrow mt-5">Top lanes · recent</h2>
           <ul className="mt-3 space-y-3">

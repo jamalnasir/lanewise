@@ -4110,6 +4110,250 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/portal/companies/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portal Company
+         * @description The company whose portal this is, for the sign-in page.
+         */
+        get: operations["portal_company_v1_portal_companies__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/companies/{slug}/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Portal Login */
+        post: operations["portal_login_v1_portal_companies__slug__login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/companies/{slug}/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Portal Forgot Password
+         * @description Emails a password link when the address has portal access; the answer is the same
+         *     either way, so it can't be used to find out who has access.
+         */
+        post: operations["portal_forgot_password_v1_portal_companies__slug__forgot_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/links/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portal Link */
+        get: operations["portal_link_v1_portal_links__token__get"];
+        put?: never;
+        /**
+         * Portal Set Password
+         * @description Sets the password from an invitation or reset link, and signs in.
+         */
+        post: operations["portal_set_password_v1_portal_links__token__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Portal Logout */
+        post: operations["portal_logout_v1_portal_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portal Me */
+        get: operations["portal_me_v1_portal_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portal Overview */
+        get: operations["portal_overview_v1_portal_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/shipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portal Shipments */
+        get: operations["portal_shipments_v1_portal_shipments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/shipments/{shipment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portal Shipment */
+        get: operations["portal_shipment_v1_portal_shipments__shipment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portal Orders */
+        get: operations["portal_orders_v1_portal_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portal Stock */
+        get: operations["portal_stock_v1_portal_stock_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{customer_id}/portal-users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Portal Users
+         * @description People at this customer who can sign in to the read-only customer portal.
+         */
+        get: operations["list_portal_users_v1_customers__customer_id__portal_users_get"];
+        put?: never;
+        /**
+         * Invite Portal User
+         * @description Emails them a link to set a password. They then see this customer's shipments, store
+         *     orders and stock, and nothing else. Inviting someone again sends a fresh link.
+         */
+        post: operations["invite_portal_user_v1_customers__customer_id__portal_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{customer_id}/portal-users/{portal_user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Portal User
+         * @description Removes their access at once: signed out everywhere, links stop working. Invite them
+         *     again to give it back.
+         */
+        delete: operations["remove_portal_user_v1_customers__customer_id__portal_users__portal_user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/shipments/{shipment_id}/address-check": {
         parameters: {
             query?: never;
@@ -9713,6 +9957,358 @@ export interface components {
             paused_by: string;
             /** Paused At */
             paused_at: string | null;
+        };
+        /** PortalCompanyOut */
+        PortalCompanyOut: {
+            /** Company */
+            company: string;
+            /** Slug */
+            slug: string;
+        };
+        /** PortalEventOut */
+        PortalEventOut: {
+            /** Description */
+            description: string;
+            /** Location */
+            location: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+        };
+        /** PortalForgotIn */
+        PortalForgotIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+        };
+        /** PortalInviteIn */
+        PortalInviteIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /** PortalLinkOut */
+        PortalLinkOut: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Company */
+            company: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Purpose
+             * @description invite: first password; reset: a new one
+             */
+            purpose: string;
+        };
+        /** PortalLoginIn */
+        PortalLoginIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Password */
+            password: string;
+        };
+        /** PortalMeOut */
+        PortalMeOut: {
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Company */
+            company: string;
+            /** Slug */
+            slug: string;
+        };
+        /** PortalOrderItem */
+        PortalOrderItem: {
+            /** Sku */
+            sku: string;
+            /** Title */
+            title: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /** PortalOrderOut */
+        PortalOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Store */
+            store: string;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /** Ship To */
+            ship_to: string;
+            /** Ship City */
+            ship_city: string;
+            /** Ship Region */
+            ship_region: string;
+            /**
+             * Status
+             * @description open: waiting to ship; shipped; closed (in the store)
+             */
+            status: string;
+            /** Items */
+            items: components["schemas"]["PortalOrderItem"][];
+            /** Shipment Id */
+            shipment_id: string | null;
+            /** Shipment Number */
+            shipment_number: string;
+            /** Tracking Number */
+            tracking_number: string;
+        };
+        /** PortalOrderPage */
+        PortalOrderPage: {
+            /** Items */
+            items: components["schemas"]["PortalOrderOut"][];
+            /** Total */
+            total: number;
+        };
+        /** PortalOverviewOut */
+        PortalOverviewOut: {
+            /** Active Shipments */
+            active_shipments: number;
+            /** Delivered 30D */
+            delivered_30d: number;
+            /**
+             * On Time 30D
+             * @description Share delivered by the end of the window
+             */
+            on_time_30d: number | null;
+            /** Open Orders */
+            open_orders: number;
+            /** Products */
+            products: number;
+            /** Low Stock */
+            low_stock: number;
+        };
+        /** PortalSessionOut */
+        PortalSessionOut: {
+            /** Access Token */
+            access_token: string;
+            /** Expires In */
+            expires_in: number;
+            /** Slug */
+            slug: string;
+        };
+        /** PortalSetPasswordIn */
+        PortalSetPasswordIn: {
+            /** Password */
+            password: string;
+            /** Name */
+            name?: string | null;
+        };
+        /** PortalShipmentDetail */
+        PortalShipmentDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Reference */
+            reference: string;
+            status: components["schemas"]["ShipmentStatus"];
+            /** Origin City */
+            origin_city: string;
+            /** Origin Region */
+            origin_region: string;
+            /** Destination Name */
+            destination_name: string;
+            /** Destination City */
+            destination_city: string;
+            /** Destination Region */
+            destination_region: string;
+            /**
+             * Delivery Window Start
+             * Format: date-time
+             */
+            delivery_window_start: string;
+            /**
+             * Delivery Window End
+             * Format: date-time
+             */
+            delivery_window_end: string;
+            /** Eta */
+            eta: string | null;
+            /** Delivered At */
+            delivered_at: string | null;
+            /** Carrier */
+            carrier: string;
+            /** Tracking Number */
+            tracking_number: string;
+            /** Origin Name */
+            origin_name: string;
+            /** Origin Line1 */
+            origin_line1: string;
+            /** Origin Postal Code */
+            origin_postal_code: string;
+            /** Destination Line1 */
+            destination_line1: string;
+            /** Destination Postal Code */
+            destination_postal_code: string;
+            /**
+             * Pickup Window Start
+             * Format: date-time
+             */
+            pickup_window_start: string;
+            /**
+             * Pickup Window End
+             * Format: date-time
+             */
+            pickup_window_end: string;
+            /** Pallets */
+            pallets: number;
+            /** Weight Lb */
+            weight_lb: number;
+            /** Commodity */
+            commodity: string;
+            /** Service */
+            service: string;
+            /**
+             * Tracking Url
+             * @description The public tracking page, to share with the receiver
+             */
+            tracking_url: string;
+            temperature: components["schemas"]["PublicTemperature"] | null;
+            /**
+             * Events
+             * @description Newest first
+             */
+            events: components["schemas"]["PortalEventOut"][];
+        };
+        /** PortalShipmentOut */
+        PortalShipmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Reference */
+            reference: string;
+            status: components["schemas"]["ShipmentStatus"];
+            /** Origin City */
+            origin_city: string;
+            /** Origin Region */
+            origin_region: string;
+            /** Destination Name */
+            destination_name: string;
+            /** Destination City */
+            destination_city: string;
+            /** Destination Region */
+            destination_region: string;
+            /**
+             * Delivery Window Start
+             * Format: date-time
+             */
+            delivery_window_start: string;
+            /**
+             * Delivery Window End
+             * Format: date-time
+             */
+            delivery_window_end: string;
+            /** Eta */
+            eta: string | null;
+            /** Delivered At */
+            delivered_at: string | null;
+            /** Carrier */
+            carrier: string;
+            /** Tracking Number */
+            tracking_number: string;
+        };
+        /** PortalShipmentPage */
+        PortalShipmentPage: {
+            /** Items */
+            items: components["schemas"]["PortalShipmentOut"][];
+            /** Total */
+            total: number;
+        };
+        /** PortalStockOut */
+        PortalStockOut: {
+            /** Sku */
+            sku: string;
+            /** Name */
+            name: string;
+            /** Barcode */
+            barcode: string;
+            /** On Hand */
+            on_hand: number;
+            /**
+             * Reserved
+             * @description Sold on open orders, not shipped yet
+             */
+            reserved: number;
+            /** Available */
+            available: number;
+            /** Low Stock At */
+            low_stock_at: number;
+            /** Low Stock */
+            low_stock: boolean;
+            /** Warehouses */
+            warehouses: components["schemas"]["PortalStockWhere"][];
+        };
+        /** PortalStockWhere */
+        PortalStockWhere: {
+            /** Warehouse */
+            warehouse: string;
+            /** On Hand */
+            on_hand: number;
+        };
+        /** PortalUserOut */
+        PortalUserOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Has Password
+             * @description False until they use their invitation link
+             */
+            has_password: boolean;
+            /** Invited By */
+            invited_by: string;
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ProductIn */
         ProductIn: {
@@ -22224,6 +22820,458 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SensorRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_company_v1_portal_companies__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalCompanyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_login_v1_portal_companies__slug__login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalLoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_forgot_password_v1_portal_companies__slug__forgot_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalForgotIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_link_v1_portal_links__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_set_password_v1_portal_links__token__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalSetPasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_logout_v1_portal_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    portal_me_v1_portal_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMeOut"];
+                };
+            };
+        };
+    };
+    portal_overview_v1_portal_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalOverviewOut"];
+                };
+            };
+        };
+    };
+    portal_shipments_v1_portal_shipments_get: {
+        parameters: {
+            query?: {
+                view?: "active" | "delivered" | "all";
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalShipmentPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_shipment_v1_portal_shipments__shipment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalShipmentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_orders_v1_portal_orders_get: {
+        parameters: {
+            query?: {
+                status?: "open" | "shipped" | "all";
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalOrderPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_stock_v1_portal_stock_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                low_stock?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalStockOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_portal_users_v1_customers__customer_id__portal_users_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalUserOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invite_portal_user_v1_customers__customer_id__portal_users_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalInviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalUserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_portal_user_v1_customers__customer_id__portal_users__portal_user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+                portal_user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalUserOut"];
                 };
             };
             /** @description Validation Error */

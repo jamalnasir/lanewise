@@ -4819,6 +4819,85 @@
    "response_type": "application/json"
   },
   {
+   "id": "list_portal_users_v1_customers__customer_id__portal_users_get",
+   "method": "GET",
+   "path": "/v1/customers/{customer_id}/portal-users",
+   "tag": "customers",
+   "summary": "List Portal Users",
+   "description": "People at this customer who can sign in to the read-only customer portal.",
+   "access": "read",
+   "params": [
+    {
+     "name": "customer_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "PortalUserOut[]",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "invite_portal_user_v1_customers__customer_id__portal_users_post",
+   "method": "POST",
+   "path": "/v1/customers/{customer_id}/portal-users",
+   "tag": "customers",
+   "summary": "Invite Portal User",
+   "description": "Emails them a link to set a password. They then see this customer's shipments, store\norders and stock, and nothing else. Inviting someone again sends a fresh link.",
+   "access": "write",
+   "params": [
+    {
+     "name": "customer_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": "PortalInviteIn",
+   "body_type": "application/json",
+   "status": 201,
+   "response": "PortalUserOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
+   "id": "remove_portal_user_v1_customers__customer_id__portal_users__portal_user_id__delete",
+   "method": "DELETE",
+   "path": "/v1/customers/{customer_id}/portal-users/{portal_user_id}",
+   "tag": "customers",
+   "summary": "Remove Portal User",
+   "description": "Removes their access at once: signed out everywhere, links stop working. Invite them\nagain to give it back.",
+   "access": "write",
+   "params": [
+    {
+     "name": "customer_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "portal_user_id",
+     "in": "path",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    }
+   ],
+   "body": null,
+   "body_type": null,
+   "status": 200,
+   "response": "PortalUserOut",
+   "deprecated": null,
+   "response_type": "application/json"
+  },
+  {
    "id": "check_shipment_address_v1_shipments__shipment_id__address_check_get",
    "method": "GET",
    "path": "/v1/shipments/{shipment_id}/address-check",
@@ -13213,6 +13292,76 @@
     {
      "name": "paused_at",
      "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    }
+   ]
+  },
+  "PortalInviteIn": {
+   "description": "",
+   "fields": [
+    {
+     "name": "email",
+     "type": "string (email)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": false,
+     "description": ""
+    }
+   ]
+  },
+  "PortalUserOut": {
+   "description": "",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string (uuid)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "email",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "is_active",
+     "type": "boolean",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "has_password",
+     "type": "boolean",
+     "required": true,
+     "description": "False until they use their invitation link"
+    },
+    {
+     "name": "invited_by",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "last_login_at",
+     "type": "string (date-time) | null",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "created_at",
+     "type": "string (date-time)",
      "required": true,
      "description": ""
     }

@@ -23,6 +23,14 @@ DEMO_ACCOUNTS: list[tuple[str, str, Role]] = [
     ("viewer@bayline.example.com", "Hana Kim", Role.VIEWER),
 ]
 DEMO_EMAILS = {email for email, _, _ in DEMO_ACCOUNTS}
+# Customer portal (read-only, one customer each): email, name, the demo customer it belongs to.
+# Same password; the portal sign-in page shows a button per account where demo sign-in is on.
+DEMO_PORTAL_ACCOUNTS: list[tuple[str, str, str]] = [
+    ("dana@northgate.example", "Dana Ruiz", "Northgate Supply"),
+    ("ops@bluewater.example", "Tom Becker", "Bluewater Distribution"),
+    ("laura@harborline.example", "Laura Bennett", "Harborline Retail"),
+]
+DEMO_PORTAL_EMAILS = {email for email, _, _ in DEMO_PORTAL_ACCOUNTS}
 
 
 def demo_login_enabled() -> bool:

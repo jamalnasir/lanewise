@@ -62,3 +62,51 @@ async def test_ensure_accounts_adds_only_missing(anon: AsyncClient):
     async with control_sessionmaker()() as control:
         assert await ensure_demo_accounts(control) == 0
     assert len(DEMO_ACCOUNTS) == 6
+
+
+# ---------------------------------------------------------------- customer portal demo
+
+
+async def _portal_demo_account(email: str = "dana@northgate.example") -> None:
+    import uuid
+
+    from app.modules.identity.demo import DEMO_TENANT_ID
+    from app.modules.portal.models import PortalUser
+
+    await seed_accounts()
+    async with control_sessionmaker()() as control:
+        control.add(PortalUser(tenant_id=DEMO_TENANT_ID, customer_id=uuid.uuid4(), email=email))
+        await control.commit()
+
+
+async def test_portal_demo_buttons_sign_in_without_password(anon: AsyncClient):
+    from app.modules.portal.service import decode_token
+
+    await _portal_demo_account()
+    accounts = (await anon.get("/v1/portal/companies/bayline-demo/demo-accounts")).json()
+    assert [(a["email"], a["customer_name"]) for a in accounts] == [
+        ("dana@northgate.example", "Northgate Supply")
+    ]
+    resp = await anon.post(
+        "/v1/portal/companies/bayline-demo/demo-login", json={"email": "dana@northgate.example"}
+    )
+    assert resp.status_code == 200, resp.text
+    assert decode_token(resp.json()["access_token"]) is not None
+    # Only the listed demo portal accounts, and only in the demo company.
+    other = await anon.post(
+        "/v1/portal/companies/bayline-demo/demo-login", json={"email": "ops@bluewater.example"}
+    )
+    assert other.status_code == 404
+
+
+async def test_portal_demo_off_outside_local(anon: AsyncClient, monkeypatch):
+    await _portal_demo_account()
+    monkeypatch.setenv("DEMO_LOGIN_ENABLED", "false")
+    get_settings.cache_clear()
+    try:
+        url = "/v1/portal/companies/bayline-demo"
+        assert (await anon.get(f"{url}/demo-accounts")).status_code == 404
+        resp = await anon.post(f"{url}/demo-login", json={"email": "dana@northgate.example"})
+        assert resp.status_code == 404
+    finally:
+        get_settings.cache_clear()

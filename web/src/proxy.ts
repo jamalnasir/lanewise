@@ -17,7 +17,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const ACCESS = "lw_at";
 const REFRESH = "lw_rt";
 const API_URL = process.env.API_URL ?? "http://localhost:8000";
-const PUBLIC = ["/login", "/signup", "/forgot-password", "/reset-password", "/invite", "/dev/mailbox", "/return", "/track", "/developers"];
+const PUBLIC = ["/login", "/signup", "/forgot-password", "/reset-password", "/invite", "/dev/mailbox", "/return", "/track", "/developers", "/portal"];
 const REFRESH_AHEAD_SECONDS = 60;
 
 function isPublic(pathname: string) {
