@@ -9940,6 +9940,13 @@ export interface components {
             two_factor_enabled: boolean;
             /** Two Factor Setup Required */
             two_factor_setup_required: boolean;
+            /**
+             * Access
+             * @description Areas of the app this role can use: edit (read and change) or view (read only). Areas left out are refused (403).
+             */
+            access: {
+                [key: string]: "edit" | "view";
+            };
         };
         /** MemberOut */
         MemberOut: {

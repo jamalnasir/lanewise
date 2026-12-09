@@ -11,6 +11,15 @@ from app.modules.telematics import service
 VIN = "1FUJGLDR5CLBP8834"
 
 
+def _ago(minutes: int) -> str:
+    """A reading time relative to now (the live view drops readings over a week old)."""
+    from datetime import timedelta
+
+    from app.core.db import utcnow
+
+    return (utcnow() - timedelta(minutes=minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def _samsara(token_ok: bool = True):
     seen: list[httpx.Request] = []
 
@@ -27,7 +36,7 @@ def _samsara(token_ok: bool = True):
             return httpx.Response(200, json={"data": data, "pagination": page})
         if req.url.path == "/fleet/vehicles/stats":
             gps = {
-                "time": "2026-12-02T10:15:00Z",
+                "time": _ago(65),
                 "latitude": 37.7749,
                 "longitude": -122.4194,
                 "headingDegrees": 90,
@@ -67,7 +76,7 @@ def _motive():
                 "lat": 47.565647,
                 "lon": -122.276261,
                 "description": "Seattle, WA",
-                "located_at": "2026-12-02T10:20:00Z",
+                "located_at": _ago(60),
                 "bearing": 180,
                 "speed": 0,
             }
