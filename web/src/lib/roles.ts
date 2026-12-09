@@ -17,3 +17,19 @@ export const ASSIGNABLE_ROLES = ROLES.filter((r) => r.value !== "owner");
 
 export const isAdmin = (role: string) => role === "owner" || role === "admin";
 export const canOperate = (role: string) => role !== "viewer";
+
+/** Areas of the app a role can use (from GET /v1/auth/me): "edit", "view", or missing. */
+export type Access = Partial<Record<string, "edit" | "view">>;
+
+/** True when the role can use the area (to read, or with "edit" to change things). */
+export const can = (access: Access | undefined, area: string, how: "view" | "edit" = "view") =>
+  how === "view" ? access?.[area] !== undefined : access?.[area] === "edit";
+
+/** Settings pages a role may open: notifications and security for everyone, shipping rules and
+ *  sensors where the role manages them, the rest for admins. */
+export function settingsAllowed(href: string, role: string, access: Access | undefined) {
+  if (href.startsWith("/settings/notifications") || href.startsWith("/settings/security")) return true;
+  if (href.startsWith("/settings/shipping-rules")) return can(access, "rules", "edit");
+  if (href.startsWith("/settings/sensors")) return can(access, "sensors", "edit");
+  return isAdmin(role);
+}

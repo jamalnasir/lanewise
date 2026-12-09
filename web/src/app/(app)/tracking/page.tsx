@@ -82,9 +82,14 @@ export default async function TrackingPage({
 
   let active: Shipment[];
   let delivered: Shipment[];
-  let vehicles: VehiclePage;
+  let vehicles: VehiclePage["items"] = [];
   try {
-    const [a, d, v] = await Promise.all([activeLoads(), api.shipments({ view: "delivered", sort: "eta", order: "desc", limit: PAGE }), api.vehicles()]);
+    const [a, d, v] = await Promise.all([
+      activeLoads(),
+      api.shipments({ view: "delivered", sort: "eta", order: "desc", limit: PAGE }),
+      // Vehicle details only for roles that see the fleet; the map works without them.
+      api.vehicles().then((p) => p.items, () => [] as VehiclePage["items"]),
+    ]);
     active = a;
     delivered = d.items;
     vehicles = v;
@@ -201,7 +206,7 @@ export default async function TrackingPage({
   if (selectedLine) lines.push(selectedLine);
   if (selectedPoint) points.push(selectedPoint);
 
-  const vehicle = selected?.vehicle_id ? vehicles.items.find((v) => v.id === selected.vehicle_id) : undefined;
+  const vehicle = selected?.vehicle_id ? vehicles.find((v) => v.id === selected.vehicle_id) : undefined;
   const driver = selected?.driver_id ? drivers.find((d) => d.id === selected.driver_id) : undefined;
   const suggestion = selected ? open.find((x) => x.ref === selected.number) : undefined;
   const split = view === "split";

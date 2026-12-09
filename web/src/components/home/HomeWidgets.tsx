@@ -585,6 +585,7 @@ export type TodayItem = {
   count: number;
   note: string;
   href: string;
+  area?: string; // the part of the app it opens (roles without it don't see the item)
   tone?: "bad" | "warn";
 };
 

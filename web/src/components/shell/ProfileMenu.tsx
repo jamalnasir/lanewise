@@ -43,16 +43,25 @@ export function ProfileMenu({ user, role, workspace, workspaces }: ProfileMenuPr
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Your profile"
-        className="block rounded-full ring-2 ring-white focus-visible:outline-2 focus-visible:outline-brand"
+        aria-label={`Your profile: ${user.name}, ${roleLabel(role)}`}
+        className={clsx(
+          "flex w-full cursor-pointer items-center gap-3 rounded-2xl p-1 pr-2 text-left hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-brand",
+          open && "bg-white/70",
+        )}
       >
-        <Avatar name={user.name} size={40} />
+        <span className="shrink-0 rounded-full ring-2 ring-white">
+          <Avatar name={user.name} size={40} />
+        </span>
+        <span className="min-w-0 leading-tight">
+          <span className="block truncate text-[13px] font-medium">{user.name}</span>
+          <span className="block truncate text-[11.5px] text-muted">{roleLabel(role)}</span>
+        </span>
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute bottom-0 left-[56px] z-50 w-[300px] rounded-2xl bg-white p-2 shadow-pop animate-[menu-in_.15s_ease-out]"
+          className="absolute bottom-0 left-full z-50 ml-3 w-[300px] rounded-2xl bg-white p-2 shadow-pop animate-[menu-in_.15s_ease-out]"
         >
           <div className="flex items-center gap-3 px-3 pt-2 pb-3">
             <Avatar name={user.name} size={42} />

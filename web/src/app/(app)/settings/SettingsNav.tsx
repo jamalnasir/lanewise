@@ -20,6 +20,8 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { settingsAllowed, type Access } from "@/lib/roles";
+
 const items: { href: string; label: string; icon: LucideIcon; planned?: boolean }[] = [
   { href: "/settings/organization", label: "Organization", icon: Building2 },
   { href: "/settings/team", label: "Team & roles", icon: Users },
@@ -36,11 +38,12 @@ const items: { href: string; label: string; icon: LucideIcon; planned?: boolean 
   { href: "/settings/audit", label: "Audit logs", icon: FileClock },
 ];
 
-export function SettingsNav() {
+export function SettingsNav({ role, access }: { role: string; access: Access }) {
   const pathname = usePathname();
+  const shown = items.filter((i) => settingsAllowed(i.href, role, access));
   return (
     <nav aria-label="Settings" className="flex shrink-0 gap-1 overflow-x-auto rounded-3xl bg-panel p-2 lg:w-[232px] lg:flex-col lg:self-stretch">
-      {items.map(({ href, label, icon: Icon, planned }) => {
+      {shown.map(({ href, label, icon: Icon, planned }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         const cls = clsx(
           "flex h-[42px] shrink-0 items-center gap-3 rounded-[14px] px-3 text-[13px] whitespace-nowrap transition-colors",

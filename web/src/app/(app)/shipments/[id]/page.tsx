@@ -26,7 +26,7 @@ import {
   type VehiclePage,
 } from "@/lib/api";
 import { fmtDay, fmtInt, fmtWindow, timeAgo } from "@/lib/format";
-import { canOperate } from "@/lib/roles";
+import { can, canOperate } from "@/lib/roles";
 import { ago, ELD_DUTY, hosLine, isFresh, liveIndex, motion, PROVIDER_NAME } from "@/lib/telematics";
 import { getTimeZone } from "@/lib/timezone";
 
@@ -94,17 +94,14 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
   let me: Me;
   let customs: ShipmentCustoms;
   let returns: ShipmentReturns;
-  let drivers: DriverPage;
-  let vehicles: VehiclePage;
+  let drivers: DriverPage["items"] = [];
+  let vehicles: VehiclePage["items"] = [];
   try {
-    [s, me, customs, returns, drivers, vehicles] = await Promise.all([
-      api.shipment(id),
-      getMe(),
-      api.shipmentCustoms(id),
-      api.shipmentReturns(id),
-      api.drivers(),
-      api.vehicles(),
-    ]);
+    [s, me, customs, returns] = await Promise.all([api.shipment(id), getMe(), api.shipmentCustoms(id), api.shipmentReturns(id)]);
+    // The fleet lists only for roles that see drivers and vehicles (dispatch work).
+    if (can(me.access, "fleet")) {
+      [drivers, vehicles] = await Promise.all([api.drivers().then((p) => p.items), api.vehicles().then((p) => p.items)]);
+    }
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 422)) notFound();
     return (
@@ -144,8 +141,10 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
   const hos = s.driver_id ? live.drivers.get(s.driver_id) : undefined;
 
   const canAct = canOperate(me.role);
-  const driver = s.driver_id ? drivers.items.find((d) => d.id === s.driver_id) : undefined;
-  const vehicle = s.vehicle_id ? vehicles.items.find((v) => v.id === s.vehicle_id) : undefined;
+  const canAssign = can(me.access, "dispatch", "edit"); // drivers and vehicles are dispatch work
+  const seesFleet = can(me.access, "fleet");
+  const driver = s.driver_id ? drivers.find((d) => d.id === s.driver_id) : undefined;
+  const vehicle = s.vehicle_id ? vehicles.find((v) => v.id === s.vehicle_id) : undefined;
   const tel = driver?.phone ? `tel:${driver.phone.replace(/[^\d+]/g, "")}` : null;
   const dims = s.length_in && s.width_in && s.height_in ? `${Number(s.length_in)} × ${Number(s.width_in)} × ${Number(s.height_in)} in` : "Not set";
   const now = requestTime();
@@ -303,20 +302,20 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
               <p className="flex items-center gap-2 text-[15px] font-medium">
                 <Truck size={16} /> Driver and vehicle
               </p>
-              {canAct && !["delivered", "cancelled"].includes(s.status) ? (
+              {canAssign && !["delivered", "cancelled"].includes(s.status) ? (
                 <div className="mt-3">
                   <AssignmentEditor
                     key={`${s.driver_id}-${s.vehicle_id}`}
                     shipmentId={s.id}
                     driverId={s.driver_id ?? null}
                     vehicleId={s.vehicle_id ?? null}
-                    drivers={drivers.items.filter((d) => !d.onboarding).map((d) => ({ id: d.id, name: d.name, status: d.status, vehicle_id: d.vehicle?.id ?? null }))}
-                    vehicles={vehicles.items.map((v) => ({ id: v.id, label: v.kind ? `${v.code} · ${v.kind}` : v.code, available: v.status === "in_service" }))}
+                    drivers={drivers.filter((d) => !d.onboarding).map((d) => ({ id: d.id, name: d.name, status: d.status, vehicle_id: d.vehicle?.id ?? null }))}
+                    vehicles={vehicles.map((v) => ({ id: v.id, label: v.kind ? `${v.code} · ${v.kind}` : v.code, available: v.status === "in_service" }))}
                   />
                 </div>
               ) : (
                 <p className="mt-2 text-[13px]">
-                  {s.driver_id ? (
+                  {s.driver_id && seesFleet ? (
                     <Link href={`/drivers/${s.driver_id}`} className="font-medium hover:text-brand">
                       {s.driver_name}
                     </Link>

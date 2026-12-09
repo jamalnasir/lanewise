@@ -5,6 +5,7 @@ from pydantic import BaseModel, EmailStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import access
 from app.core.config import get_settings
 from app.core.db import get_control_session, utcnow
 from app.core.email import EmailSender, get_dev_mailbox, get_email_sender
@@ -216,6 +217,7 @@ async def me(
         ],
         two_factor_enabled=user.two_factor_enabled,
         two_factor_setup_required=not tenant.two_factor_ok,
+        access=access.areas_for(str(current.role)),
     )
 
 

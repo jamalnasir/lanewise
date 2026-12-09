@@ -7,7 +7,8 @@ import { AgentDraftCards } from "@/components/customers/AgentDraftCards";
 import { TablePager } from "@/components/customers/TablePager";
 import { Topbar } from "@/components/shell/Topbar";
 import { Avatar, ButtonLink, CompanyMark, Eyebrow, Pill } from "@/components/ui";
-import { api, type AIDraft, type CustomerPage, type InboxCounts, type FeedbackSummary } from "@/lib/api";
+import { api, getMe, type AIDraft, type CustomerPage, type InboxCounts, type FeedbackSummary } from "@/lib/api";
+import { can } from "@/lib/roles";
 import {
   CUSTOMER_PAGE_SIZE,
   CUSTOMER_STATUSES,
@@ -79,6 +80,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   let inbox: InboxCounts | null = null;
   let drafts: AIDraft[] = [];
   let feedback: FeedbackSummary | null = null;
+  const canEdit = can((await getMe()).access, "customers", "edit");
   try {
     [data, all, inbox, drafts, feedback] = await Promise.all([
       api.customerList({
@@ -145,16 +147,18 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         title="Customers"
         actions={
           <>
-            <ImportButton />
+            {canEdit && <ImportButton />}
             <a
               href={`/api/customers/export${exportQs.size ? `?${exportQs}` : ""}`}
               className="inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-white px-5 text-[13px] font-medium hover:bg-panel"
             >
               <Download size={17} /> Export CSV
             </a>
-            <ButtonLink href="/customers/new" variant="primary">
-              <Plus size={18} /> New customer
-            </ButtonLink>
+            {canEdit && (
+              <ButtonLink href="/customers/new" variant="primary">
+                <Plus size={18} /> New customer
+              </ButtonLink>
+            )}
           </>
         }
       />

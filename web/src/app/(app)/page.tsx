@@ -22,7 +22,7 @@ import { AgentOrb, ButtonLink } from "@/components/ui";
 import { api, getMe, type DashboardHome } from "@/lib/api";
 import { fmtDateWith, fmtInt, greeting } from "@/lib/format";
 import { signed } from "@/lib/home";
-import { canOperate, isAdmin } from "@/lib/roles";
+import { can, canOperate, isAdmin } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
 
 export const metadata = { title: "Overview" };
@@ -49,7 +49,10 @@ export default async function OverviewPage() {
   const me = await getMe();
   const firstName = me.user.name.split(" ")[0];
   const now = new Date();
-  const dateLine = fmtDateWith(now, tz, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).replace(" at ", " · ");
+  const dateLine = fmtDateWith(now, tz, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).replace(
+    " at ",
+    " · ",
+  );
   const title = `${greeting(tz)}, ${firstName}`;
   const admin = isAdmin(me.role);
 
@@ -79,16 +82,31 @@ export default async function OverviewPage() {
   const auditPage = value(audit);
 
   const today: TodayItem[] = [
-    { label: "At risk", count: k.at_risk, note: "May miss their delivery window", href: "/shipments?view=at_risk", tone: "warn" },
-    { label: "Delayed", count: k.delayed, note: "Running behind plan", href: "/shipments?view=delayed", tone: "warn" },
-    { label: "Failed deliveries", count: home.stopped.length, note: "Need a redelivery", href: "/exceptions", tone: "bad" },
-    { label: "Unread conversations", count: inboxCounts?.unread ?? 0, note: "Customers, drivers and team", href: "/inbox" },
-    { label: "AI drafts to review", count: inboxCounts?.ai_drafts ?? 0, note: "Replies written by the agents", href: "/inbox?tab=ai" },
-    { label: "Orders to ship", count: value(orders)?.counts.open ?? 0, note: "From your stores", href: "/orders" },
-    { label: "Returns to review", count: value(returns)?.counts.requested ?? 0, note: "Requested by buyers", href: "/returns" },
-    { label: "Drivers onboarding", count: home.attention.drivers_onboarding, note: "Checks to finish before dispatch", href: "/drivers?status=onboarding" },
-    { label: "Service due", count: home.attention.vehicles_service_due, note: "Vehicles due within 7 days", href: "/vehicles?f=service_due", tone: "warn" },
+    { label: "At risk", count: k.at_risk, note: "May miss their delivery window", href: "/shipments?view=at_risk", area: "shipments", tone: "warn" },
+    { label: "Delayed", count: k.delayed, note: "Running behind plan", href: "/shipments?view=delayed", area: "shipments", tone: "warn" },
+    { label: "Failed deliveries", count: home.stopped.length, note: "Need a redelivery", href: "/exceptions", area: "exceptions", tone: "bad" },
+    { label: "Unread conversations", count: inboxCounts?.unread ?? 0, note: "Customers, drivers and team", href: "/inbox", area: "inbox" },
+    { label: "AI drafts to review", count: inboxCounts?.ai_drafts ?? 0, note: "Replies written by the agents", href: "/inbox?tab=ai", area: "inbox" },
+    { label: "Orders to ship", count: value(orders)?.counts.open ?? 0, note: "From your stores", href: "/orders", area: "warehouse" },
+    { label: "Returns to review", count: value(returns)?.counts.requested ?? 0, note: "Requested by buyers", href: "/returns", area: "returns" },
+    {
+      label: "Drivers onboarding",
+      count: home.attention.drivers_onboarding,
+      note: "Checks to finish before dispatch",
+      href: "/drivers?status=onboarding",
+      area: "fleet",
+    },
+    {
+      label: "Service due",
+      count: home.attention.vehicles_service_due,
+      note: "Vehicles due within 7 days",
+      href: "/vehicles?f=service_due",
+      area: "fleet",
+      tone: "warn",
+    },
   ];
+  // Only what this role can open.
+  const todayShown = today.filter((i) => !i.area || can(me.access, i.area));
   const bottom = admin ? "col-span-12 md:col-span-6 xl:col-span-3" : "col-span-12 md:col-span-6 xl:col-span-4";
   const td = value(timeline);
 
@@ -101,23 +119,27 @@ export default async function OverviewPage() {
         actions={
           <>
             <SearchBox />
-            <Link
-              href="/agents"
-              className="flex h-10 items-center gap-2 rounded-full bg-brand-50 pr-4 pl-2 text-[12px] font-medium hover:bg-brand-100"
-              title="Open the AI agents"
-            >
-              <AgentOrb size={26} />
-              <span className="num">
-                Monitoring {fmtInt(k.active)} load{k.active === 1 ? "" : "s"}
-              </span>
-              <span aria-hidden className="h-3 w-px bg-brand-200" />
-              <span className="num text-brand-600">
-                {b.approvals} approval{b.approvals === 1 ? "" : "s"}
-              </span>
-            </Link>
-            <ButtonLink href="/shipments/new" variant="primary">
-              <Plus size={18} /> New shipment
-            </ButtonLink>
+            {can(me.access, "agents") && (
+              <Link
+                href="/agents"
+                className="flex h-10 items-center gap-2 rounded-full bg-brand-50 pr-4 pl-2 text-[12px] font-medium hover:bg-brand-100"
+                title="Open the AI agents"
+              >
+                <AgentOrb size={26} />
+                <span className="num">
+                  Monitoring {fmtInt(k.active)} load{k.active === 1 ? "" : "s"}
+                </span>
+                <span aria-hidden className="h-3 w-px bg-brand-200" />
+                <span className="num text-brand-600">
+                  {b.approvals} approval{b.approvals === 1 ? "" : "s"}
+                </span>
+              </Link>
+            )}
+            {can(me.access, "shipments", "edit") && (
+              <ButtonLink href="/shipments/new" variant="primary">
+                <Plus size={18} /> New shipment
+              </ButtonLink>
+            )}
           </>
         }
       />
@@ -125,7 +147,13 @@ export default async function OverviewPage() {
       <div className="flex flex-col gap-5">
         <KpiStrip>
           {[
-            <Kpi key="active" label="Active shipments" value={fmtInt(k.active)} compare={versus(k.active, k.active_last_week, weekday, "", false)} href="/shipments" />,
+            <Kpi
+              key="active"
+              label="Active shipments"
+              value={fmtInt(k.active)}
+              compare={versus(k.active, k.active_last_week, weekday, "", false)}
+              href="/shipments"
+            />,
             <Kpi
               key="transit"
               label="In transit"
@@ -148,7 +176,11 @@ export default async function OverviewPage() {
               key="delayed"
               label="Delayed"
               value={fmtInt(k.delayed)}
-              compare={k.delayed ? { chip: `+${k.worst_delay_minutes}m`, tone: "bad", title: "Worst delay", text: `worst ${k.worst_delay_minutes} min late` } : { text: "nothing running late" }}
+              compare={
+                k.delayed
+                  ? { chip: `+${k.worst_delay_minutes}m`, tone: "bad", title: "Worst delay", text: `worst ${k.worst_delay_minutes} min late` }
+                  : { text: "nothing running late" }
+              }
               href="/shipments?view=delayed"
             />,
             <Kpi
@@ -179,32 +211,35 @@ export default async function OverviewPage() {
 
         <div className="flex flex-col gap-5 xl:min-h-[420px] xl:flex-row">
           <NetworkMap home={home} locations={value(company)?.locations ?? []} featuredId={home.featured?.shipment.id} />
-          <section className="flex min-w-0 flex-col gap-2 rounded-3xl bg-panel px-3 pt-4 pb-2 xl:flex-1">
-            <div className="flex items-start justify-between gap-4 px-2">
-              <div className="min-w-0">
-                <h2 className="text-[15px] font-medium">Dispatch timeline</h2>
-                <p className="truncate text-[12px] text-muted">
-                  {td ? `${Math.min(TIMELINE_ROWS, td.rows.length)} of ${fmtInt(td.rows.length)} drivers · ` : ""}Open loads and the latest delivery · AI suggestions are dashed
-                </p>
-              </div>
-              <Link href="/dispatch" className="mt-1.5 shrink-0 text-[12px] font-medium text-brand">
-                Open dispatch →
-              </Link>
-            </div>
-            {td ? (
-              <div className="overflow-x-auto">
-                <div className="min-w-[640px]">
-                  <DriverTimeline data={td} maxRows={TIMELINE_ROWS} focus="today" legend={false} />
+          {can(me.access, "dispatch") && (
+            <section className="flex min-w-0 flex-col gap-2 rounded-3xl bg-panel px-3 pt-4 pb-2 xl:flex-1">
+              <div className="flex items-start justify-between gap-4 px-2">
+                <div className="min-w-0">
+                  <h2 className="text-[15px] font-medium">Dispatch timeline</h2>
+                  <p className="truncate text-[12px] text-muted">
+                    {td ? `${Math.min(TIMELINE_ROWS, td.rows.length)} of ${fmtInt(td.rows.length)} drivers · ` : ""}Open loads and the latest delivery
+                    · AI suggestions are dashed
+                  </p>
                 </div>
+                <Link href="/dispatch" className="mt-1.5 shrink-0 text-[12px] font-medium text-brand">
+                  Open dispatch →
+                </Link>
               </div>
-            ) : (
-              <p className="rounded-2xl bg-white p-8 text-center text-[13px] text-muted">The dispatch timeline couldn&apos;t load.</p>
-            )}
-          </section>
+              {td ? (
+                <div className="overflow-x-auto">
+                  <div className="min-w-[640px]">
+                    <DriverTimeline data={td} maxRows={TIMELINE_ROWS} focus="today" legend={false} />
+                  </div>
+                </div>
+              ) : (
+                <p className="rounded-2xl bg-white p-8 text-center text-[13px] text-muted">The dispatch timeline couldn&apos;t load.</p>
+              )}
+            </section>
+          )}
         </div>
 
         <div className="grid grid-cols-12 gap-5">
-          <NeedsYouToday items={today} className={bottom} />
+          <NeedsYouToday items={todayShown} className={bottom} />
           <TodaysDeliveries
             due={home.deliveries_today.due}
             delivered={home.deliveries_today.delivered}

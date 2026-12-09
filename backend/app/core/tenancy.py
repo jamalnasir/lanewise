@@ -18,6 +18,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import access
 from app.core.db import get_control_session, open_tenant_session, utcnow
 from app.core.errors import DomainError
 from app.core.outbox import Actor, describe_client, set_actor
@@ -99,6 +100,9 @@ async def get_tenant(
             describe_client(request.headers.get("user-agent", "")),
         )
     )
+    # What the member's role may use. API keys aren't limited this way: a read key reads and a
+    # write key changes what it always could (admin-only actions still need an admin).
+    access.check(str(row.role), request.method, request.url.path)
     return TenantContext(
         tenant_id=claims.tenant_id,
         user_id=claims.user_id,

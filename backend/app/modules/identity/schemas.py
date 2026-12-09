@@ -138,6 +138,10 @@ class MeOut(BaseModel):
     # True when this workspace requires two-factor and the user hasn't set it up: business
     # endpoints answer 403 two_factor_required until they do.
     two_factor_setup_required: bool
+    access: dict[str, Literal["edit", "view"]] = Field(
+        description="Areas of the app this role can use: edit (read and change) or view "
+        "(read only). Areas left out are refused (403)."
+    )
 
 
 class InvitePreviewOut(BaseModel):

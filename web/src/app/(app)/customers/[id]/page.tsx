@@ -35,7 +35,7 @@ import {
 import { DOC_KINDS } from "@/lib/documents";
 import { fmtDateWith, fmtInt, fmtMoney, fmtPct, fmtTime } from "@/lib/format";
 import { listTime } from "@/lib/inbox";
-import { canOperate } from "@/lib/roles";
+import { can, type Access } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
 
 import { ContractsManager, RenewBadge, SitesManager, TestReportButton } from "./Managers";
@@ -127,7 +127,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
 
   let c: Customer;
   let recent: ShipmentPage;
-  let role = "viewer";
+  let access: Access = {};
   let slug = "";
   let portalUsers: PortalUserT[] = [];
   try {
@@ -139,7 +139,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
     ]);
     c = customer;
     recent = ships;
-    role = me?.role ?? "viewer";
+    access = me?.access ?? {};
     slug = me?.organization.slug ?? "";
     portalUsers = portal;
   } catch (e) {
@@ -151,7 +151,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       </>
     );
   }
-  const canEdit = canOperate(role);
+  const canEdit = can(access, "customers", "edit");
   const base = `/customers/${c.id}`;
   const tabHref = (t: CustomerTab, extra: Record<string, string | number> = {}) => {
     const qs = new URLSearchParams(Object.entries({ ...(t === "overview" ? {} : { tab: t }), ...extra }).map(([k, v]) => [k, String(v)]));

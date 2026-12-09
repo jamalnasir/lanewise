@@ -166,7 +166,8 @@ export default async function ShipmentsPage({
         limit: paged ? per : 200,
         offset: paged ? (page - 1) * per : 0,
       }),
-      api.customers(200),
+      // For the customer filter; roles that don't see customers just don't get it.
+      api.customers(200).catch(() => ({ items: [] }) as unknown as CustomerPage),
       api.drivers().catch(() => null),
       api.shipmentLanes().catch(() => []),
     ]);

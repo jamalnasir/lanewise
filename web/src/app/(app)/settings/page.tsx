@@ -1,5 +1,9 @@
 import { redirect } from "next/navigation";
 
-export default function SettingsIndex() {
-  redirect("/settings/organization");
+import { getMe } from "@/lib/api";
+import { isAdmin } from "@/lib/roles";
+
+export default async function SettingsIndex() {
+  const me = await getMe();
+  redirect(isAdmin(me.role) ? "/settings/organization" : "/settings/notifications");
 }

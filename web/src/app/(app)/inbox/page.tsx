@@ -45,7 +45,11 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       api.aiDrafts().then((r) => r.items),
       api.messageTemplates(),
       api.customers(200).then((r) => r.items),
-      api.drivers().then((r) => r.items),
+      // Drivers to message, for roles that see the fleet (others message customers).
+      api.drivers().then(
+        (r) => r.items,
+        () => [],
+      ),
     ]);
     if (!detail && tab !== "ai" && page.items[0]) {
       detail = await api.conversation(page.items[0].id);

@@ -3,17 +3,20 @@ import type { ReactNode } from "react";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import { Sidebar, type SidebarCounts } from "@/components/shell/Sidebar";
 import { api, getMe } from "@/lib/api";
+import { can } from "@/lib/roles";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   // Redirects to /login when the session has ended (see lib/api.ts).
   const me = await getMe();
-  // Badge counts; a failed lookup just hides the badges.
+  // Badge counts, for the areas this role can see; a failed lookup just hides the badges.
+  const none = Promise.reject(new Error("not this role's area"));
+  none.catch(() => undefined);
   const [exceptions, orders, returns, suggestions, inbox] = await Promise.allSettled([
-    api.exceptions(),
-    api.orders({ status: "open", limit: 1 }),
-    api.returns({ status: "requested", limit: 1 }),
-    api.suggestions({ status: "open", limit: 1 }),
-    api.inboxCounts(),
+    can(me.access, "exceptions") ? api.exceptions() : none,
+    can(me.access, "warehouse") ? api.orders({ status: "open", limit: 1 }) : none,
+    can(me.access, "returns") ? api.returns({ status: "requested", limit: 1 }) : none,
+    can(me.access, "agents") ? api.suggestions({ status: "open", limit: 1 }) : none,
+    can(me.access, "inbox") ? api.inboxCounts() : none,
   ]);
   const counts: SidebarCounts | null =
     exceptions.status === "fulfilled"
@@ -33,6 +36,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         workspace={{ id: me.organization.id, name: me.organization.name }}
         workspaces={me.workspaces.map((w) => ({ id: w.tenant_id, name: w.name, role: w.role }))}
         counts={counts}
+        access={me.access}
       />
       <main className="my-2 mr-2 min-w-0 flex-1 rounded-[28px] bg-white px-7 pt-6 pb-7 shadow-card">{children}</main>
       <CommandPalette />
