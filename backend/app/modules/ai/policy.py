@@ -135,6 +135,135 @@ CAPABILITIES: dict[str, dict[str, Any]] = {
         "recommended_max": "autonomous",
         "info_only": True,
     },
+    "low_stock": {
+        "agent": "stock",
+        "label": "Low stock alerts",
+        "description": "Flags a product at or below its low-stock level.",
+        "hard_max": "autonomous",
+        "recommended_max": "autonomous",
+        "info_only": True,
+    },
+    "start_cycle_count": {
+        "agent": "stock",
+        "label": "Start cycle counts",
+        "description": "Starts a count of the bins that are due in a warehouse.",
+        "hard_max": "autonomous",  # a count can be cancelled; nothing changes until completed
+        "recommended_max": "approve_first",
+        "info_only": False,
+    },
+    "stale_pick": {
+        "agent": "stock",
+        "label": "Waiting pick lists",
+        "description": "Flags a pick list nobody has finished picking.",
+        "hard_max": "autonomous",
+        "recommended_max": "autonomous",
+        "info_only": True,
+    },
+    "review_return": {
+        "agent": "returns",
+        "label": "Approve clear returns",
+        "description": "Approves a return the team caused (damaged, wrong item, not as "
+        "described) inside the return window. The label is still bought by a person.",
+        "hard_max": "approve_first",  # a decision the buyer is told about
+        "recommended_max": "approve_first",
+        "info_only": False,
+    },
+    "return_not_received": {
+        "agent": "returns",
+        "label": "Returns not received",
+        "description": "Flags a return whose label went out but which hasn't arrived.",
+        "hard_max": "autonomous",
+        "recommended_max": "autonomous",
+        "info_only": True,
+    },
+    "unshipped_orders": {
+        "agent": "orders",
+        "label": "Late store orders",
+        "description": "Flags store orders waiting too long to ship.",
+        "hard_max": "autonomous",
+        "recommended_max": "autonomous",
+        "info_only": True,
+    },
+    "retry_fulfillment": {
+        "agent": "orders",
+        "label": "Retry store tracking updates",
+        "description": "Sends a tracking number a store rejected to the store again.",
+        "hard_max": "autonomous",  # a retry of what already should have happened
+        "recommended_max": "approve_first",
+        "info_only": False,
+    },
+    "store_sync_error": {
+        "agent": "orders",
+        "label": "Store sync errors",
+        "description": "Flags a connected store whose last sync failed.",
+        "hard_max": "autonomous",
+        "recommended_max": "autonomous",
+        "info_only": True,
+    },
+    "temperature_excursion": {
+        "agent": "coldchain",
+        "label": "Temperature alerts",
+        "description": "Flags a live load reading outside its temperature range.",
+        "hard_max": "autonomous",
+        "recommended_max": "autonomous",
+        "info_only": True,
+    },
+    "cold_chain_email": {
+        "agent": "coldchain",
+        "label": "Email customers about temperature",
+        "description": "Writes to the customer when an excursion lasts.",
+        "hard_max": "approve_first",  # an email can't be unsent
+        "recommended_max": "approve_first",
+        "info_only": False,
+    },
+    "sensor_issue": {
+        "agent": "coldchain",
+        "label": "Sensor problems",
+        "description": "Flags a sensor on a live load that is offline or low on battery.",
+        "hard_max": "autonomous",
+        "recommended_max": "autonomous",
+        "info_only": True,
+    },
+    "reply_message": {
+        "agent": "inbox",
+        "label": "Reply to customer emails",
+        "description": "Drafts a reply to a customer email nobody has answered.",
+        "hard_max": "approve_first",  # an email can't be unsent
+        "recommended_max": "approve_first",
+        "info_only": False,
+    },
+    "contract_renewal": {
+        "agent": "account",
+        "label": "Contract renewals",
+        "description": "Flags a customer contract renewing soon.",
+        "hard_max": "autonomous",
+        "recommended_max": "autonomous",
+        "info_only": True,
+    },
+    "account_at_risk": {
+        "agent": "account",
+        "label": "Accounts at risk",
+        "description": "Flags a customer with a low health score or a sharp drop in loads.",
+        "hard_max": "autonomous",
+        "recommended_max": "autonomous",
+        "info_only": True,
+    },
+    "low_credit": {
+        "agent": "credit",
+        "label": "Low credit warnings",
+        "description": "Warns before the prepaid Lanewise credit runs out. Never adds credit.",
+        "hard_max": "autonomous",
+        "recommended_max": "autonomous",
+        "info_only": True,
+    },
+    "customs_missing": {
+        "agent": "customs",
+        "label": "Missing customs paperwork",
+        "description": "Flags a cross-border load with no declaration or missing HS codes.",
+        "hard_max": "autonomous",
+        "recommended_max": "autonomous",
+        "info_only": True,
+    },
 }
 
 # Who approves: one approver (and an optional backup) per area.
@@ -150,6 +279,9 @@ AREA_BY_AGENT = {
     "fleet": "fleet",
     "route": "dispatch",
     "exception": "dispatch",
+    # Emails to customers share the customer messages approver.
+    "coldchain": "customer",
+    "inbox": "customer",
 }
 
 TIME_RANGE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$")
@@ -318,6 +450,163 @@ GUARDRAILS: dict[str, list[dict[str, Any]]] = {
             "value": 1,
             "min": 1,
             "max": 50,
+        },
+    ],
+    "stock": [
+        {
+            "key": "min_due_bins",
+            "label": "Bins due before proposing a count",
+            "help": "Propose a cycle count once at least this many bins in a warehouse are "
+            "due. Off: any due bin.",
+            "kind": "number",
+            "unit": "bins",
+            "enabled": True,
+            "value": 10,
+            "min": 1,
+            "max": 200,
+        },
+        {
+            "key": "stale_pick_hours",
+            "label": "Pick list waiting",
+            "help": "Flag a pick list not finished this long after it was made. Off: pick "
+            "lists aren't watched.",
+            "kind": "number",
+            "unit": "h",
+            "enabled": True,
+            "value": 8,
+            "min": 1,
+            "max": 168,
+        },
+    ],
+    "returns": [
+        {
+            "key": "review_hours",
+            "label": "Return waiting for a decision",
+            "help": "Flag a return request once it has waited this long. Off: as soon as "
+            "it arrives.",
+            "kind": "number",
+            "unit": "h",
+            "enabled": True,
+            "value": 24,
+            "min": 1,
+            "max": 336,
+        },
+        {
+            "key": "not_received_days",
+            "label": "Return not back after",
+            "help": "Flag a return this many days after its label went out. Off: not watched.",
+            "kind": "number",
+            "unit": "days",
+            "enabled": True,
+            "value": 14,
+            "min": 1,
+            "max": 90,
+        },
+    ],
+    "orders": [
+        {
+            "key": "unshipped_hours",
+            "label": "Order waiting to ship",
+            "help": "Flag store orders not shipped this long after they were placed. Off: "
+            "not watched.",
+            "kind": "number",
+            "unit": "h",
+            "enabled": True,
+            "value": 48,
+            "min": 1,
+            "max": 720,
+        },
+    ],
+    "coldchain": [
+        {
+            "key": "email_after_minutes",
+            "label": "Email the customer after",
+            "help": "Draft a note to the customer once a load has been out of range this "
+            "long. Off: no customer emails.",
+            "kind": "number",
+            "unit": "min",
+            "enabled": True,
+            "value": 30,
+            "min": 5,
+            "max": 1440,
+        },
+    ],
+    "inbox": [
+        {
+            "key": "reply_after_minutes",
+            "label": "Draft a reply after",
+            "help": "Draft a reply once a customer email has waited this long. Off: as soon "
+            "as it arrives.",
+            "kind": "number",
+            "unit": "min",
+            "enabled": True,
+            "value": 60,
+            "min": 5,
+            "max": 2880,
+        },
+    ],
+    "account": [
+        {
+            "key": "renewal_days",
+            "label": "Contract renews within",
+            "help": "Flag contracts renewing this soon. Off: renewals aren't watched.",
+            "kind": "number",
+            "unit": "days",
+            "enabled": True,
+            "value": 30,
+            "min": 1,
+            "max": 180,
+        },
+        {
+            "key": "health_below",
+            "label": "Health score below",
+            "help": "Flag customers whose health score is below this. Off: scores are ignored.",
+            "kind": "number",
+            "unit": "",
+            "enabled": True,
+            "value": 50,
+            "min": 1,
+            "max": 100,
+        },
+        {
+            "key": "volume_drop_pct",
+            "label": "Drop in loads",
+            "help": "Flag customers whose loads in the last 30 days fell this much against "
+            "the 30 before (at least 5 then). Off: volume isn't watched.",
+            "kind": "number",
+            "unit": "%",
+            "enabled": True,
+            "value": 40,
+            "min": 10,
+            "max": 100,
+        },
+    ],
+    "credit": [
+        {
+            "key": "days_left",
+            "label": "Warn when credit lasts",
+            "help": "Warn when the credit would run out within this many days at the last 14 "
+            "days' rate. Off: only below the billing alert level.",
+            "kind": "number",
+            "unit": "days",
+            "enabled": True,
+            "value": 7,
+            "min": 1,
+            "max": 60,
+        },
+    ],
+    "customs": [
+        {
+            "key": "lookahead_hours",
+            "label": "Look ahead for pickups",
+            "help": "Check loads picking up within this many hours. Off: every cross-border "
+            "load not picked up yet.",
+            "kind": "number",
+            "unit": "h",
+            "enabled": True,
+            "value": 72,
+            "min": 1,
+            "max": 336,
         },
     ],
 }

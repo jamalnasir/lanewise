@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { AlertTriangle, Bot, Building2, ChevronDown, Info, Route, Send, Sparkles, Wrench } from "lucide-react";
+import { AlertTriangle, Bot, Building2, ChevronDown, Globe, Handshake, Inbox, Info, Package, Route, Send, ShoppingCart, Sparkles, Thermometer, Undo2, Wallet, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -10,7 +10,7 @@ import { toast } from "@/components/shell/Toaster";
 import { useTimeZone } from "@/components/TimeZone";
 import { Pill } from "@/components/ui";
 import type { Suggestion } from "@/lib/api";
-import { APPROVE_LABEL, engineLabel } from "@/lib/agents";
+import { APPROVE_LABEL, EMAIL_KINDS, engineLabel } from "@/lib/agents";
 import { fmtDateWith } from "@/lib/format";
 
 import { approveSuggestionAction } from "@/app/(app)/agents/actions";
@@ -24,6 +24,14 @@ const AGENT_ICON = {
   route: { icon: Route, cls: "bg-[#0ea5e9] text-white" },
   exception: { icon: AlertTriangle, cls: "bg-[#dc2626] text-white" },
   briefing: { icon: Sparkles, cls: "bg-brand text-white" },
+  stock: { icon: Package, cls: "bg-[#7c3aed] text-white" },
+  returns: { icon: Undo2, cls: "bg-[#0d9488] text-white" },
+  orders: { icon: ShoppingCart, cls: "bg-[#ea580c] text-white" },
+  coldchain: { icon: Thermometer, cls: "bg-[#0284c7] text-white" },
+  inbox: { icon: Inbox, cls: "bg-[#16a34a] text-white" },
+  account: { icon: Handshake, cls: "bg-[#4f46e5] text-white" },
+  credit: { icon: Wallet, cls: "bg-ink text-white" },
+  customs: { icon: Globe, cls: "bg-[#b45309] text-white" },
 } as const;
 
 export function AgentIcon({ agent, size = 36 }: { agent: string; size?: number }) {
@@ -63,7 +71,7 @@ export function SuggestionCard({
 }) {
   const tz = useTimeZone();
   const [pending, start] = useTransition();
-  const isEmail = s.kind === "email_customer";
+  const isEmail = EMAIL_KINDS.includes(s.kind);
   const [editing, setEditing] = useState(false);
   const [subject, setSubject] = useState(String(s.action.subject ?? ""));
   const [body, setBody] = useState(s.body);

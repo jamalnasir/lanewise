@@ -148,7 +148,7 @@ async def approve(
         raise DomainError(f"This suggestion is already {s.status}")
     action = s.action or {}
     sid = s.id  # the rollback below expires `s`; reading its id then would hit the database
-    if action.get("type") == "email_customer":
+    if action.get("type") in ("email_customer", "reply_message"):
         held = await agents.quiet_hours_note(session, t, await agents.get_settings_row(session, t))
         if held:
             raise DomainError(held)  # not a failure: it can be sent after quiet hours
@@ -196,7 +196,7 @@ async def approve(
                     name=contact.name,
                     subject=subj,
                     body=text,
-                    author=agents.AGENTS["customer"]["label"],
+                    author=agents.AGENTS.get(s.agent, agents.AGENTS["customer"])["label"],
                     author_kind="agent",
                     approved_by=by,
                 )
@@ -205,8 +205,42 @@ async def approve(
                     t,
                     "customer.emailed",
                     action["customer_id"],
-                    {"contact": str(contact.id), "by_agent": "customer"},
+                    {"contact": str(contact.id), "by_agent": s.agent},
                 )
+            case "reply_message":
+                c = await inbox.get_conversation(session, t, uuid.UUID(action["conversation_id"]))
+                text = (body or s.body).strip()
+                subj = (subject or action.get("subject") or "").strip()
+                await inbox.reply(
+                    session,
+                    t,
+                    c,
+                    body=text,
+                    subject=subj,
+                    template_id=None,
+                    author=f"{by} (drafted by {agents.AGENTS['inbox']['label']})"[:120],
+                    company=company,
+                )
+                s.body = text
+                s.action = {**action, "subject": subj}
+            case "start_cycle_count":
+                from app.modules.warehouse import counts
+                from app.modules.warehouse.models import Warehouse
+
+                w = await session.get(Warehouse, uuid.UUID(action["warehouse_id"]))
+                if w is None or w.tenant_id != t:
+                    raise DomainError("That warehouse no longer exists")
+                await counts.start(session, t, w, None)
+            case "approve_return":
+                from app.modules.returns import service as returns
+
+                rr = await returns.get_return(session, t, uuid.UUID(action["return_id"]))
+                await returns.approve(session, t, rr, company=company)
+            case "retry_fulfillment":
+                from app.modules.orders import service as orders
+
+                order = await orders.get_order(session, t, uuid.UUID(action["order_id"]))
+                await orders.retry_fulfillment(session, t, order)
             case "vehicle_in_shop":
                 v = await fleet.get_vehicle(session, t, uuid.UUID(action["vehicle_id"]))
                 current = (await fleet.vehicle_stats(session, t, [v.id]))[v.id].current

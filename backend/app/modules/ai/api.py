@@ -33,7 +33,22 @@ agents_router = APIRouter(prefix="/v1/agents", tags=["ai"])
 
 EngineName = Literal["rules", "llm"]
 AgentEngine = Literal["default", "rules", "llm"]
-AgentName = Literal["dispatch", "customer", "fleet", "route", "exception", "briefing"]
+AgentName = Literal[
+    "dispatch",
+    "customer",
+    "fleet",
+    "route",
+    "exception",
+    "briefing",
+    "stock",
+    "returns",
+    "orders",
+    "coldchain",
+    "inbox",
+    "account",
+    "credit",
+    "customs",
+]
 Level = Literal["observe", "recommend", "draft", "approve_first", "autonomous"]
 Area = Literal["dispatch", "customer", "fleet"]
 Decision = Literal["automatic", "approved", "dismissed", "waiting", "expired", "failed"]
@@ -830,10 +845,11 @@ async def _agent_stats(
             StatOut(label="Failed deliveries", value=str(ex.by_kind.get("failed_delivery", 0))),
             StatOut(label="Critical exceptions", value=str(ex.counts.critical)),
         ]
-    return [
-        StatOut(label="Posts · 7 d", value=str(sum(1 for s in mine if s.created_at >= week))),
-        StatOut(label="Open exceptions", value=str(ex.counts.all)),
-    ]
+    posts = StatOut(label="Posts · 7 d", value=str(sum(1 for s in mine if s.created_at >= week)))
+    if agent == "briefing":
+        return [posts, StatOut(label="Open exceptions", value=str(ex.counts.all))]
+    open_now = sum(1 for s in mine if s.status == SuggestionStatus.OPEN)
+    return [posts, StatOut(label="Open now", value=str(open_now))]
 
 
 @agents_router.get("/overview", response_model=OverviewOut)

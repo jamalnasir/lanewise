@@ -7,6 +7,14 @@ export const AGENT_LABELS: Record<string, string> = {
   route: "Route agent",
   exception: "Exception agent",
   briefing: "Operations analyst",
+  stock: "Stock agent",
+  returns: "Returns agent",
+  orders: "Orders agent",
+  coldchain: "Cold chain agent",
+  inbox: "Inbox agent",
+  account: "Account agent",
+  credit: "Credit agent",
+  customs: "Customs agent",
 };
 
 export const APPROVE_LABEL: Record<string, string> = {
@@ -20,7 +28,26 @@ export const APPROVE_LABEL: Record<string, string> = {
   resequence_route: "Apply new order",
   rebook_delivery: "Rebook delivery",
   escalate_exception: "Got it",
+  low_stock: "Got it",
+  start_cycle_count: "Start count",
+  stale_pick: "Got it",
+  review_return: "Approve return",
+  return_not_received: "Got it",
+  unshipped_orders: "Got it",
+  retry_fulfillment: "Send again",
+  store_sync_error: "Got it",
+  temperature_excursion: "Got it",
+  cold_chain_email: "Send email",
+  sensor_issue: "Got it",
+  reply_message: "Send reply",
+  contract_renewal: "Got it",
+  account_at_risk: "Got it",
+  low_credit: "Got it",
+  customs_missing: "Got it",
 };
+
+/** Suggestions that are an email a person can edit before it goes. */
+export const EMAIL_KINDS = ["email_customer", "cold_chain_email", "reply_message"];
 
 export const PROVIDER_LABELS: Record<string, string> = {
   anthropic: "Claude",

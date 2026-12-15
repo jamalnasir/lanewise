@@ -91,7 +91,68 @@ AGENTS: dict[str, dict[str, str]] = {
         "description": "Writes a short briefing from the open exceptions, and once a day an "
         "on-time report on yesterday's deliveries.",
     },
+    "stock": {
+        "label": "Stock agent",
+        "role": "Watches stock levels, counts and pick lists",
+        "mission": "Keep products in stock, bins counted and pick lists moving.",
+        "description": "Flags products at or below their low-stock level, proposes a cycle count "
+        "when bins are due, and flags pick lists left waiting.",
+    },
+    "returns": {
+        "label": "Returns agent",
+        "role": "Keeps return requests moving",
+        "mission": "Give every buyer a quick answer on their return and get the goods back.",
+        "description": "Flags return requests waiting for a decision and proposes approving the "
+        "clear ones (damaged, wrong or not as described). Flags returns whose label went out "
+        "but never arrived. It never buys a label.",
+    },
+    "orders": {
+        "label": "Orders agent",
+        "role": "Watches store orders and store connections",
+        "mission": "Ship store orders on time and keep buyers able to see their tracking.",
+        "description": "Flags store orders waiting too long to ship, retries tracking updates "
+        "a store rejected, and flags stores that stopped syncing.",
+    },
+    "coldchain": {
+        "label": "Cold chain agent",
+        "role": "Watches temperatures on live loads",
+        "mission": "Catch temperature problems while there's still time to save the load.",
+        "description": "Flags loads reading outside their temperature range and sensors that "
+        "are offline or low on battery, and drafts a note to the customer when an excursion "
+        "lasts. You review the email before it's sent.",
+    },
+    "inbox": {
+        "label": "Inbox agent",
+        "role": "Drafts replies to customer messages",
+        "mission": "Make sure no customer message waits long for an answer.",
+        "description": "Drafts a reply, from the shipment's real status, to customer emails "
+        "nobody has answered. You review it before it's sent.",
+    },
+    "account": {
+        "label": "Account agent",
+        "role": "Watches customer accounts",
+        "mission": "Spot accounts that need attention before they're lost.",
+        "description": "Flags contracts renewing soon and customers whose health score is low or "
+        "whose shipping volume dropped sharply.",
+    },
+    "credit": {
+        "label": "Credit agent",
+        "role": "Watches your prepaid Lanewise credit",
+        "mission": "Never let labels stop because the credit ran out.",
+        "description": "Warns when the prepaid credit is below its alert level or will run out "
+        "soon at the current label rate. It never adds credit by itself.",
+    },
+    "customs": {
+        "label": "Customs agent",
+        "role": "Checks paperwork on cross-border loads",
+        "mission": "No cross-border load leaves without its customs paperwork.",
+        "description": "Flags loads crossing a border soon that have no customs declaration or "
+        "are missing HS codes.",
+    },
 }
+
+# Kinds whose suggestion is an email a person can edit before it's sent.
+EMAIL_KINDS = ("email_customer", "cold_chain_email", "reply_message")
 
 
 @dataclass
@@ -991,7 +1052,15 @@ def _prompt(c: Candidate) -> str:
             '{"driver_id": "<one of the driver_id values>", "title": "<= 80 chars, e.g. '
             'Assign Ana to SL-1001>", "body": "<1-2 sentences explaining why>"}'
         )
-    if c.kind == "email_customer":
+    if c.kind == "reply_message":
+        return (
+            "Draft a reply to a customer's email. Their message and the facts you may use:\n"
+            f"{facts}\n\nAnswer what they asked from the facts only; if the facts don't answer "
+            "it, say you're checking and will follow up. Sign off as "
+            f"{signoff(str(c.facts.get('company') or ''))}. Under 110 words. Reply as "
+            '{"body": "<the email, plain text with line breaks>"}'
+        )
+    if c.kind in EMAIL_KINDS:
         return (
             f"Write an email to a customer contact about their shipment.\nFacts:\n{facts}\n\n"
             "Apologise briefly, say what happened and what happens next. Sign off as "
@@ -1064,7 +1133,9 @@ def _apply_llm(c: Candidate, data: dict[str, Any]) -> None:
         if choice["name"] not in c.title:
             c.title = f"Assign {choice['name']} to {c.ref}"
         c.body = text("body", 600) or c.body
-    elif c.kind == "email_customer":
+    elif c.kind == "reply_message":
+        c.body = text("body", 4000) or c.body
+    elif c.kind in EMAIL_KINDS:
         c.action = {**c.action, "subject": text("subject", 150)}
         c.body = text("body", 4000) or c.body
     elif c.kind in ("briefing", "daily_report"):
@@ -1092,7 +1163,22 @@ def signoff(name: str) -> str:
     return name if name.lower().endswith("dispatch") else f"{name} dispatch"
 
 
-FINDERS = ("dispatch", "customer", "fleet", "route", "exception", "briefing")
+FINDERS = (
+    "dispatch",
+    "customer",
+    "fleet",
+    "route",
+    "exception",
+    "briefing",
+    "stock",
+    "returns",
+    "orders",
+    "coldchain",
+    "inbox",
+    "account",
+    "credit",
+    "customs",
+)
 
 
 async def _find(
@@ -1113,7 +1199,23 @@ async def _find(
         return await find_route(session, t, now, row)
     if agent == "exception":
         return await find_exception(session, t, now, row)
-    return await find_briefing(session, t, now, row)
+    if agent == "briefing":
+        return await find_briefing(session, t, now, row)
+    from app.modules.ai import more_agents  # it imports this module
+
+    if agent == "coldchain":
+        return await more_agents.find_coldchain(session, t, now, company, row)
+    if agent == "inbox":
+        return await more_agents.find_inbox(session, t, now, company, row)
+    finder = {
+        "stock": more_agents.find_stock,
+        "returns": more_agents.find_returns,
+        "orders": more_agents.find_orders,
+        "account": more_agents.find_account,
+        "credit": more_agents.find_credit,
+        "customs": more_agents.find_customs,
+    }[agent]
+    return await finder(session, t, now, row)
 
 
 async def company_now(session: AsyncSession, t: uuid.UUID) -> datetime:
@@ -1269,7 +1371,7 @@ async def run(
                 else:
                     cfg = cfg or llm_config(row)
                     system = SYSTEM.format(company=company)
-                    if row.explain_recommendations and c.kind != "email_customer":
+                    if row.explain_recommendations and c.kind not in EMAIL_KINDS:
                         system += EXPLAIN
                     try:
                         result.llm_calls += 1

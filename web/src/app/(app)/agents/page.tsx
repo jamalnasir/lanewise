@@ -42,15 +42,17 @@ function StatusDot({ card }: { card: AgentCard }) {
 /** "Runs on its own" / "Asks you first", a compact list on the dark band. */
 function PolicyPanel({ title, icon, rowIcon, items }: { title: string; icon: React.ReactNode; rowIcon: React.ReactNode; items: AgentCapability[] }) {
   return (
-    <div className="min-w-[200px] rounded-2xl bg-white/[0.06] px-4 py-3.5">
+    // Wider for the longer list, so both end at about the same row.
+    <div className="min-w-[240px] rounded-2xl bg-white/[0.06] px-4 py-3.5" style={{ flex: `${Math.max(items.length, 1)} 1 260px` }}>
       <p className="flex items-center gap-2 text-[13px] font-semibold text-white">
         {icon} {title}
       </p>
-      <ul className="mt-2 space-y-1.5">
+      {/* As many columns as fit, so a long list stays a few rows tall. */}
+      <ul className="mt-2.5 gap-x-6 [column-width:200px]">
         {items.map((c) => (
-          <li key={c.kind} className="flex items-center gap-2 text-[12px] text-white/70" title={`${LEVEL_LABELS[c.level as Level]} · ${c.agent}`}>
-            {rowIcon}
-            <span className="truncate">{c.label}</span>
+          <li key={c.kind} className="mb-1.5 flex break-inside-avoid items-start gap-2 text-[12px] leading-[18px] text-white/70" title={`${LEVEL_LABELS[c.level as Level]} · ${c.agent}`}>
+            <span className="mt-[3px] shrink-0">{rowIcon}</span>
+            <span className="min-w-0">{c.label}</span>
           </li>
         ))}
         {items.length === 0 && <li className="text-[12px] text-white/50">Nothing right now.</li>}
@@ -143,8 +145,9 @@ export default async function AgentsRoute({ searchParams }: { searchParams: Prom
       )}
 
       {/* Dark summary band: what the agents did today, the figures that matter, and the policy. */}
-      <section className="mb-4 flex flex-wrap items-stretch gap-6 rounded-3xl bg-ink p-6 text-white">
-        <div className="flex min-w-[320px] flex-1 flex-col">
+      <section className="mb-4 rounded-3xl bg-ink p-6 text-white">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+        <div className="min-w-[300px] flex-1">
           <p className="flex items-center gap-2 text-[12px] font-medium text-white/60">
             <AgentOrb size={18} />
             {data.paused ? "All agents paused" : `${plural(data.agents_active, "agent")} active`}
@@ -157,14 +160,15 @@ export default async function AgentsRoute({ searchParams }: { searchParams: Prom
             {data.actions_today ? `${Math.round((data.no_person_today / data.actions_today) * 100)}% needed no person` : "Nothing needed a person"}, and{" "}
             {data.awaiting ? `${plural(data.awaiting, "decision is", "decisions are")} waiting for you.` : "nothing is waiting for you."}
           </h2>
-          <div className="mt-auto flex flex-wrap gap-x-9 gap-y-4 pt-6">
+        </div>
+          <div className="flex flex-wrap gap-x-9 gap-y-4">
             <BandKpi label="Approved · 30 d" value={String(data.approved_30d)} />
             <BandKpi label="Dismissed · 30 d" value={String(data.dismissed_30d)} />
             <BandKpi label="Acceptance · 30 d" value={data.acceptance_rate_30d === null || data.acceptance_rate_30d === undefined ? "—" : fmtPct(data.acceptance_rate_30d, 0)} />
             <BandKpi label="Awaiting you" value={String(data.awaiting)} href={data.awaiting ? "/agents?drawer=approvals" : undefined} accent />
           </div>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="mt-6 flex flex-wrap gap-3">
           <PolicyPanel title="Runs on its own" icon={<CheckCircle2 size={15} className="text-[#4ade80]" />} rowIcon={<Check size={12} className="shrink-0 text-[#4ade80]" />} items={own} />
           <PolicyPanel title="Asks you first" icon={<Lock size={14} className="text-[#93c5fd]" />} rowIcon={<Lock size={11} className="shrink-0 text-[#93c5fd]" />} items={asks} />
         </div>

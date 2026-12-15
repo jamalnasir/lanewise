@@ -406,10 +406,20 @@ async def test_test_run_saves_nothing_for_the_new_agents(client: AsyncClient):
         assert p is not None and p.suggested_order is None
 
 
-async def test_six_agents_listed_with_detail_pages(client: AsyncClient):
+async def test_agents_listed_with_detail_pages(client: AsyncClient):
     overview = (await client.get("/v1/agents/overview")).json()
     ids = [a["id"] for a in overview["agents"]]
-    assert ids == ["dispatch", "customer", "fleet", "route", "exception", "briefing"]
+    assert ids[:6] == ["dispatch", "customer", "fleet", "route", "exception", "briefing"]
+    assert ids[6:] == [
+        "stock",
+        "returns",
+        "orders",
+        "coldchain",
+        "inbox",
+        "account",
+        "credit",
+        "customs",
+    ]
     labels = {a["id"]: a["label"] for a in overview["agents"]}
     assert labels["briefing"] == "Operations analyst" and labels["route"] == "Route agent"
     kinds = {c["kind"]: c for c in overview["capabilities"]}

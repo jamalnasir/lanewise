@@ -265,7 +265,7 @@ async def open_counts(session: AsyncSession, tenant_id: uuid.UUID) -> dict[str, 
             .where(
                 AgentSuggestion.tenant_id == tenant_id,
                 AgentSuggestion.status == SuggestionStatus.OPEN,
-                AgentSuggestion.kind == "email_customer",
+                AgentSuggestion.kind.in_(("email_customer", "cold_chain_email", "reply_message")),
             )
         )
         or 0
@@ -932,7 +932,7 @@ async def pending_email_drafts(session: AsyncSession, t: uuid.UUID) -> list[Agen
             .where(
                 AgentSuggestion.tenant_id == t,
                 AgentSuggestion.status == SuggestionStatus.OPEN,
-                AgentSuggestion.kind == "email_customer",
+                AgentSuggestion.kind.in_(("email_customer", "cold_chain_email", "reply_message")),
             )
             .order_by(AgentSuggestion.created_at.desc())
         )

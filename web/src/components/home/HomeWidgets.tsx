@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { KIND_GLYPH } from "@/components/agents/AgentTile";
 import { RunAgentsIcon } from "@/components/home/RunAgentsIcon";
 import {
   AgentOrb,
@@ -533,7 +534,7 @@ export function OperationsBrief({
           <ul className="mt-2 space-y-2">
             {proposed.map((g) => {
               const k = suggestionKind(g.kind);
-              const Icon = KIND_ICON[g.kind] ?? Sparkles;
+              const Icon = KIND_ICON[g.kind] ?? KIND_GLYPH[g.kind] ?? Sparkles;
               return (
                 <li key={`${g.agent}:${g.kind}`}>
                   <Link

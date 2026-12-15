@@ -37,8 +37,12 @@ export async function approveSuggestionAction(id: string, edits?: { subject?: st
   return run(async () => {
     const s = await api.approveSuggestion(id, edits);
     if (s.kind === "assign_driver") return "Driver assigned";
-    if (s.kind === "email_customer") return `Email sent to ${String(s.action.to ?? "the customer")}`;
+    if (s.kind === "email_customer" || s.kind === "cold_chain_email" || s.kind === "reply_message")
+      return `Email sent to ${String(s.action.to ?? "the customer")}`;
     if (s.kind === "vehicle_in_shop") return `${s.ref} marked in the shop`;
+    if (s.kind === "start_cycle_count") return `Cycle count started in ${s.ref}`;
+    if (s.kind === "review_return") return `${s.ref} approved; buy its label on the Returns page`;
+    if (s.kind === "retry_fulfillment") return `Tracking sent to the store for ${s.ref}`;
     return "Marked as done";
   });
 }

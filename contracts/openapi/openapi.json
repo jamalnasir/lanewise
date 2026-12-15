@@ -9080,7 +9080,15 @@
                     "fleet",
                     "route",
                     "exception",
-                    "briefing"
+                    "briefing",
+                    "stock",
+                    "returns",
+                    "orders",
+                    "coldchain",
+                    "inbox",
+                    "account",
+                    "credit",
+                    "customs"
                   ],
                   "type": "string"
                 },
@@ -9182,7 +9190,15 @@
                     "fleet",
                     "route",
                     "exception",
-                    "briefing"
+                    "briefing",
+                    "stock",
+                    "returns",
+                    "orders",
+                    "coldchain",
+                    "inbox",
+                    "account",
+                    "credit",
+                    "customs"
                   ],
                   "type": "string"
                 },
@@ -9535,7 +9551,15 @@
                     "fleet",
                     "route",
                     "exception",
-                    "briefing"
+                    "briefing",
+                    "stock",
+                    "returns",
+                    "orders",
+                    "coldchain",
+                    "inbox",
+                    "account",
+                    "credit",
+                    "customs"
                   ],
                   "type": "string"
                 },
@@ -9681,7 +9705,15 @@
                     "fleet",
                     "route",
                     "exception",
-                    "briefing"
+                    "briefing",
+                    "stock",
+                    "returns",
+                    "orders",
+                    "coldchain",
+                    "inbox",
+                    "account",
+                    "credit",
+                    "customs"
                   ],
                   "type": "string"
                 },
@@ -9789,7 +9821,15 @@
                 "fleet",
                 "route",
                 "exception",
-                "briefing"
+                "briefing",
+                "stock",
+                "returns",
+                "orders",
+                "coldchain",
+                "inbox",
+                "account",
+                "credit",
+                "customs"
               ],
               "type": "string",
               "title": "Agent"
@@ -9854,7 +9894,15 @@
                 "fleet",
                 "route",
                 "exception",
-                "briefing"
+                "briefing",
+                "stock",
+                "returns",
+                "orders",
+                "coldchain",
+                "inbox",
+                "account",
+                "credit",
+                "customs"
               ],
               "type": "string",
               "title": "Agent"
@@ -9931,7 +9979,15 @@
                 "fleet",
                 "route",
                 "exception",
-                "briefing"
+                "briefing",
+                "stock",
+                "returns",
+                "orders",
+                "coldchain",
+                "inbox",
+                "account",
+                "credit",
+                "customs"
               ],
               "type": "string",
               "title": "Agent"
@@ -17592,6 +17648,14 @@
             "type": "string",
             "title": "Title"
           },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "agent_label": {
+            "type": "string",
+            "title": "Agent Label"
+          },
           "subject": {
             "type": "string",
             "title": "Subject"
@@ -17678,6 +17742,8 @@
         "required": [
           "id",
           "title",
+          "agent",
+          "agent_label",
           "subject",
           "body",
           "to",
@@ -17767,7 +17833,15 @@
                 "fleet",
                 "route",
                 "exception",
-                "briefing"
+                "briefing",
+                "stock",
+                "returns",
+                "orders",
+                "coldchain",
+                "inbox",
+                "account",
+                "credit",
+                "customs"
               ]
             },
             "type": "object",

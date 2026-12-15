@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_control_session
 from app.core.errors import DomainError
 from app.core.tenancy import TenantContext, get_tenant, get_tenant_session, require_role
+from app.modules.ai.agents import AGENTS
 from app.modules.crm.models import Contact
 from app.modules.crm.queries import customer_names
 from app.modules.identity.models import OPERATOR_ROLES, Organization, User
@@ -229,6 +230,8 @@ class RenderOut(BaseModel):
 class AIDraftOut(BaseModel):
     id: uuid.UUID  # the agent suggestion (approve/dismiss it under /v1/agents/suggestions)
     title: str
+    agent: str  # who drafted it, e.g. "customer" or "inbox"
+    agent_label: str
     subject: str
     body: str
     to: str
@@ -584,6 +587,8 @@ async def ai_drafts(
             AIDraftOut(
                 id=s.id,
                 title=s.title,
+                agent=s.agent,
+                agent_label=AGENTS.get(s.agent, {}).get("label", "AI agent"),
                 subject=str(a.get("subject") or ""),
                 body=s.body,
                 to=str(a.get("to") or ""),
@@ -591,8 +596,11 @@ async def ai_drafts(
                 customer_name=names.get(cust, "") if cust else "",
                 contact_id=cont,
                 contact_name=contacts.get(cont, "") if cont else "",
-                shipment_id=service.shipment_id_from_href(s.href),
-                shipment_number=s.ref,
+                # Load emails link to the shipment; inbox replies carry the thread's shipment.
+                shipment_id=service.shipment_id_from_href(s.href) or _uuid(a.get("shipment_id")),
+                shipment_number=s.ref
+                if service.shipment_id_from_href(s.href)
+                else str(a.get("shipment_number") or ""),
                 impact=s.impact,
                 engine=s.engine,
                 model=s.model,

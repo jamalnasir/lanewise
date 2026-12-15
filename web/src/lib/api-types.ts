@@ -5069,6 +5069,10 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+            /** Agent */
+            agent: string;
+            /** Agent Label */
+            agent_label: string;
             /** Subject */
             subject: string;
             /** Body */
@@ -21139,7 +21143,7 @@ export interface operations {
     list_suggestions_v1_agents_suggestions_get: {
         parameters: {
             query?: {
-                agent?: ("dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing") | null;
+                agent?: ("dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing" | "stock" | "returns" | "orders" | "coldchain" | "inbox" | "account" | "credit" | "customs") | null;
                 status?: "open" | "resolved" | "all";
                 /** @description Only ones with an action to approve */
                 actionable?: boolean;
@@ -21174,7 +21178,7 @@ export interface operations {
     run_agents_v1_agents_run_post: {
         parameters: {
             query?: {
-                agent?: ("dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing") | null;
+                agent?: ("dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing" | "stock" | "returns" | "orders" | "coldchain" | "inbox" | "account" | "credit" | "customs") | null;
             };
             header?: never;
             path?: never;
@@ -21374,7 +21378,7 @@ export interface operations {
             query?: {
                 /** @description 1 = today in `tz` */
                 days?: number;
-                agent?: ("dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing") | null;
+                agent?: ("dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing" | "stock" | "returns" | "orders" | "coldchain" | "inbox" | "account" | "credit" | "customs") | null;
                 decision?: ("automatic" | "approved" | "dismissed" | "waiting" | "expired" | "failed") | null;
                 /** @description Searches the title and reference */
                 q?: string;
@@ -21412,7 +21416,7 @@ export interface operations {
         parameters: {
             query?: {
                 days?: number;
-                agent?: ("dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing") | null;
+                agent?: ("dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing" | "stock" | "returns" | "orders" | "coldchain" | "inbox" | "account" | "credit" | "customs") | null;
                 decision?: ("automatic" | "approved" | "dismissed" | "waiting" | "expired" | "failed") | null;
                 q?: string;
                 tz?: string;
@@ -21450,7 +21454,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                agent: "dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing";
+                agent: "dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing" | "stock" | "returns" | "orders" | "coldchain" | "inbox" | "account" | "credit" | "customs";
             };
             cookie?: never;
         };
@@ -21483,7 +21487,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                agent: "dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing";
+                agent: "dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing" | "stock" | "returns" | "orders" | "coldchain" | "inbox" | "account" | "credit" | "customs";
             };
             cookie?: never;
         };
@@ -21518,7 +21522,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                agent: "dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing";
+                agent: "dispatch" | "customer" | "fleet" | "route" | "exception" | "briefing" | "stock" | "returns" | "orders" | "coldchain" | "inbox" | "account" | "credit" | "customs";
             };
             cookie?: never;
         };

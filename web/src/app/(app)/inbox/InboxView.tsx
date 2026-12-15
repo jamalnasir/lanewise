@@ -853,7 +853,7 @@ function DraftEditor({ d, canWrite }: { d: AIDraft; canWrite: boolean }) {
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 [scrollbar-width:thin]">
         <p className="mx-auto flex w-fit items-center gap-2 rounded-lg bg-brand-50 px-3 py-1.5 text-[12px] font-medium text-brand-600">
-          <AgentOrb size={20} /> Customer agent drafted this · {d.impact}
+          <AgentOrb size={20} /> {d.agent_label} drafted this · {d.impact}
         </p>
         <label className="block">
           <span className="mb-1.5 block text-[12px] font-medium text-ink-2">Subject</span>
@@ -931,7 +931,7 @@ function DraftAside({ drafts, selected }: { drafts: AIDraft[]; selected: string 
       </div>
       <p className="text-[12px] leading-relaxed text-muted">
         Approving sends the email from your company&apos;s customer sender and logs it in {d.contact_name || "the contact"}&apos;s thread as
-        “Customer agent · approved by you”.
+        {d.agent === "inbox" ? "your reply, noting the Inbox agent drafted it." : `“${d.agent_label} · approved by you”.`}
       </p>
     </aside>
   );
