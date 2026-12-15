@@ -20,7 +20,7 @@ export function FilterChip({
 }) {
   return (
     <details key={value} className="group relative">
-      <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[12px] select-none hover:bg-panel [&::-webkit-details-marker]:hidden">
+      <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-[12px] select-none hover:bg-panel [&::-webkit-details-marker]:hidden">
         <span className="text-muted">{label}</span>
         <span className="font-medium">{value}</span>
         <ChevronDown size={13} className="text-muted transition group-open:rotate-180" />

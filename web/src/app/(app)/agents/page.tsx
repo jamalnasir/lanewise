@@ -63,8 +63,8 @@ function PolicyPanel({ title, icon, rowIcon, items }: { title: string; icon: Rea
 function BandKpi({ label, value, href, accent }: { label: string; value: string; href?: string; accent?: boolean }) {
   const body = (
     <>
-      <span className="block text-[11px] font-medium tracking-[0.055em] text-white/55 uppercase">{label}</span>
-      <span className={clsx("num mt-1.5 block text-[24px] leading-none tracking-[-0.03em]", accent ? "text-[#d9f99d]" : "text-white")}>{value}</span>
+      <span className="block text-[12px] font-medium text-white/55">{label}</span>
+      <span className={clsx("num mt-1.5 block text-[24px] leading-none tracking-[-0.02em]", accent ? "text-[#d9f99d]" : "text-white")}>{value}</span>
     </>
   );
   return href ? (
@@ -88,7 +88,7 @@ export default async function AgentsRoute({ searchParams }: { searchParams: Prom
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="Intelligence / AI agents" title="AI agents" />
+        <Topbar breadcrumb="Insights / AI agents" title="AI agents" />
         <ApiErrorState error={e} />
       </>
     );
@@ -112,7 +112,7 @@ export default async function AgentsRoute({ searchParams }: { searchParams: Prom
   return (
     <>
       <Topbar
-        breadcrumb="AI / Agents"
+        breadcrumb="Insights / AI agents"
         title="AI agents"
         actions={
           <>
@@ -145,14 +145,14 @@ export default async function AgentsRoute({ searchParams }: { searchParams: Prom
       {/* Dark summary band: what the agents did today, the figures that matter, and the policy. */}
       <section className="mb-4 flex flex-wrap items-stretch gap-6 rounded-3xl bg-ink p-6 text-white">
         <div className="flex min-w-[320px] flex-1 flex-col">
-          <p className="flex items-center gap-2 text-[11px] font-medium tracking-[0.055em] text-white/60 uppercase">
+          <p className="flex items-center gap-2 text-[12px] font-medium text-white/60">
             <AgentOrb size={18} />
             {data.paused ? "All agents paused" : `${plural(data.agents_active, "agent")} active`}
             {" · "}
             {engine.engine === "llm" ? `LLM · ${PROVIDER_LABELS[engine.provider] ?? engine.provider}` : "Rules"}
             {engine.auto_run && !data.paused ? " · every 15 min" : ""}
           </p>
-          <h2 className="mt-5 max-w-[680px] text-[22px] leading-snug font-light tracking-[-0.02em]">
+          <h2 className="mt-5 max-w-[680px] text-[22px] leading-snug font-semibold tracking-[-0.02em]">
             {plural(data.actions_today, "action")} today.{" "}
             {data.actions_today ? `${Math.round((data.no_person_today / data.actions_today) * 100)}% needed no person` : "Nothing needed a person"}, and{" "}
             {data.awaiting ? `${plural(data.awaiting, "decision is", "decisions are")} waiting for you.` : "nothing is waiting for you."}
@@ -166,7 +166,7 @@ export default async function AgentsRoute({ searchParams }: { searchParams: Prom
         </div>
         <div className="flex flex-wrap gap-3">
           <PolicyPanel title="Runs on its own" icon={<CheckCircle2 size={15} className="text-[#4ade80]" />} rowIcon={<Check size={12} className="shrink-0 text-[#4ade80]" />} items={own} />
-          <PolicyPanel title="Asks you first" icon={<Lock size={14} className="text-[#c4b5fd]" />} rowIcon={<Lock size={11} className="shrink-0 text-[#c4b5fd]" />} items={asks} />
+          <PolicyPanel title="Asks you first" icon={<Lock size={14} className="text-[#93c5fd]" />} rowIcon={<Lock size={11} className="shrink-0 text-[#93c5fd]" />} items={asks} />
         </div>
       </section>
 
@@ -182,7 +182,7 @@ export default async function AgentsRoute({ searchParams }: { searchParams: Prom
             <dl className="mt-3 grid grid-cols-2 gap-3">
               {a.stats.map((s) => (
                 <div key={s.label}>
-                  <dd className="num text-[22px] leading-tight tracking-[-0.03em]">{s.value}</dd>
+                  <dd className="num text-[22px] leading-tight tracking-[-0.02em]">{s.value}</dd>
                   <dt className="text-[12px] leading-tight text-muted">{s.label}</dt>
                 </div>
               ))}

@@ -130,7 +130,7 @@ function ConnectDialog({ initial, onClose }: { initial: CarrierCode; onClose: ()
       <form
         key={carrier}
         onSubmit={submit}
-        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[560px] space-y-4 overflow-y-auto rounded-[28px] bg-white p-7 shadow-pop"
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[560px] space-y-4 overflow-y-auto rounded-2xl bg-white p-7 shadow-pop"
       >
         <div className="flex items-start gap-4">
           <CarrierMark carrier={carrier} />

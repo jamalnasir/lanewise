@@ -131,7 +131,7 @@ export function CustomsPanel({
             href={`/api/invoices/${shipmentId}`}
             target="_blank"
             rel="noopener"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3.5 text-[12px] font-medium hover:bg-panel"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3.5 text-[12px] font-medium hover:bg-panel"
           >
             <FileText size={14} /> {data.locked ? "Commercial invoice" : "Draft invoice"}
           </a>

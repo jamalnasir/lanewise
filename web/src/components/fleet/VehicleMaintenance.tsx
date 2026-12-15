@@ -351,7 +351,7 @@ export function DeleteFuelButton({ vehicleId, fill }: { vehicleId: string; fill:
       type="button"
       aria-label="Delete fill"
       disabled={pending}
-      className="rounded-full p-1.5 text-muted hover:bg-bad-bg hover:text-bad"
+      className="rounded-lg p-1.5 text-muted hover:bg-bad-bg hover:text-bad"
       onClick={() => {
         if (!confirm(`Delete the ${fill.filled_on} fill?`)) return;
         start(async () => {

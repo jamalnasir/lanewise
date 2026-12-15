@@ -17,7 +17,7 @@ export function AcceptInviteForm({ token, invite }: { token: string; invite: Inv
   return (
     <>
       <CompanyMark name={invite.organization_name} size={52} />
-      <h1 className="mt-5 text-[30px] leading-tight font-normal tracking-[-0.03em]">
+      <h1 className="mt-5 text-[30px] leading-tight font-normal tracking-[-0.02em]">
         Join {invite.organization_name}
       </h1>
       <p className="mt-2 text-[14px] text-muted">

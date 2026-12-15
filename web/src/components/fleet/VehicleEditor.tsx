@@ -286,7 +286,7 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1 leading-tight">
                 <p className="text-[15px] font-medium uppercase">{vehicle?.code ?? (f.code || "New vehicle")}</p>
-                <p className="mt-0.5 truncate text-[11px] tracking-[0.04em] text-muted uppercase">{[f.year, f.make, f.model].filter(Boolean).join(" ") || "—"}</p>
+                <p className="mt-0.5 truncate text-[12px] text-muted">{[f.year, f.make, f.model].filter(Boolean).join(" ") || "—"}</p>
               </div>
               <span className="text-[12px] text-muted">Preview</span>
             </div>
@@ -305,7 +305,7 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
               <button
                 type="button"
                 onClick={() => photoInput.current?.click()}
-                className="flex h-8 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel"
+                className="flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel"
               >
                 <Camera size={14} /> {photo || savedPhoto ? "Replace photo" : "Upload photo"}
               </button>
@@ -316,7 +316,7 @@ export function VehicleEditor({ vehicle, drivers, terminals }: { vehicle?: Vehic
                     setPhoto(null);
                     if (vehicle?.has_photo) setDropPhoto(true);
                   }}
-                  className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] text-muted hover:bg-white hover:text-bad"
+                  className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] text-muted hover:bg-white hover:text-bad"
                 >
                   <Trash2 size={13} /> Remove
                 </button>

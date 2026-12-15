@@ -47,7 +47,7 @@ async function QueueCard({ s, queue, selected, aiMatch }: { s: Shipment; queue: 
       aria-current={selected ? "true" : undefined}
       className={clsx(
         "flex flex-col gap-3 rounded-[20px] border-[1.5px] p-4 transition",
-        selected ? "border-brand bg-white shadow-[0_10px_24px_-12px_rgba(91,60,242,0.35)]" : "border-transparent bg-panel hover:bg-panel-2",
+        selected ? "border-brand bg-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.35)]" : "border-transparent bg-panel hover:bg-panel-2",
       )}
     >
       <div className="flex items-center justify-between gap-2">
@@ -103,7 +103,7 @@ async function mapData(items: Shipment[], selected: Shipment | undefined): Promi
     const road = roads[i]!;
     const late = s.delay_minutes > 0 || s.status === "failed";
     const isSelected = s.id === selected?.id;
-    if (isSelected) selectedLine = { coords: road, color: "#5b3cf2", width: 6 };
+    if (isSelected) selectedLine = { coords: road, color: "#2563eb", width: 6 };
     else lines.push({ coords: road, color: late ? LATE : ON_TIME, width: 3 });
     const [lng, lat] = alongPath(road, 0.4 + (i % 3) * 0.15);
     points.push({ lng, lat, kind: isSelected ? "alert" : "vehicle" });
@@ -152,14 +152,14 @@ async function SelectedShipment({ id, queue, canAct }: { id: string; queue: Queu
             <dt className="text-[12px] font-medium">Delivery window</dt>
             <dd className="text-[12px] text-muted">{fmtDay(s.delivery_window_start, tz)}</dd>
           </div>
-          <dd className="num text-[15px] font-light tracking-[-0.01em]">{fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}</dd>
+          <dd className="num text-[15px] font-semibold tracking-[-0.01em]">{fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}</dd>
         </div>
         <div className={clsx("flex items-center justify-between gap-3 rounded-xl px-3 py-2.5", delay > 0 ? "bg-bad-bg" : "bg-brand-50")}>
           <div className="leading-4">
             <dt className="text-[12px] font-medium">ETA</dt>
             <dd className={clsx("text-[12px]", delay > 0 ? "text-bad" : "text-muted")}>{delay > 0 ? `+${delay} min vs plan` : s.eta ? "On plan" : "Not tracked yet"}</dd>
           </div>
-          <dd className={clsx("num text-[24px] leading-7 font-light tracking-[-0.02em]", delay > 0 ? "text-bad" : "text-brand")}>{s.eta ? fmtTime(s.eta, tz) : "—"}</dd>
+          <dd className={clsx("num text-[24px] leading-7 font-semibold tracking-[-0.02em]", delay > 0 ? "text-bad" : "text-brand")}>{s.eta ? fmtTime(s.eta, tz) : "—"}</dd>
         </div>
       </dl>
 
@@ -206,7 +206,7 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="Operations / Dispatch" title="Dispatch" />
+        <Topbar breadcrumb="Shipments / Dispatch" title="Dispatch" />
         <ApiErrorState error={e} />
       </>
     );
@@ -242,7 +242,7 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <Topbar
-        breadcrumb="Operations / Dispatch"
+        breadcrumb="Shipments / Dispatch"
         title="Dispatch"
         actions={
           <>

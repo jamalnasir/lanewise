@@ -174,7 +174,7 @@ export function CompanyEditor({ company, canEdit, nameRow, aside }: { company: C
                           toast(r.ok ? (r.message ?? "Removed") : "Couldn't remove it", r.ok ? undefined : r.error);
                         })
                       }
-                      className="rounded-full px-2.5 py-2 text-[12px] text-muted hover:text-bad"
+                      className="rounded-lg px-2.5 py-2 text-[12px] text-muted hover:text-bad"
                     >
                       Remove
                     </button>
@@ -219,7 +219,7 @@ export function CompanyEditor({ company, canEdit, nameRow, aside }: { company: C
                   <span key={a} className="inline-flex h-7 items-center gap-1 rounded-full border border-line-strong bg-white pr-1.5 pl-3 text-[12px]">
                     {a}
                     {canEdit && (
-                      <button type="button" onClick={() => set("service_area", areas.filter((x) => x !== a))} className="rounded-full p-0.5 text-muted hover:bg-panel hover:text-bad" aria-label={`Remove ${a}`}>
+                      <button type="button" onClick={() => set("service_area", areas.filter((x) => x !== a))} className="rounded-lg p-0.5 text-muted hover:bg-panel hover:text-bad" aria-label={`Remove ${a}`}>
                         <X size={12} />
                       </button>
                     )}
@@ -350,7 +350,7 @@ export function CompanyEditor({ company, canEdit, nameRow, aside }: { company: C
                   <input
                     type="color"
                     aria-label="Pick a brand color"
-                    value={p.brand_color || "#5b3cf2"}
+                    value={p.brand_color || "#2563eb"}
                     disabled={!canEdit}
                     onChange={(e) => set("brand_color", e.target.value)}
                     className="h-8 w-10 cursor-pointer rounded-lg border border-line bg-white p-0.5"

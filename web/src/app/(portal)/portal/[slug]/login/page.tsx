@@ -31,7 +31,7 @@ export default async function PortalLoginPage({
   const notice = sp.ended ? "Your session ended. Sign in again." : sp.signed_out ? "You're signed out." : undefined;
   return (
     <main className="mx-auto mt-10 w-full max-w-[420px] space-y-5" style={brandStyle(company.brand.color)}>
-      <div className="rounded-[30px] bg-white p-8 shadow-card sm:p-10">
+      <div className="rounded-2xl border border-line bg-white p-8 sm:p-10">
         {company.brand.logo_version && (
           // eslint-disable-next-line @next/next/no-img-element -- the company's own logo, served by our route
           <img

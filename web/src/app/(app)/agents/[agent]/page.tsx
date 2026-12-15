@@ -88,13 +88,13 @@ export default async function AgentPage({ params }: { params: Promise<{ agent: s
           <section className="flex items-center gap-5 rounded-3xl bg-ink px-6 py-5 text-white">
             <AgentTile agent={d.id} size={56} tone="brand" />
             <div className="min-w-0">
-              <p className="text-[11px] font-medium tracking-[0.055em] text-white/60 uppercase">
+              <p className="text-[12px] font-medium text-white/60">
                 {d.label}
                 {d.live_since ? ` · live since ${fmtDateWith(d.live_since, tz, { month: "short", year: "numeric" })}` : " · no suggestions yet"}
                 {" · "}
                 {d.engine === "llm" ? `LLM · ${d.model}` : "Rules"}
               </p>
-              <p className="mt-1.5 text-[18px] leading-snug font-light tracking-[-0.01em]">{d.mission}</p>
+              <p className="mt-1.5 text-[18px] leading-snug font-semibold tracking-[-0.01em]">{d.mission}</p>
             </div>
           </section>
 
@@ -103,7 +103,7 @@ export default async function AgentPage({ params }: { params: Promise<{ agent: s
               {kpis.map((k) => (
                 <div key={k.label}>
                   <p className="eyebrow">{k.label}</p>
-                  <p className={clsx("num mt-1 text-[24px] leading-tight tracking-[-0.03em]", k.tone)}>{k.value}</p>
+                  <p className={clsx("num mt-1 text-[24px] leading-tight tracking-[-0.02em]", k.tone)}>{k.value}</p>
                   <p className="truncate text-[12px] text-muted" title={k.note}>
                     {k.note}
                   </p>

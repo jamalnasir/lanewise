@@ -6,7 +6,7 @@ import { useState, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 export const inputClass =
-  "h-12 w-full rounded-xl border border-line bg-white px-3.5 text-[14px] outline-none transition placeholder:text-faint focus:border-brand focus:ring-4 focus:ring-brand-100 aria-[invalid=true]:border-bad";
+  "h-10 w-full rounded-lg border border-line-strong bg-white px-3 text-[14px] outline-none transition placeholder:text-faint focus:border-brand focus:ring-2 focus:ring-brand-100 aria-[invalid=true]:border-bad";
 
 export function Field({
   label,

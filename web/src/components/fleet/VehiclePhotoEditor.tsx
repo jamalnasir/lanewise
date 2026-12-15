@@ -63,8 +63,8 @@ export function VehiclePhotoEditor({
         title={hasPhoto ? "Replace photo" : "Upload photo"}
         className={
           compact
-            ? "flex h-8 items-center gap-1.5 rounded-full bg-white/90 px-2.5 text-[12px] font-medium shadow-card backdrop-blur hover:bg-white disabled:opacity-60"
-            : "flex h-8 items-center gap-1.5 rounded-full bg-white/90 px-3 text-[12px] font-medium shadow-card backdrop-blur hover:bg-white disabled:opacity-60"
+            ? "flex h-8 items-center gap-1.5 rounded-lg bg-white/90 px-2.5 text-[12px] font-medium shadow-card backdrop-blur hover:bg-white disabled:opacity-60"
+            : "flex h-8 items-center gap-1.5 rounded-lg bg-white/90 px-3 text-[12px] font-medium shadow-card backdrop-blur hover:bg-white disabled:opacity-60"
         }
       >
         <Camera size={14} /> {pending ? "Saving…" : compact ? (hasPhoto ? "" : "Photo") : hasPhoto ? "Replace photo" : "Upload photo"}

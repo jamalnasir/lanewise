@@ -121,7 +121,7 @@ function RowActions({ d, canManage }: { d: DocumentItem; canManage: boolean }) {
         {canManage && (
           <button
             onClick={() => confirm(`Cancel the request for ${d.filename}?`) && run(() => deleteDocumentAction(d.id), "Request cancelled")}
-            className="rounded-full p-1.5 text-muted hover:bg-panel hover:text-bad"
+            className="rounded-lg p-1.5 text-muted hover:bg-panel hover:text-bad"
             title="Cancel the request"
             aria-label={`Cancel the request for ${d.filename}`}
           >
@@ -135,21 +135,21 @@ function RowActions({ d, canManage }: { d: DocumentItem; canManage: boolean }) {
     <span className={clsx("flex items-center justify-end gap-1", pending && "opacity-50")}>
       {canManage && d.source === "upload" && d.status === "needs_review" && (
         <>
-          <button onClick={() => run(() => setDocumentStatusAction(d.id, "verified"), "Marked verified")} className="rounded-full p-1.5 text-ok hover:bg-panel" title="Mark verified" aria-label={`Verify ${d.filename}`}>
+          <button onClick={() => run(() => setDocumentStatusAction(d.id, "verified"), "Marked verified")} className="rounded-lg p-1.5 text-ok hover:bg-panel" title="Mark verified" aria-label={`Verify ${d.filename}`}>
             <Check size={16} />
           </button>
-          <button onClick={() => run(() => setDocumentStatusAction(d.id, "rejected"), "Marked rejected")} className="rounded-full p-1.5 text-bad hover:bg-panel" title="Reject" aria-label={`Reject ${d.filename}`}>
+          <button onClick={() => run(() => setDocumentStatusAction(d.id, "rejected"), "Marked rejected")} className="rounded-lg p-1.5 text-bad hover:bg-panel" title="Reject" aria-label={`Reject ${d.filename}`}>
             <X size={16} />
           </button>
         </>
       )}
-      <a href={`${d.download_path}?download=1`} className="rounded-full p-1.5 text-ink-2 hover:bg-panel" title="Download" aria-label={`Download ${d.filename}`}>
+      <a href={`${d.download_path}?download=1`} className="rounded-lg p-1.5 text-ink-2 hover:bg-panel" title="Download" aria-label={`Download ${d.filename}`}>
         <Download size={16} />
       </a>
       {canManage && d.source === "upload" && (
         <button
           onClick={() => confirm(`Delete ${d.filename}?`) && run(() => deleteDocumentAction(d.id), "Document deleted")}
-          className="rounded-full p-1.5 text-muted hover:bg-panel hover:text-bad"
+          className="rounded-lg p-1.5 text-muted hover:bg-panel hover:text-bad"
           title="Delete"
           aria-label={`Delete ${d.filename}`}
         >
@@ -189,7 +189,7 @@ export function DocumentsTable({
   const tz = useTimeZone();
   const router = useRouter();
   if (items.length === 0 && !footer) return <p className="rounded-2xl bg-white px-5 py-8 text-center text-[13px] text-muted">{empty}</p>;
-  const th = "h-10 px-2 text-left text-[11px] font-medium tracking-[0.06em] text-faint uppercase first:pl-4 last:pr-4";
+  const th = "h-10 px-2 text-left text-[12px] font-medium text-faint first:pl-4 last:pr-4";
   const td = "px-2 py-2.5 align-middle first:pl-4 last:pr-4";
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-white">

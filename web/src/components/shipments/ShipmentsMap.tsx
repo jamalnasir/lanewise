@@ -46,11 +46,11 @@ export async function ShipmentsMap({ items, now }: { items: Shipment[]; now: num
         ))}
         <span className="text-muted">Dashed: not picked up yet · positions estimated from the schedule</span>
       </div>
-      <p className="absolute top-4 left-4 rounded-full bg-white px-3 py-1.5 text-[12px] shadow-card">
+      <p className="absolute top-4 left-4 rounded-lg bg-white px-3 py-1.5 text-[12px] shadow-card">
         <span className="num font-medium">{shown.length}</span> on the map
         {hidden > 0 && <span className="text-muted"> · {hidden} more not shown (narrow the filters or use the list)</span>}
       </p>
-      <Link href="/tracking" className="absolute top-4 right-16 rounded-full bg-white px-3 py-1.5 text-[12px] font-medium text-brand shadow-card hover:underline">
+      <Link href="/tracking" className="absolute top-4 right-16 rounded-lg bg-white px-3 py-1.5 text-[12px] font-medium text-brand shadow-card hover:underline">
         Live tracking →
       </Link>
     </div>

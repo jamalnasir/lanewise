@@ -212,7 +212,7 @@ export default function ApiReference() {
   return (
     <DocsShell current="reference" nav={nav}>
       <p className="eyebrow text-brand">Lanewise API · v1</p>
-      <h1 className="mt-2 text-[36px] leading-[1.1] font-light tracking-[-0.025em]">API reference</h1>
+      <h1 className="mt-2 text-[30px] leading-[1.1] font-semibold tracking-[-0.025em]">API reference</h1>
       <p className="mt-3 max-w-[700px] text-[15px] leading-relaxed text-muted">
         Every endpoint an API key can call: {data.endpoints.length} in all. Each says whether a read-only key is enough. Send{" "}
         <code className="rounded-md bg-panel-2 px-1.5 py-0.5 font-mono text-[12.5px] text-ink">Authorization: Bearer &lt;key&gt;</code> on every

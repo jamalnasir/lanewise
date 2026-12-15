@@ -18,7 +18,7 @@ export function FilterChip({
     <details key={current} className="group relative">
       <summary
         className={clsx(
-          "flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-full bg-panel px-3 text-[12px] select-none hover:bg-panel-2 [&::-webkit-details-marker]:hidden",
+          "flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-lg bg-panel px-3 text-[12px] select-none hover:bg-panel-2 [&::-webkit-details-marker]:hidden",
         )}
       >
         <span className="text-muted">{label}</span>

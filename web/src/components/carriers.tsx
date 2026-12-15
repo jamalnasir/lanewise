@@ -26,7 +26,7 @@ export function CarrierMark({
   if (carrier === "fedex") {
     return (
       <span
-        className={clsx(box, radius, "bg-[#4d148c] tracking-[-0.04em] text-white", className)}
+        className={clsx(box, radius, "bg-[#4d148c] tracking-[-0.02em] text-white", className)}
         style={{ width: size, height: size, fontSize: size * 0.26 }}
         aria-hidden
       >

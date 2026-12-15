@@ -37,7 +37,7 @@ export function DocsShell({ current, nav, children }: { current: "guide" | "refe
           </nav>
           <Link
             href="/settings/developers"
-            className="ml-auto flex h-8 items-center gap-1 rounded-full border border-line-strong px-3.5 text-[13px] font-medium hover:bg-panel"
+            className="ml-auto flex h-8 items-center gap-1 rounded-lg border border-line-strong px-3.5 text-[13px] font-medium hover:bg-panel"
           >
             Get an API key <ArrowUpRight size={13} />
           </Link>

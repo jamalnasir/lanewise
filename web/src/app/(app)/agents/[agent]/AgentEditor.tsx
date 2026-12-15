@@ -155,7 +155,7 @@ export function HeaderControls({ canTest }: { canTest: boolean }) {
           <option value="llm">LLM</option>
         </select>
       </label>
-      <label className={clsx("flex h-9 items-center gap-2 rounded-full px-3 text-[12px] font-medium", e.enabled ? "bg-[#e7f6ec] text-ok" : "bg-panel text-muted")}>
+      <label className={clsx("flex h-9 items-center gap-2 rounded-lg px-3 text-[12px] font-medium", e.enabled ? "bg-[#e7f6ec] text-ok" : "bg-panel text-muted")}>
         <Switch checked={e.enabled} onChange={e.setEnabled} disabled={!e.canManage} label="Agent active" />
         {e.enabled ? "Agent active" : "Agent off"}
       </label>

@@ -50,7 +50,7 @@ export function NotificationsButton() {
       {open && (
         <div className="fixed inset-0 z-50" role="dialog" aria-modal aria-label="Notifications">
           <button className="absolute inset-0 bg-ink/10 backdrop-blur-[1px]" aria-label="Close notifications" onClick={() => setOpen(false)} />
-          <aside className="absolute top-3 right-3 bottom-3 flex w-[480px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[28px] bg-white shadow-pop animate-[panel-in_.22s_ease-out]">
+          <aside className="absolute top-3 right-3 bottom-3 flex w-[480px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl bg-white shadow-pop animate-[panel-in_.22s_ease-out]">
             <header className="flex items-start justify-between px-7 pt-7">
               <div>
                 <h2 className="text-[22px] font-medium tracking-[-0.02em]">Notifications</h2>
@@ -61,7 +61,7 @@ export function NotificationsButton() {
               </button>
             </header>
 
-            <div className="mx-7 mt-5 grid grid-cols-3 rounded-full bg-panel p-1 text-[13px]">
+            <div className="mx-7 mt-5 grid grid-cols-3 rounded-lg bg-panel p-1 text-[13px]">
               {tabs.map((t) => (
                 <button
                   key={t}

@@ -45,7 +45,7 @@ function Stat({ label, value, badge, note }: { label: string; value: string; bad
     <div className="min-w-0 flex-1 border-l border-line pl-6 first:border-l-0 first:pl-0">
       <Eyebrow>{label}</Eyebrow>
       <div className="mt-2 flex items-center gap-2">
-        <span className="num text-[34px] leading-none font-light tracking-[-0.03em]">{value}</span>
+        <span className="num text-[28px] leading-none font-semibold tracking-[-0.02em]">{value}</span>
         {badge}
       </div>
       <p className="mt-2 truncate text-[12px] text-muted">{note}</p>
@@ -102,7 +102,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="CRM / Customers" title="Customers" />
+        <Topbar breadcrumb="Network / Customers" title="Customers" />
         <ApiErrorState error={e} />
       </>
     );
@@ -143,14 +143,14 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <Topbar
-        breadcrumb="CRM / Customers"
+        breadcrumb="Network / Customers"
         title="Customers"
         actions={
           <>
             {canEdit && <ImportButton />}
             <a
               href={`/api/customers/export${exportQs.size ? `?${exportQs}` : ""}`}
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-white px-5 text-[13px] font-medium hover:bg-panel"
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-white px-5 text-[13px] font-medium hover:bg-panel"
             >
               <Download size={17} /> Export CSV
             </a>

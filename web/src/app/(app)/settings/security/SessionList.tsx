@@ -67,7 +67,7 @@ export function SessionList({ sessions }: { sessions: SessionInfo[] }) {
                 <CheckCircle2 size={13} /> This device
               </span>
             ) : (
-              <button disabled={pending} onClick={() => revoke(s)} className="h-8 shrink-0 rounded-full px-3 text-[12px] font-medium hover:bg-white disabled:opacity-50">
+              <button disabled={pending} onClick={() => revoke(s)} className="h-8 shrink-0 rounded-lg px-3 text-[12px] font-medium hover:bg-white disabled:opacity-50">
                 Sign out
               </button>
             )}

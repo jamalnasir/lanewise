@@ -89,7 +89,7 @@ export function AutonomyPolicyForm({ policy, members, canManage, llmOn, provider
                 {error}
               </span>
             )}
-            <Link href="/settings/audit?category=ai" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3.5 text-[13px] font-medium hover:bg-panel">
+            <Link href="/settings/audit?category=ai" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3.5 text-[13px] font-medium hover:bg-panel">
               <FileText size={14} /> View audit log
             </Link>
             {canManage && (
@@ -187,11 +187,11 @@ export function AutonomyPolicyForm({ policy, members, canManage, llmOn, provider
           </div>
           <div className="mt-3 flex flex-wrap gap-2 px-1">
             {READS.map((r) => (
-              <span key={r} className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12px] font-medium">
+              <span key={r} className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[12px] font-medium">
                 <CheckCircle2 size={13} className="text-ok" /> {r}
               </span>
             ))}
-            <span className={clsx("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium", llmOn ? "bg-brand-50 text-brand" : "bg-white text-muted")}>
+            <span className={clsx("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium", llmOn ? "bg-brand-50 text-brand" : "bg-white text-muted")}>
               {llmOn ? <CheckCircle2 size={13} /> : <Lock size={12} />}
               {llmOn ? `Shared with ${provider} for LLM suggestions` : "Nothing leaves Lanewise (Rules engine)"}
             </span>

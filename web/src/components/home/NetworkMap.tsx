@@ -35,7 +35,7 @@ export async function NetworkMap({
     const road = roads[i]!;
     const late = l.delay_minutes > 0;
     const featured = l.id === featuredId;
-    lines.push({ coords: road, color: late ? "#d92d20" : featured ? "#5b3cf2" : "#0e0e12", width: featured ? 4 : 2.5, dashed: !late && !featured, layer: "routes" });
+    lines.push({ coords: road, color: late ? "#d92d20" : featured ? "#2563eb" : "#0e0e12", width: featured ? 4 : 2.5, dashed: !late && !featured, layer: "routes" });
     const [lng, lat] = alongPath(road, l.progress);
     points.push({ lng, lat, kind: late || l.risk_level !== "low" ? "alert" : "vehicle", label: l.number, layer: "vehicles" });
   });
@@ -55,7 +55,7 @@ export async function NetworkMap({
       {!empty && <MapView className="absolute inset-0" points={points} lines={lines} padding={{ top: 60, bottom: 60, left: 40, right: 60 }} layers={LAYERS} />}
       <Link
         href="/tracking"
-        className="absolute top-3 left-3 z-10 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[12px] font-medium shadow-card hover:text-brand"
+        className="absolute top-3 left-3 z-10 flex items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-[12px] font-medium shadow-card hover:text-brand"
       >
         <span className="relative flex h-2 w-2">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-60" />

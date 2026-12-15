@@ -46,7 +46,7 @@ export function AddCredit({ wallet, className }: { wallet: Wallet; className?: s
         onClick={() => setOpen(true)}
         title={wallet.can_add_credit ? undefined : "Stripe keys aren't set on the server yet"}
         className={clsx(
-          "flex h-10 items-center justify-center gap-2 rounded-full bg-lime px-4 text-[13px] font-medium text-ink hover:brightness-95 disabled:opacity-50",
+          "flex h-10 items-center justify-center gap-2 rounded-lg bg-lime px-4 text-[13px] font-medium text-ink hover:brightness-95 disabled:opacity-50",
           className,
         )}
       >

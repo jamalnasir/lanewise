@@ -303,7 +303,7 @@ export function CommandPalette() {
         aria-modal="true"
         aria-label="Search and jump to"
         onKeyDown={onPanelKey}
-        className="relative flex max-h-[min(720px,80dvh)] w-full max-w-[780px] flex-col overflow-hidden rounded-[28px] bg-white shadow-pop"
+        className="relative flex max-h-[min(720px,80dvh)] w-full max-w-[780px] flex-col overflow-hidden rounded-2xl bg-white shadow-pop"
       >
         <div className="flex items-center gap-3 border-b border-line px-5">
           <Search size={19} className="shrink-0 text-muted" />
@@ -343,7 +343,7 @@ export function CommandPalette() {
                   setActive(0);
                 }}
                 className={clsx(
-                  "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] transition-colors",
+                  "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] transition-colors",
                   filter === c.kind ? "bg-ink text-white" : "bg-panel text-ink-2 hover:bg-panel-2",
                   filter !== c.kind && c.kind !== "all" && current && c.count === 0 && "opacity-50",
                 )}

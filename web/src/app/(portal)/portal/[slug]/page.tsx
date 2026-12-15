@@ -46,7 +46,7 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
   return (
     <div className="flex flex-col gap-1 rounded-3xl bg-white p-4 shadow-card">
       <span className="eyebrow">{label}</span>
-      <span className={clsx("num text-[26px] leading-8 font-light tracking-[-0.02em]", tone === "warn" && "text-warn")}>{value}</span>
+      <span className={clsx("num text-[26px] leading-8 font-semibold tracking-[-0.02em]", tone === "warn" && "text-warn")}>{value}</span>
       {hint && <span className="text-[12px] text-muted">{hint}</span>}
     </div>
   );
@@ -66,7 +66,7 @@ function Chips({ slug, sp, views, current }: { slug: string; sp: SP; views: { ke
           href={href(slug, { tab: sp.tab, view: v.key, q: sp.q })}
           aria-current={current === v.key ? "page" : undefined}
           className={clsx(
-            "rounded-full px-3 py-1.5 text-[12.5px] font-medium",
+            "rounded-lg px-3 py-1.5 text-[12.5px] font-medium",
             current === v.key ? "bg-ink text-white" : "bg-white text-ink-2 shadow-card hover:bg-panel",
           )}
         >
@@ -99,7 +99,7 @@ function CsvLink({ href }: { href: string }) {
     <a
       href={href}
       download
-      className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-[12.5px] font-medium hover:bg-panel"
+      className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 text-[12.5px] font-medium hover:bg-panel"
     >
       <Download size={14} /> CSV
     </a>
@@ -453,14 +453,14 @@ export default async function PortalHome({ params, searchParams }: { params: Pro
         />
       </section>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav className="flex gap-1 rounded-full bg-panel-2 p-1 sm:w-fit" aria-label="Portal sections">
+        <nav className="flex gap-1 rounded-lg bg-panel-2 p-1 sm:w-fit" aria-label="Portal sections">
           {TABS.map((t) => (
             <Link
               key={t.key}
               href={href(slug, { tab: t.key })}
               aria-current={tab === t.key ? "page" : undefined}
               className={clsx(
-                "flex-1 rounded-full px-4 py-1.5 text-center text-[13px] font-medium sm:flex-none",
+                "flex-1 rounded-lg px-4 py-1.5 text-center text-[13px] font-medium sm:flex-none",
                 tab === t.key ? "bg-white text-ink shadow-card" : "text-ink-2 hover:text-ink",
               )}
             >
@@ -471,7 +471,7 @@ export default async function PortalHome({ params, searchParams }: { params: Pro
         </nav>
         <Link
           href={`/portal/${slug}/request`}
-          className="flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-600"
+          className="flex h-9 items-center gap-1.5 rounded-lg bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-600"
         >
           <Plus size={15} /> Request a shipment
         </Link>

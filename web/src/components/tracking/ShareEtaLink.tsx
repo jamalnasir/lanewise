@@ -48,7 +48,7 @@ export function ShareEtaLink({ number, route, url }: { number?: string; route?: 
         aria-expanded={open}
         aria-haspopup="dialog"
         title={disabled ? "Select a load to share its ETA" : `Share the ETA of ${number}`}
-        className="flex h-10 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[12px] font-medium whitespace-nowrap hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-[12px] font-medium whitespace-nowrap hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Send size={14} /> Share ETA link
       </button>
@@ -81,7 +81,7 @@ export function ShareEtaLink({ number, route, url }: { number?: string; route?: 
                   type="button"
                   onClick={copy}
                   className={clsx(
-                    "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium",
+                    "flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium",
                     copied ? "bg-ok/10 text-ok" : "bg-white shadow-card hover:bg-panel-2",
                   )}
                 >

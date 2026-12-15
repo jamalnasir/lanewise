@@ -45,7 +45,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="Operations / Orders" title="Orders" />
+        <Topbar breadcrumb="Warehouse / Orders" title="Orders" />
         <ApiErrorState error={e} />
       </>
     );
@@ -60,7 +60,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <Topbar
-        breadcrumb="Operations / Orders"
+        breadcrumb="Warehouse / Orders"
         title="Orders"
         subtitle={
           stores.channels.length
@@ -116,7 +116,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               ))}
             </nav>
             {sp.q && (
-              <Link href={href(status)} className="mb-2.5 flex h-9 items-center gap-2 rounded-full bg-ink px-4 text-[12.5px] text-white">
+              <Link href={href(status)} className="mb-2.5 flex h-9 items-center gap-2 rounded-lg bg-ink px-4 text-[12.5px] text-white">
                 “{sp.q}” <span className="text-white/60">✕</span>
               </Link>
             )}

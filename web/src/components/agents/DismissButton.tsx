@@ -54,7 +54,7 @@ export function DismissButton({
           aria-label="Reason for dismissing"
           className={clsx(inputClass, "h-9 min-w-[200px] flex-1 text-[13px]")}
         />
-        <button type="submit" disabled={pending || !reason.trim()} className="h-9 rounded-full bg-ink px-4 text-[12px] font-medium text-white disabled:opacity-50">
+        <button type="submit" disabled={pending || !reason.trim()} className="h-9 rounded-lg bg-ink px-4 text-[12px] font-medium text-white disabled:opacity-50">
           Dismiss
         </button>
         <button type="button" onClick={() => setAsking(false)} className="h-9 px-2 text-[12px] text-muted hover:text-ink">

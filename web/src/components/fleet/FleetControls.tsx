@@ -25,7 +25,7 @@ export function DutyStatusSelect({ driverId, value }: { driverId: string; value:
           toast(r.ok ? "Duty status updated" : "Couldn't update", r.ok ? undefined : r.error);
         })
       }
-      className="h-11 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium"
+      className="h-11 rounded-lg border border-line-strong bg-white px-4 text-[13px] font-medium"
     >
       <option value="on_duty">On duty</option>
       <option value="on_break">On break</option>
@@ -47,7 +47,7 @@ export function VehicleStatusSelect({ vehicleId, value }: { vehicleId: string; v
           toast(r.ok ? "Vehicle status updated" : "Couldn't update", r.ok ? undefined : r.error);
         })
       }
-      className="h-11 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium"
+      className="h-11 rounded-lg border border-line-strong bg-white px-4 text-[13px] font-medium"
     >
       <option value="in_service">In service</option>
       <option value="in_shop">In shop</option>

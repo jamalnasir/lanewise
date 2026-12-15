@@ -107,7 +107,7 @@ export function DeliveryFeedback({ token, company, saved }: { token: string; com
         type="button"
         disabled={pending}
         onClick={send}
-        className="h-11 rounded-full bg-brand px-6 text-[14px] font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+        className="h-11 rounded-lg bg-brand px-6 text-[14px] font-medium text-white hover:bg-brand-600 disabled:opacity-50"
       >
         {pending ? "Sending…" : saved || done ? "Update feedback" : "Send feedback"}
       </button>

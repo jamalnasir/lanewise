@@ -83,7 +83,7 @@ function Recipients({ options, value, onChange }: { options: ReportOptions; valu
             <span key={id} className="flex h-9 items-center gap-2 rounded-full bg-panel py-1 pr-2 pl-1 text-[13px] font-medium">
               <Avatar name={m.name} size={26} />
               {m.name}
-              <button type="button" onClick={() => onChange(value.filter((x) => x !== id))} className="rounded-full p-0.5 text-muted hover:bg-white hover:text-ink" aria-label={`Remove ${m.name}`}>
+              <button type="button" onClick={() => onChange(value.filter((x) => x !== id))} className="rounded-lg p-0.5 text-muted hover:bg-white hover:text-ink" aria-label={`Remove ${m.name}`}>
                 <X size={14} />
               </button>
             </span>
@@ -168,7 +168,7 @@ function Existing({ schedules, onChanged }: { schedules: ReportSchedule[]; onCha
             </span>
             {s.can_edit && (
               <>
-                <button type="button" title="Send now" aria-label={`Send ${s.name} now`} disabled={pending} className="rounded-full p-1.5 text-muted hover:bg-white hover:text-ink" onClick={() => act(() => sendReportNowAction(s.id), (l) => l, "Report sent")}>
+                <button type="button" title="Send now" aria-label={`Send ${s.name} now`} disabled={pending} className="rounded-lg p-1.5 text-muted hover:bg-white hover:text-ink" onClick={() => act(() => sendReportNowAction(s.id), (l) => l, "Report sent")}>
                   <Send size={14} />
                 </button>
                 <button
@@ -176,7 +176,7 @@ function Existing({ schedules, onChanged }: { schedules: ReportSchedule[]; onCha
                   title={s.active ? "Pause" : "Resume"}
                   aria-label={s.active ? `Pause ${s.name}` : `Resume ${s.name}`}
                   disabled={pending}
-                  className="rounded-full p-1.5 text-muted hover:bg-white hover:text-ink"
+                  className="rounded-lg p-1.5 text-muted hover:bg-white hover:text-ink"
                   onClick={() => act(() => toggleReportScheduleAction(s.id, !s.active), (l) => l.map((x) => (x.id === s.id ? { ...x, active: !s.active } : x)), s.active ? "Report paused" : "Report resumed")}
                 >
                   {s.active ? <Pause size={14} /> : <Play size={14} />}
@@ -186,7 +186,7 @@ function Existing({ schedules, onChanged }: { schedules: ReportSchedule[]; onCha
                   title="Remove"
                   aria-label={`Remove ${s.name}`}
                   disabled={pending}
-                  className="rounded-full p-1.5 text-muted hover:bg-white hover:text-bad"
+                  className="rounded-lg p-1.5 text-muted hover:bg-white hover:text-bad"
                   onClick={() => {
                     if (confirm(`Stop sending ${s.name}?`)) act(() => deleteReportScheduleAction(s.id), (l) => l.filter((x) => x.id !== s.id), "Report removed");
                   }}
@@ -276,11 +276,11 @@ function Dialog({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-labelledby="schedule-title">
       <button className="absolute inset-0 bg-ink/25 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
-      <div className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-[640px] flex-col overflow-hidden rounded-[32px] bg-white shadow-pop">
+      <div className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-[640px] flex-col overflow-hidden rounded-2xl bg-white shadow-pop">
         <div className="space-y-6 overflow-y-auto px-9 pt-9 pb-6">
           <div className="flex items-start gap-4">
             <div className="flex-1">
-              <h2 id="schedule-title" className="text-[30px] leading-9 font-normal tracking-[-0.03em]">
+              <h2 id="schedule-title" className="text-[30px] leading-9 font-normal tracking-[-0.02em]">
                 Schedule a report
               </h2>
               <p className="mt-2 text-[15px] leading-6 text-ink-2">Send this view to your team on a schedule. Everyone gets the same numbers you see here.</p>
@@ -309,7 +309,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
 
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Frequency">
-              <div role="radiogroup" aria-label="Frequency" className="flex h-14 rounded-full bg-panel p-1.5">
+              <div role="radiogroup" aria-label="Frequency" className="flex h-14 rounded-lg bg-panel p-1.5">
                 {(["daily", "weekly", "monthly"] as Frequency[]).map((f) => (
                   <button
                     key={f}
@@ -381,7 +381,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
                   role="radio"
                   aria-checked={format === k}
                   onClick={() => setFormat(k)}
-                  className={clsx("flex h-11 items-center gap-2 rounded-full px-5 text-[14px]", format === k ? "bg-ink font-medium text-white" : "border border-line text-ink-2 hover:bg-panel")}
+                  className={clsx("flex h-11 items-center gap-2 rounded-lg px-5 text-[14px]", format === k ? "bg-ink font-medium text-white" : "border border-line text-ink-2 hover:bg-panel")}
                 >
                   {format === k && <Check size={16} />} {l}
                 </button>
@@ -409,7 +409,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
             </div>
             {summary && (
               <div className="mt-4 rounded-2xl bg-white px-5 py-4">
-                <p className="text-[12px] font-medium tracking-[0.06em] text-muted uppercase">Preview · {preview ? preview.period : "…"}</p>
+                <p className="text-[12px] font-medium text-muted">Preview · {preview ? preview.period : "…"}</p>
                 <p className={clsx("mt-2 text-[15px] leading-6", !preview && "text-muted")}>{preview ? preview.summary : "Reading the numbers…"}</p>
               </div>
             )}
@@ -424,10 +424,10 @@ function Dialog({ onClose }: { onClose: () => void }) {
             <ShieldCheck size={16} className="shrink-0" />
             {preview ? `First one goes out ${firstRun(preview.first_run_at, tz)}` : "Working out the first send…"}
           </p>
-          <button type="button" onClick={onClose} className="h-12 rounded-full border border-line-strong px-6 text-[15px] font-medium hover:bg-panel">
+          <button type="button" onClick={onClose} className="h-12 rounded-lg border border-line-strong px-6 text-[15px] font-medium hover:bg-panel">
             Cancel
           </button>
-          <button type="button" onClick={submit} disabled={saving || !options} className="h-12 rounded-full bg-brand px-7 text-[15px] font-medium text-white hover:bg-brand-600 disabled:opacity-60">
+          <button type="button" onClick={submit} disabled={saving || !options} className="h-12 rounded-lg bg-brand px-7 text-[15px] font-medium text-white hover:bg-brand-600 disabled:opacity-60">
             {saving ? "Scheduling…" : "Schedule report"}
           </button>
         </footer>

@@ -29,7 +29,7 @@ export default function Changelog() {
   return (
     <DocsShell current="changelog" nav={nav}>
       <p className="eyebrow text-brand">Lanewise API</p>
-      <h1 className="mt-2 text-[36px] leading-[1.1] font-light tracking-[-0.025em]">Changelog</h1>
+      <h1 className="mt-2 text-[30px] leading-[1.1] font-semibold tracking-[-0.025em]">Changelog</h1>
       <p className="mt-3 max-w-[700px] text-[15px] leading-relaxed text-muted">
         A new dated version is added only for breaking changes. Each API key stays on the version it was made with until an admin upgrades it in
         Settings › Developers, and any request can ask for a version with the <C>Lanewise-Version</C> header. New endpoints and new fields arrive in

@@ -103,7 +103,7 @@ export function CurrentLoadCard({ s, tz, lead, extra }: { s: Brief | null; tz: s
         </div>
         <div className="shrink-0 text-right">
           <p className="eyebrow">ETA now</p>
-          <p className={clsx("num text-[24px] leading-8 font-light tracking-[-0.02em]", late ? "text-bad" : "text-ink")}>{s.eta ? fmtTime(s.eta, tz) : "—"}</p>
+          <p className={clsx("num text-[24px] leading-8 font-semibold tracking-[-0.02em]", late ? "text-bad" : "text-ink")}>{s.eta ? fmtTime(s.eta, tz) : "—"}</p>
           <p className={clsx("text-[12px]", late ? "text-bad" : "text-muted")}>{late ? `+${s.delay_minutes} min vs plan` : s.eta ? "on plan" : "not tracked yet"}</p>
         </div>
       </div>

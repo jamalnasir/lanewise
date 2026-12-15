@@ -333,7 +333,7 @@ export function StockActions({ product, warehouses }: { product: ProductT; wareh
   return (
     <span className="flex justify-end gap-1">
       {!product.on_hand && <KitButton product={product} />}
-      <button type="button" title="Adjust" onClick={() => setMode("adjust")} className="rounded-full p-1.5 text-muted hover:bg-panel hover:text-ink">
+      <button type="button" title="Adjust" onClick={() => setMode("adjust")} className="rounded-lg p-1.5 text-muted hover:bg-panel hover:text-ink">
         <SlidersHorizontal size={15} />
       </button>
       <button
@@ -341,7 +341,7 @@ export function StockActions({ product, warehouses }: { product: ProductT; wareh
         title="Move between bins"
         onClick={() => setMode("transfer")}
         disabled={!product.on_hand}
-        className="rounded-full p-1.5 text-muted hover:bg-panel hover:text-ink disabled:opacity-30"
+        className="rounded-lg p-1.5 text-muted hover:bg-panel hover:text-ink disabled:opacity-30"
       >
         <ArrowLeftRight size={15} />
       </button>

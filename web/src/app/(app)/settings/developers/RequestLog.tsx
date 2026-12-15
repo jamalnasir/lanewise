@@ -125,7 +125,7 @@ export function RequestLog({ keys, initial, initialKey }: { keys: ApiKey[]; init
             type="button"
             onClick={() => load(filter)}
             disabled={pending}
-            className="flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3.5 text-[12.5px] font-medium hover:bg-panel disabled:opacity-60"
+            className="flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3.5 text-[12.5px] font-medium hover:bg-panel disabled:opacity-60"
           >
             <RefreshCw size={14} className={pending ? "animate-spin" : ""} /> Refresh
           </button>
@@ -271,7 +271,7 @@ export function RequestLog({ keys, initial, initialKey }: { keys: ApiKey[]; init
               type="button"
               disabled={pending}
               onClick={() => load({ ...filter, before: log.next_before ?? undefined }, true)}
-              className="h-9 rounded-full border border-line-strong bg-white px-4 text-[12.5px] font-medium hover:bg-panel disabled:opacity-60"
+              className="h-9 rounded-lg border border-line-strong bg-white px-4 text-[12.5px] font-medium hover:bg-panel disabled:opacity-60"
             >
               {pending ? "Loading…" : "Load older requests"}
             </button>

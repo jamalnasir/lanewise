@@ -182,7 +182,7 @@ export function NewMessageDialog({
                   {to.type === "contact" ? `${to.company} · ${to.email || "no email"}` : to.type === "driver" ? `Driver · ${to.code} · ${to.email || "no email"}` : "A note only your team sees; nothing is sent"}
                 </p>
               </div>
-              <button onClick={() => setTo(null)} className="rounded-full p-1.5 text-muted hover:bg-panel" aria-label="Change recipient">
+              <button onClick={() => setTo(null)} className="rounded-lg p-1.5 text-muted hover:bg-panel" aria-label="Change recipient">
                 <X size={16} />
               </button>
             </div>
@@ -229,7 +229,7 @@ export function NewMessageDialog({
           <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
             <div>
               <span className={label}>Channel</span>
-              <div className="flex h-10 items-center rounded-full bg-panel p-1 text-[12px]">
+              <div className="flex h-10 items-center rounded-lg bg-panel p-1 text-[12px]">
                 <span className="flex h-full items-center rounded-full bg-white px-4 font-medium shadow-card">Email</span>
                 <span className="cursor-not-allowed px-4 text-faint" title="SMS isn't connected yet">
                   SMS · not connected

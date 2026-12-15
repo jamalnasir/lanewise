@@ -216,7 +216,7 @@ export function TemperaturePanel({
             <span className="mb-1 block text-[12px] text-muted">Highest °C</span>
             <input inputMode="decimal" value={hi} onChange={(e) => setHi(e.target.value)} placeholder="8" className={field} />
           </label>
-          <button type="submit" disabled={pending} className="h-9 rounded-full bg-ink px-3 text-[12px] font-medium text-white">
+          <button type="submit" disabled={pending} className="h-9 rounded-lg bg-ink px-3 text-[12px] font-medium text-white">
             Save
           </button>
           <button type="button" onClick={() => setEditing(false)} className="h-9 px-2 text-[12px] text-muted hover:text-ink">
@@ -305,7 +305,7 @@ export function TemperaturePanel({
                     title="Take off this shipment"
                     aria-label={`Take ${d.name} off this shipment`}
                     disabled={pending}
-                    className="rounded-full p-1 text-muted hover:bg-panel hover:text-ink"
+                    className="rounded-lg p-1 text-muted hover:bg-panel hover:text-ink"
                     onClick={() =>
                       start(async () => {
                         const r = await assignDeviceAction(d.id, null);
@@ -339,7 +339,7 @@ export function TemperaturePanel({
                 <button
                   type="button"
                   disabled={!pick || pending}
-                  className="flex h-9 items-center gap-1 rounded-full border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel disabled:opacity-50"
+                  className="flex h-9 items-center gap-1 rounded-lg border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel disabled:opacity-50"
                   onClick={() =>
                     start(async () => {
                       const r = await assignDeviceAction(pick, shipmentId);

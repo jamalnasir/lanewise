@@ -41,7 +41,7 @@ const STYLES = {
 } as const;
 type StyleKey = keyof typeof STYLES;
 
-const toneColor = { dark: "#0e0e12", brand: "#5b3cf2", warn: "#f59e0b", bad: "#d92d20", muted: "#a1a1a8" };
+const toneColor = { dark: "#0e0e12", brand: "#2563eb", warn: "#f59e0b", bad: "#d92d20", muted: "#a1a1a8" };
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const calloutTone = { bad: "#d92d20", warn: "#b45309", muted: "#6c6c76" };
@@ -54,7 +54,7 @@ function markerEl(p: MapPoint) {
   wrap.appendChild(el);
   const card = document.createElement("div");
   card.style.cssText =
-    "position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap;background:#fff;border-radius:10px;padding:6px 10px;box-shadow:0 4px 12px -2px rgba(10,15,31,.12),0 1px 3px rgba(10,15,31,.06);font:500 12px/16px var(--font-geist-sans),sans-serif;color:#0e0e12;pointer-events:none";
+    "position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap;background:#fff;border-radius:10px;padding:6px 10px;box-shadow:0 4px 12px -2px rgba(10,15,31,.12),0 1px 3px rgba(10,15,31,.06);font:500 12px/16px var(--font-inter),sans-serif;color:#0e0e12;pointer-events:none";
   card.innerHTML = `<div>${esc(c.title)}</div>${c.note ? `<div style="font-weight:400;color:${calloutTone[c.tone ?? "muted"]}">${esc(c.note)}</div>` : ""}`;
   wrap.appendChild(card);
   return wrap;
@@ -72,7 +72,7 @@ function markerBody(p: MapPoint) {
   } else if (p.kind === "dot") {
     el.innerHTML = `<div style="width:12px;height:12px;border-radius:999px;background:${color};box-shadow:0 0 0 3px #fff"></div>`;
   } else {
-    el.innerHTML = `<div style="min-width:30px;height:30px;padding:0 6px;border-radius:999px;background:${color};color:#fff;font:600 13px var(--font-geist-sans),sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff">${p.label ?? ""}</div>`;
+    el.innerHTML = `<div style="min-width:30px;height:30px;padding:0 6px;border-radius:999px;background:${color};color:#fff;font:600 13px var(--font-inter),sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff">${p.label ?? ""}</div>`;
   }
   return el;
 }
@@ -234,7 +234,7 @@ export function MapView({
         <div className="absolute top-4 z-10 w-[250px] rounded-2xl bg-white p-4 shadow-pop" style={{ right: controlsRight + (square ? 42 : 48) }}>
           <p className="text-[14px] font-medium">Map layers</p>
           <p className="eyebrow mt-3">Map style</p>
-          <div className="mt-1.5 flex rounded-full bg-panel p-1 text-[12.5px]">
+          <div className="mt-1.5 flex rounded-lg bg-panel p-1 text-[12.5px]">
             {(["muted", "standard"] as const).map((k) => (
               <button
                 key={k}

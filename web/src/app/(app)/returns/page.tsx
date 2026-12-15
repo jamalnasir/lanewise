@@ -34,7 +34,7 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="Operations / Returns" title="Returns" />
+        <Topbar breadcrumb="Warehouse / Returns" title="Returns" />
         <ApiErrorState error={e} />
       </>
     );
@@ -45,14 +45,14 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <Topbar
-        breadcrumb="Operations / Returns"
+        breadcrumb="Warehouse / Returns"
         title="Returns"
         subtitle="Buyers ask on your return page; you approve, buy the label, and it's emailed to them."
         actions={
           <Link
             href="/return"
             target="_blank"
-            className="flex h-11 items-center gap-2 rounded-full border border-line-strong px-5 text-[13px] font-medium hover:bg-panel"
+            className="flex h-11 items-center gap-2 rounded-lg border border-line-strong px-5 text-[13px] font-medium hover:bg-panel"
           >
             Buyers&apos; return page <ExternalLink size={15} />
           </Link>

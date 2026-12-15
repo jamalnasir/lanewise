@@ -44,7 +44,7 @@ type SP = { days?: string; agent?: string; decision?: string; q?: string; page?:
 function FilterChip({ label, value, options, current }: { label: string; value: string; options: { label: string; href: string; active: boolean }[]; current: string }) {
   return (
     <details key={current} className="group relative">
-      <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-full bg-panel px-3 text-[12px] select-none hover:bg-panel-2 [&::-webkit-details-marker]:hidden">
+      <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-lg bg-panel px-3 text-[12px] select-none hover:bg-panel-2 [&::-webkit-details-marker]:hidden">
         <span className="text-muted">{label}</span>
         <span className="font-medium">{value}</span>
         <ChevronDown size={13} className="text-muted transition group-open:rotate-180" />
@@ -90,7 +90,7 @@ export default async function AgentActivityPage({ searchParams }: { searchParams
   } catch (e) {
     return (
       <>
-        <Topbar back="/agents" breadcrumb="AI / Agents / Activity log" title="Activity log" />
+        <Topbar back="/agents" breadcrumb="Insights / AI agents / Activity log" title="Activity log" />
         <ApiErrorState error={e} />
       </>
     );
@@ -108,7 +108,7 @@ export default async function AgentActivityPage({ searchParams }: { searchParams
     <>
       <Topbar
         back="/agents"
-        breadcrumb="AI / Agents / Activity log"
+        breadcrumb="Insights / AI agents / Activity log"
         title="Activity log"
         actions={
           <>
@@ -126,7 +126,7 @@ export default async function AgentActivityPage({ searchParams }: { searchParams
                 className="h-10 w-[240px] rounded-full bg-panel pr-4 pl-9 text-[13px] outline-none placeholder:text-faint focus:bg-white focus:ring-2 focus:ring-brand-200"
               />
             </form>
-            <a href={`/api/agents/activity/export?${exportQs}`} className="inline-flex h-10 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel">
+            <a href={`/api/agents/activity/export?${exportQs}`} className="inline-flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel">
               <Download size={15} /> Export CSV
             </a>
           </>

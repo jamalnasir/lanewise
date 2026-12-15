@@ -12,7 +12,7 @@ export function ResetForm({ token }: { token: string }) {
   const expired = state.error?.includes("expired");
   return (
     <>
-      <h1 className="text-[32px] leading-tight font-normal tracking-[-0.03em]">Choose a new password</h1>
+      <h1 className="text-[32px] leading-tight font-normal tracking-[-0.02em]">Choose a new password</h1>
       <p className="mt-2 text-[14px] text-muted">You&apos;ll be signed out of all other devices.</p>
       <form action={action} className="mt-8 space-y-5">
         {state.error && (

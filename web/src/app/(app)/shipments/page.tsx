@@ -18,14 +18,17 @@ import { FilterChip } from "@/components/shipments/FilterChip";
 import { ShipmentsBoard } from "@/components/shipments/ShipmentsBoard";
 import { ShipmentsMap } from "@/components/shipments/ShipmentsMap";
 import { AgentOrb, ButtonLink, TabLink } from "@/components/ui";
+import { ShipmentPeek } from "@/components/shipments/ShipmentPeek";
 import {
   api,
+  getMe,
   type CustomerPage,
   type DriverPage,
   type ShipmentPage,
   type Suggestion,
 } from "@/lib/api";
 import { fmtInt } from "@/lib/format";
+import { can } from "@/lib/roles";
 import { getTimeZone } from "@/lib/timezone";
 
 import { ShipmentsTable, type SortState } from "./ShipmentsTable";
@@ -175,7 +178,7 @@ export default async function ShipmentsPage({
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="Operations / Shipments" title="Shipments" />
+        <Topbar breadcrumb="Shipments" title="Shipments" />
         <ApiErrorState error={e} />
       </>
     );
@@ -203,6 +206,10 @@ export default async function ShipmentsPage({
     order,
     mode,
   };
+  // The list as it stands (filters and page), so the side panel opens and closes in place.
+  const listHref = href({ ...base, page });
+  const peekId = /^[0-9a-f-]{36}$/i.test(sp.peek ?? "") ? sp.peek : undefined;
+  const me = peekId ? await getMe() : null;
   const sortState: SortState = {
     key: sort,
     order,
@@ -239,7 +246,7 @@ export default async function ShipmentsPage({
   return (
     <>
       <Topbar
-        breadcrumb="Operations / Shipments"
+        breadcrumb="Shipments"
         title="Shipments"
         actions={
           <>
@@ -271,7 +278,7 @@ export default async function ShipmentsPage({
               />
             </form>
             <nav
-              className="flex h-10 items-center rounded-full bg-panel p-1"
+              className="flex h-10 items-center rounded-lg bg-panel p-1"
               aria-label="View as"
             >
               {MODES.map((m) => (
@@ -280,7 +287,7 @@ export default async function ShipmentsPage({
                   href={href({ ...base, mode: m.key, page: 1 })}
                   aria-current={mode === m.key ? "page" : undefined}
                   className={clsx(
-                    "flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px]",
+                    "flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12px]",
                     mode === m.key
                       ? "bg-white font-medium shadow-card"
                       : "text-muted hover:text-ink",
@@ -292,7 +299,7 @@ export default async function ShipmentsPage({
             </nav>
             <a
               href={`/api/shipments/export?${exportQs}`}
-              className="flex h-10 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel"
+              className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel"
               title="Download every shipment in this view as CSV"
             >
               <Download size={15} /> Export
@@ -436,7 +443,7 @@ export default async function ShipmentsPage({
         {q && (
           <Link
             href={href({ ...base, q: undefined, page: 1 })}
-            className="flex h-8 items-center gap-2 rounded-full bg-ink px-3 text-[12px] text-white"
+            className="flex h-8 items-center gap-2 rounded-lg bg-ink px-3 text-[12px] text-white"
             title="Clear search"
           >
             <span className="text-white/60">Search</span> “{q}”{" "}
@@ -512,6 +519,8 @@ export default async function ShipmentsPage({
             items={data.items}
             flagged={flagged}
             sort={sortState}
+            peekBase={listHref}
+            peekId={peekId}
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-2xl border-t border-line bg-panel px-5 py-3 text-[12px] text-muted">
@@ -586,6 +595,7 @@ export default async function ShipmentsPage({
           </div>
         </div>
       )}
+      {peekId && me && <ShipmentPeek id={peekId} closeHref={listHref} tz={tz} canDispatch={can(me.access, "dispatch", "edit")} />}
     </>
   );
 }

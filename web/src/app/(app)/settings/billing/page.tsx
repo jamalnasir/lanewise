@@ -84,7 +84,7 @@ export default async function BillingPage() {
             <CreditReturn />
           </Suspense>
           <div className="flex items-start justify-between gap-3">
-            <p className="text-[11px] leading-[14px] font-medium tracking-[0.055em] text-white/60 uppercase">Lanewise credit</p>
+            <p className="text-[12px] leading-[14px] font-medium text-white/60">Lanewise credit</p>
             {low && (
               <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${empty ? "bg-bad text-white" : "bg-lime text-lime-ink"}`}>
                 <AlertTriangle size={12} /> {empty ? "Labels paused" : "Running low"}
@@ -92,7 +92,7 @@ export default async function BillingPage() {
             )}
           </div>
           <div>
-            <p className="num text-[34px] leading-none font-light tracking-[-0.02em]">{usd(balance)}</p>
+            <p className="num text-[28px] leading-none font-semibold tracking-[-0.02em]">{usd(balance)}</p>
             <p className="mt-2 text-[13px] leading-snug text-white/70">
               {fee > 0
                 ? empty
@@ -133,7 +133,7 @@ export default async function BillingPage() {
                 }
               >
                 <span className="leading-tight">
-                  <span className="num block text-[15px] font-light">{fmtInt(u.used)}</span>
+                  <span className="num block text-[15px] font-semibold">{fmtInt(u.used)}</span>
                   <span className="block text-[11.5px] text-muted">{u.note}</span>
                 </span>
               </DefRow>

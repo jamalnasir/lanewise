@@ -29,7 +29,7 @@ export function FilterChip({
   return (
     // Keyed by the current value so the menu closes after navigating.
     <details key={current} className={clsx("group relative", className)}>
-      <summary className="flex h-8 cursor-pointer list-none items-center gap-2 rounded-full bg-panel px-3 text-[12px] whitespace-nowrap select-none hover:bg-panel-2 group-open:bg-panel-2 [&::-webkit-details-marker]:hidden">
+      <summary className="flex h-8 cursor-pointer list-none items-center gap-2 rounded-lg border border-line bg-white px-3 text-[12px] whitespace-nowrap select-none hover:bg-panel-2 group-open:bg-panel-2 [&::-webkit-details-marker]:hidden">
         <span className="text-muted">{label}</span>
         <span className="max-w-[180px] truncate font-medium">{value}</span>
         <ChevronDown size={13} className="text-muted transition group-open:rotate-180" />

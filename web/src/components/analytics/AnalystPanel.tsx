@@ -122,7 +122,7 @@ export function AnalystPanel({
         <AgentOrb size={30} />
         <div className="min-w-0">
           <h2 className="text-[15px] leading-5 font-medium">Operations analyst</h2>
-          <p className="text-[11px] font-medium tracking-[0.055em] text-brand uppercase">Ask anything about your network</p>
+          <p className="text-[12px] font-medium text-brand">Ask anything about your network</p>
         </div>
       </header>
 
@@ -149,12 +149,12 @@ export function AnalystPanel({
                   type="button"
                   disabled={busy}
                   onClick={() => approve(s)}
-                  className="h-8 shrink-0 rounded-full border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel disabled:opacity-50"
+                  className="h-8 shrink-0 rounded-lg border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel disabled:opacity-50"
                 >
                   {APPROVE_LABEL[s.kind] ?? "Approve"}
                 </button>
               ) : (
-                <Link href={s.href || "/agents"} className="h-8 shrink-0 rounded-full border border-line-strong px-3 py-1.5 text-[12px] font-medium">
+                <Link href={s.href || "/agents"} className="h-8 shrink-0 rounded-lg border border-line-strong px-3 py-1.5 text-[12px] font-medium">
                   Review
                 </Link>
               )}
@@ -166,7 +166,7 @@ export function AnalystPanel({
 
       <div className="flex flex-wrap items-center gap-3">
         {canAct && (
-          <ScheduleReportButton icon={false} className="flex h-9 items-center gap-2 rounded-full bg-brand px-4 text-[12px] font-medium text-white hover:bg-brand-600">
+          <ScheduleReportButton icon={false} className="flex h-9 items-center gap-2 rounded-lg bg-brand px-4 text-[12px] font-medium text-white hover:bg-brand-600">
             <FileText size={14} /> Create operations report
           </ScheduleReportButton>
         )}

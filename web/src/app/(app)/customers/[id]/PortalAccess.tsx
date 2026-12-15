@@ -80,7 +80,7 @@ export function PortalAccess({ customerId, slug, users, canEdit }: { customerId:
             <button
               type="submit"
               disabled={pending || !email.trim()}
-              className="h-8 rounded-full bg-ink px-3 text-[12px] font-medium text-white disabled:opacity-50"
+              className="h-8 rounded-lg bg-ink px-3 text-[12px] font-medium text-white disabled:opacity-50"
             >
               Send invitation
             </button>
@@ -106,7 +106,7 @@ export function PortalAccess({ customerId, slug, users, canEdit }: { customerId:
                     title="Send the invitation again"
                     aria-label={`Send ${u.email} the invitation again`}
                     disabled={pending}
-                    className="rounded-full p-1.5 text-ink-2 hover:bg-white hover:text-brand"
+                    className="rounded-lg p-1.5 text-ink-2 hover:bg-white hover:text-brand"
                     onClick={() =>
                       start(async () => {
                         const r = await invitePortalUserAction(customerId, u.email, u.name);
@@ -123,7 +123,7 @@ export function PortalAccess({ customerId, slug, users, canEdit }: { customerId:
                   title="Remove access"
                   aria-label={`Remove ${u.email}'s portal access`}
                   disabled={pending}
-                  className="rounded-full p-1.5 text-ink-2 hover:bg-bad-bg hover:text-bad"
+                  className="rounded-lg p-1.5 text-ink-2 hover:bg-bad-bg hover:text-bad"
                   onClick={() =>
                     confirm(`Remove ${u.email}'s portal access? They're signed out at once.`) &&
                     start(async () => {

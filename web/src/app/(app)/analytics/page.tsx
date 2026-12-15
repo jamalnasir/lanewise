@@ -69,7 +69,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="Intelligence / Analytics" title="Analytics" />
+        <Topbar breadcrumb="Insights / Analytics" title="Analytics" />
         <ApiErrorState error={e} />
       </>
     );
@@ -89,24 +89,24 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <Topbar
-        breadcrumb={`Intelligence / Analytics · ${range}`}
+        breadcrumb={`Insights / Analytics · ${range}`}
         title="Analytics"
         actions={
           <>
-            <nav className="flex h-10 items-center rounded-full bg-panel p-1 text-[12px]" aria-label="Period">
+            <nav className="flex h-10 items-center rounded-lg bg-panel p-1 text-[12px]" aria-label="Period">
             {PERIODS.map((p) => (
               <Link
                 key={p}
                 href={`/analytics?days=${p}`}
                 aria-current={days === p ? "page" : undefined}
-                className={clsx("flex h-8 items-center rounded-full px-3.5", days === p ? "bg-white font-medium text-ink shadow-card" : "text-muted hover:text-ink")}
+                className={clsx("flex h-8 items-center rounded-lg px-3.5", days === p ? "bg-white font-medium text-ink shadow-card" : "text-muted hover:text-ink")}
               >
                 {p === 90 ? "Quarter" : `${p} days`}
               </Link>
             ))}
             </nav>
             <details className="group relative">
-              <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium select-none hover:bg-panel [&::-webkit-details-marker]:hidden">
+              <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-[13px] font-medium select-none hover:bg-panel [&::-webkit-details-marker]:hidden">
                 <Download size={16} /> Export report
                 <ChevronDown size={14} className="text-muted transition group-open:rotate-180" />
               </summary>
@@ -133,7 +133,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
               </div>
             </details>
             {me && canOperate(me.role) && (
-              <ScheduleReportButton className="flex h-10 items-center gap-2 rounded-full bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-600" />
+              <ScheduleReportButton className="flex h-10 items-center gap-2 rounded-lg bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-600" />
             )}
           </>
         }
@@ -283,7 +283,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
               </div>
             </div>
             <Card title="Drivers" sub={`Deliveries and on-time share, last ${periodWord}`} className="h-full">
-              <div className="flex items-center gap-2.5 text-[11px] font-medium tracking-[0.055em] text-muted uppercase">
+              <div className="flex items-center gap-2.5 text-[12px] font-medium text-muted">
                 <span className="flex-1">Driver</span>
                 <span className="w-10 text-right">Loads</span>
                 <span className="w-[108px] text-right">On-time</span>

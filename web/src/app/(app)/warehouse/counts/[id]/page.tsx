@@ -16,7 +16,7 @@ export default async function CountPage({ params }: { params: Promise<{ id: stri
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="Operations / Warehouse" title="Cycle count" back="/warehouse?tab=counts" />
+        <Topbar breadcrumb="Warehouse / Stock" title="Cycle count" back="/warehouse?tab=counts" />
         <ApiErrorState error={e} />
       </>
     );

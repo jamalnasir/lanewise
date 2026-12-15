@@ -55,7 +55,7 @@ function ShipDialog({ order, onClose }: { order: Order; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-labelledby="ship-title">
       <button className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
-      <form onSubmit={submit} className="relative w-full max-w-[480px] space-y-4 rounded-[28px] bg-white p-7 shadow-pop">
+      <form onSubmit={submit} className="relative w-full max-w-[480px] space-y-4 rounded-2xl bg-white p-7 shadow-pop">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="ship-title" className="text-[20px] font-medium tracking-[-0.02em]">
@@ -175,7 +175,7 @@ function PickButton({ order, warehouses }: { order: Order; warehouses: Warehouse
         defaultValue=""
         onChange={(e) => e.target.value && pick(e.target.value)}
         onBlur={() => setChoosing(false)}
-        className="h-8 rounded-full border border-line-strong bg-white px-3 text-[12.5px]"
+        className="h-8 rounded-lg border border-line-strong bg-white px-3 text-[12.5px]"
         aria-label="Warehouse"
       >
         <option value="" disabled>

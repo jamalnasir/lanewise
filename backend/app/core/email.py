@@ -59,11 +59,11 @@ def render_html(message: EmailMessage) -> str:
         link = html.escape(message.link, quote=True)
         button = (
             f'<p style="margin:24px 0"><a href="{link}" style="display:inline-block;'
-            "background:#5b3cf2;color:#ffffff;text-decoration:none;font-weight:600;"
+            "background:#2563eb;color:#ffffff;text-decoration:none;font-weight:600;"
             f'font-size:15px;padding:12px 22px;border-radius:12px">'
             f"{html.escape(message.action_label)}</a></p>"
             f'<p style="margin:0;font-size:12.5px;color:#6c6c76">Or paste this link into your '
-            f'browser:<br><a href="{link}" style="color:#5b3cf2;word-break:break-all">'
+            f'browser:<br><a href="{link}" style="color:#2563eb;word-break:break-all">'
             f"{link}</a></p>"
         )
     return f"""<!doctype html><html><body style="margin:0;background:#ececef;padding:32px 12px;

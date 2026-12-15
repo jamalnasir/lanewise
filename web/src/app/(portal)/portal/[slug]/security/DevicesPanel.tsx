@@ -68,7 +68,7 @@ export function DevicesPanel({ slug, devices }: { slug: string; devices: PortalD
               setNote(`Signed out of ${r.revoked} other ${r.revoked === 1 ? "browser" : "browsers"}.`);
             })
           }
-          className="h-9 rounded-full border border-line-strong bg-white px-4 text-[12.5px] font-medium hover:bg-panel disabled:opacity-60"
+          className="h-9 rounded-lg border border-line-strong bg-white px-4 text-[12.5px] font-medium hover:bg-panel disabled:opacity-60"
         >
           Sign out everywhere else
         </button>

@@ -37,7 +37,7 @@ export function SparkCard({
     <section className="flex min-w-0 flex-col gap-2 rounded-[20px] bg-panel p-4">
       <p className="eyebrow truncate">{label}</p>
       <p className="flex min-w-0 items-baseline gap-2">
-        <span className="num text-[24px] leading-7 tracking-[-0.03em] whitespace-nowrap">{value}</span>
+        <span className="num text-[24px] leading-7 tracking-[-0.02em] whitespace-nowrap">{value}</span>
         <span className={clsx("truncate text-[12px]", tone === "good" ? "text-[#0e7a42]" : tone === "bad" ? "text-bad" : "text-muted")} title={note}>
           {note}
         </span>

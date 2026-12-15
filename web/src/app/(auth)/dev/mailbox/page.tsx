@@ -17,7 +17,7 @@ export default async function DevMailboxPage() {
   return (
     <>
       <p className="eyebrow">Local development</p>
-      <h1 className="mt-2 text-[28px] leading-tight font-normal tracking-[-0.03em]">Dev mailbox</h1>
+      <h1 className="mt-2 text-[28px] leading-tight font-normal tracking-[-0.02em]">Dev mailbox</h1>
       <p className="mt-2 text-[13px] text-muted">
         Emails stay here instead of being sent. Production uses Amazon SES.
       </p>

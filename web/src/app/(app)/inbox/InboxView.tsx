@@ -149,7 +149,7 @@ function ThreadList({ tab, q, archived, items, total, counts, drafts, detail, se
   const shownDraft = drafts.find((d) => d.id === selectedDraft) ?? drafts[0];
   return (
     <section className="flex min-h-0 flex-col text-[13px]">
-      <div className="grid shrink-0 grid-cols-4 rounded-full bg-panel p-1 text-[12px]">
+      <div className="grid shrink-0 grid-cols-4 rounded-lg bg-panel p-1 text-[12px]">
         {INBOX_TABS.map((t) => (
           <Link
             key={t.id}
@@ -169,7 +169,7 @@ function ThreadList({ tab, q, archived, items, total, counts, drafts, detail, se
             router.push(inboxHref({ tab, q: query.trim(), archived: archived ? "1" : null }));
           }}
         >
-          <label className="flex h-9 flex-1 items-center gap-2 rounded-full border border-line bg-white px-3.5 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-100">
+          <label className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-line bg-white px-3.5 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-100">
             <Search size={16} className="text-faint" />
             <input
               value={query}
@@ -186,7 +186,7 @@ function ThreadList({ tab, q, archived, items, total, counts, drafts, detail, se
           </label>
           <Link
             href={inboxHref({ tab, q, archived: archived ? null : "1" })}
-            className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] text-muted hover:bg-panel hover:text-ink"
+            className="flex h-9 items-center gap-1.5 rounded-lg px-3 text-[12px] text-muted hover:bg-panel hover:text-ink"
             title={archived ? "Show open threads" : "Show archived threads"}
           >
             {archived ? <ArchiveRestore size={15} /> : <Archive size={15} />} {archived ? "Open" : "Archived"}
@@ -342,7 +342,7 @@ function ThreadPane({
         {detail.shipment && (
           <Link
             href={`/shipments/${detail.shipment.id}`}
-            className="num flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium hover:ring-2 hover:ring-brand-200"
+            className="num flex h-8 items-center gap-1.5 rounded-lg bg-white px-3 text-[12px] font-medium hover:ring-2 hover:ring-brand-200"
           >
             <Package size={14} /> {detail.shipment.number}
           </Link>
@@ -450,7 +450,7 @@ function attribution(m: InboxMessage, me: string) {
 function MessageRow({ m, name, me, tz }: { m: InboxMessage; name: string; me: string; tz: string }) {
   if (m.direction === "event")
     return (
-      <p className="mx-auto flex w-fit items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-[12px] font-medium text-brand-600">
+      <p className="mx-auto flex w-fit items-center gap-2 rounded-lg bg-brand-50 px-3 py-1.5 text-[12px] font-medium text-brand-600">
         <AgentOrb size={18} /> {m.body} · {fmtTime(m.sent_at, tz)}
       </p>
     );
@@ -564,7 +564,7 @@ function Composer({
   return (
     <div className={clsx("mx-4 mb-4 shrink-0 rounded-[20px] border p-4", mode === "note" ? "border-[#f3d98b] bg-[#fffbeb]" : "border-brand-200 bg-white")}>
       <div className="flex items-center justify-between gap-3 text-[12px]">
-        <div className="flex rounded-full bg-panel p-0.5">
+        <div className="flex rounded-lg bg-panel p-0.5">
           {!internal && (
             <button onClick={() => setMode("reply")} className={clsx("rounded-full px-3 py-1", mode === "reply" ? "bg-white font-medium shadow-card" : "text-muted")}>
               Reply by email
@@ -608,7 +608,7 @@ function Composer({
               value=""
               onChange={(e) => insertTemplate(e.target.value)}
               disabled={pending || templates.length === 0}
-              className="h-8 rounded-full border border-line-strong bg-white px-3 text-[12px]"
+              className="h-8 rounded-lg border border-line-strong bg-white px-3 text-[12px]"
               aria-label="Insert a template"
             >
               <option value="">{templates.length ? "Template…" : "No templates"}</option>
@@ -619,13 +619,13 @@ function Composer({
               ))}
             </select>
             {tones ? (
-              <span className="flex items-center gap-1 rounded-full bg-brand-50 p-0.5">
+              <span className="flex items-center gap-1 rounded-lg bg-brand-50 p-0.5">
                 {TONES.map((t) => (
-                  <button key={t.id} onClick={() => draft(t.id)} disabled={pending} className="rounded-full px-3 py-1.5 text-[12px] font-medium text-brand hover:bg-white">
+                  <button key={t.id} onClick={() => draft(t.id)} disabled={pending} className="rounded-lg px-3 py-1.5 text-[12px] font-medium text-brand hover:bg-white">
                     {t.label}
                   </button>
                 ))}
-                <button onClick={() => setTones(false)} className="rounded-full p-1.5 text-brand hover:bg-white" aria-label="Close tones">
+                <button onClick={() => setTones(false)} className="rounded-lg p-1.5 text-brand hover:bg-white" aria-label="Close tones">
                   <X size={14} />
                 </button>
               </span>
@@ -845,14 +845,14 @@ function DraftEditor({ d, canWrite }: { d: AIDraft; canWrite: boolean }) {
         {d.shipment_id && (
           <Link
             href={`/shipments/${d.shipment_id}`}
-            className="num flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium hover:ring-2 hover:ring-brand-200"
+            className="num flex h-8 items-center gap-1.5 rounded-lg bg-white px-3 text-[12px] font-medium hover:ring-2 hover:ring-brand-200"
           >
             <Package size={15} /> {d.shipment_number}
           </Link>
         )}
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 [scrollbar-width:thin]">
-        <p className="mx-auto flex w-fit items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-[12px] font-medium text-brand-600">
+        <p className="mx-auto flex w-fit items-center gap-2 rounded-lg bg-brand-50 px-3 py-1.5 text-[12px] font-medium text-brand-600">
           <AgentOrb size={20} /> Customer agent drafted this · {d.impact}
         </p>
         <label className="block">

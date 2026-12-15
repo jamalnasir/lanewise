@@ -17,7 +17,7 @@ export default function ForgotPasswordPage() {
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand">
           <MailCheck size={22} />
         </span>
-        <h1 className="mt-5 text-[28px] leading-tight font-normal tracking-[-0.03em]">Check your email</h1>
+        <h1 className="mt-5 text-[28px] leading-tight font-normal tracking-[-0.02em]">Check your email</h1>
         <p className="mt-2 text-[14px] text-muted">
           If <span className="font-medium text-ink">{state.values?.email}</span> has a Lanewise account, a link to
           reset the password is on its way. It expires in 30 minutes.
@@ -41,7 +41,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <>
-      <h1 className="text-[32px] leading-tight font-normal tracking-[-0.03em]">Reset your password</h1>
+      <h1 className="text-[32px] leading-tight font-normal tracking-[-0.02em]">Reset your password</h1>
       <p className="mt-2 text-[14px] text-muted">Enter your work email and we&apos;ll send you a reset link.</p>
       <form action={action} className="mt-8 space-y-5">
         {state.error && <Notice tone="bad">{state.error}</Notice>}

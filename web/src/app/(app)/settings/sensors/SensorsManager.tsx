@@ -34,11 +34,11 @@ function KeyOnce({ name, secret, onDone }: { name: string; secret: string; onDon
             await navigator.clipboard.writeText(secret).catch(() => undefined);
             setCopied(true);
           }}
-          className="flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel"
+          className="flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel"
         >
           {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Copied" : "Copy"}
         </button>
-        <button type="button" onClick={onDone} className="h-9 rounded-full bg-ink px-3 text-[12px] font-medium text-white">
+        <button type="button" onClick={onDone} className="h-9 rounded-lg bg-ink px-3 text-[12px] font-medium text-white">
           Done
         </button>
       </div>
@@ -189,7 +189,7 @@ export function SensorsManager({
                                 title="Take off this shipment"
                                 aria-label={`Take ${d.name} off ${d.shipment_number}`}
                                 disabled={pending}
-                                className="rounded-full p-1 text-muted hover:bg-panel hover:text-ink"
+                                className="rounded-lg p-1 text-muted hover:bg-panel hover:text-ink"
                                 onClick={() =>
                                   start(async () => {
                                     const r = await assignDeviceAction(d.id, null);
@@ -227,7 +227,7 @@ export function SensorsManager({
                               title="New key"
                               aria-label={`New key for ${d.name}`}
                               disabled={pending}
-                              className="rounded-full p-1.5 text-muted hover:bg-panel hover:text-ink"
+                              className="rounded-lg p-1.5 text-muted hover:bg-panel hover:text-ink"
                               onClick={() =>
                                 confirm(`Give ${d.name} a new key? The old one stops working at once.`) &&
                                 start(async () => {
@@ -244,7 +244,7 @@ export function SensorsManager({
                               title="Retire"
                               aria-label={`Retire ${d.name}`}
                               disabled={pending}
-                              className="rounded-full p-1.5 text-muted hover:bg-bad-bg hover:text-bad"
+                              className="rounded-lg p-1.5 text-muted hover:bg-bad-bg hover:text-bad"
                               onClick={() =>
                                 confirm(`Retire ${d.name}? Its key stops working; readings it already sent stay with their shipments.`) &&
                                 start(async () => {

@@ -74,7 +74,7 @@ export function DriverChecks({ driverId, onboarding, checks, canEdit }: { driver
                       setNote("");
                     } else save(c.key, v);
                   }}
-                  className="h-8 rounded-full border border-line bg-white px-2.5 text-[12px]"
+                  className="h-8 rounded-lg border border-line bg-white px-2.5 text-[12px]"
                 >
                   <option value="pending">Pending</option>
                   <option value="done">Done</option>
@@ -90,7 +90,7 @@ export function DriverChecks({ driverId, onboarding, checks, canEdit }: { driver
                   save(c.key, "attention", note.trim());
                 }}
               >
-                <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="What's missing?" className="h-8 min-w-0 flex-1 rounded-full border border-line bg-white px-3 text-[12px]" />
+                <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="What's missing?" className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-white px-3 text-[12px]" />
                 <button className="rounded-full bg-ink px-3 text-[12px] text-white">Save</button>
                 <button type="button" onClick={() => setNoteFor(null)} className="text-[12px] text-muted">
                   Cancel

@@ -97,7 +97,7 @@ export function TruckArt({ equipment, vehicle }: { equipment: string; vehicle?: 
         <g>
           <rect x={28} y={30} width={176} height={80} rx={3} fill="url(#lw-side)" stroke="#c9c9d0" />
           <path d="M32 34 L32 106 M40 34 L40 106" stroke="#d6d6dc" />
-          <rect x={28} y={96} width={176} height={3} fill="#5b3cf2" opacity={0.85} />
+          <rect x={28} y={96} width={176} height={3} fill="#2563eb" opacity={0.85} />
           <rect x={28} y={108} width={176} height={6} rx={1} fill="#34343c" />
           <rect x={196} y={108} width={92} height={8} rx={2} fill="#26262c" />
           <Cab left={206} sleeper={false} />
@@ -113,7 +113,7 @@ export function TruckArt({ equipment, vehicle }: { equipment: string; vehicle?: 
           <path d="M204 56 Q210 56 216 63 L234 84 L204 84 Z" fill="#2f3440" />
           <path d="M200 52 L200 112" stroke="#c9c9d0" />
           <path d="M120 50 L120 112" stroke="#ececf0" />
-          <rect x={40} y={100} width={226} height={3} fill="#5b3cf2" opacity={0.85} />
+          <rect x={40} y={100} width={226} height={3} fill="#2563eb" opacity={0.85} />
           <rect x={256} y={100} width={12} height={14} rx={2} fill="#3a3a42" />
           <rect x={258} y={92} width={6} height={4} rx={1} fill="#f5d36b" />
           <Wheel x={82} />

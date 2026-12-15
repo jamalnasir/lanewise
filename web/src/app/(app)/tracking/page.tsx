@@ -46,7 +46,7 @@ const LEGACY: Record<string, { tab: TabKey; map: MapKey }> = { late: { tab: "ale
 const MAP_ROUTES = 40;
 const MAP_DONE = 120;
 const PAGE = 200;
-const SELECTED = "#5b3cf2";
+const SELECTED = "#2563eb";
 
 /** The time this request is rendered (server component: rendered once per request). */
 const requestTime = () => Date.now();
@@ -96,7 +96,7 @@ export default async function TrackingPage({
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="Operations / Live tracking" title="Live tracking" />
+        <Topbar breadcrumb="Shipments / Live tracking" title="Live tracking" />
         <ApiErrorState error={e} />
       </>
     );
@@ -231,7 +231,7 @@ export default async function TrackingPage({
   return (
     <>
       <Topbar
-        breadcrumb="Operations / Live tracking"
+        breadcrumb="Shipments / Live tracking"
         title="Live tracking"
         actions={
           <>
@@ -248,14 +248,14 @@ export default async function TrackingPage({
                 className="h-10 w-[240px] rounded-full bg-panel pr-4 pl-10 text-[13px] outline-none placeholder:text-faint hover:bg-panel-2 focus:bg-white focus:ring-2 focus:ring-brand-200 2xl:w-[280px]"
               />
             </form>
-            <nav aria-label="View" className="flex h-10 items-center rounded-full bg-panel p-1 text-[12px] font-medium">
+            <nav aria-label="View" className="flex h-10 items-center rounded-lg bg-panel p-1 text-[12px] font-medium">
               {VIEWS.map((v) => (
                 <Link
                   key={v}
                   href={href({ view: v, selected: v === "list" ? undefined : sp.selected })}
                   scroll={false}
                   aria-current={view === v ? "page" : undefined}
-                  className={clsx("flex h-8 items-center rounded-full px-3 capitalize", view === v ? "bg-white shadow-card" : "text-muted hover:text-ink")}
+                  className={clsx("flex h-8 items-center rounded-lg px-3 capitalize", view === v ? "bg-white shadow-card" : "text-muted hover:text-ink")}
                 >
                   {v}
                 </Link>

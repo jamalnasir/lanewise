@@ -211,7 +211,7 @@ export function AISettingsForm({ settings, canManage }: { settings: AISettings; 
         <div className="grid grid-cols-2 gap-6">
           <div>
             <label className="flex items-start gap-3 text-[13px]">
-              <input type="checkbox" checked={autoRun} disabled={disabled} onChange={(e) => setAutoRun(e.target.checked)} className="mt-1 h-4 w-4 accent-[#5b3cf2]" />
+              <input type="checkbox" checked={autoRun} disabled={disabled} onChange={(e) => setAutoRun(e.target.checked)} className="mt-1 h-4 w-4 accent-[#2563eb]" />
               <span>
                 Run the agents every 15 minutes
                 <span className="block text-[12px] text-muted">

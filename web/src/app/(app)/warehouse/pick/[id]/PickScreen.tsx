@@ -113,7 +113,7 @@ export function PickScreen({ initial, canWork }: { initial: PickListT; canWork: 
                     aria-label="One less"
                     disabled={pending || l.picked === 0}
                     onClick={() => setPicked(l.id, l.picked - 1)}
-                    className="rounded-full p-1.5 hover:bg-panel disabled:opacity-30"
+                    className="rounded-lg p-1.5 hover:bg-panel disabled:opacity-30"
                   >
                     <Minus size={15} />
                   </button>
@@ -125,7 +125,7 @@ export function PickScreen({ initial, canWork }: { initial: PickListT; canWork: 
                     aria-label="One more"
                     disabled={pending || full}
                     onClick={() => setPicked(l.id, l.picked + 1)}
-                    className="rounded-full p-1.5 hover:bg-panel disabled:opacity-30"
+                    className="rounded-lg p-1.5 hover:bg-panel disabled:opacity-30"
                   >
                     <Plus size={15} />
                   </button>

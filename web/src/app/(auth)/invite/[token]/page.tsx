@@ -20,7 +20,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   if (!invite) {
     return (
       <>
-        <h1 className="text-[28px] leading-tight font-normal tracking-[-0.03em]">This invitation can&apos;t be used</h1>
+        <h1 className="text-[28px] leading-tight font-normal tracking-[-0.02em]">This invitation can&apos;t be used</h1>
         <p className="mt-2 text-[14px] text-muted">{problem}</p>
         <Link href="/login" className="mt-6 text-[13px] font-medium text-brand hover:underline">
           Go to sign in

@@ -55,7 +55,7 @@ export function MixDonut({ items }: { items: { label: string; value: number; sho
         </svg>
         {total > 0 && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="num text-[24px] leading-7 font-light tracking-[-0.03em]">{Math.round((items[focus]!.value / total) * 100)}%</span>
+            <span className="num text-[24px] leading-7 font-semibold tracking-[-0.02em]">{Math.round((items[focus]!.value / total) * 100)}%</span>
             <span className="max-w-[76px] text-[11px] leading-[13px] text-muted">{items[focus]!.short ?? items[focus]!.label}</span>
           </div>
         )}

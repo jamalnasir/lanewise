@@ -137,7 +137,7 @@ export function TemplatesDialog({ templates, canWrite, onClose }: { templates: M
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-label="Message templates">
       <button className="absolute inset-0 bg-ink/25 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
       {/* Fixed size: picking a template or switching channel never resizes the dialog. */}
-      <div className="relative flex h-[min(860px,calc(100dvh-2rem))] w-[min(1180px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[32px] bg-white shadow-pop">
+      <div className="relative flex h-[min(860px,calc(100dvh-2rem))] w-[min(1180px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl bg-white shadow-pop">
         <div className="shrink-0 px-9 pt-8 pb-6">
           <div className="flex items-start justify-between gap-6">
             <div>
@@ -193,7 +193,7 @@ export function TemplatesDialog({ templates, canWrite, onClose }: { templates: M
               </label>
               <div>
                 <span className="mb-2 block text-[14px] font-medium text-ink-2">Channel</span>
-                <div className="flex h-[58px] items-center rounded-full bg-panel p-1.5 text-[15px]">
+                <div className="flex h-[58px] items-center rounded-lg bg-panel p-1.5 text-[15px]">
                   {(["sms", "email"] as const).map((ch) => (
                     <button
                       key={ch}

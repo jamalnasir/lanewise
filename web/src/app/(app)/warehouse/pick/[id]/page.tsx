@@ -16,7 +16,7 @@ export default async function PickPage({ params }: { params: Promise<{ id: strin
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="Operations / Warehouse" title="Pick list" back="/warehouse?tab=picks" />
+        <Topbar breadcrumb="Warehouse / Stock" title="Pick list" back="/warehouse?tab=picks" />
         <ApiErrorState error={e} />
       </>
     );

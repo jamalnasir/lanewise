@@ -74,7 +74,7 @@ export default async function WarehousePage({
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="Operations / Warehouse" title="Warehouse" />
+        <Topbar breadcrumb="Warehouse / Stock" title="Warehouse" />
         <ApiErrorState error={e} />
       </>
     );
@@ -116,7 +116,7 @@ export default async function WarehousePage({
   return (
     <>
       <Topbar
-        breadcrumb="Operations / Warehouse"
+        breadcrumb="Warehouse / Stock"
         title="Warehouse"
         subtitle={warehouses.length ? warehouses.map((w) => `${w.code} · ${w.name}`).join("  ·  ") : "Set up a warehouse to start"}
         actions={
@@ -126,7 +126,7 @@ export default async function WarehousePage({
               <select
                 name="customer"
                 defaultValue={customer ?? ""}
-                className="h-11 rounded-full bg-panel px-4 text-[13px] outline-none"
+                className="h-11 rounded-lg bg-panel px-4 text-[13px] outline-none"
                 aria-label="Customer"
               >
                 <option value="">All customers</option>
@@ -160,7 +160,7 @@ export default async function WarehousePage({
           const body = (
             <>
               <p className="eyebrow">{t.label}</p>
-              <p className={clsx("num mt-2 text-[28px] leading-none font-light tracking-[-0.02em]", t.warn && "text-warn")}>{t.value}</p>
+              <p className={clsx("num mt-2 text-[28px] leading-none font-semibold tracking-[-0.02em]", t.warn && "text-warn")}>{t.value}</p>
               <p className="mt-1.5 text-[12px] text-muted">{t.note}</p>
             </>
           );

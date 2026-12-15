@@ -26,7 +26,7 @@ export function KitButton({ product }: { product: ProductT }) {
         title={product.is_kit ? "Kit contents" : "Make a kit"}
         aria-label={product.is_kit ? `Kit contents of ${product.sku}` : `Make ${product.sku} a kit`}
         onClick={() => setOpen(true)}
-        className="rounded-full p-1.5 text-muted hover:bg-panel hover:text-ink"
+        className="rounded-lg p-1.5 text-muted hover:bg-panel hover:text-ink"
       >
         <Boxes size={15} />
       </button>
@@ -118,7 +118,7 @@ function KitDialog({ product, onClose }: { product: ProductT; onClose: () => voi
                   type="button"
                   aria-label="Remove this part"
                   onClick={() => setParts(parts.filter((_, j) => j !== i))}
-                  className="shrink-0 rounded-full p-1.5 text-muted hover:bg-bad-bg hover:text-bad"
+                  className="shrink-0 rounded-lg p-1.5 text-muted hover:bg-bad-bg hover:text-bad"
                 >
                   <Trash2 size={15} />
                 </button>

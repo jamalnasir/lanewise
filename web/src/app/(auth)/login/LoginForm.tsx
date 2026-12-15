@@ -69,7 +69,7 @@ function CodeStep({ next, email, mfaToken, initialError }: { next: string; email
       <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand">
         <ShieldCheck size={22} />
       </span>
-      <h1 className="mt-5 text-[30px] leading-tight font-normal tracking-[-0.03em]">Two-step verification</h1>
+      <h1 className="mt-5 text-[30px] leading-tight font-normal tracking-[-0.02em]">Two-step verification</h1>
       <p className="mt-2 text-[14px] text-muted">
         Enter the code from your authenticator app for <span className="font-medium text-ink">{email}</span>.
       </p>
@@ -112,7 +112,7 @@ function PasswordStep({
   }
   return (
     <>
-      <h1 className="text-[32px] leading-tight font-normal tracking-[-0.03em]">Welcome back</h1>
+      <h1 className="text-[32px] leading-tight font-normal tracking-[-0.02em]">Welcome back</h1>
       <p className="mt-2 text-[14px] text-muted">Sign in to your Lanewise workspace.</p>
 
       <form action={action} className="mt-8 space-y-5">

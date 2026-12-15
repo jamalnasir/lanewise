@@ -19,11 +19,11 @@ export default async function PortalSetPasswordPage({ params }: { params: Promis
     error = e.message;
   }
   return (
-    <main className="mx-auto mt-10 w-full max-w-[420px] rounded-[30px] bg-white p-8 shadow-card sm:p-10">
+    <main className="mx-auto mt-10 w-full max-w-[420px] rounded-2xl border border-line bg-white p-8 sm:p-10">
       {link ? (
         <>
           <p className="eyebrow">{link.company}</p>
-          <h1 className="mt-2 text-[28px] leading-tight font-normal tracking-[-0.03em]">
+          <h1 className="mt-2 text-[28px] leading-tight font-normal tracking-[-0.02em]">
             {link.purpose === "invite" ? "Welcome to the customer portal" : "Set a new password"}
           </h1>
           <p className="mt-2 text-[14px] text-muted">
@@ -33,7 +33,7 @@ export default async function PortalSetPasswordPage({ params }: { params: Promis
         </>
       ) : (
         <>
-          <h1 className="text-[28px] leading-tight font-normal tracking-[-0.03em]">This link doesn&apos;t work</h1>
+          <h1 className="text-[28px] leading-tight font-normal tracking-[-0.02em]">This link doesn&apos;t work</h1>
           <div className="mt-6">
             <Notice tone="bad">{error}</Notice>
           </div>

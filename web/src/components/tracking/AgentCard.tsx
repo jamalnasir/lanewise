@@ -38,13 +38,13 @@ export function AgentCard({ s, canAct }: { s: Suggestion; canAct: boolean }) {
             type="button"
             disabled={pending}
             onClick={approve}
-            className="flex h-8 items-center gap-1.5 rounded-full bg-ink px-3 text-[12px] font-medium text-white hover:bg-ink-2 disabled:opacity-50"
+            className="flex h-8 items-center gap-1.5 rounded-lg bg-ink px-3 text-[12px] font-medium text-white hover:bg-ink-2 disabled:opacity-50"
           >
             <Check size={14} />
             {APPROVE_LABEL[s.kind] ?? "Approve"}
           </button>
         )}
-        <Link href={s.href || `/agents/${s.agent}`} className="flex h-8 items-center rounded-full px-3 text-[12px] font-medium text-[#55565c] hover:text-ink">
+        <Link href={s.href || `/agents/${s.agent}`} className="flex h-8 items-center rounded-lg px-3 text-[12px] font-medium text-[#55565c] hover:text-ink">
           Review
         </Link>
         {canAct && <DismissButton id={s.id} className="!h-8 font-medium" />}

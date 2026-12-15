@@ -14,8 +14,7 @@ import {
   Truck,
   UserCheck,
   XCircle,
-  Zap,
-} from "lucide-react";
+  Zap, Sparkles } from "lucide-react";
 
 import { hash, initials } from "@/lib/format";
 
@@ -25,17 +24,17 @@ type Variant = "primary" | "dark" | "outline" | "ghost" | "soft";
 type Size = "sm" | "md";
 
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 disabled:pointer-events-none";
+  "inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 disabled:pointer-events-none";
 const buttonVariants: Record<Variant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-600 shadow-[0_6px_16px_-6px_color-mix(in_srgb,var(--color-brand)_60%,transparent)]",
+  primary: "bg-brand text-white hover:bg-brand-600",
   dark: "bg-ink text-white hover:bg-ink-2",
   outline: "bg-white text-ink border border-line-strong hover:bg-panel",
   ghost: "text-ink-2 hover:bg-panel",
-  soft: "bg-white text-ink hover:bg-brand-50",
+  soft: "bg-white text-ink border border-line hover:bg-brand-50",
 };
 const buttonSizes: Record<Size, string> = {
-  sm: "h-9 px-4 text-[12.5px]",
-  md: "h-11 px-5 text-[13px]",
+  sm: "h-8 px-3 text-[12.5px]",
+  md: "h-10 px-4 text-[13px]",
 };
 
 export function buttonClass(variant: Variant = "outline", size: Size = "md", className?: string) {
@@ -63,7 +62,7 @@ export function ButtonLink({
 /* ---------- Surfaces ---------- */
 
 export function Panel({ className, ...props }: ComponentProps<"section">) {
-  return <section className={clsx("rounded-3xl bg-panel", className)} {...props} />;
+  return <section className={clsx("rounded-2xl border border-line bg-panel", className)} {...props} />;
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
@@ -103,7 +102,7 @@ export function Pill({
   return (
     <span
       className={clsx(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[12px] font-medium whitespace-nowrap",
         toneClass[tone],
         className,
       )}
@@ -178,7 +177,7 @@ export function Avatar({ name, size = 36, className, src }: { name: string; size
   );
 }
 
-const markPalette = ["#6d4cff", "#f59e0b", "#16a34a", "#111114", "#a78bfa", "#ef4444", "#334155", "#84cc16"];
+const markPalette = ["#2563eb", "#f59e0b", "#16a34a", "#111114", "#0ea5e9", "#ef4444", "#334155", "#84cc16"];
 const markIcons = [Box, Store, Zap, ShieldCheck, Package, Building2, Leaf, Truck];
 
 export function CompanyMark({ name, size = 32 }: { name: string; size?: number }) {
@@ -200,18 +199,10 @@ export function AgentOrb({ size = 26 }: { size?: number }) {
   return (
     <span
       aria-hidden
-      className="relative inline-flex shrink-0 items-center justify-center rounded-full bg-ink"
+      className="inline-flex shrink-0 items-center justify-center rounded-md bg-brand text-white"
       style={{ width: size, height: size }}
     >
-      <span
-        className="rounded-full"
-        style={{
-          width: size * 0.56,
-          height: size * 0.56,
-          background: "radial-gradient(circle at 35% 35%, #b9a8ff, #5b3cf2 60%, #2a1a8a)",
-          boxShadow: "0 0 0 1.5px rgb(255 255 255 / 0.85)",
-        }}
-      />
+      <Sparkles size={Math.round(size * 0.55)} strokeWidth={2.2} />
     </span>
   );
 }
@@ -220,7 +211,7 @@ export function AgentLabel({ children, className }: { children: ReactNode; class
   return (
     <div className={clsx("flex items-center gap-2.5", className)}>
       <AgentOrb />
-      <span className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-brand">{children}</span>
+      <span className="text-[12px] font-semibold text-brand">{children}</span>
     </div>
   );
 }
@@ -314,12 +305,12 @@ export function TabLink({
     >
       {children}
       {count !== undefined && <Count active={active}>{count}</Count>}
-      {active && <span className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-ink" />}
+      {active && <span className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-brand" />}
     </Link>
   );
 }
 
-export function Delta({ children, tone = "lime" }: { children: ReactNode; tone?: Tone }) {
+export function Delta({ children, tone = "ok" }: { children: ReactNode; tone?: Tone }) {
   return (
     <span className={clsx("num rounded-full px-2 py-0.5 text-[12px] font-semibold", toneClass[tone])}>
       {children}

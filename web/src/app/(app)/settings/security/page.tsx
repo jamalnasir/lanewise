@@ -69,7 +69,7 @@ export default async function SecurityPage() {
                 className={
                   me.two_factor_enabled
                     ? "inline-flex items-center gap-1.5 rounded-full bg-ok-bg px-3 py-1 text-[12px] font-medium text-ok"
-                    : "inline-flex rounded-full bg-brand px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-brand-600"
+                    : "inline-flex rounded-lg bg-brand px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-brand-600"
                 }
               >
                 {me.two_factor_enabled ? (

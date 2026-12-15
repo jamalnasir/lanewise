@@ -21,7 +21,7 @@ export function AutoAssignButton({ ids }: { ids: string[] }) {
           toast(r.ok ? r.message : "Couldn't assign", r.ok ? undefined : r.error);
         });
       }}
-      className="num flex h-10 items-center rounded-full border border-line-strong bg-white px-5 text-[13px] font-medium hover:bg-panel disabled:opacity-50"
+      className="num flex h-10 items-center rounded-lg border border-line-strong bg-white px-5 text-[13px] font-medium hover:bg-panel disabled:opacity-50"
     >
       {pending ? "Assigning…" : `Auto-assign ${ids.length}`}
     </button>

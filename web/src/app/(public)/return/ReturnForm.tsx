@@ -14,7 +14,7 @@ import { lookupAction, requestAction } from "./actions";
 type Parcel = { tracking: string; postal: string; info: ReturnLookup };
 
 function Card({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-[28px] bg-white p-8 shadow-card">{children}</div>;
+  return <div className="rounded-2xl bg-white p-8 shadow-card">{children}</div>;
 }
 
 export function ReturnForm() {

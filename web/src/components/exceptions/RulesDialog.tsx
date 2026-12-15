@@ -70,7 +70,7 @@ export function RulesButton({ data, canWrite }: { data: ExceptionRules; canWrite
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-10 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel"
+        className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel"
       >
         <Settings2 size={16} /> Rules
       </button>
@@ -135,22 +135,22 @@ function RulesDialog({ data: initial, canWrite, onClose }: { data: ExceptionRule
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-label="Exception rules">
       <button className="absolute inset-0 bg-ink/25 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
-      <div className="relative flex max-h-[calc(100dvh-2rem)] w-[min(760px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[32px] bg-white shadow-pop">
+      <div className="relative flex max-h-[calc(100dvh-2rem)] w-[min(760px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl bg-white shadow-pop">
         <div className="min-h-0 flex-1 overflow-y-auto px-9 pt-8 pb-6">
           <div className="flex items-start justify-between gap-6">
             <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 py-1 pr-3.5 pl-1.5 text-[13px] font-medium text-brand">
               <AgentOrb size={20} /> Exception Agent
             </span>
-            <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-1.5 text-ink hover:bg-panel">
+            <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-ink hover:bg-panel">
               <X size={20} />
             </button>
           </div>
-          <h2 className="mt-3 text-[32px] leading-[38px] font-light tracking-[-0.02em]">Exception rules</h2>
+          <h2 className="mt-3 text-[26px] leading-[38px] font-semibold tracking-[-0.02em]">Exception rules</h2>
           <p className="mt-2 max-w-[620px] text-[15px] leading-relaxed text-muted">
             Rules decide when an exception opens and how severe it is. What happens next is the owning agent&apos;s job, at the autonomy you set on its page.
           </p>
 
-          <div className="mt-6 inline-flex rounded-full bg-panel p-1" role="tablist">
+          <div className="mt-6 inline-flex rounded-lg bg-panel p-1" role="tablist">
             {(
               [
                 ["active", `Active · ${active.length}`],
@@ -164,7 +164,7 @@ function RulesDialog({ data: initial, canWrite, onClose }: { data: ExceptionRule
                 role="tab"
                 aria-selected={tab === k}
                 onClick={() => setTab(k)}
-                className={clsx("h-9 rounded-full px-5 text-[14px] font-medium", tab === k ? "bg-white text-ink shadow-card" : "text-muted hover:text-ink")}
+                className={clsx("h-9 rounded-lg px-5 text-[14px] font-medium", tab === k ? "bg-white text-ink shadow-card" : "text-muted hover:text-ink")}
               >
                 {label}
               </button>
@@ -209,12 +209,12 @@ function RulesDialog({ data: initial, canWrite, onClose }: { data: ExceptionRule
                       <Link
                         href={`/agents/${t.agent}`}
                         title={`${t.agent_label}: set how it acts on its page`}
-                        className={clsx("inline-flex h-8 shrink-0 items-center rounded-full px-3 text-[13px] font-medium hover:opacity-80", MODE_CLASS[m] ?? MODE_CLASS[""])}
+                        className={clsx("inline-flex h-8 shrink-0 items-center rounded-lg px-3 text-[13px] font-medium hover:opacity-80", MODE_CLASS[m] ?? MODE_CLASS[""])}
                       >
                         {t.mode_label}
                       </Link>
                     ) : (
-                      <span className={clsx("inline-flex h-8 shrink-0 items-center rounded-full px-3 text-[13px] font-medium", MODE_CLASS[""])}>Flag only</span>
+                      <span className={clsx("inline-flex h-8 shrink-0 items-center rounded-lg px-3 text-[13px] font-medium", MODE_CLASS[""])}>Flag only</span>
                     )}
                     <Toggle on={r.enabled} onChange={(v) => update(r.key, { enabled: v })} disabled={!canWrite} label={`Rule: ${when(r.trigger, r.threshold)}`} />
                   </div>
@@ -228,7 +228,7 @@ function RulesDialog({ data: initial, canWrite, onClose }: { data: ExceptionRule
             <div key={keyOf(s)} className="mt-5 flex items-center gap-4 rounded-3xl bg-brand-50 px-6 py-5">
               <AgentOrb size={36} />
               <div className="min-w-0 flex-1">
-                <p className="text-[12px] font-medium tracking-[0.08em] text-brand uppercase">{s.source_ref ? `Suggested from ${s.source_ref}` : "Built-in rule"}</p>
+                <p className="text-[12px] font-medium text-brand">{s.source_ref ? `Suggested from ${s.source_ref}` : "Built-in rule"}</p>
                 <p className="mt-1 text-[15px] leading-snug">
                   {s.when}: {cap(s.severity)}
                   {s.action ? ` · ${s.action}` : ""}.
@@ -239,7 +239,7 @@ function RulesDialog({ data: initial, canWrite, onClose }: { data: ExceptionRule
                 <button
                   type="button"
                   onClick={() => add({ trigger: s.trigger, threshold: s.threshold ?? null, severity: s.severity })}
-                  className="flex h-11 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-white px-5 text-[14px] font-medium hover:bg-panel"
+                  className="flex h-11 shrink-0 items-center gap-2 rounded-lg border border-line-strong bg-white px-5 text-[14px] font-medium hover:bg-panel"
                 >
                   <Plus size={16} /> Add rule
                 </button>
@@ -304,7 +304,7 @@ function RulesDialog({ data: initial, canWrite, onClose }: { data: ExceptionRule
                     {form && formTrigger && have.has(keyOf({ trigger: form.trigger, threshold: formThreshold })) && " A rule with that condition already exists."}
                   </p>
                   <div className="mt-4 flex items-center justify-end gap-3">
-                    <button type="button" onClick={() => setForm(null)} className="h-11 rounded-full px-4 text-[14px] text-ink-2 hover:bg-panel">
+                    <button type="button" onClick={() => setForm(null)} className="h-11 rounded-lg px-4 text-[14px] text-ink-2 hover:bg-panel">
                       Cancel
                     </button>
                     <button
@@ -314,7 +314,7 @@ function RulesDialog({ data: initial, canWrite, onClose }: { data: ExceptionRule
                         add({ trigger: form.trigger, threshold: formThreshold, severity: form.severity });
                         setForm(null);
                       }}
-                      className="flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-[14px] font-medium text-white hover:bg-brand-600 disabled:opacity-40"
+                      className="flex h-11 items-center gap-2 rounded-lg bg-brand px-5 text-[14px] font-medium text-white hover:bg-brand-600 disabled:opacity-40"
                     >
                       <Plus size={16} /> Add rule
                     </button>
@@ -338,7 +338,7 @@ function RulesDialog({ data: initial, canWrite, onClose }: { data: ExceptionRule
             <ShieldCheck size={16} /> {canWrite ? "Saved rules apply to the exceptions list right away" : "Only operators and admins can change rules"}
           </p>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={onClose} className="h-12 rounded-full border border-line-strong px-6 text-[15px] font-medium hover:bg-panel">
+            <button type="button" onClick={onClose} className="h-12 rounded-lg border border-line-strong px-6 text-[15px] font-medium hover:bg-panel">
               Cancel
             </button>
             {canWrite && (
@@ -346,7 +346,7 @@ function RulesDialog({ data: initial, canWrite, onClose }: { data: ExceptionRule
                 type="button"
                 disabled={!dirty || pending}
                 onClick={save}
-                className="h-12 rounded-full bg-brand px-7 text-[15px] font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+                className="h-12 rounded-lg bg-brand px-7 text-[15px] font-medium text-white hover:bg-brand-600 disabled:opacity-50"
               >
                 {pending ? "Saving…" : "Save rules"}
               </button>

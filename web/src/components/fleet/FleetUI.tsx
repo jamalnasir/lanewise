@@ -57,7 +57,7 @@ export function KpiRow({ items, className }: { items: KpiItem[]; className?: str
           <div className="flex min-w-0 flex-col gap-2">
             <p className="eyebrow truncate">{k.label}</p>
             <div className="flex items-center gap-3">
-              <span className="num text-[36px] leading-10 font-light tracking-[-0.02em] whitespace-nowrap">{k.value}</span>
+              <span className="num text-[30px] leading-10 font-semibold tracking-[-0.02em] whitespace-nowrap">{k.value}</span>
               {k.badge}
             </div>
             <p className={clsx("truncate text-[12px]", k.noteTone === "warn" ? "text-warn" : k.noteTone === "bad" ? "text-bad" : k.noteTone === "ok" ? "text-ok" : "text-muted")}>
@@ -83,14 +83,14 @@ export function Meter({ value, tone = "ok", className }: { value: number; tone?:
 /** Pill-shaped segmented control (Table · Cards), as in the reference's top bar. */
 export function Segmented({ options, label }: { options: { key: string; label: string; href: string; active: boolean; icon?: ReactNode }[]; label: string }) {
   return (
-    <nav className="flex h-10 items-center rounded-full bg-panel p-1" aria-label={label}>
+    <nav className="flex h-10 items-center rounded-lg bg-panel p-1" aria-label={label}>
       {options.map((o) => (
         <Link
           key={o.key}
           href={o.href}
           aria-current={o.active ? "page" : undefined}
           className={clsx(
-            "flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium",
+            "flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-[12px] font-medium",
             o.active ? "bg-white text-ink shadow-card" : "text-muted hover:text-ink",
           )}
         >
@@ -109,7 +109,7 @@ export function Chip({ href, active, label, count }: { href: string; active: boo
       href={href}
       aria-current={active ? "true" : undefined}
       className={clsx(
-        "flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium whitespace-nowrap transition",
+        "flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12px] font-medium whitespace-nowrap transition",
         active ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-ink-2 hover:bg-panel",
       )}
     >
@@ -129,7 +129,7 @@ export function ChipMenu({ label, value, options }: { label: string; value?: str
     <details key={active?.href ?? "none"} className="group relative">
       <summary
         className={clsx(
-          "flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium whitespace-nowrap select-none [&::-webkit-details-marker]:hidden",
+          "flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-lg border px-3 text-[12px] font-medium whitespace-nowrap select-none [&::-webkit-details-marker]:hidden",
           value ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-ink-2 hover:bg-panel",
         )}
       >
@@ -155,7 +155,7 @@ export function TableFrame({ children, className }: { children: ReactNode; class
   return <div className={clsx("relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white", className)}>{children}</div>;
 }
 
-export const thClass = "h-10 px-2 whitespace-nowrap text-left text-[11px] font-medium tracking-[0.06em] text-faint uppercase first:pl-4 last:pr-4";
+export const thClass = "h-10 px-2 whitespace-nowrap text-left text-[12px] font-medium text-faint first:pl-4 last:pr-4";
 export const theadRowClass = "border-b border-line bg-panel";
 export const trClass = "border-b border-line last:border-b-0 transition-colors hover:bg-panel";
 export const tdClass = "px-2 py-2.5 align-middle first:pl-4 last:pr-4";

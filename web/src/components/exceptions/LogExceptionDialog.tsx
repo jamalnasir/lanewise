@@ -48,7 +48,7 @@ export function LogExceptionButton({ loads }: { loads: LoadOption[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-10 items-center gap-2 rounded-full bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-600"
+        className="flex h-10 items-center gap-2 rounded-lg bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-600"
       >
         <Plus size={16} /> Log exception
       </button>
@@ -98,17 +98,17 @@ function LogExceptionDialog({ loads, onClose }: { loads: LoadOption[]; onClose: 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-label="Log an exception">
       <button className="absolute inset-0 bg-ink/25 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
-      <div className="relative flex max-h-[calc(100dvh-2rem)] w-[min(720px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[32px] bg-white shadow-pop">
+      <div className="relative flex max-h-[calc(100dvh-2rem)] w-[min(720px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl bg-white shadow-pop">
         <div className="min-h-0 flex-1 overflow-y-auto px-9 pt-8 pb-6">
           <div className="flex items-start justify-between gap-6">
             <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 py-1 pr-3.5 pl-1.5 text-[13px] font-medium text-brand">
               <AgentOrb size={20} /> Exception Agent
             </span>
-            <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-1.5 hover:bg-panel">
+            <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 hover:bg-panel">
               <X size={20} />
             </button>
           </div>
-          <h2 className="mt-3 text-[32px] leading-[38px] font-light tracking-[-0.02em]">Log an exception</h2>
+          <h2 className="mt-3 text-[26px] leading-[38px] font-semibold tracking-[-0.02em]">Log an exception</h2>
           <p className="mt-2 max-w-[600px] text-[15px] leading-relaxed text-muted">Tell us what happened. It joins the exceptions list, and you choose what else happens now.</p>
 
           {error && <p className="mt-4 rounded-2xl bg-bad-bg px-4 py-2.5 text-[13px] text-bad">{error}</p>}
@@ -134,7 +134,7 @@ function LogExceptionDialog({ loads, onClose }: { loads: LoadOption[]; onClose: 
             </label>
             <div>
               <span className="mb-2 block text-[14px] text-ink-2">Severity</span>
-              <div className="flex h-12 items-center rounded-full bg-panel p-1" role="radiogroup" aria-label="Severity">
+              <div className="flex h-12 items-center rounded-lg bg-panel p-1" role="radiogroup" aria-label="Severity">
                 {SEVERITIES.map((s) => (
                   <button
                     key={s}
@@ -145,7 +145,7 @@ function LogExceptionDialog({ loads, onClose }: { loads: LoadOption[]; onClose: 
                       setSeverity(s);
                       if (s === "high" || s === "critical") setRisk(true);
                     }}
-                    className={clsx("h-10 rounded-full px-4 text-[14px]", severity === s ? "bg-white font-medium shadow-card" : "text-ink-2 hover:text-ink")}
+                    className={clsx("h-10 rounded-lg px-4 text-[14px]", severity === s ? "bg-white font-medium shadow-card" : "text-ink-2 hover:text-ink")}
                   >
                     {cap(s)}
                   </button>
@@ -163,7 +163,7 @@ function LogExceptionDialog({ loads, onClose }: { loads: LoadOption[]; onClose: 
                 aria-pressed={type === k}
                 onClick={() => setType(k)}
                 className={clsx(
-                  "flex h-10 items-center gap-1.5 rounded-full border px-4 text-[14px]",
+                  "flex h-10 items-center gap-1.5 rounded-lg border px-4 text-[14px]",
                   type === k ? "border-ink bg-ink font-medium text-white" : "border-line-strong bg-white hover:bg-panel",
                 )}
               >
@@ -185,7 +185,7 @@ function LogExceptionDialog({ loads, onClose }: { loads: LoadOption[]; onClose: 
           </label>
 
           <div className="mt-5 rounded-3xl bg-brand-50 p-5">
-            <p className="mb-4 flex items-center gap-2 text-[13px] font-medium tracking-[0.06em] text-brand uppercase">
+            <p className="mb-4 flex items-center gap-2 text-[13px] font-medium text-brand">
               <AgentOrb size={18} /> Also do when I log this
             </p>
             <div className="space-y-4">
@@ -204,7 +204,7 @@ function LogExceptionDialog({ loads, onClose }: { loads: LoadOption[]; onClose: 
               className="hidden"
               onChange={(e) => setPhotos(Array.from(e.target.files ?? []).slice(0, 5))}
             />
-            <button type="button" onClick={() => fileRef.current?.click()} className="flex h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-[14px] font-medium hover:bg-panel">
+            <button type="button" onClick={() => fileRef.current?.click()} className="flex h-11 items-center gap-2 rounded-lg border border-line-strong px-4 text-[14px] font-medium hover:bg-panel">
               <Upload size={16} /> Add photos
             </button>
             <span className="text-[13px] text-muted">
@@ -218,14 +218,14 @@ function LogExceptionDialog({ loads, onClose }: { loads: LoadOption[]; onClose: 
             <ShieldCheck size={16} /> {customer} hears nothing until you choose
           </p>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={onClose} className="h-12 rounded-full border border-line-strong px-6 text-[15px] font-medium hover:bg-panel">
+            <button type="button" onClick={onClose} className="h-12 rounded-lg border border-line-strong px-6 text-[15px] font-medium hover:bg-panel">
               Cancel
             </button>
             <button
               type="button"
               disabled={pending || !shipmentId}
               onClick={submit}
-              className="h-12 rounded-full bg-brand px-7 text-[15px] font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+              className="h-12 rounded-lg bg-brand px-7 text-[15px] font-medium text-white hover:bg-brand-600 disabled:opacity-50"
             >
               {pending ? "Logging…" : "Log exception"}
             </button>

@@ -113,7 +113,7 @@ function AddLink({ onClick, children }: { onClick: () => void; children: ReactNo
 
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} className="rounded-full p-1.5 text-muted hover:bg-panel hover:text-bad">
+    <button type="button" onClick={onClick} aria-label={label} className="rounded-lg p-1.5 text-muted hover:bg-panel hover:text-bad">
       <Trash2 size={15} />
     </button>
   );

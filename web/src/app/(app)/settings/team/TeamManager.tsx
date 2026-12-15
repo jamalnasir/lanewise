@@ -63,7 +63,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-labelledby="invite-title">
       <button className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
       <form
-        className="relative w-full max-w-[520px] rounded-[28px] bg-white p-7 shadow-pop"
+        className="relative w-full max-w-[520px] rounded-2xl bg-white p-7 shadow-pop"
         onSubmit={(e) => {
           e.preventDefault();
           setError(null);
@@ -222,7 +222,7 @@ function MemberRow({ m, canManage, approvals }: { m: Member; canManage: boolean;
           <>
             <button
               onClick={() => setMenu((x) => !x)}
-              className="rounded-full p-1.5 text-faint hover:bg-panel hover:text-ink"
+              className="rounded-lg p-1.5 text-faint hover:bg-panel hover:text-ink"
               aria-label={`Actions for ${m.name}`}
             >
               <MoreHorizontal size={18} />
@@ -273,14 +273,14 @@ function InviteRow({ inv, canManage }: { inv: Invitation; canManage: boolean }) 
             <button
               disabled={pending}
               onClick={() => run(() => revokeInviteAction(inv.id))}
-              className="mr-1 rounded-full px-3 py-1.5 text-[12.5px] text-muted hover:bg-panel hover:text-ink"
+              className="mr-1 rounded-lg px-3 py-1.5 text-[12.5px] text-muted hover:bg-panel hover:text-ink"
             >
               Revoke
             </button>
             <button
               disabled={pending}
               onClick={() => run(() => inviteAction(inv.email, inv.role))}
-              className="rounded-full border border-line-strong bg-white px-3.5 py-1.5 text-[12.5px] font-medium hover:bg-panel"
+              className="rounded-lg border border-line-strong bg-white px-3.5 py-1.5 text-[12.5px] font-medium hover:bg-panel"
             >
               Resend
             </button>

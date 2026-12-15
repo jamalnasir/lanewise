@@ -20,7 +20,7 @@ function tempRange(min: string | null | undefined, max: string | null | undefine
 export const metadata: Metadata = { title: "Track your shipment", robots: { index: false, follow: false } };
 
 function Card({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-[28px] bg-white p-8 shadow-card">{children}</div>;
+  return <div className="rounded-2xl bg-white p-8 shadow-card">{children}</div>;
 }
 
 /** The shipment behind a share link, without signing in. null: no such link. "busy": rate limited. */
@@ -80,7 +80,7 @@ export default async function PublicTrackingPage({ params }: { params: Promise<{
 
         <div className="mt-8 flex flex-col gap-1">
           <p className="eyebrow">{etaLabel}</p>
-          <p className="num text-[56px] leading-[60px] font-light tracking-[-2px]">{s.eta || delivered ? fmtTime(etaIso, tz) : fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}</p>
+          <p className="num text-[40px] leading-none font-semibold tracking-[-0.02em]">{s.eta || delivered ? fmtTime(etaIso, tz) : fmtWindow(s.delivery_window_start, s.delivery_window_end, tz)}</p>
           <p className="num text-[14px] text-ink-2">{fmtDay(etaIso, tz)}</p>
         </div>
 

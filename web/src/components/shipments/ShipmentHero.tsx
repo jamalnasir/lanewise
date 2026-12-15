@@ -26,7 +26,7 @@ function Stat({ label, value, note, tone }: { label: string; value: string; note
   return (
     <div className="text-right">
       <p className="eyebrow">{label}</p>
-      <p className={clsx("num mt-1 text-[24px] leading-7 font-light tracking-[-0.6px]", color)}>{value}</p>
+      <p className={clsx("num mt-1 text-[24px] leading-7 font-semibold tracking-[-0.02em]", color)}>{value}</p>
       {note && <p className={clsx("num mt-0.5 text-[12px]", color || "text-muted")}>{note}</p>}
     </div>
   );

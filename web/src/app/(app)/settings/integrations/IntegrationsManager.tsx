@@ -156,7 +156,7 @@ function ConnectDialog({
       <button className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
       <form
         onSubmit={submit}
-        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[600px] space-y-4 overflow-y-auto rounded-[28px] bg-white p-7 shadow-pop"
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[600px] space-y-4 overflow-y-auto rounded-2xl bg-white p-7 shadow-pop"
       >
         <div className="flex items-start gap-4">
           <ChannelMark platform={platform} />
@@ -498,7 +498,7 @@ function TelematicsDialog({ provider, onClose }: { provider: TelematicsProvider;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-labelledby="eld-title">
       <button className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
-      <form onSubmit={submit} className="relative w-full max-w-[520px] space-y-4 rounded-[28px] bg-white p-7 shadow-pop">
+      <form onSubmit={submit} className="relative w-full max-w-[520px] space-y-4 rounded-2xl bg-white p-7 shadow-pop">
         <div className="flex items-start gap-4">
           <Mark>
             <Satellite size={18} />
@@ -652,7 +652,7 @@ export function IntegrationsManager({
       {canConnect && (
         <SettingsActions>
           <details className="group relative">
-            <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-medium text-white hover:bg-ink-2 [&::-webkit-details-marker]:hidden">
+            <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-lg bg-ink px-4 text-[13px] font-medium text-white hover:bg-ink-2 [&::-webkit-details-marker]:hidden">
               <Plus size={16} /> Connect store
             </summary>
             <div className="absolute right-0 z-20 mt-2 w-56 rounded-2xl border border-line bg-white p-1.5 shadow-pop">

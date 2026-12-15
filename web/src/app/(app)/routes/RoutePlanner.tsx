@@ -213,7 +213,7 @@ function EditStops({ plan, onClose }: { plan: RoutePlan; onClose: () => void }) 
             <span className="text-muted">–</span>
             <input type="time" aria-label="Window closes" value={s.window_end} onChange={(e) => set(i, { window_end: e.target.value })} className="h-9 rounded-lg border border-line bg-white px-2" />
             <input type="number" min={0} max={480} aria-label="Service minutes" title="Minutes on site" value={s.service_minutes ?? 15} onChange={(e) => set(i, { service_minutes: Number(e.target.value) })} className="h-9 w-16 rounded-lg border border-line bg-white px-2 text-right" />
-            <button onClick={() => setStops((p) => p.filter((_, j) => j !== i))} className="rounded-full p-1.5 text-muted hover:bg-white hover:text-bad" aria-label={`Remove ${s.name}`}>
+            <button onClick={() => setStops((p) => p.filter((_, j) => j !== i))} className="rounded-lg p-1.5 text-muted hover:bg-white hover:text-bad" aria-label={`Remove ${s.name}`}>
               <Trash2 size={15} />
             </button>
           </li>
@@ -460,7 +460,7 @@ export function RoutePlanner({
     points.push({ lng, lat, kind: "vehicle", layer: "vehicles" });
   }
   const lines: MapLine[] = [{ coords: currentRoad, color: "#8a8a94", width: 3, dashed: true, layer: "routes" }];
-  if (proposedRoad ?? agentRoad) lines.push({ coords: (proposedRoad ?? agentRoad)!, color: "#5b3cf2", width: 4, layer: "proposal" });
+  if (proposedRoad ?? agentRoad) lines.push({ coords: (proposedRoad ?? agentRoad)!, color: "#2563eb", width: 4, layer: "proposal" });
 
   const pct = (a: number, b: number) => (a ? `${sign(b - a)}${Math.abs(((b - a) / a) * 100).toFixed(1)}%` : "—");
   const better = (a: number, b: number, lowerIsBetter = true) => (a === b ? null : lowerIsBetter ? b < a : b > a);
@@ -603,7 +603,7 @@ export function RoutePlanner({
             { key: "traffic", label: "Traffic", unavailable: "No live traffic source connected" },
           ]}
         />
-        <div className="absolute top-4 left-4 flex flex-wrap items-center gap-1 rounded-full bg-white p-1 text-[12px] shadow-card">
+        <div className="absolute top-4 left-4 flex flex-wrap items-center gap-1 rounded-lg bg-white p-1 text-[12px] shadow-card">
           {plan.proposed ? (
             <>
               <button type="button" onClick={() => setView("current")} aria-pressed={view === "current"} title="Show the current order" className={legendBtn("current")}>
@@ -760,7 +760,7 @@ function CurrentSummary({ cur }: { cur: RoutePlan["current_metrics"] }) {
       {cells.map(([k, v, bad]) => (
         <div key={k} className="flex flex-col gap-1">
           <dt className="eyebrow">{k}</dt>
-          <dd className={clsx("num text-[15px] leading-5 font-light tracking-[-0.01em]", bad && "text-bad")}>{v}</dd>
+          <dd className={clsx("num text-[15px] leading-5 font-semibold tracking-[-0.01em]", bad && "text-bad")}>{v}</dd>
         </div>
       ))}
     </dl>

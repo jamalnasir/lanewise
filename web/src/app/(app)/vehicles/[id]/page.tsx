@@ -324,7 +324,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
         <aside className="flex w-full shrink-0 flex-col gap-5 xl:w-[360px]">
           {agentTips.length > 0 ? (
             <section className="flex flex-col gap-3 rounded-3xl bg-brand-50 p-4">
-              <p className="flex items-center gap-2 text-[11px] font-medium tracking-[0.055em] text-brand uppercase">
+              <p className="flex items-center gap-2 text-[12px] font-medium text-brand">
                 <AgentOrb size={22} /> Fleet agent · maintenance
               </p>
               {agentTips.slice(0, 2).map((t, i) => (

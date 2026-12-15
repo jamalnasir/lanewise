@@ -43,11 +43,11 @@ function SecretOnce({ label, secret, onDone }: { label: string; secret: string; 
             await navigator.clipboard.writeText(secret).catch(() => undefined);
             setCopied(true);
           }}
-          className="flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel"
+          className="flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel"
         >
           {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Copied" : "Copy"}
         </button>
-        <button type="button" onClick={onDone} className="h-9 rounded-full bg-ink px-3 text-[12px] font-medium text-white">
+        <button type="button" onClick={onDone} className="h-9 rounded-lg bg-ink px-3 text-[12px] font-medium text-white">
           Done
         </button>
       </div>
@@ -218,7 +218,7 @@ function ApiKeys({ keys, onShowLog }: { keys: ApiKey[]; onShowLog: (keyId: strin
                   <button
                     type="button"
                     onClick={() => onShowLog(k.id)}
-                    className="rounded-full px-3 py-1.5 text-[12px] font-medium text-brand hover:bg-brand-50"
+                    className="rounded-lg px-3 py-1.5 text-[12px] font-medium text-brand hover:bg-brand-50"
                   >
                     Log
                   </button>
@@ -232,7 +232,7 @@ function ApiKeys({ keys, onShowLog }: { keys: ApiKey[]; onShowLog: (keyId: strin
                         toast(r.ok ? "Key revoked" : "Couldn't revoke it", r.ok ? undefined : r.error);
                       })
                     }
-                    className="rounded-full px-3 py-1.5 text-[12px] font-medium text-bad hover:bg-bad-bg"
+                    className="rounded-lg px-3 py-1.5 text-[12px] font-medium text-bad hover:bg-bad-bg"
                   >
                     Revoke
                   </button>
@@ -421,7 +421,7 @@ function Webhooks({ endpoints, topics }: { endpoints: WebhookEndpoint[]; topics:
                     toast(r.ok ? "Test event queued" : "Couldn't send a test", r.ok ? "It's sent within a few seconds; check the delivery log." : r.error);
                   })
                 }
-                className="flex h-8 items-center gap-1.5 rounded-full border border-line-strong px-3 font-medium hover:bg-panel disabled:opacity-50"
+                className="flex h-8 items-center gap-1.5 rounded-lg border border-line-strong px-3 font-medium hover:bg-panel disabled:opacity-50"
               >
                 <Send size={13} /> Send test
               </button>
@@ -434,7 +434,7 @@ function Webhooks({ endpoints, topics }: { endpoints: WebhookEndpoint[]; topics:
                     toast(r.ok ? (ep.active ? "Endpoint switched off" : "Endpoint switched on") : "Couldn't change it", r.ok ? undefined : r.error);
                   })
                 }
-                className="h-8 rounded-full border border-line-strong px-3 font-medium hover:bg-panel"
+                className="h-8 rounded-lg border border-line-strong px-3 font-medium hover:bg-panel"
               >
                 {ep.active ? "Switch off" : "Switch on"}
               </button>
@@ -449,7 +449,7 @@ function Webhooks({ endpoints, topics }: { endpoints: WebhookEndpoint[]; topics:
                     else toast("Couldn't rotate it", r.error);
                   })
                 }
-                className="flex h-8 items-center gap-1.5 rounded-full border border-line-strong px-3 font-medium hover:bg-panel"
+                className="flex h-8 items-center gap-1.5 rounded-lg border border-line-strong px-3 font-medium hover:bg-panel"
               >
                 <KeyRound size={13} /> Rotate secret
               </button>
@@ -463,7 +463,7 @@ function Webhooks({ endpoints, topics }: { endpoints: WebhookEndpoint[]; topics:
                     toast(r.ok ? "Endpoint removed" : "Couldn't remove it", r.ok ? undefined : r.error);
                   })
                 }
-                className="ml-auto flex h-8 items-center gap-1.5 rounded-full px-3 font-medium text-bad hover:bg-bad-bg"
+                className="ml-auto flex h-8 items-center gap-1.5 rounded-lg px-3 font-medium text-bad hover:bg-bad-bg"
               >
                 <Trash2 size={13} /> Remove
               </button>

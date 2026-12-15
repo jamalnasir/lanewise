@@ -16,7 +16,7 @@ export function AgentDraftCards({ drafts }: { drafts: AIDraft[] }) {
           <p className="flex items-center gap-2">
             <AgentOrb size={18} />
             <span className="eyebrow">Customer agent</span>
-            {d.impact && <span className="rounded-md bg-warn-bg px-1.5 py-px text-[11px] font-medium tracking-[0.04em] text-warn uppercase">{d.impact}</span>}
+            {d.impact && <span className="rounded-md bg-warn-bg px-1.5 py-px text-[12px] font-medium text-warn">{d.impact}</span>}
           </p>
           <div className="flex min-w-0 items-start gap-2.5">
             <CompanyMark name={d.customer_name || d.to} size={24} />

@@ -76,7 +76,7 @@ export async function DriversMap({ drivers, now, gps }: { drivers: Driver[]; now
   return (
     <div className="relative h-[calc(100dvh-300px)] min-h-[480px] overflow-hidden rounded-2xl border border-line">
       <MapView className="absolute inset-0" points={points} lines={lines} padding={70} />
-      <p className="absolute top-4 left-4 rounded-full bg-white px-3 py-1.5 text-[12px] shadow-card">
+      <p className="absolute top-4 left-4 rounded-lg bg-white px-3 py-1.5 text-[12px] shadow-card">
         <span className="num font-medium">{onLoad.length}</span> on a load · <span className="num font-medium">{parked.length - unplaced}</span> at their base
         {unplaced > 0 && <span className="text-muted"> · {unplaced} with no base we can place</span>}
       </p>
@@ -93,7 +93,7 @@ export async function DriversMap({ drivers, now, gps }: { drivers: Driver[]; now
         ))}
         <span className="text-muted">{onGps ? `${onGps} on live GPS · others estimated from the schedule` : "Positions estimated from the schedule"}</span>
       </div>
-      <Link href="/tracking" className="absolute top-4 right-16 rounded-full bg-white px-3 py-1.5 text-[12px] font-medium text-brand shadow-card hover:underline">
+      <Link href="/tracking" className="absolute top-4 right-16 rounded-lg bg-white px-3 py-1.5 text-[12px] font-medium text-brand shadow-card hover:underline">
         Live tracking →
       </Link>
     </div>

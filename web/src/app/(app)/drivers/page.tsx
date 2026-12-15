@@ -207,7 +207,7 @@ export default async function DriversPage({ searchParams }: { searchParams: Prom
                 { key: "map", label: "Map", href: href({ view: "map", page: undefined }), active: view === "map" },
               ]}
             />
-            <a href={`/api/drivers/export?${exportQs}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-white px-5 text-[13px] font-medium hover:bg-panel">
+            <a href={`/api/drivers/export?${exportQs}`} className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-white px-5 text-[13px] font-medium hover:bg-panel">
               <Download size={16} /> Export
             </a>
             {canOperate(me.role) && (

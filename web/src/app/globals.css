@@ -2,47 +2,49 @@
 
 /*
  * Design tokens. Mobile apps (mobile/ios, mobile/android) mirror these values.
- * Type: Geist Sans for UI, Geist Mono for IDs, tracking numbers and tabular figures.
+ * Type: Inter for UI, Geist Mono for IDs, tracking numbers and tabular figures.
+ * Colours: slate neutrals with one blue accent (the "Slate" direction).
  */
 @theme {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  --color-canvas: #ececef;
-  --color-rail: #f6f6f7;
-  --color-panel: #f6f6f7;
-  --color-panel-2: #efeff1;
-  --color-line: #e8e8ec;
-  --color-line-strong: #dcdce1;
+  --color-canvas: #ffffff;
+  --color-rail: #f8fafc;
+  --color-panel: #f8fafc;
+  --color-panel-2: #f1f5f9;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
 
-  --color-ink: #0e0e12;
-  --color-ink-2: #34343c;
-  --color-muted: #6c6c76;
-  --color-faint: #a0a0aa;
+  --color-ink: #0f172a;
+  --color-ink-2: #334155;
+  --color-muted: #64748b;
+  --color-faint: #94a3b8;
 
-  --color-brand: #5b3cf2;
-  --color-brand-600: #4b2ddc;
-  --color-brand-50: #f2efff;
-  --color-brand-100: #e7e1fe;
-  --color-brand-200: #d3c9fd;
+  --color-brand: #2563eb;
+  --color-brand-600: #1d4ed8;
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
 
   --color-ok: #15803d;
   --color-ok-bg: #e7f6ec;
-  --color-lime: #d4f56b;
-  --color-lime-ink: #1e3a08;
+  --color-lime: #dcfce7;
+  --color-lime-ink: #166534;
   --color-warn: #b45309;
   --color-warn-bg: #fdf1e1;
   --color-bad: #d92d20;
   --color-bad-bg: #fdecea;
-  --color-info: #5b3cf2;
-  --color-info-bg: #efebfe;
+  --color-info: #2563eb;
+  --color-info-bg: #eff6ff;
 
-  --radius-xl: 14px;
-  --radius-2xl: 18px;
-  --radius-3xl: 24px;
-  --radius-4xl: 30px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 14px;
+  --radius-4xl: 16px;
 
-  --shadow-card: 0 1px 2px rgb(16 16 24 / 0.04), 0 1px 1px rgb(16 16 24 / 0.02);
+  /* Cards are outlined, not floating: a hairline ring instead of a soft shadow. */
+  --shadow-card: 0 0 0 1px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.04);
   --shadow-pop: 0 12px 40px -8px rgb(16 16 24 / 0.18), 0 2px 6px rgb(16 16 24 / 0.06);
 }
 
@@ -62,19 +64,19 @@
 }
 
 @layer components {
-  /* Small uppercase section label, e.g. "ACCOUNT HEALTH" */
+  /* Small section label, e.g. "Account health" (sentence case, not shouted) */
   .eyebrow {
-    @apply text-[11px] leading-[14px] font-medium uppercase tracking-[0.055em] text-muted;
+    @apply text-[12px] leading-4 font-medium text-muted;
   }
   /* Large page title, light weight and tight tracking */
   .display {
-    @apply text-[40px] leading-[1.1] font-light tracking-[-0.04em] text-ink;
+    @apply text-[28px] leading-[1.2] font-semibold tracking-[-0.02em] text-ink;
   }
   .num {
     font-variant-numeric: tabular-nums;
   }
   .ai-surface {
-    background: linear-gradient(180deg, #f3f0ff 0%, #efebfe 100%);
+    background: #eff6ff;
   }
 }
 

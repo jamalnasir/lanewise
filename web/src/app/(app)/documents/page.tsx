@@ -74,7 +74,7 @@ export default async function DocumentsRoute({ searchParams }: { searchParams: P
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="Intelligence / Documents" title="Documents" />
+        <Topbar breadcrumb="Insights / Documents" title="Documents" />
         <ApiErrorState error={e} />
       </>
     );
@@ -99,7 +99,7 @@ export default async function DocumentsRoute({ searchParams }: { searchParams: P
   return (
     <>
       <Topbar
-        breadcrumb="Intelligence / Documents"
+        breadcrumb="Insights / Documents"
         title="Documents"
         actions={
           <>
@@ -160,17 +160,17 @@ export default async function DocumentsRoute({ searchParams }: { searchParams: P
               .join(" · ")}
           </span>
           {(all.requested ?? 0) > 0 && (
-            <Link href={href({ status: "requested", page: undefined })} className="flex h-8 items-center rounded-full border border-line-strong bg-white px-3.5 text-[12px] font-medium hover:bg-panel">
+            <Link href={href({ status: "requested", page: undefined })} className="flex h-8 items-center rounded-lg border border-line-strong bg-white px-3.5 text-[12px] font-medium hover:bg-panel">
               Show missing
             </Link>
           )}
           {all.needs_review > 0 && (
-            <Link href={href({ status: "needs_review", page: undefined })} className="flex h-8 items-center rounded-full bg-ink px-3.5 text-[12px] font-medium text-white hover:bg-ink-2">
+            <Link href={href({ status: "needs_review", page: undefined })} className="flex h-8 items-center rounded-lg bg-ink px-3.5 text-[12px] font-medium text-white hover:bg-ink-2">
               Review {all.needs_review}
             </Link>
           )}
           {all.expiring > 0 && (
-            <Link href={href({ status: "expiring", page: undefined })} className="flex h-8 items-center rounded-full border border-line-strong bg-white px-3.5 text-[12px] font-medium hover:bg-panel">
+            <Link href={href({ status: "expiring", page: undefined })} className="flex h-8 items-center rounded-lg border border-line-strong bg-white px-3.5 text-[12px] font-medium hover:bg-panel">
               Show expiring
             </Link>
           )}

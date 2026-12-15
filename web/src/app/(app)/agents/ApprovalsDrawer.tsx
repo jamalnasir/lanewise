@@ -56,11 +56,11 @@ export function ApprovalsDrawer({ items, askReason, canAct, closeHref }: { items
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal aria-label="Approvals">
       <Link href={closeHref} scroll={false} className="absolute inset-0 bg-ink/10 backdrop-blur-[1px]" aria-label="Close approvals" />
-      <aside className="absolute top-3 right-3 bottom-3 flex w-[520px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[28px] bg-white shadow-pop">
+      <aside className="absolute top-3 right-3 bottom-3 flex w-[520px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl bg-white shadow-pop">
         <header className="flex items-start justify-between gap-4 px-7 pt-7">
           <div>
             <p className="eyebrow">Awaiting you</p>
-            <h2 className="mt-1 text-[22px] font-light tracking-[-0.02em]">
+            <h2 className="mt-1 text-[22px] font-semibold tracking-[-0.02em]">
               {shown.length} decision{shown.length === 1 ? "" : "s"}
             </h2>
           </div>
@@ -74,7 +74,7 @@ export function ApprovalsDrawer({ items, askReason, canAct, closeHref }: { items
             {confirming ? (
               <>
                 <span className="flex-1">Approve all {shown.length}? Each action is carried out as written.</span>
-                <button disabled={pending} onClick={approveAll} className="h-9 rounded-full bg-ink px-4 text-[12px] font-medium text-white disabled:opacity-50">
+                <button disabled={pending} onClick={approveAll} className="h-9 rounded-lg bg-ink px-4 text-[12px] font-medium text-white disabled:opacity-50">
                   {pending ? "Approving…" : "Yes, approve all"}
                 </button>
                 <button onClick={() => setConfirming(false)} className="h-9 px-2 text-[12px] text-muted hover:text-ink">
@@ -84,7 +84,7 @@ export function ApprovalsDrawer({ items, askReason, canAct, closeHref }: { items
             ) : (
               <>
                 <span className="flex-1 text-muted">Reviewed them all?</span>
-                <button onClick={() => setConfirming(true)} className="h-9 rounded-full border border-line-strong bg-white px-4 text-[12px] font-medium hover:bg-panel">
+                <button onClick={() => setConfirming(true)} className="h-9 rounded-lg border border-line-strong bg-white px-4 text-[12px] font-medium hover:bg-panel">
                   Approve all
                 </button>
               </>
@@ -114,13 +114,13 @@ export function ApprovalsDrawer({ items, askReason, canAct, closeHref }: { items
                       <button
                         disabled={pending}
                         onClick={() => approve(s)}
-                        className="h-9 rounded-full bg-ink px-4 text-[12px] font-medium text-white hover:bg-ink-2 disabled:opacity-50"
+                        className="h-9 rounded-lg bg-ink px-4 text-[12px] font-medium text-white hover:bg-ink-2 disabled:opacity-50"
                       >
                         {APPROVE_LABEL[s.kind] ?? "Approve"}
                       </button>
                     )}
                     {s.href && (
-                      <Link href={s.href} className="flex h-9 items-center rounded-full border border-line-strong bg-white px-4 text-[12px] font-medium hover:bg-panel">
+                      <Link href={s.href} className="flex h-9 items-center rounded-lg border border-line-strong bg-white px-4 text-[12px] font-medium hover:bg-panel">
                         Review
                       </Link>
                     )}

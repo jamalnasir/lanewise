@@ -176,7 +176,7 @@ export function DriverEditor({ driver, vehicles, terminals }: { driver?: Driver;
                       type="button"
                       aria-pressed={on}
                       onClick={() => set("endorsements", (on ? (f.endorsements ?? []).filter((x) => x !== k) : [...(f.endorsements ?? []), k]) as Form["endorsements"])}
-                      className={clsx("flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium", on ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-ink-2 hover:bg-panel")}
+                      className={clsx("flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12px] font-medium", on ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-ink-2 hover:bg-panel")}
                     >
                       {on && <Check size={13} strokeWidth={2.5} />}
                       {l}
@@ -251,7 +251,7 @@ export function DriverEditor({ driver, vehicles, terminals }: { driver?: Driver;
               <Avatar name={f.name || "New driver"} size={44} />
               <div className="min-w-0 flex-1 leading-tight">
                 <p className="truncate text-[14px] font-medium">{f.name || "New driver"}</p>
-                <p className="truncate text-[11px] tracking-[0.04em] text-muted uppercase">
+                <p className="truncate text-[12px] text-muted">
                   {driver?.code ?? "Code on save"}
                   {f.home_base ? ` · ${f.home_base}` : ""}
                 </p>
@@ -275,7 +275,7 @@ export function DriverEditor({ driver, vehicles, terminals }: { driver?: Driver;
             <section className="rounded-3xl bg-brand-50 p-4">
               <div className="flex items-center gap-2">
                 <ShieldCheck size={18} className="text-brand" />
-                <p className="flex-1 text-[11px] font-medium tracking-[0.055em] text-brand uppercase">Onboarding checks</p>
+                <p className="flex-1 text-[12px] font-medium text-brand">Onboarding checks</p>
                 <span className="text-[12px] text-muted">0 of {checks.length} done</span>
               </div>
               <ul className="mt-3 flex flex-col rounded-2xl bg-white px-3 text-[13px]">

@@ -165,7 +165,7 @@ export function BookingForm({ slug }: { slug: string }) {
         <button type="button" onClick={() => router.back()} className="px-2 text-[13px] text-muted hover:text-ink">
           Cancel
         </button>
-        <button type="submit" disabled={pending} className="h-10 rounded-full bg-brand px-5 text-[13px] font-medium text-white hover:bg-brand-600">
+        <button type="submit" disabled={pending} className="h-10 rounded-lg bg-brand px-5 text-[13px] font-medium text-white hover:bg-brand-600">
           {pending ? "Sending…" : "Send request"}
         </button>
       </div>

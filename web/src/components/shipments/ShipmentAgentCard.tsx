@@ -58,7 +58,7 @@ export function ShipmentAgentCard({ s, canAct, ago }: { s: Suggestion; canAct: b
               type="button"
               disabled={pending}
               onClick={approve}
-              className="flex h-8 items-center gap-1.5 rounded-full bg-ink px-3 text-[12px] font-medium text-white hover:bg-ink-2 disabled:opacity-50"
+              className="flex h-8 items-center gap-1.5 rounded-lg bg-ink px-3 text-[12px] font-medium text-white hover:bg-ink-2 disabled:opacity-50"
             >
               <Check size={14} />
               {APPROVE_LABEL[s.kind] ?? "Approve"}
@@ -66,7 +66,7 @@ export function ShipmentAgentCard({ s, canAct, ago }: { s: Suggestion; canAct: b
           )}
           <Link
             href={s.href || `/agents/${s.agent}`}
-            className="flex h-8 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel"
+            className="flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 text-[12px] font-medium hover:bg-panel"
           >
             <Eye size={14} /> Review
           </Link>

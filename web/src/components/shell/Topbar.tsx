@@ -27,7 +27,7 @@ export function Topbar({
   return (
     <header className="flex flex-wrap items-end gap-x-5 gap-y-3 pb-5">
       {/* Breadcrumb above; back button, mark and title share one line under it. */}
-      <div className="flex min-w-[min(26rem,100%)] flex-1 items-start gap-3">
+      <div className="flex min-w-[min(16rem,100%)] flex-1 items-start gap-3">
         {back && (
           <Link
             href={back}
@@ -47,7 +47,7 @@ export function Topbar({
         {breadcrumb && <p className="eyebrow mb-1.5 truncate">{breadcrumb}</p>}
         <div className="flex items-center gap-4">
           {/* Sub-pages (with a back link) use the smaller title, as on the reference. */}
-          <h1 className={clsx("display truncate", back && "!text-[32px] !leading-[38px]")}>{title}</h1>
+          <h1 className={clsx("display truncate", back && "!text-[24px] !leading-[30px]")}>{title}</h1>
           {titleAddon}
         </div>
         {subtitle && <p className="mt-1.5 text-[13px] text-muted">{subtitle}</p>}

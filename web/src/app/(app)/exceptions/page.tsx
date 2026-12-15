@@ -163,7 +163,7 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="Operations / Exceptions" title="Exceptions" />
+        <Topbar breadcrumb="Today / Exceptions" title="Exceptions" />
         <ApiErrorState error={e} />
       </>
     );
@@ -223,7 +223,7 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
   return (
     <>
       <Topbar
-        breadcrumb="Operations / Exceptions"
+        breadcrumb="Today / Exceptions"
         title="Exceptions"
         actions={
           <>
@@ -428,7 +428,7 @@ export default async function ExceptionsRoute({ searchParams }: { searchParams: 
                 shownResolved.map((r) => (
                   <RowLink key={r.id} href={r.href || `/agents/${r.agent}`} className="h-15 border-t border-line transition-colors hover:bg-[#fafafb]">
                     <td className="py-2.5 pr-2 pl-4">
-                      <span className="inline-flex h-[22px] items-center gap-2 rounded-[6px] bg-ok-bg px-2 text-[11px] font-medium tracking-[0.055em] text-ok uppercase">
+                      <span className="inline-flex h-[22px] items-center gap-2 rounded-[6px] bg-ok-bg px-2 text-[12px] font-medium text-ok">
                         <span className="size-1.5 rounded-[2px] bg-ok" />
                         Resolved
                       </span>

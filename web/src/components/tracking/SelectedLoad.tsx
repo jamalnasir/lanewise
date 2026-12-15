@@ -326,7 +326,7 @@ export function SelectedLoad({
         {s.driver_id && (
           <Link
             href={`/drivers/${s.driver_id}`}
-            className="flex h-10 items-center justify-center rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel"
+            className="flex h-10 items-center justify-center rounded-lg border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel"
           >
             Driver
           </Link>

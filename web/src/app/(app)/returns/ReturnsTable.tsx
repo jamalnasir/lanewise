@@ -55,7 +55,7 @@ function Actions({ r }: { r: ReturnRequest }) {
         {r.status === "approved" && r.return_shipment_id && (
           <Link
             href={`/shipments/${r.return_shipment_id}`}
-            className="flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-[12.5px] font-medium text-white hover:bg-brand-600"
+            className="flex h-9 items-center gap-1.5 rounded-lg bg-brand px-4 text-[12.5px] font-medium text-white hover:bg-brand-600"
           >
             Buy label <ArrowRight size={14} />
           </Link>

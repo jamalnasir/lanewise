@@ -39,7 +39,7 @@ export async function FleetAgentPanel({ canAct }: { canAct: boolean }) {
         <AgentOrb size={28} />
         <div className="min-w-0 flex-1 leading-tight">
           <h2 className="text-[13px] font-medium">Fleet agent</h2>
-          <p className="truncate text-[11px] font-medium tracking-[0.055em] text-brand uppercase">
+          <p className="truncate text-[12px] font-medium text-brand">
             Maintenance{latest ? ` · ${fmtTime(latest, tz)}` : ""}
           </p>
         </div>

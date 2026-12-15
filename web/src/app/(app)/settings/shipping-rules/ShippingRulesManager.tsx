@@ -119,7 +119,7 @@ function RuleDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-labelledby="rule-title">
       <button className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
-      <form onSubmit={submit} className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[680px] space-y-5 overflow-y-auto rounded-[28px] bg-white p-7 shadow-pop">
+      <form onSubmit={submit} className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[680px] space-y-5 overflow-y-auto rounded-2xl bg-white p-7 shadow-pop">
         <div className="flex items-start gap-4">
           <div className="flex-1">
             <h2 id="rule-title" className="text-[20px] font-medium tracking-[-0.02em]">
@@ -196,7 +196,7 @@ function RuleDialog({
                     />
                   )}
                 </div>
-                <button type="button" onClick={() => setConds((cs) => cs.filter((_, j) => j !== i))} className="mt-1.5 rounded-full p-1.5 text-muted hover:bg-white hover:text-bad" aria-label="Remove condition">
+                <button type="button" onClick={() => setConds((cs) => cs.filter((_, j) => j !== i))} className="mt-1.5 rounded-lg p-1.5 text-muted hover:bg-white hover:text-bad" aria-label="Remove condition">
                   <X size={15} />
                 </button>
               </div>
@@ -267,7 +267,7 @@ function RuleDialog({
                       type="button"
                       aria-pressed={on}
                       onClick={() => setAllowed((xs) => (on ? xs.filter((x) => x !== c.code) : [...xs, c.code]))}
-                      className={clsx("rounded-full border px-3 py-1.5 text-[12.5px]", on ? "border-brand bg-brand-50 font-medium text-brand" : "border-line text-ink-2 hover:bg-panel", !c.connected && "opacity-60")}
+                      className={clsx("rounded-lg border px-3 py-1.5 text-[12.5px]", on ? "border-brand bg-brand-50 font-medium text-brand" : "border-line text-ink-2 hover:bg-panel", !c.connected && "opacity-60")}
                       aria-label={c.connected ? c.name : `${c.name} (not connected yet)`}
                       title={c.connected ? undefined : "Not connected yet"}
                     >

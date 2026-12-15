@@ -13,7 +13,7 @@ export function ExportProductsMenu({ customer, q, low }: { customer?: string; q?
   if (low) qs.set("low", "1");
   return (
     <details className="group relative">
-      <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium select-none hover:bg-panel [&::-webkit-details-marker]:hidden">
+      <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-[13px] font-medium select-none hover:bg-panel [&::-webkit-details-marker]:hidden">
         <Download size={16} /> Export
         <ChevronDown size={14} className="text-muted transition group-open:rotate-180" />
       </summary>

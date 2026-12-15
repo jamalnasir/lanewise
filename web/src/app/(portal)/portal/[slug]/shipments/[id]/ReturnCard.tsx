@@ -127,7 +127,7 @@ export function ReturnCard({ slug, s }: { slug: string; s: PortalShipmentDetail 
             <button
               type="submit"
               disabled={pending}
-              className="h-9 rounded-full bg-brand px-4 text-[12.5px] font-medium text-white hover:bg-brand-600"
+              className="h-9 rounded-lg bg-brand px-4 text-[12.5px] font-medium text-white hover:bg-brand-600"
             >
               {pending ? "Sending…" : "Send request"}
             </button>

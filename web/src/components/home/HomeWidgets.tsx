@@ -75,7 +75,7 @@ export function Kpi({
     <>
       <p className="eyebrow truncate">{label}</p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="num text-[36px] leading-[40px] font-light tracking-[-0.04em]">
+        <span className="num text-[30px] leading-none font-semibold tracking-[-0.02em]">
           {value}
         </span>
         {compare.chip && (
@@ -293,7 +293,7 @@ export function FlaggedShipment({ f, tz }: { f: HomeFeatured; tz: string }) {
     <section className={HERO}>
       <div className="flex items-start justify-between gap-x-6">
         <div className="min-w-0">
-          <span className="inline-flex h-7 items-center gap-2 rounded-full bg-white pr-3 pl-1 text-[11px] font-medium tracking-[0.055em] text-brand uppercase">
+          <span className="inline-flex h-7 items-center gap-2 rounded-full bg-white pr-3 pl-1 text-[12px] font-medium text-brand">
             {f.flagged_by ? (
               <>
                 <AgentOrb size={20} />
@@ -308,7 +308,7 @@ export function FlaggedShipment({ f, tz }: { f: HomeFeatured; tz: string }) {
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <Link
               href={`/shipments/${s.id}`}
-              className="text-[22px] leading-7 font-light tracking-[-0.02em] hover:text-brand"
+              className="text-[22px] leading-7 font-semibold tracking-[-0.02em] hover:text-brand"
             >
               {s.origin_city} → {s.destination_city}
             </Link>
@@ -478,7 +478,7 @@ export function OperationsBrief({
         <div className="min-w-0 flex-1 leading-tight">
           <p className="text-[15px] font-medium">Operations brief</p>
           <p
-            className="truncate text-[11px] font-medium tracking-[0.055em] text-brand uppercase"
+            className="truncate text-[12px] font-medium text-brand"
             title={b.last_run_at ? timeAgo(b.last_run_at, tz) : undefined}
           >
             {sub}
@@ -487,7 +487,7 @@ export function OperationsBrief({
         {canRun && <RunAgentsIcon />}
       </header>
 
-      <p className="text-[22px] leading-7 font-light tracking-[-0.02em]">
+      <p className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
         {b.headline}
       </p>
 
@@ -563,13 +563,13 @@ export function OperationsBrief({
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         <Link
           href="/agents?drawer=approvals"
-          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand px-3 text-[12px] font-medium text-white hover:bg-brand-600"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand px-3 text-[12px] font-medium text-white hover:bg-brand-600"
         >
           <Check size={14} /> Review recommendations
         </Link>
         <Link
           href="/agents/activity"
-          className="inline-flex h-8 items-center rounded-full px-3 text-[12px] font-medium text-ink-2 hover:bg-white"
+          className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-medium text-ink-2 hover:bg-white"
         >
           View AI activity
         </Link>

@@ -29,7 +29,7 @@ export function AccountBrief({ brief, laneHref, canAct }: { brief: Brief; laneHr
 
   return (
     <section className="flex flex-col gap-4 rounded-3xl bg-brand-50 p-5">
-      <p className="flex items-center gap-2 text-[12px] font-medium tracking-[0.06em] text-brand uppercase">
+      <p className="flex items-center gap-2 text-[12px] font-medium text-brand">
         <AgentOrb size={20} /> Customer agent · account brief
       </p>
       <p className="text-[19px] leading-7 tracking-[-0.01em]">{brief.headline}</p>
@@ -49,7 +49,7 @@ export function AccountBrief({ brief, laneHref, canAct }: { brief: Brief; laneHr
       {brief.top_lane && (
         <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium tracking-[0.06em] text-ok uppercase">Busiest lane</p>
+            <p className="text-[12px] font-medium text-ok">Busiest lane</p>
             <p className="truncate text-[13px]">
               {brief.top_lane} · {brief.top_lane_loads} load{brief.top_lane_loads === 1 ? "" : "s"} in the last 30 days
             </p>
@@ -78,7 +78,7 @@ export function AccountBrief({ brief, laneHref, canAct }: { brief: Brief; laneHr
                   })
                 }
                 className={clsx(
-                  "flex h-9 max-w-[360px] items-center rounded-full px-4 text-[12px] font-medium disabled:opacity-50",
+                  "flex h-9 max-w-[360px] items-center rounded-lg px-4 text-[12px] font-medium disabled:opacity-50",
                   i === 0 ? "bg-ink text-white hover:bg-ink-2" : "border border-line-strong bg-white hover:bg-panel",
                 )}
               >

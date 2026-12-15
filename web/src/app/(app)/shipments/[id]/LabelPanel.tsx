@@ -287,7 +287,7 @@ export function LabelPanel({
             </Button>
             {trackingLink && (
               <a
-                className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] text-muted hover:text-ink"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[12px] text-muted hover:text-ink"
                 href={trackingLink.href}
                 target="_blank"
                 rel="noopener noreferrer"

@@ -11,7 +11,7 @@ const STYLE: Record<string, { chip: string; dot: string }> = {
 export function SeverityBadge({ severity }: { severity: string }) {
   const s = STYLE[severity] ?? STYLE.low!;
   return (
-    <span className={clsx("inline-flex h-[22px] items-center gap-2 rounded-[6px] px-2 text-[11px] font-medium tracking-[0.055em] uppercase", s.chip)}>
+    <span className={clsx("inline-flex h-[22px] items-center gap-2 rounded-[6px] px-2 text-[12px] font-medium", s.chip)}>
       <span className={clsx("size-1.5 rounded-[2px]", s.dot)} />
       {severity}
     </span>

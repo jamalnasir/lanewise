@@ -159,7 +159,7 @@ export default async function PortalShipmentPage({ params }: { params: Promise<{
               href={s.tracking_url}
               target="_blank"
               rel="noreferrer"
-              className="mt-4 flex items-center justify-center gap-1.5 rounded-full border border-line-strong px-3 py-2 text-[12.5px] font-medium hover:bg-panel"
+              className="mt-4 flex items-center justify-center gap-1.5 rounded-lg border border-line-strong px-3 py-2 text-[12.5px] font-medium hover:bg-panel"
             >
               <ExternalLink size={14} /> Tracking page to share with the receiver
             </a>

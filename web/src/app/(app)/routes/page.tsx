@@ -79,7 +79,7 @@ export default async function RoutesPage({ searchParams }: { searchParams: Promi
   } catch (e) {
     return (
       <>
-        <Topbar breadcrumb="Operations / Routes" title="Route optimization" />
+        <Topbar breadcrumb="Shipments / Routes" title="Route optimization" />
         <ApiErrorState error={e} />
       </>
     );
@@ -131,18 +131,18 @@ export default async function RoutesPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <Topbar
-        breadcrumb={`Operations / Routes${plan ? ` / ${plan.code}` : ""}`}
+        breadcrumb={`Shipments / Routes${plan ? ` / ${plan.code}` : ""}`}
         title="Route optimization"
         actions={
           <>
-            <nav className="flex h-10 items-center rounded-full bg-panel p-1 text-[12px]" aria-label="Date range">
+            <nav className="flex h-10 items-center rounded-lg bg-panel p-1 text-[12px]" aria-label="Date range">
               {RANGES.map((r) => (
                 <Link
                   key={r.key}
                   href={`/routes?range=${r.key}`}
                   title={r.title}
                   aria-current={range.key === r.key ? "page" : undefined}
-                  className={clsx("flex h-8 items-center rounded-full px-3.5", range.key === r.key ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}
+                  className={clsx("flex h-8 items-center rounded-lg px-3.5", range.key === r.key ? "bg-white font-medium shadow-card" : "text-muted hover:text-ink")}
                 >
                   {r.label}
                 </Link>

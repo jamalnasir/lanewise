@@ -136,7 +136,7 @@ export function MiniSegmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex h-7 rounded-full bg-white p-0.5 text-[12px] shadow-card">
+    <div role="radiogroup" aria-label={label} className="flex h-7 rounded-lg bg-white p-0.5 text-[12px] shadow-card">
       {options.map(([v, l]) => (
         <button
           key={v}

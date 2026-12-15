@@ -21,7 +21,7 @@ function CodeStep({ slug, email, mfaToken }: { slug: string; email: string; mfaT
       <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand">
         <ShieldCheck size={22} />
       </span>
-      <h1 className="mt-5 text-[26px] leading-tight font-normal tracking-[-0.03em]">Two-step verification</h1>
+      <h1 className="mt-5 text-[26px] leading-tight font-normal tracking-[-0.02em]">Two-step verification</h1>
       <p className="mt-2 text-[14px] text-muted">
         Enter the code from your authenticator app for <span className="font-medium text-ink">{email}</span>.
       </p>
@@ -46,7 +46,7 @@ function CodeStep({ slug, email, mfaToken }: { slug: string; email: string; mfaT
 function PortalExpired({ email, error, slug }: { email: string; error?: string; slug: string }) {
   return (
     <>
-      <h1 className="text-[26px] leading-tight font-normal tracking-[-0.03em]">Sign in again</h1>
+      <h1 className="text-[26px] leading-tight font-normal tracking-[-0.02em]">Sign in again</h1>
       <div className="mt-6">
         <Notice tone="bad">{error ?? "That took too long."}</Notice>
       </div>
@@ -61,7 +61,7 @@ function Forgot({ slug, onBack }: { slug: string; onBack: () => void }) {
   const [state, action] = useActionState<FormState, FormData>(portalForgotAction, {});
   return (
     <>
-      <h1 className="text-[28px] leading-tight font-normal tracking-[-0.03em]">Reset your password</h1>
+      <h1 className="text-[28px] leading-tight font-normal tracking-[-0.02em]">Reset your password</h1>
       {state.ok ? (
         <div className="mt-6">
           <Notice tone="ok">
@@ -159,7 +159,7 @@ export function PortalLoginForm({
   return (
     <>
       <p className="eyebrow">{company}</p>
-      <h1 className="mt-2 text-[30px] leading-tight font-normal tracking-[-0.03em]">Customer portal</h1>
+      <h1 className="mt-2 text-[30px] leading-tight font-normal tracking-[-0.02em]">Customer portal</h1>
       <p className="mt-2 text-[14px] text-muted">
         Your shipments, orders and stock with {company}
         {company.endsWith(".") ? "" : "."}

@@ -135,12 +135,12 @@ export function SuggestionCard({
               <button
                 disabled={pending}
                 onClick={() => act(() => approveSuggestionAction(s.id, isEmail ? { subject, body } : undefined))}
-                className="h-9 rounded-full bg-ink px-4 text-[12.5px] font-medium text-white hover:bg-ink-2 disabled:opacity-50"
+                className="h-9 rounded-lg bg-ink px-4 text-[12.5px] font-medium text-white hover:bg-ink-2 disabled:opacity-50"
               >
                 {APPROVE_LABEL[s.kind] ?? "Approve"}
               </button>
               {isEmail && (
-                <button onClick={() => setEditing((e) => !e)} className="flex h-9 items-center gap-1 rounded-full border border-line-strong bg-white px-3.5 text-[12.5px] font-medium hover:bg-panel">
+                <button onClick={() => setEditing((e) => !e)} className="flex h-9 items-center gap-1 rounded-lg border border-line-strong bg-white px-3.5 text-[12.5px] font-medium hover:bg-panel">
                   {editing ? "Done editing" : "Edit"} <ChevronDown size={14} className={clsx(editing && "rotate-180")} />
                 </button>
               )}

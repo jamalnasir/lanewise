@@ -46,7 +46,7 @@ export function PortalHeader({ me }: { me: PortalMe }) {
         )}
         <span className="min-w-0">
           <span className="eyebrow block truncate">{me.company} · customer portal</span>
-          <span className="block truncate text-[26px] leading-tight font-normal tracking-[-0.03em]">{me.customer_name}</span>
+          <span className="block truncate text-[26px] leading-tight font-normal tracking-[-0.02em]">{me.customer_name}</span>
         </span>
       </Link>
       <form action={portalLogoutAction} className="flex items-center gap-3">
@@ -73,7 +73,7 @@ export function PortalHeader({ me }: { me: PortalMe }) {
         </span>
         <button
           type="submit"
-          className="flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 text-[12.5px] font-medium hover:bg-panel"
+          className="flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 text-[12.5px] font-medium hover:bg-panel"
         >
           <LogOut size={14} /> Sign out
         </button>

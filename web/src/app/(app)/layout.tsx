@@ -29,7 +29,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         }
       : null;
   return (
-    <div className="flex min-h-dvh bg-rail">
+    <div className="flex min-h-dvh bg-white">
       <Sidebar
         user={{ name: me.user.name, email: me.user.email }}
         role={me.role}
@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         counts={counts}
         access={me.access}
       />
-      <main className="my-2 mr-2 min-w-0 flex-1 rounded-[28px] bg-white px-7 pt-6 pb-7 shadow-card">{children}</main>
+      <main className="min-w-0 flex-1 bg-white px-8 pt-6 pb-8">{children}</main>
       <CommandPalette />
     </div>
   );

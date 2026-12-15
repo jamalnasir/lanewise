@@ -102,7 +102,7 @@ export default function DevelopersGuide() {
     <DocsShell current="guide" nav={NAV}>
       <div className="mb-10">
         <p className="eyebrow text-brand">Lanewise API · v1</p>
-        <h1 className="mt-2 text-[40px] leading-[1.1] font-light tracking-[-0.025em]">Build on Lanewise</h1>
+        <h1 className="mt-2 text-[30px] leading-[1.1] font-semibold tracking-[-0.025em]">Build on Lanewise</h1>
         <p className="mt-3 max-w-[680px] text-[16px] leading-relaxed text-muted">
           Create shipments, compare carrier rates, buy labels and follow every delivery from your own systems, with the same API the Lanewise app
           uses.
@@ -228,7 +228,7 @@ try {
         <a
           href="/lanewise.postman_collection.json"
           download
-          className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-medium text-white hover:bg-ink-2"
+          className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-[13px] font-medium text-white hover:bg-ink-2"
         >
           <Download size={15} /> Download the Postman collection
         </a>

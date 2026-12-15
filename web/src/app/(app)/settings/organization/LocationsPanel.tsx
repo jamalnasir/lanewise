@@ -77,7 +77,7 @@ function LocationDialog({ loc, onClose }: { loc: CompanyLocation | null; onClose
             <input name="docks" type="number" min={0} max={1000} defaultValue={loc?.docks ?? 0} className={inputClass} />
           </Field>
           <label className="flex items-center gap-2.5 self-end pb-3 text-[13px]">
-            <input name="is_headquarters" type="checkbox" defaultChecked={loc?.is_headquarters} className="h-4 w-4 accent-[#5b3cf2]" />
+            <input name="is_headquarters" type="checkbox" defaultChecked={loc?.is_headquarters} className="h-4 w-4 accent-[#2563eb]" />
             Headquarters
           </label>
           <Field label="Notes" className="col-span-2 block">
@@ -134,7 +134,7 @@ export function LocationsPanel({ locations, canEdit, children }: { locations: Co
             )}
             {canEdit && (
               <span className="flex shrink-0 gap-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
-                <button onClick={() => setEditing(l)} className="rounded-full p-1.5 text-muted hover:bg-white hover:text-ink" aria-label={`Edit ${l.name}`}>
+                <button onClick={() => setEditing(l)} className="rounded-lg p-1.5 text-muted hover:bg-white hover:text-ink" aria-label={`Edit ${l.name}`}>
                   <Pencil size={14} />
                 </button>
                 <button
@@ -145,7 +145,7 @@ export function LocationsPanel({ locations, canEdit, children }: { locations: Co
                       toast(r.ok ? (r.message ?? "Removed") : "Couldn't remove it", r.ok ? undefined : r.error);
                     })
                   }
-                  className="rounded-full p-1.5 text-muted hover:bg-white hover:text-bad"
+                  className="rounded-lg p-1.5 text-muted hover:bg-white hover:text-bad"
                   aria-label={`Remove ${l.name}`}
                 >
                   <Trash2 size={14} />

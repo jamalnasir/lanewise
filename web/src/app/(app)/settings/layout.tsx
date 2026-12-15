@@ -12,7 +12,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
     <>
       <SettingsTopbar />
       {/* The settings menu runs the full height of the page, beside the section. */}
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch lg:gap-6">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-8">
         <SettingsNav role={me.role} access={me.access} />
         <div className="min-w-0 flex-1">
           <SettingsGate role={me.role} access={me.access}>

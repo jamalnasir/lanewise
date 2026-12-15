@@ -45,7 +45,21 @@ function SortHeader({ k, label, sort }: { k: SortKey; label: string; sort?: Sort
   );
 }
 
-export function ShipmentsTable({ items, flagged = {}, sort }: { items: Shipment[]; flagged?: Record<string, string>; sort?: SortState }) {
+export function ShipmentsTable({
+  items,
+  flagged = {},
+  sort,
+  peekBase,
+  peekId,
+}: {
+  items: Shipment[];
+  flagged?: Record<string, string>;
+  sort?: SortState;
+  /** The list's own address: a shipment number opens beside it as `?peek=<id>`. */
+  peekBase?: string;
+  peekId?: string;
+}) {
+  const peekHref = (id: string) => (peekBase ? `${peekBase}${peekBase.includes("?") ? "&" : "?"}peek=${id}` : `/shipments/${id}`);
   const tz = useTimeZone();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const all = items.length > 0 && selected.size === items.length;
@@ -67,7 +81,7 @@ export function ShipmentsTable({ items, flagged = {}, sort }: { items: Shipment[
     toast(`Exported ${rows.length} shipment${rows.length === 1 ? "" : "s"}`);
   };
 
-  const th = "h-10 px-2 text-left text-[11px] font-medium tracking-[0.06em] text-muted uppercase";
+  const th = "h-10 px-2 text-left text-[12px] font-medium text-muted";
   const td = "h-15 border-b border-line px-2 py-2.5 align-middle";
 
   return (
@@ -111,12 +125,16 @@ export function ShipmentsTable({ items, flagged = {}, sort }: { items: Shipment[
               const agent = flagged[s.number];
               const onRoad = ["picked_up", "in_transit", "out_for_delivery"].includes(s.status);
               return (
-                <tr key={s.id} className={clsx("transition-colors last:[&>td]:border-b-0", isSel ? "bg-brand-50" : "hover:bg-[#fafafa]")}>
+                <tr
+                  key={s.id}
+                  aria-current={peekId === s.id ? "true" : undefined}
+                  className={clsx("transition-colors last:[&>td]:border-b-0", isSel || peekId === s.id ? "bg-brand-50" : "hover:bg-panel")}
+                >
                   <td className={clsx(td, "pl-4")}>
                     <Checkbox checked={isSel} label={`Select ${s.number}`} onChange={() => toggle(s.id)} />
                   </td>
                   <td className={td}>
-                    <Link href={`/shipments/${s.id}`} className="font-medium hover:text-brand hover:underline">
+                    <Link href={peekHref(s.id)} scroll={false} className="font-medium hover:text-brand hover:underline" title="Open beside the list">
                       {s.number}
                     </Link>
                     <p className="num truncate text-[12px] text-muted">

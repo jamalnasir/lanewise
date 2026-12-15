@@ -78,7 +78,7 @@ function Tile({ label, value, note, noteTone }: { label: string; value: string; 
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-[20px] bg-panel p-4">
       <p className="eyebrow">{label}</p>
-      <p className="num mt-1 text-[24px] leading-7 font-light tracking-[-0.02em]">{value}</p>
+      <p className="num mt-1 text-[24px] leading-7 font-semibold tracking-[-0.02em]">{value}</p>
       <p className={clsx("truncate text-[12px]", noteTone === "ok" ? "text-ok" : noteTone === "warn" ? "text-warn" : "text-muted")}>{note}</p>
     </div>
   );
@@ -233,7 +233,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           <section>
             <h2 className="eyebrow">Account health</h2>
             <p className="mt-2 flex items-baseline gap-1.5">
-              <span className="num text-[56px] leading-none font-light tracking-[-0.04em]">{c.health_score}</span>
+              <span className="num text-[40px] leading-none font-semibold tracking-[-0.02em]">{c.health_score}</span>
               <span className="text-[13px] text-muted">/ 100 · {healthy}</span>
             </p>
             <div className="mt-3 grid grid-cols-5 gap-1">
@@ -293,7 +293,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                   <p className="mt-0.5 truncate text-[12px] text-muted">{[p.title, p.role !== "primary" ? contactRoleLabel[p.role] : null].filter(Boolean).join(" · ")}</p>
                 </div>
                 {p.is_primary && <span className="rounded-full bg-white px-2 py-0.5 text-[12px] font-medium text-ink-2">Primary</span>}
-                <Link href={composeHref(c.id, p.id)} aria-label={`Message ${p.name}`} title={`Message ${p.name}`} className="rounded-full p-1.5 text-ink-2 hover:bg-white hover:text-brand">
+                <Link href={composeHref(c.id, p.id)} aria-label={`Message ${p.name}`} title={`Message ${p.name}`} className="rounded-lg p-1.5 text-ink-2 hover:bg-white hover:text-brand">
                   <Mail size={15} />
                 </Link>
               </li>
@@ -395,7 +395,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                             : "No deliveries in this period"}
                         </p>
                       </div>
-                      <nav className="flex gap-0.5 rounded-full bg-white p-0.5" aria-label="Range">
+                      <nav className="flex gap-0.5 rounded-lg bg-white p-0.5" aria-label="Range">
                         {RANGES.map((r) => (
                           <Link
                             key={r.days}

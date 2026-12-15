@@ -9,8 +9,8 @@ import type { PortalTwoStep } from "@/lib/portal";
 import { portalTwoStepCodesAction, portalTwoStepDisableAction, portalTwoStepEnableAction, portalTwoStepSetupAction } from "../../actions";
 
 const field = "h-10 w-full rounded-xl border border-line bg-white px-3 text-[13px] outline-none focus:border-brand focus:ring-4 focus:ring-brand-100";
-const primary = "h-10 rounded-full bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-600 disabled:opacity-60";
-const outline = "h-10 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel disabled:opacity-60";
+const primary = "h-10 rounded-lg bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-600 disabled:opacity-60";
+const outline = "h-10 rounded-lg border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel disabled:opacity-60";
 
 function Codes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const [copied, setCopied] = useState(false);

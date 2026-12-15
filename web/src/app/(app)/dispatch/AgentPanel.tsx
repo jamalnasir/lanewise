@@ -46,7 +46,7 @@ export async function AgentPanel({ open, canAct }: { open: Suggestion[] | null; 
         <AgentOrb size={28} />
         <div className="min-w-0 flex-1 leading-tight">
           <h2 className="text-[15px] font-medium">Dispatch agent</h2>
-          <p className="truncate text-[11px] font-medium tracking-[0.055em] text-brand uppercase">
+          <p className="truncate text-[12px] font-medium text-brand">
             {off ? "Turned off" : n ? `${n} action${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} you` : "Nothing needs you"}
           </p>
         </div>

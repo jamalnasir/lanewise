@@ -441,7 +441,7 @@ export function NewShipmentForm({
           <section className="rounded-3xl bg-panel p-5">
             <div className="rounded-2xl bg-white p-4">
               <p className="eyebrow">Rough price</p>
-              <p className="num mt-1 text-[28px] leading-8 font-light tracking-[-0.6px]">${rate.toLocaleString()}</p>
+              <p className="num mt-1 text-[28px] leading-8 font-semibold tracking-[-0.02em]">${rate.toLocaleString()}</p>
               <p className="mt-1 text-[12px] text-muted">
                 A rule of thumb from distance and pallets, not a quote. For parcel loads, use Get rates on the shipment.
               </p>

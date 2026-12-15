@@ -160,19 +160,19 @@ export default async function ShipmentPage({ params }: { params: Promise<{ id: s
             {s.driver_id && (
               <Link
                 href={`/inbox?compose=1&driver_id=${s.driver_id}`}
-                className="flex h-10 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel"
+                className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel"
               >
                 <MessageSquare size={15} /> Message driver
               </Link>
             )}
             {s.share_url && <ShareEtaLink number={s.number} route={`${s.origin_city} → ${s.destination_city}`} url={s.share_url} />}
             {tel && (
-              <a href={tel} title={driver?.phone} className="flex h-10 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel">
+              <a href={tel} title={driver?.phone} className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-[13px] font-medium hover:bg-panel">
                 <Phone size={15} /> Call driver
               </a>
             )}
             {ON_ROAD.includes(s.status) && (
-              <Link href={`/tracking?selected=${s.id}`} className="flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-medium text-white hover:bg-ink-2">
+              <Link href={`/tracking?selected=${s.id}`} className="flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-[13px] font-medium text-white hover:bg-ink-2">
                 <Navigation size={15} /> Track on map
               </Link>
             )}
